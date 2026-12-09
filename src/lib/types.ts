@@ -18,6 +18,7 @@ export const ACTIVITY_TYPES = [
 	'RECURRING_UPDATED',
 	'RECURRING_PAUSED',
 	'RECURRING_RESUMED',
-	'RECURRING_ENDED'
+	'RECURRING_ENDED',
+	'EXPENSES_BATCH_CREATED'
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];

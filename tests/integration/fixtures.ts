@@ -1,0 +1,90 @@
+import type { RecordModel } from 'pocketbase';
+import { adminClient, type createUser } from './harness.js';
+
+export type TestUser = Awaited<ReturnType<typeof createUser>>;
+
+export type TestGroup = {
+	group: RecordModel;
+	/** The linked participant of each member, by user id. */
+	participantOf: Record<string, RecordModel>;
+};
+
+/** A group owned by `owner` with `members` (plus the owner) and a linked participant each. */
+export async function createGroup(
+	owner: TestUser,
+	members: TestUser[] = [],
+	fields: Record<string, unknown> = {}
+): Promise<TestGroup> {
+	const admin = await adminClient();
+	const all = [owner, ...members];
+	const group = await admin.collection('groups').create({
+		name: 'Test group',
+		currency: '€',
+		currency_code: 'EUR',
+		owner: owner.user.id,
+		members: all.map((m) => m.user.id),
+		...fields
+	});
+	const participantOf: Record<string, RecordModel> = {};
+	for (const member of all) {
+		participantOf[member.user.id] = await admin.collection('participants').create({
+			group: group.id,
+			name: member.user.name,
+			user: member.user.id
+		});
+	}
+	return { group, participantOf };
+}
+
+export async function addGuest(group: RecordModel, name: string): Promise<RecordModel> {
+	const admin = await adminClient();
+	return admin.collection('participants').create({ group: group.id, name });
+}
+
+/**
+ * Creates an expense and its paid-for rows directly with the superuser API, bypassing the write
+ * route. `paidFor` amounts must already sum to `amount`.
+ */
+export async function createExpense(
+	group: RecordModel,
+	paidBy: RecordModel,
+	paidFor: { participant: RecordModel; shares?: number; amount: number }[],
+	fields: Record<string, unknown> = {}
+): Promise<{ expense: RecordModel; rows: RecordModel[] }> {
+	const admin = await adminClient();
+	const amount = paidFor.reduce((sum, p) => sum + p.amount, 0);
+	const expense = await admin.collection('expenses').create({
+		group: group.id,
+		expense_date: '2026-09-01',
+		title: 'Dinner',
+		amount,
+		paid_by: paidBy.id,
+		split_mode: 'EVENLY',
+		recurrence_rule: 'NONE',
+		rev: 1,
+		...fields
+	});
+	const rows = [];
+	for (const p of paidFor) {
+		rows.push(
+			await admin.collection('expense_paid_for').create({
+				expense: expense.id,
+				participant: p.participant.id,
+				shares: p.shares ?? 100,
+				amount: p.amount
+			})
+		);
+	}
+	return { expense, rows };
+}
+
+/** A 1x1 transparent PNG. */
+export function tinyPng(): Blob {
+	const bytes = Uint8Array.from(
+		atob(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+		),
+		(c) => c.charCodeAt(0)
+	);
+	return new Blob([bytes], { type: 'image/png' });
+}

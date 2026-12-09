@@ -371,36 +371,51 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
     (bananasplit#45) can map `categoryId` directly.
   - The seed (`migrations/1796826001_categories_seed.js`) upserts by key, so re-running it never
     duplicates. Add new categories in a new migration that upserts by key the same way.
-- **`expenses`**: `group`, `expense_date`, `title`, `category`, `amount`, `original_amount`,
-  `original_currency`, `conversion_rate`, `paid_by` (rel participants), `is_reimbursement`,
-  `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` | `BY_AMOUNT`), `notes`,
-  `recurrence_rule` (`NONE` | `DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `series` (rel
-  recurring_series, optional, set on every occurrence), `created_by` (rel users),
-  `external_source` (text, max 64, default `''`), `external_id` (text, max 128), `rev`,
-  `created`, `updated`.
-  - `(group, external_source, external_id)` is unique per group when `external_id` is non-empty,
-    so integrations can re-run batches without duplicates and look up earlier creations, also after
-    deletion (tombstones keep the external key, with longer retention). This is distinct from the
-    client-generated record `id` used for offline replay. See bananasplit#64.
-- **`expense_paid_for`**: `expense` (cascade), `participant` (cascade), `shares` (int input
-  weight: EVENLY = 100 each, BY_SHARES = shares × 100, BY_PERCENTAGE = percent × 100 summing to
-  10000, BY_AMOUNT = minor units), `amount` (int minor units, the stored owed amount computed by
-  the split engine). Σ `amount` per expense == `expense.amount`, enforced on write and by the
-  integrity check.
-- **`expense_documents`**: `group`, `expense` (optional until attached), `file`, `width`,
-  `height`.
-- **`recurring_series`** (replaces Spliit's `RecurringExpenseLink`): `group`, `rule`,
-  `anchor_day` (nullable, MONTHLY/YEARLY only), `next_date` (nullable when not active), `status`
-  (`active` | `paused` | `ended`), `last_expense` (rel expenses: the latest occurrence, the
-  template for future ones), `occurrences` (int), `created_by`, `ended_at`, `rev`. Drives the
-  recurring list UI and the server cron.
-- **`activities`**: `group`, `user` (nullable for system actions), `time`, `activity_type`
-  (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
+- **`expenses`** (bananasplit#11): `group` (cascade), `expense_date` (text `YYYY-MM-DD`; text
+  rather than a PocketBase date so no time or timezone is attached), `title` (2-200), `category`
+  (rel categories, optional; the write route falls back to `uncategorized.general`), `amount`
+  (int minor units, |amount| <= 10,000,000.00; non-zero is checked by the write route),
+  `original_amount` (int, minor units of `original_currency`), `original_currency` (ISO code or
+  empty), `conversion_rate` (>= 0, the route requires > 0 when set), `paid_by` (rel participants,
+  cascade), `is_reimbursement`, `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` |
+  `BY_AMOUNT`), `notes` (<= 5000), `recurrence_rule` (`NONE` | `DAILY` | `WEEKLY` | `MONTHLY` |
+  `YEARLY`), `series` (rel recurring_series, set on every occurrence), `created_by`, `rev`,
+  `external_source` (<= 64), `external_id` (<= 128), `created`, `updated`. Select fields have no
+  defaults in PocketBase; the write routes set `split_mode`, `recurrence_rule`, `rev` (1) and
+  `expense_date` (today).
+  - `(group, external_source, external_id)` is unique when `external_id` is non-empty, so
+    integrations can re-run batches without duplicates and look up earlier creations, also after
+    deletion (tombstones keep the external key, with longer retention). Written only by the API
+    routes (bananasplit#64). Distinct from the client-generated record `id` used for offline
+    replay.
+- **`expense_paid_for`**: `expense` (cascade), `participant` (cascade), `shares` (int >= 1, the
+  input weight: EVENLY = 100 each, BY_SHARES = shares x 100, BY_PERCENTAGE = percent x 100 summing
+  to 10000, BY_AMOUNT = minor units), `amount` (int minor units, the stored owed amount computed by
+  the split engine). Unique (expense, participant). Σ `amount` per expense == `expense.amount` is
+  guaranteed by the write route and checked by the integrity job.
+- **`expense_documents`**: `group` (cascade), `expense` (optional until the expense route attaches
+  it; cascade), `file` (one protected image: jpeg/png/webp/gif/heic/heif, <= 10 MB, thumb
+  `100x100`), `width`, `height`, `created`, `updated`. Members may upload unattached documents and
+  delete them while `expense` is empty; nothing else is client-writable.
+- **`recurring_series`** (replaces Spliit's `RecurringExpenseLink`): `group` (cascade), `rule`
+  (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),
+  `next_date` (`YYYY-MM-DD`, empty when not active), `status` (`active` | `paused` | `ended`),
+  `last_expense` (rel expenses, cleared when that expense is deleted: the latest occurrence, the
+  template for future ones), `occurrences`, `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
+  `created`, `updated`. Indexed on (group, status) and (status, next_date) for the cron.
+- **`activities`**: `group` (cascade), `user` (empty for system actions), `time` (autodate),
+  `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
   `SCHEDULE_GROUP_DELETION` | `RESTORE_GROUP` | `RECURRING_CREATED` | `RECURRING_OCCURRENCE` |
-  `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` + member
-  events), `participant`, `expense`, `data`. Written server-side only.
-- **`user_group_prefs`**: `user`, `group`, `favorite` (bool), `default_splitting` (json).
-  Replaces Spliit's localStorage favorites and saved splitting options.
+  `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
+  `EXPENSES_BATCH_CREATED`; member events are added by their tickets, also in `#lib/types.ts`),
+  `participant` (rel, no cascade), `expense` and `series` (plain ids, since those records can be
+  deleted), `data` (text). Written server-side only.
+- **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
+  (json `SplittingOptions`), `created`, `updated`. Unique (user, group). Only the user can read
+  and write their own rows, only for groups they belong to, and can't move a row to another user
+  or group. Replaces Spliit's localStorage favorites and saved splitting options.
+- Expenses, paid-for rows, series and activities are readable by verified group members and have
+  no client write rules. Test fixtures for these live in `tests/integration/fixtures.ts`.
 - **`tombstones`**: `collection`, `record_id`, `group`, `deleted_at`, `rev`. Written by delete
   hooks; feeds offline sync.
 
