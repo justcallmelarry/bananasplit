@@ -42,7 +42,10 @@ current when your task changes any of them.
 - `npm run check`: svelte-check (types).
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
-- Superuser for local dev: `pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert <email>
-<password> --dir=pocketbase/pb_data`.
+- Superuser for local dev:
+
+  ```sh
+  pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert EMAIL PASSWORD --dir=pocketbase/pb_data
+  ```
 
 Imports from `src/lib` use `#lib/...` with a `.js` extension (SvelteKit 3 removed `$lib`).
