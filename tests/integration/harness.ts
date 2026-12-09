@@ -1,0 +1,141 @@
+/// <reference types="node" />
+import { spawn, execFile, type ChildProcess } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import PocketBase, { type RecordModel } from 'pocketbase';
+import { inject } from 'vitest';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+
+export const SUPERUSER_EMAIL = 'superuser@test.local';
+export const SUPERUSER_PASSWORD = 'superuser-password-123';
+export const USER_PASSWORD = 'user-password-123';
+
+type Instance = { url: string; proc: ChildProcess; dir: string; output: string[] };
+let instance: Instance | undefined;
+let userCounter = 0;
+
+function freePort(): Promise<number> {
+	return new Promise((resolve, reject) => {
+		const srv = createServer();
+		srv.unref();
+		srv.on('error', reject);
+		srv.listen(0, '127.0.0.1', () => {
+			const { port } = srv.address() as { port: number };
+			srv.close(() => resolve(port));
+		});
+	});
+}
+
+async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		if (inst.proc.exitCode !== null) break;
+		try {
+			const res = await fetch(`${inst.url}/api/health`);
+			if (res.ok) return;
+		} catch {
+			// not listening yet
+		}
+		await new Promise((r) => setTimeout(r, 50));
+	}
+	throw new Error(`PocketBase did not become healthy:\n${inst.output.join('')}`);
+}
+
+/** Starts a PocketBase with a fresh temp data dir and the repo's hooks and migrations. */
+export async function startPocketBase(): Promise<string> {
+	if (instance) throw new Error('PocketBase already started for this test file');
+	const bin = inject('pocketbaseBin');
+	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-it-'));
+	const common = [
+		`--dir=${dir}`,
+		`--hooksDir=${join(root, 'hooks')}`,
+		`--migrationsDir=${join(root, 'migrations')}`
+	];
+
+	// Runs the migrations and creates the superuser before the server holds the DB.
+	await promisify(execFile)(bin, [
+		'superuser',
+		'upsert',
+		SUPERUSER_EMAIL,
+		SUPERUSER_PASSWORD,
+		...common
+	]);
+
+	const port = await freePort();
+	const proc = spawn(bin, ['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common], {
+		stdio: ['ignore', 'pipe', 'pipe']
+	});
+	const output: string[] = [];
+	const collect = (chunk: Buffer) => {
+		output.push(chunk.toString());
+		if (process.env.PB_TEST_LOG) process.stderr.write(chunk);
+	};
+	proc.stdout!.on('data', collect);
+	proc.stderr!.on('data', collect);
+
+	instance = { url: `http://127.0.0.1:${port}`, proc, dir, output };
+	await waitForHealth(instance);
+	return instance.url;
+}
+
+export async function stopPocketBase() {
+	if (!instance) return;
+	const { proc, dir } = instance;
+	instance = undefined;
+	if (proc.exitCode === null) {
+		const exited = new Promise((r) => proc.once('exit', r));
+		proc.kill('SIGTERM');
+		await exited;
+	}
+	await rm(dir, { recursive: true, force: true });
+}
+
+export function pbUrl(): string {
+	if (!instance)
+		throw new Error('PocketBase is not running; is tests/integration/setup.ts loaded?');
+	return instance.url;
+}
+
+/** An unauthenticated SDK client for the current test file's PocketBase. */
+export function client(): PocketBase {
+	const pb = new PocketBase(pbUrl());
+	pb.autoCancellation(false);
+	return pb;
+}
+
+export async function adminClient(): Promise<PocketBase> {
+	const pb = client();
+	await pb.collection('_superusers').authWithPassword(SUPERUSER_EMAIL, SUPERUSER_PASSWORD);
+	return pb;
+}
+
+export function uniqueEmail(prefix = 'user'): string {
+	userCounter += 1;
+	return `${prefix}-${userCounter}-${Date.now()}@test.local`;
+}
+
+/**
+ * Creates a verified user through the superuser API (no mail is sent) and returns an SDK client
+ * authenticated as that user.
+ */
+export async function createUser(
+	email = uniqueEmail(),
+	fields: Record<string, unknown> = {}
+): Promise<{ pb: PocketBase; user: RecordModel; email: string; password: string }> {
+	const admin = await adminClient();
+	await admin.collection('users').create({
+		email,
+		password: USER_PASSWORD,
+		passwordConfirm: USER_PASSWORD,
+		verified: true,
+		...fields
+	});
+	const pb = client();
+	const auth = await pb.collection('users').authWithPassword(email, USER_PASSWORD);
+	return { pb, user: auth.record, email, password: USER_PASSWORD };
+}

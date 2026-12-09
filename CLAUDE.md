@@ -41,6 +41,13 @@ current when your task changes any of them.
 - `npm run build`: static SPA into `build/`.
 - `npm run check`: svelte-check (types).
 - `npm run prettier`: check formatting; `npm run format` fixes it.
+- `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.
+- `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the
+  pinned PocketBase (downloaded on demand). Each test file gets its own PocketBase and empty DB,
+  started by `tests/integration/setup.ts`. Use the helpers in `tests/integration/harness.ts`:
+  `createUser(email?, fields?)` (verified user + signed-in SDK client), `adminClient()`,
+  `client()`, `pbUrl()`, `uniqueEmail()`. `PB_TEST_LOG=1` streams PocketBase output.
+  Node-side test files add `/// <reference types="node" />`.
 - `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
 - Superuser for local dev:
 

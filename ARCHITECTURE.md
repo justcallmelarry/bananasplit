@@ -75,6 +75,7 @@ names, `Collection`/`Field` constructors) describe intent; verify each against t
 | `prettier-plugin-tailwindcss`  | 0.8.1   |                                                           |
 | `svelte-check`                 | 4.7.9   |                                                           |
 | `typescript`                   | 6.0.3   | **blocked from 7.x**, see below                           |
+| `@types/node`                  | 26.6.11 | referenced only from Node-side test files                 |
 | `@fontsource-variable/inter`   | 5.3.1   | shadcn `vega` preset font, self-hosted; may change in #62 |
 | `tailwind-variants`            | 3.3.1   | **held at 3.x** by the shadcn-svelte registry, see below  |
 | `tw-animate-css`               | 1.4.0   | added by shadcn-svelte                                    |
@@ -303,7 +304,11 @@ guide live in `docs/design.md` (created by that ticket).
 ## Tests
 
 - **vitest** for pure TS libs, with Spliit's `*.test.ts` ported alongside each lib.
-- **Integration tests** against a real PocketBase binary at the pinned version (bananasplit#3).
+- **Integration tests** in `tests/integration/` against a real PocketBase binary at the pinned
+  version. The global setup fetches the binary via `scripts/pocketbase-bin.sh`; `setup.ts` starts
+  **one PocketBase per test file** with a fresh temp data dir, the repo's `hooks/` and
+  `migrations/` and a free port, so files are isolated and run in parallel. Superuser and users
+  are created through the API (users pre-verified), so no mail is sent.
 - **Playwright** e2e suites (bananasplit#46, #47, #61).
 
 ## Source references
