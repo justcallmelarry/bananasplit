@@ -488,6 +488,31 @@ guide live in `docs/design.md` (created by that ticket).
   limits).
 - **Playwright** e2e suites (bananasplit#46, #47, #61).
 
+### CI (`.github/`)
+
+- `ci.yml` (push to main, PRs): svelte-check, Prettier, unit tests (which include the
+  `hooks/lib/splits.js` staleness check), the SPA build, and the integration tests with the
+  PocketBase binary cached by `.pb-version`. Node 26.
+- `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
+  amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. The Dockerfile's build and
+  download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
+- `e2e.yml` (manual, `v*` tags): runs the Playwright suite against the production image, and
+  skips with a notice until `playwright.config.ts` exists (bananasplit#46).
+- `nightly.yml`: the split engine against the oracle at full volume (`SPLITS_ORACLE_RUNS=2000000`).
+- `pocketbase-bump.yml` (weekly, manual with a `dry_run` input):
+  - reads the release feed `ganigeorgiev.com/meta/pocketbase/pocketbase/releases.atom` through
+    `scripts/pb-latest.mjs`, which fails loudly if the feed or its title format changes;
+  - checks that the release zips exist;
+  - opens a PR bumping `.pb-version`. PRs opened with the default token don't trigger CI; add a
+    `PB_BUMP_TOKEN` secret (a fine-grained PAT) to make them do so.
+- Dependabot opens weekly grouped PRs for npm, Actions and the Docker base images. TypeScript and
+  tailwind-variants majors are ignored (see the version table). `dependabot-automerge.yml`
+  enables auto-merge for patch-only PRs. This needs "Allow auto-merge" and branch protection on
+  `main` requiring the CI jobs.
+- To be added by their tickets: the contrast gate (`npm run check:contrast`) once bananasplit#62
+  applies a palette, the raw-colour lint (#62), `i18n:check` (#23), the repository-layer guard
+  (#54), mutation testing and parity (#59).
+
 ## Source references
 
 Spliit and edh-stats may not exist locally. Each ticket summarises the behaviour it needs. A cited

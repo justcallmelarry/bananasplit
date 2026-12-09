@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Types (svelte-check)
+        run: npm run check
+      - name: Formatting
+        run: npm run prettier
+      - name: Unit tests (includes the split engine and the hooks/lib/splits.js staleness check)
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Cache the PocketBase binary
+        uses: actions/cache@v6.1.0
+        with:
+          path: pocketbase/bin
+          key: pocketbase-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pb-version') }}
+      - name: Download PocketBase
+        run: scripts/pocketbase-bin.sh
+      - name: Integration tests
+        run: npm run test:integration

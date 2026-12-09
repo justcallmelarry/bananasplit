@@ -1,11 +1,11 @@
-FROM node:26-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM alpine:3 AS pocketbase
+FROM --platform=$BUILDPLATFORM alpine:3 AS pocketbase
 # Defaults to the version in .pb-version; pass --build-arg PB_VERSION=x.y.z to override.
 ARG PB_VERSION
 ARG TARGETARCH

@@ -1,0 +1,41 @@
+name: E2E
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          load: true
+          tags: bananasplit:e2e
+          cache-from: type=gha
+      - name: Start the image
+        run: |
+          docker run -d --name app -p 8090:8090 bananasplit:e2e
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8090/api/health && break; sleep 1; done
+      - run: npm ci
+      - name: Playwright
+        run: |
+          if [ ! -f playwright.config.ts ]; then
+            echo "::notice::No Playwright suite yet (bananasplit#46); skipping."
+            exit 0
+          fi
+          npx playwright install --with-deps chromium
+          E2E_BASE_URL=http://127.0.0.1:8090 npx playwright test
+      - if: failure()
+        run: docker logs app

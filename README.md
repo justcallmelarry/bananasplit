@@ -14,6 +14,17 @@ docker compose up --build
 The app is served at <http://localhost:8090>, the PocketBase admin UI at <http://localhost:8090/_/>.
 On first start, create the admin (superuser) with the link PocketBase prints in the logs.
 
+Prebuilt multi-arch images (amd64, arm64) are published to GitHub Container Registry for every
+release tag:
+
+```sh
+docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/bananasplit:latest
+```
+
+To publish one, push a tag `vX.Y.Z`: the `Docker image` workflow builds both architectures,
+smoke-tests the image (`/api/health`, the SPA and the config route) and pushes `X.Y.Z`, `X.Y` and
+`latest`. Pull requests build and smoke-test without pushing.
+
 ## Configuration
 
 All configuration is through environment variables, listed with comments in
