@@ -1,0 +1,64 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { LogOut, User as UserIcon } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
+	import { auth } from '#lib/auth.svelte.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import LightSwitch from './light-switch.svelte';
+	import Logo from './logo.svelte';
+
+	/** `status` is where the connectivity/sync indicator goes (bananasplit#56). */
+	let { status }: { status?: Snippet } = $props();
+
+	const initials = $derived(
+		(auth.user?.name || auth.user?.email || '?')
+			.split(/\s+/)
+			.map((part) => part[0])
+			.join('')
+			.slice(0, 2)
+			.toUpperCase()
+	);
+
+	function signOut() {
+		auth.signOut();
+		goto('/sign-in');
+	}
+</script>
+
+<header class="border-b">
+	<nav class="mx-auto flex h-14 max-w-4xl items-center gap-2 px-4">
+		<Logo />
+		<Button variant="ghost" href="/groups" class="ml-2">Groups</Button>
+		<div class="ml-auto flex items-center gap-1">
+			{@render status?.()}
+			<LightSwitch />
+			{#if auth.user}
+				<DropdownMenu.DropdownMenu>
+					<DropdownMenu.DropdownMenuTrigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="icon" aria-label="User menu">
+								<span class="text-sm font-semibold">{initials}</span>
+							</Button>
+						{/snippet}
+					</DropdownMenu.DropdownMenuTrigger>
+					<DropdownMenu.DropdownMenuContent align="end" class="w-56">
+						<DropdownMenu.DropdownMenuLabel class="truncate">
+							{auth.user.name}
+							<span class="block truncate text-xs font-normal text-muted-foreground">
+								{auth.user.email}
+							</span>
+						</DropdownMenu.DropdownMenuLabel>
+						<DropdownMenu.DropdownMenuSeparator />
+						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
+							<UserIcon /> Account
+						</DropdownMenu.DropdownMenuItem>
+						<DropdownMenu.DropdownMenuItem onSelect={signOut}>
+							<LogOut /> Sign out
+						</DropdownMenu.DropdownMenuItem>
+					</DropdownMenu.DropdownMenuContent>
+				</DropdownMenu.DropdownMenu>
+			{/if}
+		</div>
+	</nav>
+</header>

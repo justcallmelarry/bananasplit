@@ -1,0 +1,12 @@
+<script lang="ts">
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+
+	/** Placeholder rows shown while a list loads. */
+	let { rows = 3, class: className = 'h-16' }: { rows?: number; class?: string } = $props();
+</script>
+
+<div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
+	{#each { length: rows }, i (i)}
+		<Skeleton class={className} />
+	{/each}
+</div>

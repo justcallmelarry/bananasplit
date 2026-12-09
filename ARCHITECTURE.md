@@ -62,41 +62,44 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 
 ### Resolved versions (2026-12-09)
 
-| Package                        | Version | Notes                                                     |
-| ------------------------------ | ------- | --------------------------------------------------------- |
-| PocketBase server              | 0.43.1  | exact pin in `.pb-version`                                |
-| Node (Docker build stage)      | 26.x    | current LTS ("Lithium"), 26.15.0                          |
-| `pocketbase` (JS SDK)          | 0.29.0  |                                                           |
-| `svelte`                       | 5.60.2  |                                                           |
-| `@sveltejs/kit`                | 3.5.2   |                                                           |
-| `@sveltejs/adapter-static`     | 4.0.1   |                                                           |
-| `@sveltejs/vite-plugin-svelte` | 7.3.3   |                                                           |
-| `vite`                         | 8.4.2   |                                                           |
-| `tailwindcss`                  | 4.3.5   | with `@tailwindcss/vite` 4.3.5                            |
-| `@tailwindcss/typography`      | 0.5.20  | loaded via `@plugin` in CSS                               |
-| `@tailwindcss/forms`           | 0.5.11  | loaded via `@plugin` in CSS                               |
-| `bits-ui`                      | 2.24.0  |                                                           |
-| `shadcn-svelte` (CLI)          | 1.8.2   |                                                           |
-| `layerchart`                   | 2.16.0  |                                                           |
-| `svelte-sonner`                | 1.2.3   |                                                           |
-| `@lucide/svelte`               | 1.89.0  | `lucide-svelte` is deprecated in favour of this package   |
-| `mode-watcher`                 | 1.1.0   |                                                           |
-| `@tanstack/table-core`         | 9.3.1   |                                                           |
-| `svelte-i18n`                  | 4.0.1   |                                                           |
-| `zod`                          | 4.6.7   |                                                           |
-| `vitest`                       | 5.1.2   |                                                           |
-| `@playwright/test`             | 1.65.2  |                                                           |
-| `prettier`                     | 3.10.2  |                                                           |
-| `prettier-plugin-svelte`       | 4.2.0   |                                                           |
-| `prettier-plugin-tailwindcss`  | 0.8.1   |                                                           |
-| `svelte-check`                 | 4.7.9   |                                                           |
-| `typescript`                   | 6.0.3   | **blocked from 7.x**, see below                           |
-| `@types/node`                  | 26.6.11 | referenced only from Node-side test files                 |
-| `@fontsource-variable/inter`   | 5.3.1   | shadcn `vega` preset font, self-hosted; may change in #62 |
-| `tailwind-variants`            | 3.3.1   | **held at 3.x** by the shadcn-svelte registry, see below  |
-| `tw-animate-css`               | 1.4.0   | added by shadcn-svelte                                    |
-| `cn`                           | 0.5.2   | class merging for `cn()` in `#lib/utils.ts`               |
-| `sv` (scaffolding CLI)         | 1.8.0   | used once to create the app                               |
+| Package                        | Version      | Notes                                                         |
+| ------------------------------ | ------------ | ------------------------------------------------------------- |
+| PocketBase server              | 0.43.1       | exact pin in `.pb-version`                                    |
+| Node (Docker build stage)      | 26.x         | current LTS ("Lithium"), 26.15.0                              |
+| `pocketbase` (JS SDK)          | 0.29.0       |                                                               |
+| `svelte`                       | 5.60.2       |                                                               |
+| `@sveltejs/kit`                | 3.5.2        |                                                               |
+| `@sveltejs/adapter-static`     | 4.0.1        |                                                               |
+| `@sveltejs/vite-plugin-svelte` | 7.3.3        |                                                               |
+| `vite`                         | 8.4.2        |                                                               |
+| `tailwindcss`                  | 4.3.5        | with `@tailwindcss/vite` 4.3.5                                |
+| `@tailwindcss/typography`      | 0.5.20       | loaded via `@plugin` in CSS                                   |
+| `@tailwindcss/forms`           | 0.5.11       | loaded via `@plugin` in CSS                                   |
+| `bits-ui`                      | 2.24.0       |                                                               |
+| `shadcn-svelte` (CLI)          | 1.8.2        |                                                               |
+| `layerchart`                   | 2.16.0       |                                                               |
+| `svelte-sonner`                | 1.2.3        |                                                               |
+| `@lucide/svelte`               | 1.89.0       | `lucide-svelte` is deprecated in favour of this package       |
+| `mode-watcher`                 | 1.1.0        |                                                               |
+| `@tanstack/table-core`         | 9.3.1        |                                                               |
+| `svelte-i18n`                  | 4.0.1        |                                                               |
+| `zod`                          | 4.6.7        |                                                               |
+| `vitest`                       | 5.1.2        |                                                               |
+| `@playwright/test`             | 1.65.2       |                                                               |
+| `prettier`                     | 3.10.2       |                                                               |
+| `prettier-plugin-svelte`       | 4.2.0        |                                                               |
+| `prettier-plugin-tailwindcss`  | 0.8.1        |                                                               |
+| `svelte-check`                 | 4.7.9        |                                                               |
+| `typescript`                   | 6.0.3        | **blocked from 7.x**, see below                               |
+| `@types/node`                  | 26.6.11      | referenced only from Node-side test files                     |
+| `@fontsource-variable/inter`   | 5.3.1        | shadcn `vega` preset font, self-hosted; may change in #62     |
+| `tailwind-variants`            | 3.3.1        | **held at 3.x** by the shadcn-svelte registry, see below      |
+| `tw-animate-css`               | 1.4.0        | added by shadcn-svelte                                        |
+| `cn`                           | 0.5.2        | class merging for `cn()` in `#lib/utils.ts`                   |
+| `sv` (scaffolding CLI)         | 1.8.0        | used once to create the app                                   |
+| `vaul-svelte`                  | 1.0.0-next.7 | **prerelease**: drawer; npm `latest` (0.3.2) is Svelte 4 only |
+| `embla-carousel-svelte`        | 8.6.0        | carousel                                                      |
+| `@internationalized/date`      | 3.12.4       | calendar                                                      |
 
 Known blockers:
 
@@ -138,6 +141,33 @@ Update this table when a ticket installs a package or bumps a version.
   shadcn-svelte is configured with the same aliases (`components.json`).
 - shadcn-svelte was initialised with the `vega` preset (neutral base, lucide icons, Inter). The
   bananasplit identity replaces its theme variables in bananasplit#62.
+
+### Frontend structure (bananasplit#8)
+
+- `src/routes/(app)/` holds pages that need a verified session; its layout wraps them in
+  `AuthGuard` and the `Navbar`. `src/routes/(public)/` holds sign-in, register, invite, landing and
+  404 with a minimal header. `/` is redirect-only (`+page.ts`): stored session to `/groups`, else
+  `/landing`. `+error.svelte` renders not-found and error states.
+- Auth state is a runes singleton, `auth` in `#lib/auth.svelte.js` (`user`, `token`,
+  `hasSession`, `verified`, `refresh()`, `signOut()`), kept in sync with `pb.authStore`. It
+  replaces edh-stats' context stores.
+- `AuthGuard` renders immediately from the stored session (works offline) and redirects to
+  `signInUrl(path)` = `/sign-in?next=<path>` when there is no session, the user is unverified, or
+  `auth.refresh()` gets a 401/403/404. Network or 5xx failures keep the session. Use `safeNext()`
+  from `#lib/navigation.js` before following `next`, which blocks open redirects.
+- `Navbar` takes a `status` snippet for the connectivity/sync indicator (bananasplit#56).
+- App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
+  `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
+  placeholder (bananasplit#9). Use shadcn's `spinner`, `empty`, `field` and `skeleton` from
+  `#lib/components/ui/` rather than adding parallel components.
+- shadcn-svelte components are generated with `npx shadcn-svelte@<version> add -y -o <names>`.
+  Installed: alert, alert-dialog, avatar, badge, button, calendar, card, carousel, checkbox,
+  collapsible, command, dialog, drawer, dropdown-menu, empty, field, input, input-group, label,
+  pagination, popover, progress, radio-group, scroll-area, select, separator, sheet, skeleton,
+  sonner, spinner, switch, table, tabs, textarea, tooltip. A date picker is popover + calendar.
+- Dark mode: `mode-watcher` (`ModeWatcher` in the root layout, persisted in localStorage) and the
+  `LightSwitch` button. Toasts: `Toaster` from `#lib/components/ui/sonner` and `toast` from
+  `svelte-sonner`.
 
 ### Deployment: single container
 
