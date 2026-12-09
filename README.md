@@ -2,7 +2,7 @@
 
 Split expenses with friends: [Spliit](https://github.com/spliit-app/spliit)'s features on a
 [PocketBase](https://pocketbase.io) backend with a SvelteKit single-page app, plus real accounts,
-email verification and group invite links. Works offline as an installable PWA.
+email verification and group invite links.
 
 ## Running it
 
