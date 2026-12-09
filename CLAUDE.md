@@ -1,0 +1,38 @@
+# Bananasplit
+
+Expense splitting: Spliit's features on PocketBase + a SvelteKit SPA, with real accounts and
+invite links. **Read [ARCHITECTURE.md](ARCHITECTURE.md) before starting any task.** It holds the
+settled decisions, dependency policy, split design, offline architecture and data model. Keep it
+current when your task changes any of them.
+
+## Workflow (kanzo)
+
+- Work comes from the kanzo board (project `bananasplit`). Pick tasks with `next_task`, comment
+  progress on the ticket, and move it to `review` when done (with how to resume) or when stuck.
+- **Never start a task whose `waits_on` tasks are not all done**, even if `next_task` returns it.
+  If a dependency looks wrong, comment on the ticket instead of working around it.
+- Priorities are aligned so no P0 waits on a lower priority. If you find a new inversion, raise the
+  dependency's priority and comment.
+- Any ticket that adds a custom route or a collection must also add its row to the permission
+  matrix in `tests/integration/permissions.test.ts` (bananasplit#35); its meta-test fails
+  otherwise.
+
+## Dependencies
+
+- Always use the latest stable versions. Resolve them with `npm view <pkg> version`, never from
+  memory, and record them in ARCHITECTURE.md's version table.
+- PocketBase is pinned in `.pb-version` and downloads from ganigeorgiev.com, not GitHub.
+- Check PocketBase JSVM/API names against the current docs before using them.
+
+## Code style
+
+- Prettier: `singleQuote`, `trailingComma: 'none'`, `printWidth: 100`, svelte + tailwind plugins.
+- Svelte 5 runes, Tailwind 4 CSS-first config, TypeScript.
+- Money is integer minor units, never floats. Dates are `YYYY-MM-DD`.
+- UI reads/writes of synced data go through `src/lib/repo`, never `pb.collection(...)` directly.
+- No superfluous or narrational comments; comment only non-obvious reasoning.
+- Every file ends with a newline.
+
+## Commands
+
+No commands yet; the scaffold (bananasplit#2) and test (bananasplit#3) tickets add them here.
