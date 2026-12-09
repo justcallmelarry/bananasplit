@@ -120,7 +120,7 @@
 							<BananaMark class="size-6" />
 						</div>
 						<p class="text-muted-foreground">
-							A banana cut into three: the bill, split. The cuts are transparent, the colours are
+							Two bananas make the S of a dollar sign, with its bars behind them. The colours are
 							tokens. Outfit for everything, radius 1rem.
 						</p>
 					</div>

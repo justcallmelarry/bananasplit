@@ -5,7 +5,7 @@
 	let { href = '/', class: className }: { href?: string; class?: string } = $props();
 </script>
 
-<a {href} class={cn('flex shrink-0 items-center gap-2 rounded-md', className)}>
+<a {href} class={cn('flex shrink-0 items-center gap-0.5 rounded-md', className)}>
 	<BananaMark class="size-8" />
 	<span class="text-lg font-semibold tracking-tight">
 		banana<span class="text-muted-foreground">split</span>

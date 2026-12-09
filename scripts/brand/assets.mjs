@@ -23,11 +23,24 @@ const color = {
 };
 const wordmark = JSON.parse(await readFile(`${root}scripts/brand/wordmark.json`, 'utf8'));
 
-/** The mark's elements on the 48x48 grid; `o` is the outline colour (or a CSS class hook). */
-function markBody(id, outline, outlineAttr = 'stroke') {
-	const o = outline ? `${outlineAttr}="${outline}"` : `class="o"`;
-	const fillO = outline ? `fill="${outline}"` : `class="of"`;
-	return `<defs><clipPath id="${id}b"><path d="${MARK.body}"/></clipPath><mask id="${id}c" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="${MARK.cuts}" stroke="#000" stroke-width="2.6"/></mask></defs><g mask="url(#${id}c)"><path d="${MARK.body}" fill="${color.lemon}"/><path d="${MARK.shade}" clip-path="url(#${id}b)" fill="none" ${o} stroke-opacity=".15" stroke-width="5"/><path d="${MARK.body}" fill="none" ${o} stroke-width="2.2" stroke-linejoin="round"/><path d="${MARK.stem}" ${fillO}/></g>`;
+/** The mark's elements on the 48x48 grid; without `outline`, ink colours come from CSS classes. */
+function markBody(outline) {
+	const stroke = outline ? `stroke="${outline}"` : 'class="o"';
+	const fill = outline ? `fill="${outline}"` : 'class="of"';
+	const { stroke: w } = MARK;
+	return (
+		`<path d="${MARK.bars}" fill="none" ${stroke} stroke-width="${w.bars}" stroke-linecap="round"/>` +
+		MARK.bananas
+			.map(
+				(d) =>
+					`<path d="${d}" fill="${color.lemon}" ${stroke} stroke-width="${w.outline}" stroke-linejoin="round"/>`
+			)
+			.join('') +
+		`<path d="${MARK.stems}" fill="none" ${stroke} stroke-width="${w.stems}" stroke-linecap="round"/>` +
+		MARK.nubs
+			.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="${MARK.nubRadius}" ${fill}/>`)
+			.join('')
+	);
 }
 
 const svg = (viewBox, body, extra = '') =>
@@ -40,30 +53,30 @@ function iconSvg({ background, outline, scale, radius = 0 }) {
 	const bg = background
 		? `<rect x="${-inset}" y="${-inset}" width="${side}" height="${side}" rx="${radius * side}" fill="${background}"/>`
 		: '';
-	return svg(`${-inset} ${-inset} ${side} ${side}`, bg + markBody('m', outline));
+	return svg(`${-inset} ${-inset} ${side} ${side}`, bg + markBody(outline));
 }
 
 /** Mark + wordmark, laid out like `<Logo>`; `banana` and `split` take their own colours. */
 function logoSvg(ink, muted) {
 	const b = wordmark.bounds;
 	const scale = 30 / (b.height + 0); // cap height of the wordmark ~ 0.6 x the 48-unit mark
-	const textX = 56;
+	const textX = 45;
 	const textY = 24 - (b.height * scale) / 2 - b.y * scale + 1;
 	const width = textX + (b.x + b.width) * scale + 2;
 	const text = `<g transform="translate(${textX - b.x * scale} ${textY}) scale(${scale})"><path d="${wordmark.parts.banana.d}" fill="${ink}"/><path d="${wordmark.parts.split.d}" fill="${muted}"/></g>`;
-	return svg(`0 0 ${width.toFixed(1)} 48`, markBody('l', ink) + text);
+	return svg(`0 0 ${width.toFixed(1)} 48`, markBody(ink) + text);
 }
 
 const adaptiveFavicon = svg(
 	'0 0 48 48',
 	`<style>.o{stroke:${color.ink}}.of{fill:${color.ink}}@media (prefers-color-scheme:dark){.o{stroke:${color.cream}}.of{fill:${color.cream}}}</style>` +
-		markBody('f', null)
+		markBody(null)
 );
 
 const files = {
 	'static/favicon.svg': adaptiveFavicon,
-	'static/brand/mark.svg': svg('0 0 48 48', markBody('m', color.ink)),
-	'static/brand/mark-dark.svg': svg('0 0 48 48', markBody('m', color.cream)),
+	'static/brand/mark.svg': svg('0 0 48 48', markBody(color.ink)),
+	'static/brand/mark-dark.svg': svg('0 0 48 48', markBody(color.cream)),
 	'static/brand/logo.svg': logoSvg(color.ink, color.inkMuted),
 	'static/brand/logo-dark.svg': logoSvg(color.cream, color.creamMuted)
 };
