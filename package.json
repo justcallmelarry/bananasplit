@@ -18,10 +18,14 @@
 		"test": "vitest run --project unit",
 		"test:integration": "vitest run --project integration",
 		"test:watch": "vitest --project unit",
-		"build:splits": "node scripts/build-splits.mjs"
+		"build:splits": "node scripts/build-splits.mjs",
+		"check:contrast": "node scripts/check-contrast.mjs"
 	},
 	"devDependencies": {
+		"@fontsource-variable/bricolage-grotesque": "^5.3.1",
+		"@fontsource-variable/fredoka": "^5.3.1",
 		"@fontsource-variable/inter": "^5.3.1",
+		"@fontsource-variable/outfit": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.2",
