@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { execFile, spawn } from 'node:child_process';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { copyFile, cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +42,33 @@ it('applies every migration on a fresh DB, rolls all back, and re-applies', asyn
 	} catch (err) {
 		const e = err as { stdout?: string; stderr?: string };
 		expect.fail(`migrate failed:\n${e.stdout ?? ''}${e.stderr ?? ''}`);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+it('re-running the category seed on an existing DB does not duplicate categories', async () => {
+	const bin = inject('pocketbaseBin');
+	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-reseed-'));
+	const migrations = join(dir, 'migrations');
+	await cp(join(root, 'migrations'), migrations, { recursive: true });
+	await copyFile(
+		join(migrations, '1796826001_categories_seed.js'),
+		join(migrations, '9999999999_categories_reseed.js')
+	);
+	try {
+		await run(bin, [
+			'migrate',
+			'up',
+			`--dir=${join(dir, 'data')}`,
+			`--migrationsDir=${migrations}`
+		]);
+		const db = new DatabaseSync(join(dir, 'data', 'data.db'), { readOnly: true });
+		const row = db
+			.prepare('SELECT COUNT(*) AS total, COUNT(DISTINCT key) AS keys FROM categories')
+			.get() as { total: number; keys: number };
+		db.close();
+		expect(row).toEqual({ total: 44, keys: 44 });
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}

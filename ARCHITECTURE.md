@@ -783,11 +783,20 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   - Rules: list/view for verified members of the group. Create/update/delete: none; custom routes
     (create group, join, group settings) write participants because they must keep names unique,
     claim guests and log activity.
-- **`categories`**: `grouping`, `name`, `key`. Seeded by migration, read-only to clients. Seed
-  groups from Spliit: Uncategorized, Entertainment, Food and Drink, Home, Life, Transportation,
-  Utilities, plus the donation category (Spliit
-  `prisma/migrations/20240108194443_add_categories/migration.sql` and
-  `20250308000000_add_category_donation/migration.sql`).
+- **`categories`** (bananasplit#7): `key`, `grouping`, `name`, `sort_order`, `spliit_id`. Seeded
+  by migration with Spliit's 44 categories (7 groupings incl. `Life/Donation`), readable by any
+  signed-in user, no client writes.
+  - **Key scheme**: `<grouping slug>.<name slug>`, where a slug is the lower-cased text with runs
+    of non-alphanumerics replaced by `-` (e.g. `food-and-drink.dining-out`,
+    `transportation.bus-train`, `utilities.tv-phone-internet`). Keys are stable and unique; the
+    frontend maps them to i18n strings and icons. Record ids differ per instance, so code refers to
+    categories by key.
+  - `uncategorized.general` (`sort_order` 0) is the default: an expense without a category falls
+    back to it via `defaultCategoryId(app)` in `hooks/lib/categories.js`.
+  - `sort_order` and `spliit_id` are Spliit's numeric ids (0-43), so the Spliit import
+    (bananasplit#45) can map `categoryId` directly.
+  - The seed (`migrations/1796826001_categories_seed.js`) upserts by key, so re-running it never
+    duplicates; add new categories by appending to its list in a new migration.
 - **`expenses`**: `group`, `expense_date`, `title`, `category`, `amount`, `original_amount`,
   `original_currency`, `conversion_rate`, `paid_by` (rel participants), `is_reimbursement`,
   `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` | `BY_AMOUNT`), `notes`,
