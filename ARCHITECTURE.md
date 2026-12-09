@@ -211,7 +211,30 @@ The runtime-config route (bananasplit#4) adds feature-flag vars.
 
 - Money is stored as **integer minor units** (cents) everywhere: `number` fields with
   `onlyInt: true`. Never use floats for amounts or balances.
-- Dates are date-only `YYYY-MM-DD`.
+- Dates are date-only `YYYY-MM-DD`; `#lib/format.ts` has `dateOnlyToLocalDate`/`formatDateOnly`
+  (no timezone shift), `formatFileSize` and `normalizeString` (search).
+- **Formatting money** (bananasplit#9): `#lib/money.ts` is the only place amounts become text.
+  `formatMoney(minor, currency, { formatLocale, display })` uses `Intl.NumberFormat` with
+  `style: 'currency'` and the currency's `decimal_digits`, so symbol position, spacing, grouping
+  and decimal separator follow the user's **format locale** (regional format, bananasplit#63;
+  default the browser's full locale), never the UI language. `display` is `symbol` (default) or
+  `code`; there is no narrow-symbol option (user decision). Custom currencies (group with a symbol
+  and no ISO code) format as EUR and swap the `currency` part from `formatToParts`. Amounts go to
+  `Intl` as exact decimal strings. In Svelte use `<Money amount currency bold colored />`, which
+  reads `formatPrefs` (`#lib/format-prefs.svelte.ts`) and never wraps. `colored` uses the
+  `text-positive`/`text-negative` tokens (temporary values in `app.css` until bananasplit#62).
+- Inputs: `parseMoneyInput(text, currency, { formatLocale })` returns minor units or an error
+  (`empty`, `invalid`, `too-precise`, `too-large`). It accepts `,` or `.` as decimal separator,
+  locale grouping (incl. U+00A0, U+202F, apostrophes), ASCII or U+2212 minus, and pasted currency
+  symbols/codes; more fraction digits than the currency has is an error, never a rounding. Input
+  adornments come from `getCurrencyAdornment()` (`prefix`/`suffix`, text, spacer), not hard-coded
+  prefixes. `amountAsMinorUnits` works on the number's decimal string (1.005 USD -> 101).
+- `src/lib/money-guard.test.ts` fails on `toFixed`, `Intl.NumberFormat`, `toLocaleString` or a
+  symbol glued to an amount anywhere in `src/` outside the allow-listed files.
+- Currency data (`#lib/currency-data.json`) is Spliit's en-US entries for its 112 currencies
+  (codes, symbols, `decimal_digits`; 16 KB instead of Spliit's 684 KB per-locale file). Localized
+  names come from `Intl.DisplayNames`. Spliit's `decimal_digits` win over ICU's where they differ
+  (AMD, CRC, MUR, RSD, TZS, UZS are 0).
 
 ## Split calculation
 

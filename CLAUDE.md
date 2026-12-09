@@ -29,6 +29,8 @@ current when your task changes any of them.
 - Prettier: `singleQuote`, `trailingComma: 'none'`, `printWidth: 100`, svelte + tailwind plugins.
 - Svelte 5 runes, Tailwind 4 CSS-first config, TypeScript.
 - Money is integer minor units, never floats. Dates are `YYYY-MM-DD`.
+- Money becomes text only via `formatMoney` / `<Money>` and is parsed only via
+  `parseMoneyInput` (`#lib/money.ts`); a guard test enforces it.
 - UI reads/writes of synced data go through `src/lib/repo`, never `pb.collection(...)` directly.
 - No superfluous or narrational comments; comment only non-obvious reasoning.
 - Every file ends with a newline.
