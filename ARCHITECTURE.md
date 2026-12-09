@@ -46,41 +46,53 @@ names, `Collection`/`Field` constructors) describe intent; verify each against t
 
 ### Resolved versions (2026-12-09)
 
-| Package                        | Version | Notes                                                    |
-| ------------------------------ | ------- | -------------------------------------------------------- |
-| PocketBase server              | 0.43.1  | exact pin in `.pb-version`                               |
-| Node (Docker build stage)      | 26.x    | current LTS ("Lithium"), 26.15.0                         |
-| `pocketbase` (JS SDK)          | 0.29.0  |                                                          |
-| `svelte`                       | 5.60.2  |                                                          |
-| `@sveltejs/kit`                | 3.5.2   |                                                          |
-| `@sveltejs/adapter-static`     | 4.0.1   |                                                          |
-| `@sveltejs/vite-plugin-svelte` | 7.3.3   |                                                          |
-| `vite`                         | 8.4.2   |                                                          |
-| `tailwindcss`                  | 4.3.5   | with `@tailwindcss/vite` 4.3.5                           |
-| `@tailwindcss/typography`      | 0.5.20  | loaded via `@plugin` in CSS                              |
-| `@tailwindcss/forms`           | 0.5.11  | loaded via `@plugin` in CSS                              |
-| `bits-ui`                      | 2.24.0  |                                                          |
-| `shadcn-svelte` (CLI)          | 1.8.2   |                                                          |
-| `layerchart`                   | 2.16.0  |                                                          |
-| `svelte-sonner`                | 1.2.3   |                                                          |
-| `@lucide/svelte`               | 1.89.0  | `lucide-svelte` is deprecated in favour of this package |
-| `mode-watcher`                 | 1.1.0   |                                                          |
-| `@tanstack/table-core`         | 9.3.1   |                                                          |
-| `svelte-i18n`                  | 4.0.1   |                                                          |
-| `zod`                          | 4.6.7   |                                                          |
-| `vitest`                       | 5.1.2   |                                                          |
-| `@playwright/test`             | 1.65.2  |                                                          |
-| `prettier`                     | 3.10.2  |                                                          |
-| `prettier-plugin-svelte`       | 4.2.0   |                                                          |
-| `prettier-plugin-tailwindcss`  | 0.8.1   |                                                          |
-| `svelte-check`                 | 4.7.9   |                                                          |
-| `typescript`                   | 6.0.3   | **blocked from 7.x**, see below                          |
+| Package                        | Version | Notes                                                     |
+| ------------------------------ | ------- | --------------------------------------------------------- |
+| PocketBase server              | 0.43.1  | exact pin in `.pb-version`                                |
+| Node (Docker build stage)      | 26.x    | current LTS ("Lithium"), 26.15.0                          |
+| `pocketbase` (JS SDK)          | 0.29.0  |                                                           |
+| `svelte`                       | 5.60.2  |                                                           |
+| `@sveltejs/kit`                | 3.5.2   |                                                           |
+| `@sveltejs/adapter-static`     | 4.0.1   |                                                           |
+| `@sveltejs/vite-plugin-svelte` | 7.3.3   |                                                           |
+| `vite`                         | 8.4.2   |                                                           |
+| `tailwindcss`                  | 4.3.5   | with `@tailwindcss/vite` 4.3.5                            |
+| `@tailwindcss/typography`      | 0.5.20  | loaded via `@plugin` in CSS                               |
+| `@tailwindcss/forms`           | 0.5.11  | loaded via `@plugin` in CSS                               |
+| `bits-ui`                      | 2.24.0  |                                                           |
+| `shadcn-svelte` (CLI)          | 1.8.2   |                                                           |
+| `layerchart`                   | 2.16.0  |                                                           |
+| `svelte-sonner`                | 1.2.3   |                                                           |
+| `@lucide/svelte`               | 1.89.0  | `lucide-svelte` is deprecated in favour of this package   |
+| `mode-watcher`                 | 1.1.0   |                                                           |
+| `@tanstack/table-core`         | 9.3.1   |                                                           |
+| `svelte-i18n`                  | 4.0.1   |                                                           |
+| `zod`                          | 4.6.7   |                                                           |
+| `vitest`                       | 5.1.2   |                                                           |
+| `@playwright/test`             | 1.65.2  |                                                           |
+| `prettier`                     | 3.10.2  |                                                           |
+| `prettier-plugin-svelte`       | 4.2.0   |                                                           |
+| `prettier-plugin-tailwindcss`  | 0.8.1   |                                                           |
+| `svelte-check`                 | 4.7.9   |                                                           |
+| `typescript`                   | 6.0.3   | **blocked from 7.x**, see below                           |
+| `@fontsource-variable/inter`   | 5.3.1   | shadcn `vega` preset font, self-hosted; may change in #62 |
+| `tailwind-variants`            | 3.3.1   | **held at 3.x** by the shadcn-svelte registry, see below  |
+| `tw-animate-css`               | 1.4.0   | added by shadcn-svelte                                    |
+| `cn`                           | 0.5.2   | class merging for `cn()` in `#lib/utils.ts`               |
+| `sv` (scaffolding CLI)         | 1.8.0   | used once to create the app                               |
 
 Known blockers:
 
 - **TypeScript 7.0**: `svelte-check` 4.7.9 peers on `typescript ^5 || ^6`, and `@sveltejs/kit`
   3.5.2 peers on `^6.0.0 || ^7.1.0` (7.0.x is excluded). Use 6.0.x until `svelte-check` supports 7
   and 7.1 is released.
+
+- **tailwind-variants 4**: `shadcn-svelte add` installs `tailwind-variants@^3` for its
+  components and would downgrade 4.x on every component add. Stay on 3.x while the registry
+  requires it.
+- **`postcss-selector-parser`**: `@tailwindcss/typography` 0.5.20 pins 6.0.10, which has a
+  moderate advisory (GHSA-rj75-hqrm-r3gf). `package.json` `overrides` forces `^6.1.6`
+  (same major). Drop the override when typography ships a fixed range.
 
 Update this table when a ticket installs a package or bumps a version.
 
@@ -90,7 +102,7 @@ Update this table when a ticket installs a package or bumps a version.
 
 - **PocketBase**, latest release. Custom logic lives in JSVM hooks (`hooks/*.pb.js`, goja
   runtime). There is no npm in hooks; `require()` loads only local CommonJS files, e.g.
-  `` require(`${__hooks}/lib/x.js`) ``.
+  ``require(`${__hooks}/lib/x.js`)``.
 - Schema is defined by JS migrations in `migrations/`.
 - Custom routes live under `/api/bananasplit/...`.
 
@@ -102,13 +114,26 @@ Update this table when a ticket installs a package or bumps a version.
   plugin, no `tailwind.config.*`; plugins via `@plugin` in CSS.
 - shadcn-svelte (current CLI, bits-ui 2, Tailwind 4 flavour), `@lucide/svelte`, svelte-sonner,
   mode-watcher, layerchart 2, the `pocketbase` JS SDK, `@tanstack/table-core`, zod, svelte-i18n.
+- SvelteKit 3 has no `svelte.config.js`: Kit options (adapter, compiler options) live in the
+  `sveltekit()` plugin call in `vite.config.ts`.
+- `src/lib` is imported through the package.json subpath import `#lib/*` (SvelteKit 3's
+  replacement for `$lib`), **with the `.js` extension**, e.g. `import { pb } from '#lib/pocketbase.js'`.
+  shadcn-svelte is configured with the same aliases (`components.json`).
+- shadcn-svelte was initialised with the `vega` preset (neutral base, lucide icons, Inter). The
+  bananasplit identity replaces its theme variables in bananasplit#62.
 
 ### Deployment: single container
 
 - Multi-stage Dockerfile: a Node (current LTS) stage builds the SPA into `/pb/pb_public`; the final
   alpine image has the PocketBase binary (downloaded from the new host, amd64 + arm64),
   `migrations/` copied to `/pb/pb_migrations` and `hooks/` to `/pb/pb_hooks`.
-- `compose.yml` mounts `./pocketbase/pb_data`.
+- `compose.yml` mounts `./pocketbase/pb_data`, plus `hooks/` and `migrations/` so they can be
+  edited without rebuilding.
+- The Dockerfile reads the PocketBase version from `.pb-version` (override with
+  `--build-arg PB_VERSION=x.y.z`) and downloads the binary for `TARGETARCH`.
+- First run: create the superuser from the installer link PocketBase prints in the logs, or run
+  `pocketbase superuser upsert <email> <password>` (in the container: `/pb/pocketbase superuser
+upsert ... --dir=/pb/pb_data`).
 - Same origin: in production the SDK base URL is `window.location.origin` (no build-time URL). In
   dev, Vite proxies `/api` and `/_` to `http://localhost:8090`.
 

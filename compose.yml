@@ -1,0 +1,15 @@
+services:
+  bananasplit:
+    build: .
+    ports:
+      - '8090:8090'
+    volumes:
+      - ./pocketbase/pb_data:/pb/pb_data
+      - ./hooks:/pb/pb_hooks
+      - ./migrations:/pb/pb_migrations
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:8090/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

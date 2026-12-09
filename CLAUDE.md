@@ -35,4 +35,14 @@ current when your task changes any of them.
 
 ## Commands
 
-No commands yet; the scaffold (bananasplit#2) and test (bananasplit#3) tickets add them here.
+- `scripts/dev.sh`: download the pinned PocketBase (cached in `pocketbase/bin/<version>/`), run it
+  on :8090 with `hooks/`, `migrations/` and data in `pocketbase/pb_data`, plus `npm run dev` on
+  :5173 (proxies `/api` and `/_` to PocketBase). `scripts/dev.sh --pb-only` runs just PocketBase.
+- `npm run build`: static SPA into `build/`.
+- `npm run check`: svelte-check (types).
+- `npm run prettier`: check formatting; `npm run format` fixes it.
+- `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
+- Superuser for local dev: `pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert <email>
+<password> --dir=pocketbase/pb_data`.
+
+Imports from `src/lib` use `#lib/...` with a `.js` extension (SvelteKit 3 removed `$lib`).

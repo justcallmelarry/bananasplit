@@ -1,0 +1,15 @@
+node_modules/
+.svelte-kit/
+build/
+pb_data/
+pocketbase/
+test-results/
+playwright-report/
+
+.env
+.env.*
+!.env.example
+.env.local
+
+.DS_Store
+vite.config.ts.timestamp-*
