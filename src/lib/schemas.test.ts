@@ -58,6 +58,11 @@ describe('expenseFormSchema, split by amount', () => {
 		expect(issueMessages(byAmountExpense('100', ['50', '30', '20,00']))).toEqual([]);
 	});
 
+	it('takes the amounts of an income as magnitudes', () => {
+		expect(issueMessages(byAmountExpense('-100', ['60', '40']))).toEqual([]);
+		expect(issueMessages(byAmountExpense('-100', ['60', '50']))).toEqual(['amountSum']);
+	});
+
 	it('reports an emptied amount instead of throwing on it', () => {
 		expect(issueMessages(byAmountExpense('100', ['60', '']))).toEqual([
 			'noZeroShares',
@@ -185,6 +190,16 @@ describe('expenseFormSchema, errors', () => {
 		[{ originalCurrency: 'eur' }, 'currencyCode']
 	] as [Partial<ExpenseFormInput>, string][])('%j -> %s', (overrides, message) => {
 		expect(issueMessages(expense(overrides))).toEqual([message]);
+	});
+
+	it('limits the total number of shares to what the split engine accepts', () => {
+		const bySharesExpense = (shares: string[]) =>
+			expense({
+				splitMode: 'BY_SHARES',
+				paidFor: shares.map((s, i) => ({ participant: `p${i}`, shares: s }))
+			});
+		expect(issueMessages(bySharesExpense(['45000', '45000']))).toEqual([]);
+		expect(issueMessages(bySharesExpense(['45000', '45000.01']))).toEqual(['sharesTooLarge']);
 	});
 
 	it('requires percentages to add up to 100', () => {

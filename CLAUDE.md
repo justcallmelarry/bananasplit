@@ -41,6 +41,8 @@ current when your task changes any of them.
   on :8090 with `hooks/`, `migrations/` and data in `pocketbase/pb_data`, plus `npm run dev` on
   :5173 (proxies `/api` and `/_` to PocketBase). `scripts/dev.sh --pb-only` runs just PocketBase.
 - `npm run build`: static SPA into `build/`.
+- `npm run build:splits`: rebuild `hooks/lib/splits.js` from `src/lib/splits/` after changing the
+  split engine (a unit test fails when it is stale). Read `docs/splits.md` first.
 - `npm run check`: svelte-check (types).
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.

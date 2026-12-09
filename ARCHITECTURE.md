@@ -85,6 +85,8 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `svelte-i18n`                  | 4.0.1        |                                                               |
 | `zod`                          | 4.6.7        |                                                               |
 | `vitest`                       | 5.1.2        |                                                               |
+| `fast-check`                   | 4.11.0       | property tests of the split engine                            |
+| `esbuild`                      | 0.28.2       | builds `hooks/lib/splits.js` (`npm run build:splits`)         |
 | `@playwright/test`             | 1.65.2       |                                                               |
 | `prettier`                     | 3.10.2       |                                                               |
 | `prettier-plugin-svelte`       | 4.2.0        |                                                               |
@@ -293,8 +295,16 @@ Decisions:
 - **One split engine**: a single TypeScript source, compiled to a CommonJS file used by the
   PocketBase hooks and imported by the frontend (previews, offline). Integer-only, with asserted
   input bounds so every intermediate stays below 2^53. A BigInt oracle exists in tests only.
-- The tie-break is decided by measurement in the engine ADR (`docs/splits.md`, bananasplit#12),
-  with a per-participant hash tie-break as the default proposal.
+- **The engine is specified in [docs/splits.md](docs/splits.md)** (`engine v1`): API, `shares`
+  encoding per mode, guarantees, bounds and the measured tie-break decision. In short: Hamilton
+  apportionment; equal remainders go to the larger weight, then the lowest
+  `tiePriority(expenseId, participantId)` (stable when the participant set changes); incomes mirror
+  expenses; BY_AMOUNT shares are positive magnitudes taken as stated (Σ must equal |amount|);
+  |amount| <= 1,000,000,000, Σ weight <= 9,000,000, <= 100 participants; out-of-bounds input throws
+  `SplitError`.
+- Source `src/lib/splits/` (no deps, no `Intl`), imported by the frontend; `npm run build:splits`
+  bundles it into the committed `hooks/lib/splits.js` (a unit test fails when it is stale). goja
+  in 0.43.1 runs it unchanged (and has BigInt, which the engine does not use).
 - Testing (bananasplit#12, #52, #59): exhaustive small cases, property tests for n = 2..20, oracle
   differential tests, golden fixtures, cross-runtime parity, mutation testing, fairness simulation
   and a live integrity check.
@@ -390,8 +400,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
     replay.
 - **`expense_paid_for`**: `expense` (cascade), `participant` (cascade), `shares` (int >= 1, the
   input weight: EVENLY = 100 each, BY_SHARES = shares x 100, BY_PERCENTAGE = percent x 100 summing
-  to 10000, BY_AMOUNT = minor units), `amount` (int minor units, the stored owed amount computed by
-  the split engine). Unique (expense, participant). Σ `amount` per expense == `expense.amount` is
+  to 10000, BY_AMOUNT = minor units as a positive magnitude, also for incomes), `amount` (int
+  minor units, the stored owed amount computed by the split engine). Unique (expense, participant). Σ `amount` per expense == `expense.amount` is
   guaranteed by the write route and checked by the integrity job.
 - **`expense_documents`**: `group` (cascade), `expense` (optional until the expense route attaches
   it; cascade), `file` (one protected image: jpeg/png/webp/gif/heic/heif, <= 10 MB, thumb

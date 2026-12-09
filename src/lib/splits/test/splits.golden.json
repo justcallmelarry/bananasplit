@@ -1,0 +1,1462 @@
+{
+	"version": "engine v1",
+	"note": "Frozen outputs. Changing any requires a new engine version and a migration note in docs/splits.md.",
+	"computeOwed": [
+		{
+			"name": "USD 1.00 / 3",
+			"input": {
+				"seed": "q3k9w2m1x8z7c4v",
+				"amount": 100,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 34,
+				"bob": 33,
+				"carol": 33
+			}
+		},
+		{
+			"name": "USD 100.00 / 7",
+			"input": {
+				"seed": "a1b2c3d4e5f6g7h",
+				"amount": 10000,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					},
+					{
+						"participant": "dave",
+						"shares": 100
+					},
+					{
+						"participant": "erin",
+						"shares": 100
+					},
+					{
+						"participant": "frank",
+						"shares": 100
+					},
+					{
+						"participant": "grace",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 1429,
+				"bob": 1428,
+				"carol": 1429,
+				"dave": 1429,
+				"erin": 1428,
+				"frank": 1428,
+				"grace": 1429
+			}
+		},
+		{
+			"name": "USD 0.01 / 20",
+			"input": {
+				"seed": "z9y8x7w6v5u4t3s",
+				"amount": 1,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					},
+					{
+						"participant": "dave",
+						"shares": 100
+					},
+					{
+						"participant": "erin",
+						"shares": 100
+					},
+					{
+						"participant": "frank",
+						"shares": 100
+					},
+					{
+						"participant": "grace",
+						"shares": 100
+					},
+					{
+						"participant": "heidi",
+						"shares": 100
+					},
+					{
+						"participant": "ivan",
+						"shares": 100
+					},
+					{
+						"participant": "judy",
+						"shares": 100
+					},
+					{
+						"participant": "ken",
+						"shares": 100
+					},
+					{
+						"participant": "liam",
+						"shares": 100
+					},
+					{
+						"participant": "mia",
+						"shares": 100
+					},
+					{
+						"participant": "nina",
+						"shares": 100
+					},
+					{
+						"participant": "oscar",
+						"shares": 100
+					},
+					{
+						"participant": "peggy",
+						"shares": 100
+					},
+					{
+						"participant": "quinn",
+						"shares": 100
+					},
+					{
+						"participant": "rose",
+						"shares": 100
+					},
+					{
+						"participant": "sam",
+						"shares": 100
+					},
+					{
+						"participant": "trent",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 0,
+				"bob": 0,
+				"carol": 0,
+				"dave": 0,
+				"erin": 0,
+				"frank": 0,
+				"grace": 0,
+				"heidi": 0,
+				"ivan": 0,
+				"judy": 1,
+				"ken": 0,
+				"liam": 0,
+				"mia": 0,
+				"nina": 0,
+				"oscar": 0,
+				"peggy": 0,
+				"quinn": 0,
+				"rose": 0,
+				"sam": 0,
+				"trent": 0
+			}
+		},
+		{
+			"name": "USD 0.19 / 20",
+			"input": {
+				"seed": "m0n1b2v3c4x5z6l",
+				"amount": 19,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					},
+					{
+						"participant": "dave",
+						"shares": 100
+					},
+					{
+						"participant": "erin",
+						"shares": 100
+					},
+					{
+						"participant": "frank",
+						"shares": 100
+					},
+					{
+						"participant": "grace",
+						"shares": 100
+					},
+					{
+						"participant": "heidi",
+						"shares": 100
+					},
+					{
+						"participant": "ivan",
+						"shares": 100
+					},
+					{
+						"participant": "judy",
+						"shares": 100
+					},
+					{
+						"participant": "ken",
+						"shares": 100
+					},
+					{
+						"participant": "liam",
+						"shares": 100
+					},
+					{
+						"participant": "mia",
+						"shares": 100
+					},
+					{
+						"participant": "nina",
+						"shares": 100
+					},
+					{
+						"participant": "oscar",
+						"shares": 100
+					},
+					{
+						"participant": "peggy",
+						"shares": 100
+					},
+					{
+						"participant": "quinn",
+						"shares": 100
+					},
+					{
+						"participant": "rose",
+						"shares": 100
+					},
+					{
+						"participant": "sam",
+						"shares": 100
+					},
+					{
+						"participant": "trent",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 1,
+				"bob": 1,
+				"carol": 1,
+				"dave": 1,
+				"erin": 1,
+				"frank": 0,
+				"grace": 1,
+				"heidi": 1,
+				"ivan": 1,
+				"judy": 1,
+				"ken": 1,
+				"liam": 1,
+				"mia": 1,
+				"nina": 1,
+				"oscar": 1,
+				"peggy": 1,
+				"quinn": 1,
+				"rose": 1,
+				"sam": 1,
+				"trent": 1
+			}
+		},
+		{
+			"name": "USD 100.00 / 13",
+			"input": {
+				"seed": "p0o9i8u7y6t5r4e",
+				"amount": 10000,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					},
+					{
+						"participant": "dave",
+						"shares": 100
+					},
+					{
+						"participant": "erin",
+						"shares": 100
+					},
+					{
+						"participant": "frank",
+						"shares": 100
+					},
+					{
+						"participant": "grace",
+						"shares": 100
+					},
+					{
+						"participant": "heidi",
+						"shares": 100
+					},
+					{
+						"participant": "ivan",
+						"shares": 100
+					},
+					{
+						"participant": "judy",
+						"shares": 100
+					},
+					{
+						"participant": "ken",
+						"shares": 100
+					},
+					{
+						"participant": "liam",
+						"shares": 100
+					},
+					{
+						"participant": "mia",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 769,
+				"bob": 769,
+				"carol": 769,
+				"dave": 769,
+				"erin": 769,
+				"frank": 770,
+				"grace": 769,
+				"heidi": 769,
+				"ivan": 770,
+				"judy": 769,
+				"ken": 769,
+				"liam": 769,
+				"mia": 770
+			}
+		},
+		{
+			"name": "JPY 100 / 3",
+			"input": {
+				"seed": "j1p2y3j4p5y6j7p",
+				"amount": 100,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 33,
+				"bob": 34,
+				"carol": 33
+			}
+		},
+		{
+			"name": "KWD 1.000 / 7",
+			"input": {
+				"seed": "k1w2d3k4w5d6k7w",
+				"amount": 1000,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					},
+					{
+						"participant": "dave",
+						"shares": 100
+					},
+					{
+						"participant": "erin",
+						"shares": 100
+					},
+					{
+						"participant": "frank",
+						"shares": 100
+					},
+					{
+						"participant": "grace",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 143,
+				"bob": 142,
+				"carol": 143,
+				"dave": 143,
+				"erin": 143,
+				"frank": 143,
+				"grace": 143
+			}
+		},
+		{
+			"name": "USD 100.00 by shares 1:2:3",
+			"input": {
+				"seed": "s1h2a3r4e5s6s7h",
+				"amount": 10000,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 200
+					},
+					{
+						"participant": "carol",
+						"shares": 300
+					}
+				]
+			},
+			"owed": {
+				"alice": 1667,
+				"bob": 3333,
+				"carol": 5000
+			}
+		},
+		{
+			"name": "USD 100.00 by shares 1.5:1",
+			"input": {
+				"seed": "s9h8a7r6e5s4s3h",
+				"amount": 10000,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 150
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": 6000,
+				"bob": 4000
+			}
+		},
+		{
+			"name": "USD 100.01 by percentage 33.33/33.33/33.34",
+			"input": {
+				"seed": "p1e2r3c4e5n6t7p",
+				"amount": 10001,
+				"splitMode": "BY_PERCENTAGE",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 3333
+					},
+					{
+						"participant": "bob",
+						"shares": 3333
+					},
+					{
+						"participant": "carol",
+						"shares": 3334
+					}
+				]
+			},
+			"owed": {
+				"alice": 3333,
+				"bob": 3333,
+				"carol": 3335
+			}
+		},
+		{
+			"name": "USD 10.00 by even percentages / 3",
+			"input": {
+				"seed": "e1v2e3n4p5c6t7e",
+				"amount": 1000,
+				"splitMode": "BY_PERCENTAGE",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 3334
+					},
+					{
+						"participant": "bob",
+						"shares": 3333
+					},
+					{
+						"participant": "carol",
+						"shares": 3333
+					}
+				]
+			},
+			"owed": {
+				"alice": 334,
+				"bob": 333,
+				"carol": 333
+			}
+		},
+		{
+			"name": "USD 10.00 by amount, exact",
+			"input": {
+				"seed": "a9m8o7u6n5t4a3m",
+				"amount": 1000,
+				"splitMode": "BY_AMOUNT",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 333
+					},
+					{
+						"participant": "bob",
+						"shares": 333
+					},
+					{
+						"participant": "carol",
+						"shares": 334
+					}
+				]
+			},
+			"owed": {
+				"alice": 333,
+				"bob": 333,
+				"carol": 334
+			}
+		},
+		{
+			"name": "USD -95.00 / 3 (income)",
+			"input": {
+				"seed": "i1n2c3o4m5e6i7n",
+				"amount": -9500,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 100
+					},
+					{
+						"participant": "bob",
+						"shares": 100
+					},
+					{
+						"participant": "carol",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"alice": -3167,
+				"bob": -3166,
+				"carol": -3167
+			}
+		},
+		{
+			"name": "USD -10.00 by amount (income)",
+			"input": {
+				"seed": "i9n8c7o6m5e4i3n",
+				"amount": -1000,
+				"splitMode": "BY_AMOUNT",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 600
+					},
+					{
+						"participant": "bob",
+						"shares": 400
+					}
+				]
+			},
+			"owed": {
+				"alice": -600,
+				"bob": -400
+			}
+		},
+		{
+			"name": "largest amount, extreme ratio",
+			"input": {
+				"seed": "m1a2x3m4a5x6m7a",
+				"amount": 1000000000,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 1000000
+					}
+				]
+			},
+			"owed": {
+				"alice": 1000,
+				"bob": 999999000
+			}
+		},
+		{
+			"name": "largest amount / 100",
+			"input": {
+				"seed": "m9a8x7m6a5x4m3a",
+				"amount": 1000000000,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "p000",
+						"shares": 100
+					},
+					{
+						"participant": "p001",
+						"shares": 100
+					},
+					{
+						"participant": "p002",
+						"shares": 100
+					},
+					{
+						"participant": "p003",
+						"shares": 100
+					},
+					{
+						"participant": "p004",
+						"shares": 100
+					},
+					{
+						"participant": "p005",
+						"shares": 100
+					},
+					{
+						"participant": "p006",
+						"shares": 100
+					},
+					{
+						"participant": "p007",
+						"shares": 100
+					},
+					{
+						"participant": "p008",
+						"shares": 100
+					},
+					{
+						"participant": "p009",
+						"shares": 100
+					},
+					{
+						"participant": "p010",
+						"shares": 100
+					},
+					{
+						"participant": "p011",
+						"shares": 100
+					},
+					{
+						"participant": "p012",
+						"shares": 100
+					},
+					{
+						"participant": "p013",
+						"shares": 100
+					},
+					{
+						"participant": "p014",
+						"shares": 100
+					},
+					{
+						"participant": "p015",
+						"shares": 100
+					},
+					{
+						"participant": "p016",
+						"shares": 100
+					},
+					{
+						"participant": "p017",
+						"shares": 100
+					},
+					{
+						"participant": "p018",
+						"shares": 100
+					},
+					{
+						"participant": "p019",
+						"shares": 100
+					},
+					{
+						"participant": "p020",
+						"shares": 100
+					},
+					{
+						"participant": "p021",
+						"shares": 100
+					},
+					{
+						"participant": "p022",
+						"shares": 100
+					},
+					{
+						"participant": "p023",
+						"shares": 100
+					},
+					{
+						"participant": "p024",
+						"shares": 100
+					},
+					{
+						"participant": "p025",
+						"shares": 100
+					},
+					{
+						"participant": "p026",
+						"shares": 100
+					},
+					{
+						"participant": "p027",
+						"shares": 100
+					},
+					{
+						"participant": "p028",
+						"shares": 100
+					},
+					{
+						"participant": "p029",
+						"shares": 100
+					},
+					{
+						"participant": "p030",
+						"shares": 100
+					},
+					{
+						"participant": "p031",
+						"shares": 100
+					},
+					{
+						"participant": "p032",
+						"shares": 100
+					},
+					{
+						"participant": "p033",
+						"shares": 100
+					},
+					{
+						"participant": "p034",
+						"shares": 100
+					},
+					{
+						"participant": "p035",
+						"shares": 100
+					},
+					{
+						"participant": "p036",
+						"shares": 100
+					},
+					{
+						"participant": "p037",
+						"shares": 100
+					},
+					{
+						"participant": "p038",
+						"shares": 100
+					},
+					{
+						"participant": "p039",
+						"shares": 100
+					},
+					{
+						"participant": "p040",
+						"shares": 100
+					},
+					{
+						"participant": "p041",
+						"shares": 100
+					},
+					{
+						"participant": "p042",
+						"shares": 100
+					},
+					{
+						"participant": "p043",
+						"shares": 100
+					},
+					{
+						"participant": "p044",
+						"shares": 100
+					},
+					{
+						"participant": "p045",
+						"shares": 100
+					},
+					{
+						"participant": "p046",
+						"shares": 100
+					},
+					{
+						"participant": "p047",
+						"shares": 100
+					},
+					{
+						"participant": "p048",
+						"shares": 100
+					},
+					{
+						"participant": "p049",
+						"shares": 100
+					},
+					{
+						"participant": "p050",
+						"shares": 100
+					},
+					{
+						"participant": "p051",
+						"shares": 100
+					},
+					{
+						"participant": "p052",
+						"shares": 100
+					},
+					{
+						"participant": "p053",
+						"shares": 100
+					},
+					{
+						"participant": "p054",
+						"shares": 100
+					},
+					{
+						"participant": "p055",
+						"shares": 100
+					},
+					{
+						"participant": "p056",
+						"shares": 100
+					},
+					{
+						"participant": "p057",
+						"shares": 100
+					},
+					{
+						"participant": "p058",
+						"shares": 100
+					},
+					{
+						"participant": "p059",
+						"shares": 100
+					},
+					{
+						"participant": "p060",
+						"shares": 100
+					},
+					{
+						"participant": "p061",
+						"shares": 100
+					},
+					{
+						"participant": "p062",
+						"shares": 100
+					},
+					{
+						"participant": "p063",
+						"shares": 100
+					},
+					{
+						"participant": "p064",
+						"shares": 100
+					},
+					{
+						"participant": "p065",
+						"shares": 100
+					},
+					{
+						"participant": "p066",
+						"shares": 100
+					},
+					{
+						"participant": "p067",
+						"shares": 100
+					},
+					{
+						"participant": "p068",
+						"shares": 100
+					},
+					{
+						"participant": "p069",
+						"shares": 100
+					},
+					{
+						"participant": "p070",
+						"shares": 100
+					},
+					{
+						"participant": "p071",
+						"shares": 100
+					},
+					{
+						"participant": "p072",
+						"shares": 100
+					},
+					{
+						"participant": "p073",
+						"shares": 100
+					},
+					{
+						"participant": "p074",
+						"shares": 100
+					},
+					{
+						"participant": "p075",
+						"shares": 100
+					},
+					{
+						"participant": "p076",
+						"shares": 100
+					},
+					{
+						"participant": "p077",
+						"shares": 100
+					},
+					{
+						"participant": "p078",
+						"shares": 100
+					},
+					{
+						"participant": "p079",
+						"shares": 100
+					},
+					{
+						"participant": "p080",
+						"shares": 100
+					},
+					{
+						"participant": "p081",
+						"shares": 100
+					},
+					{
+						"participant": "p082",
+						"shares": 100
+					},
+					{
+						"participant": "p083",
+						"shares": 100
+					},
+					{
+						"participant": "p084",
+						"shares": 100
+					},
+					{
+						"participant": "p085",
+						"shares": 100
+					},
+					{
+						"participant": "p086",
+						"shares": 100
+					},
+					{
+						"participant": "p087",
+						"shares": 100
+					},
+					{
+						"participant": "p088",
+						"shares": 100
+					},
+					{
+						"participant": "p089",
+						"shares": 100
+					},
+					{
+						"participant": "p090",
+						"shares": 100
+					},
+					{
+						"participant": "p091",
+						"shares": 100
+					},
+					{
+						"participant": "p092",
+						"shares": 100
+					},
+					{
+						"participant": "p093",
+						"shares": 100
+					},
+					{
+						"participant": "p094",
+						"shares": 100
+					},
+					{
+						"participant": "p095",
+						"shares": 100
+					},
+					{
+						"participant": "p096",
+						"shares": 100
+					},
+					{
+						"participant": "p097",
+						"shares": 100
+					},
+					{
+						"participant": "p098",
+						"shares": 100
+					},
+					{
+						"participant": "p099",
+						"shares": 100
+					}
+				]
+			},
+			"owed": {
+				"p000": 10000000,
+				"p001": 10000000,
+				"p002": 10000000,
+				"p003": 10000000,
+				"p004": 10000000,
+				"p005": 10000000,
+				"p006": 10000000,
+				"p007": 10000000,
+				"p008": 10000000,
+				"p009": 10000000,
+				"p010": 10000000,
+				"p011": 10000000,
+				"p012": 10000000,
+				"p013": 10000000,
+				"p014": 10000000,
+				"p015": 10000000,
+				"p016": 10000000,
+				"p017": 10000000,
+				"p018": 10000000,
+				"p019": 10000000,
+				"p020": 10000000,
+				"p021": 10000000,
+				"p022": 10000000,
+				"p023": 10000000,
+				"p024": 10000000,
+				"p025": 10000000,
+				"p026": 10000000,
+				"p027": 10000000,
+				"p028": 10000000,
+				"p029": 10000000,
+				"p030": 10000000,
+				"p031": 10000000,
+				"p032": 10000000,
+				"p033": 10000000,
+				"p034": 10000000,
+				"p035": 10000000,
+				"p036": 10000000,
+				"p037": 10000000,
+				"p038": 10000000,
+				"p039": 10000000,
+				"p040": 10000000,
+				"p041": 10000000,
+				"p042": 10000000,
+				"p043": 10000000,
+				"p044": 10000000,
+				"p045": 10000000,
+				"p046": 10000000,
+				"p047": 10000000,
+				"p048": 10000000,
+				"p049": 10000000,
+				"p050": 10000000,
+				"p051": 10000000,
+				"p052": 10000000,
+				"p053": 10000000,
+				"p054": 10000000,
+				"p055": 10000000,
+				"p056": 10000000,
+				"p057": 10000000,
+				"p058": 10000000,
+				"p059": 10000000,
+				"p060": 10000000,
+				"p061": 10000000,
+				"p062": 10000000,
+				"p063": 10000000,
+				"p064": 10000000,
+				"p065": 10000000,
+				"p066": 10000000,
+				"p067": 10000000,
+				"p068": 10000000,
+				"p069": 10000000,
+				"p070": 10000000,
+				"p071": 10000000,
+				"p072": 10000000,
+				"p073": 10000000,
+				"p074": 10000000,
+				"p075": 10000000,
+				"p076": 10000000,
+				"p077": 10000000,
+				"p078": 10000000,
+				"p079": 10000000,
+				"p080": 10000000,
+				"p081": 10000000,
+				"p082": 10000000,
+				"p083": 10000000,
+				"p084": 10000000,
+				"p085": 10000000,
+				"p086": 10000000,
+				"p087": 10000000,
+				"p088": 10000000,
+				"p089": 10000000,
+				"p090": 10000000,
+				"p091": 10000000,
+				"p092": 10000000,
+				"p093": 10000000,
+				"p094": 10000000,
+				"p095": 10000000,
+				"p096": 10000000,
+				"p097": 10000000,
+				"p098": 10000000,
+				"p099": 10000000
+			}
+		},
+		{
+			"name": "Spliit: 95.00 / 3 evenly",
+			"input": {
+				"seed": "e1",
+				"amount": 9500,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 1
+					},
+					{
+						"participant": "carol",
+						"shares": 1
+					}
+				]
+			},
+			"owed": {
+				"alice": 3166,
+				"bob": 3167,
+				"carol": 3167
+			}
+		},
+		{
+			"name": "Spliit: 95.00 / 3 by shares",
+			"input": {
+				"seed": "e1",
+				"amount": 9500,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 1
+					},
+					{
+						"participant": "carol",
+						"shares": 1
+					}
+				]
+			},
+			"owed": {
+				"alice": 3166,
+				"bob": 3167,
+				"carol": 3167
+			}
+		},
+		{
+			"name": "Spliit: 95.00 / 3 by percentage",
+			"input": {
+				"seed": "e1",
+				"amount": 9500,
+				"splitMode": "BY_PERCENTAGE",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 1
+					},
+					{
+						"participant": "carol",
+						"shares": 1
+					}
+				]
+			},
+			"owed": {
+				"alice": 3166,
+				"bob": 3167,
+				"carol": 3167
+			}
+		},
+		{
+			"name": "Spliit: 95.00 / 3 by amount",
+			"input": {
+				"seed": "e1",
+				"amount": 9500,
+				"splitMode": "BY_AMOUNT",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 3166
+					},
+					{
+						"participant": "bob",
+						"shares": 3167
+					},
+					{
+						"participant": "carol",
+						"shares": 3167
+					}
+				]
+			},
+			"owed": {
+				"alice": 3166,
+				"bob": 3167,
+				"carol": 3167
+			}
+		},
+		{
+			"name": "Spliit: EVENLY ignores stored shares",
+			"input": {
+				"seed": "e1",
+				"amount": 100,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 7
+					},
+					{
+						"participant": "bob",
+						"shares": 1
+					}
+				]
+			},
+			"owed": {
+				"alice": 50,
+				"bob": 50
+			}
+		},
+		{
+			"name": "Spliit: by shares 1:2",
+			"input": {
+				"seed": "e1",
+				"amount": 100,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 2
+					}
+				]
+			},
+			"owed": {
+				"alice": 33,
+				"bob": 67
+			}
+		},
+		{
+			"name": "Spliit: by amount 333/333/334",
+			"input": {
+				"seed": "e1",
+				"amount": 1000,
+				"splitMode": "BY_AMOUNT",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 333
+					},
+					{
+						"participant": "bob",
+						"shares": 333
+					},
+					{
+						"participant": "carol",
+						"shares": 334
+					}
+				]
+			},
+			"owed": {
+				"alice": 333,
+				"bob": 333,
+				"carol": 334
+			}
+		},
+		{
+			"name": "Spliit: percentages not adding to 100 % are a ratio",
+			"input": {
+				"seed": "e1",
+				"amount": 100,
+				"splitMode": "BY_PERCENTAGE",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 6000
+					},
+					{
+						"participant": "bob",
+						"shares": 2000
+					}
+				]
+			},
+			"owed": {
+				"alice": 75,
+				"bob": 25
+			}
+		},
+		{
+			"name": "Spliit: income -95.00 / 3",
+			"input": {
+				"seed": "e1",
+				"amount": -9500,
+				"splitMode": "EVENLY",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 1
+					},
+					{
+						"participant": "bob",
+						"shares": 1
+					},
+					{
+						"participant": "carol",
+						"shares": 1
+					}
+				]
+			},
+			"owed": {
+				"alice": -3166,
+				"bob": -3167,
+				"carol": -3167
+			}
+		},
+		{
+			"name": "Spliit: zero total shares",
+			"input": {
+				"seed": "e1",
+				"amount": 100,
+				"splitMode": "BY_SHARES",
+				"paidFor": [
+					{
+						"participant": "alice",
+						"shares": 0
+					},
+					{
+						"participant": "bob",
+						"shares": 0
+					}
+				]
+			},
+			"owed": {
+				"alice": 0,
+				"bob": 0
+			}
+		},
+		{
+			"name": "Spliit: nobody paid for",
+			"input": {
+				"seed": "e1",
+				"amount": 100,
+				"splitMode": "EVENLY",
+				"paidFor": []
+			},
+			"owed": {}
+		}
+	],
+	"distribute": [
+		{
+			"amount": 9500,
+			"count": 3,
+			"parts": [3167, 3167, 3166]
+		},
+		{
+			"amount": 900,
+			"count": 3,
+			"parts": [300, 300, 300]
+		},
+		{
+			"amount": -9500,
+			"count": 3,
+			"parts": [-3167, -3167, -3166]
+		},
+		{
+			"amount": 100,
+			"count": 0,
+			"parts": []
+		},
+		{
+			"amount": 102,
+			"count": 4,
+			"seed": "seed",
+			"parts": [25, 26, 26, 25]
+		},
+		{
+			"amount": -7,
+			"count": 5,
+			"seed": "seed",
+			"parts": [-1, -2, -2, -1, -1]
+		}
+	]
+}

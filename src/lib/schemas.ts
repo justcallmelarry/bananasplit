@@ -18,6 +18,7 @@ import {
 	SHARE_SCALE_DIGITS
 } from './rules.js';
 import { normalizeShare } from './shares.js';
+import { MAX_TOTAL_WEIGHT } from './splits/index.js';
 import { RECURRENCE_RULES, SPLIT_MODES, type SplitMode } from './types.js';
 
 // Issue messages are i18n keys (Spliit's, plus tooManyDecimals, invalidDate, currencyCode).
@@ -204,9 +205,16 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 
 			if (expense.splitMode === 'BY_AMOUNT' && typeof expense.amount === 'number') {
 				// An emptied or half-typed share is reported on its own; it does not break the sum.
+				// Shares are magnitudes: an income's are typed positive like an expense's.
 				const sum = shares('BY_AMOUNT').reduce((acc, r) => acc + (r.ok ? r.shares : 0), 0);
-				if (sum !== expense.amount) {
+				if (sum !== Math.abs(expense.amount)) {
 					ctx.addIssue({ code: 'custom', message: 'amountSum', path: ['paidFor'] });
+				}
+			}
+			if (expense.splitMode === 'BY_SHARES') {
+				const sum = shares('BY_SHARES').reduce((acc, r) => acc + (r.ok ? r.shares : 0), 0);
+				if (sum > MAX_TOTAL_WEIGHT) {
+					ctx.addIssue({ code: 'custom', message: 'sharesTooLarge', path: ['paidFor'] });
 				}
 			}
 			if (expense.splitMode === 'BY_PERCENTAGE') {
