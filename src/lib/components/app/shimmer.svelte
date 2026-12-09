@@ -5,7 +5,7 @@
 	let { rows = 3, class: className = 'h-16' }: { rows?: number; class?: string } = $props();
 </script>
 
-<div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
+<div class="flex flex-col gap-2" role="status" aria-busy="true" aria-label="Loading">
 	{#each { length: rows }, i (i)}
 		<Skeleton class={className} />
 	{/each}

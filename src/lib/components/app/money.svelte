@@ -15,12 +15,14 @@
 		amount: number;
 		currency: Currency;
 		bold?: boolean;
-		/** Positive/negative colour for balances; the sign stays in the text, so colour is never the only signal. */
+		/** Positive/negative colour for balances, with an explicit sign so colour is never the only signal. */
 		colored?: boolean;
 		class?: string;
 	} = $props();
 
-	const text = $derived(formatMoney(amount, currency, formatPrefs.moneyOptions));
+	const text = $derived(
+		formatMoney(amount, currency, { ...formatPrefs.moneyOptions, signed: colored })
+	);
 </script>
 
 <span

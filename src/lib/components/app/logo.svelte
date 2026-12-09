@@ -1,8 +1,13 @@
 <script lang="ts">
-	import { Banana } from '@lucide/svelte';
+	import { cn } from '#lib/utils.js';
+	import BananaMark from './banana-mark.svelte';
+
+	let { href = '/', class: className }: { href?: string; class?: string } = $props();
 </script>
 
-<a href="/" class="flex items-center gap-2 font-bold tracking-tight">
-	<Banana class="size-6 text-yellow-500" />
-	<span>bananasplit</span>
+<a {href} class={cn('flex shrink-0 items-center gap-2 rounded-md', className)}>
+	<BananaMark class="size-8" />
+	<span class="text-lg font-semibold tracking-tight">
+		banana<span class="text-muted-foreground">split</span>
+	</span>
 </a>

@@ -2,45 +2,13 @@
 //   node scripts/check-contrast.mjs [css file] [light selector] [dark selector]
 // Defaults: src/app.css, ':root', '.dark'. Exits 1 when a pair is below its minimum.
 import { readFileSync } from 'node:fs';
+import { parseOklch, tokenBlock } from './lib/oklch.mjs';
 
 const [file = 'src/app.css', lightSel = ':root', darkSel = '.dark'] = process.argv.slice(2);
 const css = readFileSync(file, 'utf8');
 
-/** The custom properties declared directly in the first rule whose selector is exactly `selector`. */
-function block(selector) {
-	const re = new RegExp(
-		`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`
-	);
-	const match = css.match(re);
-	if (!match) throw new Error(`no rule for ${selector} in ${file}`);
-	return Object.fromEntries(
-		[...match[2].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()])
-	);
-}
-
-/** oklch(L C h [/ a]) -> gamma-encoded sRGB [r, g, b] in 0..1 plus alpha. */
-function parse(value) {
-	const m = value.match(
-		/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/
-	);
-	if (!m) throw new Error(`unsupported colour ${value}`);
-	const L = Number(m[1]) / (m[2] ? 100 : 1);
-	const C = Number(m[3]);
-	const h = (Number(m[4]) * Math.PI) / 180;
-	const alpha = m[5] === undefined ? 1 : Number(m[5]) / (m[6] ? 100 : 1);
-	const a = C * Math.cos(h);
-	const b = C * Math.sin(h);
-	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-	const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-	const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-	const linear = [
-		4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
-		-1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
-		-0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s
-	].map((c) => Math.min(1, Math.max(0, c)));
-	const encode = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-	return { rgb: linear.map(encode), alpha };
-}
+const block = (selector) => tokenBlock(css, selector);
+const parse = parseOklch;
 
 function over(fg, bg) {
 	return fg.rgb.map((c, i) => c * fg.alpha + bg.rgb[i] * (1 - fg.alpha));
@@ -108,7 +76,80 @@ for (const [mode, selector] of [
 		}
 	}
 }
+// Chart colours must stay distinguishable with colour-vision deficiencies: simulate each
+// (Machado et al. 2009, full severity, in linear sRGB) and require a minimum OKLab distance.
+const CVD = {
+	none: null,
+	protanopia: [
+		[0.152286, 1.052583, -0.204868],
+		[0.114503, 0.786281, 0.099216],
+		[-0.003882, -0.048116, 1.051998]
+	],
+	deuteranopia: [
+		[0.367322, 0.860646, -0.227968],
+		[0.280085, 0.672501, 0.047413],
+		[-0.01182, 0.04294, 0.968881]
+	],
+	tritanopia: [
+		[1.255528, -0.076749, -0.178779],
+		[-0.078411, 0.930809, 0.147602],
+		[0.004733, 0.691367, 0.3039]
+	]
+};
+const MIN_CHART_DISTANCE = 0.08;
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+function oklab([r, g, b]) {
+	const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+	const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+	const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+	return [
+		0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+		1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+		0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+	];
+}
+for (const [mode, selector] of [
+	['light', lightSel],
+	['dark', darkSel]
+]) {
+	const tokens = block(selector);
+	const names = [1, 2, 3, 4, 5].map((i) => `chart-${i}`).filter((n) => n in tokens);
+	for (const [kind, matrix] of Object.entries(CVD)) {
+		const points = names.map((n) => {
+			const lin = parse(tokens[n]).rgb.map(toLinear);
+			const sim = matrix
+				? matrix.map((row) =>
+						Math.min(
+							1,
+							Math.max(
+								0,
+								row.reduce((acc, k, i) => acc + k * lin[i], 0)
+							)
+						)
+					)
+				: lin;
+			return oklab(sim);
+		});
+		let worst = { d: Infinity, pair: '' };
+		for (let i = 0; i < points.length; i++) {
+			for (let j = i + 1; j < points.length; j++) {
+				const d = Math.hypot(...points[i].map((v, k) => v - points[j][k]));
+				if (d < worst.d) worst = { d, pair: `${names[i]}/${names[j]}` };
+			}
+		}
+		const bad = worst.d < MIN_CHART_DISTANCE;
+		if (bad) failed++;
+		if (bad || process.env.VERBOSE) {
+			console.log(
+				`${bad ? 'FAIL' : 'ok  '} ${mode.padEnd(5)} charts, ${kind.padEnd(12)} closest ${worst.pair} ΔEok ${worst.d.toFixed(3)} (min ${MIN_CHART_DISTANCE})`
+			);
+		}
+	}
+}
+
 console.log(
-	failed ? `${failed} pair(s) below WCAG AA in ${file}` : `All token pairs meet WCAG AA in ${file}`
+	failed
+		? `${failed} check(s) failed in ${file}`
+		: `All token pairs meet WCAG AA and chart colours stay distinct in ${file}`
 );
 process.exit(failed ? 1 : 0);

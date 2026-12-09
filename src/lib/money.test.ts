@@ -312,3 +312,12 @@ describe('currency lookup', () => {
 		});
 	});
 });
+
+describe('formatMoney, signed', () => {
+	const eur = getCurrency('EUR');
+	it('shows the sign of positive and negative amounts but not of zero', () => {
+		expect(formatMoney(1234, eur, { formatLocale: 'en-US', signed: true })).toBe('+€12.34');
+		expect(formatMoney(-1234, eur, { formatLocale: 'en-US', signed: true })).toBe('-€12.34');
+		expect(formatMoney(0, eur, { formatLocale: 'en-US', signed: true })).toBe('€0.00');
+	});
+});

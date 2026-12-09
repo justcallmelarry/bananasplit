@@ -31,6 +31,9 @@ current when your task changes any of them.
 - Money is integer minor units, never floats. Dates are `YYYY-MM-DD`.
 - Money becomes text only via `formatMoney` / `<Money>` and is parsed only via
   `parseMoneyInput` (`#lib/money.ts`); a guard test enforces it.
+- Colours only from the tokens in `src/app.css` (no hex, `rgb()`, `oklch()` or Tailwind palette
+  classes; a guard test enforces it). Follow `docs/design.md` and reuse the patterns in
+  `src/lib/components/app/`; the live reference is `/dev/styleguide` in `npm run dev`.
 - UI reads/writes of synced data go through `src/lib/repo`, never `pb.collection(...)` directly.
 - No superfluous or narrational comments; comment only non-obvious reasoning.
 - Every file ends with a newline.
@@ -44,6 +47,7 @@ current when your task changes any of them.
 - `npm run build:splits`: rebuild `hooks/lib/splits.js` from `src/lib/splits/` after changing the
   split engine (a unit test fails when it is stale). Read `docs/splits.md` first.
 - `npm run check`: svelte-check (types).
+- `npm run check:contrast`: WCAG AA for every colour token pair plus colour-blind-safe charts.
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.
 - `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the

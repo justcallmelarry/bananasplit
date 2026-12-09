@@ -27,6 +27,8 @@ jobs:
         run: npm run check
       - name: Formatting
         run: npm run prettier
+      - name: Colour contrast and colour-blind-safe charts
+        run: npm run check:contrast
       - name: Unit tests (includes the split engine and the hooks/lib/splits.js staleness check)
         run: npm test
       - name: Build
