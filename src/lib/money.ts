@@ -175,18 +175,33 @@ export function parseMoneyInput(
 	currency: Currency,
 	options: MoneyFormatOptions = {}
 ): ParseMoneyResult {
-	let s = text.trim();
-	if (s === '') return { ok: false, error: 'empty' };
-
 	const currencyTexts = [
 		currency.code,
 		currency.symbol,
 		currency.symbol_native,
 		getCurrencyAdornment(currency, options).text
-	]
-		.filter((t) => t !== '')
-		.sort((a, b) => b.length - a.length);
-	for (const t of currencyTexts) s = s.split(t).join('');
+	];
+	return parseDecimalInput(text, currency.decimal_digits, {
+		formatLocale: options.formatLocale,
+		strip: currencyTexts
+	});
+}
+
+/**
+ * Parses a locale-formatted decimal (same rules as `parseMoneyInput`) into an integer scaled by
+ * `10^decimalDigits`. With `round`, extra fraction digits round half away from zero instead of
+ * being an error; used for share counts and percentages.
+ */
+export function parseDecimalInput(
+	text: string,
+	decimalDigits: number,
+	options: { formatLocale?: string; round?: boolean; strip?: string[] } = {}
+): ParseMoneyResult {
+	let s = text.trim();
+	if (s === '') return { ok: false, error: 'empty' };
+
+	const strip = (options.strip ?? []).filter((t) => t !== '').sort((a, b) => b.length - a.length);
+	for (const t of strip) s = s.split(t).join('');
 	s = s.replace(SPACES, '').replace(APOSTROPHES, '');
 
 	let negative = false;
@@ -227,9 +242,9 @@ export function parseMoneyInput(
 	}
 	intPart = groups.join('');
 	if (intPart === '' && fracPart === '') return { ok: false, error: 'invalid' };
-	if (fracPart.length > currency.decimal_digits) return { ok: false, error: 'too-precise' };
+	if (fracPart.length > decimalDigits && !options.round) return { ok: false, error: 'too-precise' };
 
-	const minor = decimalStringToMinor(`${intPart}.${fracPart}`, currency.decimal_digits);
+	const minor = decimalStringToMinor(`${intPart}.${fracPart}`, decimalDigits);
 	if (minor === null) return { ok: false, error: 'too-large' };
 	return { ok: true, amount: negative && minor !== 0 ? -minor : minor };
 }

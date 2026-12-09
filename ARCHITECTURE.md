@@ -229,6 +229,22 @@ The runtime-config route (bananasplit#4) adds feature-flag vars.
   symbols/codes; more fraction digits than the currency has is an error, never a rounding. Input
   adornments come from `getCurrencyAdornment()` (`prefix`/`suffix`, text, spacer), not hard-coded
   prefixes. `amountAsMinorUnits` works on the number's decimal string (1.005 USD -> 101).
+- **Validation** (bananasplit#10): limits live in `#lib/rules.ts` (dependency-free, for the
+  server routes too): group name 2-50, information <= 10000, currency 1-5 chars, currency code
+  `^[A-Z]{3}$` or empty, 1-100 participants named 2-50 and unique case-insensitively; expense
+  title 2-200, amount non-zero with |amount| <= 10,000,000.00 (`MAX_AMOUNT_MINOR`), conversion
+  rate > 0, 1-100 `paidFor` rows with shares > 0, BY_AMOUNT shares summing to the amount,
+  BY_PERCENTAGE summing to 10000, notes <= 5000, <= 100 documents. The server validator must
+  apply the same rules and report the same i18n keys (`min2`, `max50`, `amountNotZero`,
+  `amountSum`, ...; see `#lib/schemas.ts`).
+- `#lib/schemas.ts`: `groupFormSchema` and `expenseFormSchema({ currency, formatLocale })`. String
+  inputs are what the user typed (parsed with the format locale); numbers are already minor units
+  or weights. Output amounts are minor units, `paidFor[].shares` are stored weights. Enums
+  (`SplitMode`, `RecurrenceRule`, `ActivityType`) are in `#lib/types.ts`.
+- **Share weights** come from `normalizeShare(splitMode, input, { currency, formatLocale })` in
+  `#lib/shares.ts`, shared by the form schema and the split engine: EVENLY = 100, BY_SHARES =
+  count x 100, BY_PERCENTAGE = percent x 100 (sum 10000), all rounded half away from zero on the
+  decimal string; BY_AMOUNT = exact minor units.
 - `src/lib/money-guard.test.ts` fails on `toFixed`, `Intl.NumberFormat`, `toLocaleString` or a
   symbol glued to an amount anywhere in `src/` outside the allow-listed files.
 - Currency data (`#lib/currency-data.json`) is Spliit's en-US entries for its 112 currencies
