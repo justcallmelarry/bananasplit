@@ -185,27 +185,45 @@ Update this table when a ticket installs a package or bumps a version.
 
 ### Runtime config
 
-A static build cannot contain feature flags, the analytics provider or the default currency, so the
-SPA fetches `GET /api/bananasplit/config` at startup and caches it for offline use. The route reads
-env vars with `$os.getenv`. See bananasplit#4.
+A static build cannot contain feature flags, the analytics provider or the default currency, so
+`hooks/config.pb.js` serves them at the public `GET /api/bananasplit/config` (never secrets):
+`{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
+defaultCurrencyCode, analyticsProviders, analytics: { plausible?, umami? } }`.
+
+- Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset), `parseBool`
+  (Spliit's `true|yes|1|on`, case-insensitive) and `parseList` (comma list without blanks or
+  repeats). JSVM handlers run in separate runtimes, so `require()` helpers inside the handler.
+- The SPA uses `config` from `#lib/config.svelte.js` (`config.current.enableReceiptExtract`, a
+  runes class rather than a Svelte store). It starts from the last successful response cached in
+  localStorage (`bananasplit:config`), refreshes in the background from the root `+layout.ts`,
+  validates the response field by field (invalid fields fall back to defaults) and uses safe
+  defaults (all flags off, USD) only when nothing was ever cached.
 
 ### Deployment config (env vars)
 
 Applied by `hooks/settings.pb.js` on every boot; env wins over the admin UI, unset or empty vars
 leave the stored setting alone. `compose.yml` passes them through and `.env.example` lists them.
 
-| Var                                       | Effect                                                          |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)        |
-| `SMTP_HOST`                               | enables SMTP with this host                                     |
-| `SMTP_PORT`                               | default 587                                                     |
-| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                       |
-| `SMTP_TLS`                                | `true` for implicit TLS                                         |
-| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`) |
-| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                |
+| Var                                                                               | Effect                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `APP_URL`                                                                         | `meta.appURL`, the base of links in emails (`{APP_URL}`)        |
+| `SMTP_HOST`                                                                       | enables SMTP with this host                                     |
+| `SMTP_PORT`                                                                       | default 587                                                     |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`                                                  | SMTP auth                                                       |
+| `SMTP_TLS`                                                                        | `true` for implicit TLS                                         |
+| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME`                                         | `meta.senderAddress`, `meta.senderName` (default `bananasplit`) |
+| `AUTH_TOKEN_DAYS`                                                                 | `users` auth token lifetime in days (default 30)                |
+| `ENABLE_EXPENSE_DOCUMENTS`                                                        | receipts/documents on expenses (bananasplit#41)                 |
+| `ENABLE_RECEIPT_EXTRACT`                                                          | expense from receipt photo (bananasplit#43)                     |
+| `ENABLE_CATEGORY_EXTRACT`                                                         | category suggestion from title (bananasplit#42)                 |
+| `ENABLE_GROUP_DELETION`                                                           | scheduled group deletion (bananasplit#29)                       |
+| `DEFAULT_CURRENCY_CODE`                                                           | currency preselected for new groups (default `USD`)             |
+| `ANALYTICS_PROVIDER`                                                              | comma list of `console`, `plausible`, `umami` (bananasplit#36)  |
+| `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_HOST`, `PLAUSIBLE_SCRIPT_URL`, `PLAUSIBLE_API_URL` | Plausible (needs the domain)                                    |
+| `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_URL`, `UMAMI_HOST_URL`                          | Umami (needs the website id)                                    |
 
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
-The runtime-config route (bananasplit#4) adds feature-flag vars.
+Feature flags and analytics vars reach the SPA through the runtime-config route below.
 
 ### Money and dates
 
