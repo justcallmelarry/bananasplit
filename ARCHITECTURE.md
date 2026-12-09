@@ -44,6 +44,22 @@ the pinned version. Names used in tickets (`routerAdd`, `cronAdd`, `onRecord*Req
 `$app.runInTransaction`, `$http.send`, `$os.getenv`, `$filesystem`, settings and rate-limit field
 names, `Collection`/`Field` constructors) describe intent; verify each against the real docs.
 
+Verified facts about 0.43.1 (add to this list as you learn more):
+
+- The generated `pocketbase/pb_data/types.d.ts` (written by `scripts/dev.sh`) is the most reliable
+  API reference. Hooks and migrations reference it with `/// <reference path=...>`.
+- Global hook functions include `onBootstrap`, `onRecord*Request`, `onMailer*`, `onTerminate`;
+  there is **no global `onServe`**.
+- `pocketbase serve` applies pending migrations **after** `onBootstrap`. On a fresh DB a
+  migration therefore overwrites values a bootstrap hook set; migrations touching env-controlled
+  settings must read the same env vars.
+- Password fields accept `max` up to **71**.
+- Rate-limit labels: `*:auth` (all auth methods), `*:authRefresh`, `*:authWithPassword`,
+  `*:requestVerification`, `*:confirmVerification`, `*:requestPasswordReset`,
+  `*:confirmPasswordReset`, `*:requestEmailChange`, `*:confirmEmailChange`, `*:requestOTP`,
+  `*:list|view|create|update|delete|file`, `<collection>:<tag>`, paths (`/api/`, `POST /a/b`).
+  Limits are per IP; audience `''`, `@guest` or `@auth`; superusers are never limited.
+
 ### Resolved versions (2026-12-09)
 
 | Package                        | Version | Notes                                                     |
@@ -133,8 +149,7 @@ Update this table when a ticket installs a package or bumps a version.
 - The Dockerfile reads the PocketBase version from `.pb-version` (override with
   `--build-arg PB_VERSION=x.y.z`) and downloads the binary for `TARGETARCH`.
 - First run: create the superuser from the installer link PocketBase prints in the logs, or run
-  `pocketbase superuser upsert <email> <password>` (in the container: `/pb/pocketbase superuser
-upsert ... --dir=/pb/pb_data`).
+  `/pb/pocketbase superuser upsert EMAIL PASSWORD --dir=/pb/pb_data` in the container.
 - Same origin: in production the SDK base URL is `window.location.origin` (no build-time URL). In
   dev, Vite proxies `/api` and `/_` to `http://localhost:8090`.
 
@@ -143,6 +158,24 @@ upsert ... --dir=/pb/pb_data`).
 A static build cannot contain feature flags, the analytics provider or the default currency, so the
 SPA fetches `GET /api/bananasplit/config` at startup and caches it for offline use. The route reads
 env vars with `$os.getenv`. See bananasplit#4.
+
+### Deployment config (env vars)
+
+Applied by `hooks/settings.pb.js` on every boot; env wins over the admin UI, unset or empty vars
+leave the stored setting alone. `compose.yml` passes them through and `.env.example` lists them.
+
+| Var                                       | Effect                                                          |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)        |
+| `SMTP_HOST`                               | enables SMTP with this host                                     |
+| `SMTP_PORT`                               | default 587                                                     |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                       |
+| `SMTP_TLS`                                | `true` for implicit TLS                                         |
+| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`) |
+| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                |
+
+Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
+The runtime-config route (bananasplit#4) adds feature-flag vars.
 
 ### Money and dates
 
@@ -212,8 +245,15 @@ Rules:
 
 Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 
-- **`users`** (PocketBase auth collection): + `name`, `locale`. Email verification is required
-  before using the app.
+- **`users`** (PocketBase auth collection, bananasplit#5): email + password only (no username),
+  password 8-71 chars, auth token 30 days (`AUTH_TOKEN_DAYS`). Extra fields: `name` (required,
+  max 50, defaults to the email local part on create), `locale`, `format_locale` (BCP-47-ish
+  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), plus
+  PocketBase's default `avatar`. Rules: public create, self-only list/view/update/delete;
+  `emailVisibility` is forced off. Verification, password-reset and email-change mails link to
+  the SPA routes `/confirm-verification/{TOKEN}`, `/confirm-password-reset/{TOKEN}` and
+  `/confirm-email-change/{TOKEN}`. Email verification is required before using the app. Rate
+  limiting is enabled with per-IP limits on auth, request/confirm and guest sign-up endpoints.
 - **`groups`**: `name`, `information` (text), `currency` (symbol, e.g. `$`), `currency_code`
   (ISO-4217, optional), `owner` (rel users), `members` (rel users, multiple), `invite_key` (text,
   autogenerated `[a-z0-9]{32}`, unique), `delete_at` (date, nullable), `rev` (int).
@@ -308,7 +348,10 @@ guide live in `docs/design.md` (created by that ticket).
   version. The global setup fetches the binary via `scripts/pocketbase-bin.sh`; `setup.ts` starts
   **one PocketBase per test file** with a fresh temp data dir, the repo's `hooks/` and
   `migrations/` and a free port, so files are isolated and run in parallel. Superuser and users
-  are created through the API (users pre-verified), so no mail is sent.
+  are created through the API (users pre-verified). Each instance sends mail to an in-process SMTP
+  catcher (`tests/integration/smtp.ts`) through the `SMTP_*` env vars, so tests can read mailed
+  links and tokens, and 127.0.0.1 is excluded from rate limiting (tests turn this off to test
+  limits).
 - **Playwright** e2e suites (bananasplit#46, #47, #61).
 
 ## Source references

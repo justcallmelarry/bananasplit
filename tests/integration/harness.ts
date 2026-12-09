@@ -8,14 +8,23 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import PocketBase, { type RecordModel } from 'pocketbase';
 import { inject } from 'vitest';
+import { MailCatcher, type CapturedMail } from './smtp.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 export const SUPERUSER_EMAIL = 'superuser@test.local';
 export const SUPERUSER_PASSWORD = 'superuser-password-123';
 export const USER_PASSWORD = 'user-password-123';
+export const APP_URL = 'http://app.test';
 
-type Instance = { url: string; proc: ChildProcess; dir: string; output: string[] };
+type Instance = {
+	url: string;
+	proc: ChildProcess;
+	dir: string;
+	output: string[];
+	mail: MailCatcher;
+};
+
 let instance: Instance | undefined;
 let userCounter = 0;
 
@@ -46,8 +55,11 @@ async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
 	throw new Error(`PocketBase did not become healthy:\n${inst.output.join('')}`);
 }
 
-/** Starts a PocketBase with a fresh temp data dir and the repo's hooks and migrations. */
-export async function startPocketBase(): Promise<string> {
+/**
+ * Starts a PocketBase with a fresh temp data dir and the repo's hooks and migrations. `env` adds
+ * or overrides environment variables for the server (e.g. `AUTH_TOKEN_DAYS`).
+ */
+export async function startPocketBase(env: Record<string, string> = {}): Promise<string> {
 	if (instance) throw new Error('PocketBase already started for this test file');
 	const bin = inject('pocketbaseBin');
 	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-it-'));
@@ -66,9 +78,19 @@ export async function startPocketBase(): Promise<string> {
 		...common
 	]);
 
+	const mail = new MailCatcher();
+	const smtpPort = await mail.start();
 	const port = await freePort();
 	const proc = spawn(bin, ['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common], {
-		stdio: ['ignore', 'pipe', 'pipe']
+		stdio: ['ignore', 'pipe', 'pipe'],
+		env: {
+			...process.env,
+			APP_URL,
+			SMTP_HOST: '127.0.0.1',
+			SMTP_PORT: String(smtpPort),
+			MAIL_SENDER_ADDRESS: 'noreply@test.local',
+			...env
+		}
 	});
 	const output: string[] = [];
 	const collect = (chunk: Buffer) => {
@@ -78,21 +100,29 @@ export async function startPocketBase(): Promise<string> {
 	proc.stdout!.on('data', collect);
 	proc.stderr!.on('data', collect);
 
-	instance = { url: `http://127.0.0.1:${port}`, proc, dir, output };
+	instance = { url: `http://127.0.0.1:${port}`, proc, dir, output, mail };
 	await waitForHealth(instance);
+	await setRateLimitBypass(true);
 	return instance.url;
 }
 
 export async function stopPocketBase() {
 	if (!instance) return;
-	const { proc, dir } = instance;
+	const { proc, dir, mail } = instance;
 	instance = undefined;
+	await mail.stop();
 	if (proc.exitCode === null) {
 		const exited = new Promise((r) => proc.once('exit', r));
 		proc.kill('SIGTERM');
 		await exited;
 	}
 	await rm(dir, { recursive: true, force: true });
+}
+
+/** Replaces this file's PocketBase with a fresh one (empty DB) started with `env`. */
+export async function restartPocketBase(env: Record<string, string> = {}): Promise<string> {
+	await stopPocketBase();
+	return startPocketBase(env);
 }
 
 export function pbUrl(): string {
@@ -138,4 +168,39 @@ export async function createUser(
 	const pb = client();
 	const auth = await pb.collection('users').authWithPassword(email, USER_PASSWORD);
 	return { pb, user: auth.record, email, password: USER_PASSWORD };
+}
+
+/**
+ * Tests hit auth endpoints far more often than real users, so the harness excludes 127.0.0.1 from
+ * the rate limiter. Rate-limit tests turn the bypass off.
+ */
+export async function setRateLimitBypass(bypass: boolean) {
+	const admin = await adminClient();
+	await admin.settings.update({ rateLimits: { excludedIPs: bypass ? ['127.0.0.1'] : [] } });
+}
+
+/** Mails PocketBase sent so far in this test file, oldest first. */
+export function mails(): CapturedMail[] {
+	if (!instance) throw new Error('PocketBase is not running');
+	return instance.mail.mails;
+}
+
+export async function waitForMail(
+	predicate: (mail: CapturedMail) => boolean,
+	timeoutMs = 5_000
+): Promise<CapturedMail> {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		const found = mails().find(predicate);
+		if (found) return found;
+		await new Promise((r) => setTimeout(r, 25));
+	}
+	throw new Error(`No matching mail within ${timeoutMs}ms; got ${mails().length} mail(s)`);
+}
+
+/** Extracts the token from an SPA link like `{APP_URL}/<path>/<token>` in a captured mail. */
+export function tokenFromMail(mail: CapturedMail, path: string): string {
+	const match = new RegExp(`${APP_URL}/${path}/([A-Za-z0-9._-]+)`).exec(mail.body);
+	if (!match) throw new Error(`No ${path} link in mail:\n${mail.body}`);
+	return match[1];
 }

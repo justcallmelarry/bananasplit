@@ -1,6 +1,18 @@
 services:
   bananasplit:
     build: .
+    # Values come from the shell or a .env file next to this file (see .env.example). Empty means
+    # "leave the stored PocketBase setting alone".
+    environment:
+      APP_URL: ${APP_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+      MAIL_SENDER_ADDRESS: ${MAIL_SENDER_ADDRESS:-}
+      MAIL_SENDER_NAME: ${MAIL_SENDER_NAME:-}
+      AUTH_TOKEN_DAYS: ${AUTH_TOKEN_DAYS:-}
     ports:
       - '8090:8090'
     volumes:
