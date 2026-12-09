@@ -796,7 +796,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   - `sort_order` and `spliit_id` are Spliit's numeric ids (0-43), so the Spliit import
     (bananasplit#45) can map `categoryId` directly.
   - The seed (`migrations/1796826001_categories_seed.js`) upserts by key, so re-running it never
-    duplicates; add new categories by appending to its list in a new migration.
+    duplicates. Add new categories in a new migration that upserts by key the same way.
 - **`expenses`**: `group`, `expense_date`, `title`, `category`, `amount`, `original_amount`,
   `original_currency`, `conversion_rate`, `paid_by` (rel participants), `is_reimbursement`,
   `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` | `BY_AMOUNT`), `notes`,
