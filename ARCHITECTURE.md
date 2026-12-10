@@ -194,6 +194,21 @@ Update this table when a ticket installs a package or bumps a version.
   `activeParticipant`, the participant whose `user` is the signed-in user. A member with no
   linked participant gets a blocking "Who are you in this group?" dialog that claims or creates
   one through the invite join route.
+- Expense list (bananasplit#30): `/groups/[groupId]/expenses` reads the shared `GroupStore`, so it
+  and its search work offline. **Windowing, not server pages**: the whole group is already in the
+  mirror, so the list sorts once (`compareExpenses`), filters in memory and reveals `PAGE_SIZE`
+  (30) rows at a time as an `IntersectionObserver` sentinel nears the viewport. The DOM only grows
+  as far as the user scrolls and 1,200 expenses open in about 200 ms. Because the order is newest
+  first, the date-group headings (`getGroupedExpensesByDate`, week start from the format locale)
+  are computed on the visible prefix. Search matches the title, ignoring case and accents
+  (`searchExpenses`), debounced 300 ms, and starts again from the first page. Cards show the
+  category icon (`#lib/groups/category-icons.ts`, keyed by `categories.key`; a test requires
+  an icon for every seeded category), "Paid by X for Y, Z" ("everyone" from four participants
+  when all are included, "Received by" for an income), the signed-in participant's balance on that
+  expense, original amount, document count and a "Recurring" chip when the expense belongs to a
+  series. Reimbursements are italic. The banner above the list is the participant's total from
+  `store.balances`. The pending-sync marker (bananasplit#58) and the "Expenses | Recurring" switch
+  with its link to the series (bananasplit#57) are added by those tickets.
 - `Navbar` takes a `status` snippet for the connectivity/sync indicator (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`

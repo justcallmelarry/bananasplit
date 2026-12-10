@@ -117,22 +117,22 @@ When you add a token, add its pairs to the script.
 
 ## Patterns (`src/lib/components/app/`)
 
-| Component                                              | Use                                                      |
-| ------------------------------------------------------ | -------------------------------------------------------- |
-| `<PageHeader title description back actions>`          | Top of every page                                        |
-| `<SectionCard title description actions>`              | Titled blocks: settings sections, balances               |
-| `<ListRow title subtitle href leading chips trailing>` | Expense, group and activity rows                         |
-| `<CategoryIcon icon>`                                  | Round category badge. 36px, 18px icon, stroke 1.75       |
-| `<Money amount currency bold colored>`                 | Every amount                                             |
-| `<StatTile label hint value>`                          | Stats page figures                                       |
-| `<StatusChip status label>`                            | active, paused, ended, pending (not synced), automatic   |
-| `<EmptyState>`, `<ErrorState>`                         | Empty and failed lists                                   |
-| `<Shimmer rows>`                                       | Loading lists (`role="status"`)                          |
-| `<InlineError message>`                                | A failure next to what failed (`role="alert"`)           |
-| `<FormField id label description error>`               | Label, control, help and error, with the `aria-*` wiring |
-| `<ConfirmDialog title description onConfirm>`          | Destructive confirmation. Async-aware, shows errors      |
-| `<Logo>`, `<BananaMark>`                               | Brand                                                    |
-| `<AuthCard title description footer>`                  | Centred card for sign-in, register and email flows       |
+| Component                                                     | Use                                                                                     |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `<PageHeader title description back actions>`                 | Top of every page                                                                       |
+| `<SectionCard title description actions>`                     | Titled blocks: settings sections, balances                                              |
+| `<ListRow title subtitle href leading chips detail trailing>` | Expense, group and activity rows                                                        |
+| `<CategoryIcon icon>`                                         | Round category badge. 36px, 18px icon, stroke 1.75; `categoryIcon(key)` maps a category |
+| `<Money amount currency bold colored>`                        | Every amount                                                                            |
+| `<StatTile label hint value>`                                 | Stats page figures                                                                      |
+| `<StatusChip status label>`                                   | active, paused, ended, pending (not synced), automatic                                  |
+| `<EmptyState>`, `<ErrorState>`                                | Empty and failed lists                                                                  |
+| `<Shimmer rows>`                                              | Loading lists (`role="status"`)                                                         |
+| `<InlineError message>`                                       | A failure next to what failed (`role="alert"`)                                          |
+| `<FormField id label description error>`                      | Label, control, help and error, with the `aria-*` wiring                                |
+| `<ConfirmDialog title description onConfirm>`                 | Destructive confirmation. Async-aware, shows errors                                     |
+| `<Logo>`, `<BananaMark>`                                      | Brand                                                                                   |
+| `<AuthCard title description footer>`                         | Centred card for sign-in, register and email flows                                      |
 
 Toasts (`toast.*` from `svelte-sonner`) are for outcomes that are not tied to one field: saved,
 offline, rate limited, session expired. Form failures go inline with `<InlineError>` or the

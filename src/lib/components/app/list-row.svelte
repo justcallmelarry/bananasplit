@@ -4,22 +4,27 @@
 
 	/**
 	 * One row of a list inside `<ul class="divide-y rounded-xl border bg-card">`: leading icon,
-	 * title (with optional chips), subtitle and trailing content (usually an amount). With `href`
-	 * the whole row is a link.
+	 * title (with optional chips), subtitle, an optional `detail` line below it and trailing content
+	 * (usually an amount). With `href` the whole row is a link.
 	 */
 	let {
 		title,
 		subtitle,
+		titleClass,
 		href,
 		leading,
 		chips,
+		detail,
 		trailing
 	}: {
 		title: string;
 		subtitle?: string;
+		/** Extra classes for the title, e.g. `italic`. */
+		titleClass?: string;
 		href?: string;
 		leading?: Snippet;
 		chips?: Snippet;
+		detail?: Snippet;
 		trailing?: Snippet;
 	} = $props();
 
@@ -30,12 +35,13 @@
 	{@render leading?.()}
 	<div class="min-w-0 flex-1">
 		<p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
-			<span class="min-w-0 truncate">{title}</span>
+			<span class={cn('min-w-0 truncate', titleClass)}>{title}</span>
 			{@render chips?.()}
 		</p>
 		{#if subtitle}
 			<p class="truncate text-sm text-muted-foreground">{subtitle}</p>
 		{/if}
+		{@render detail?.()}
 	</div>
 	{@render trailing?.()}
 {/snippet}
