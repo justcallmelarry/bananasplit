@@ -22,6 +22,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
+	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -246,9 +247,13 @@
 	</FormField>
 
 	<div>
-		<Button type="submit" size="lg" disabled={submitting}>
-			{#if submitting}<Spinner />{/if}
-			{submitLabel}
-		</Button>
+		<OnlineOnly reason="Saving a group needs a connection." note>
+			{#snippet children({ disabled })}
+				<Button type="submit" size="lg" disabled={submitting || disabled}>
+					{#if submitting}<Spinner />{/if}
+					{submitLabel}
+				</Button>
+			{/snippet}
+		</OnlineOnly>
 	</div>
 </form>

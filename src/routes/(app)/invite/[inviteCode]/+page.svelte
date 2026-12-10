@@ -8,6 +8,7 @@
 	import { auth } from '#lib/auth.svelte.js';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
+	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -210,10 +211,14 @@
 						{/if}
 					</fieldset>
 
-					<Button type="submit" size="lg" disabled={joining}>
-						{#if joining}<Spinner />{/if}
-						{t.submit}
-					</Button>
+					<OnlineOnly reason="Joining a group needs a connection." note>
+						{#snippet children({ disabled })}
+							<Button type="submit" size="lg" disabled={joining || disabled}>
+								{#if joining}<Spinner />{/if}
+								{t.submit}
+							</Button>
+						{/snippet}
+					</OnlineOnly>
 				</form>
 			</SectionCard>
 		{/if}

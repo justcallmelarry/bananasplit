@@ -5,12 +5,22 @@
 	import { auth } from '#lib/auth.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { pendingChanges, unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { pwa } from '#lib/pwa/pwa.svelte.js';
+	import ConfirmDialog from './confirm-dialog.svelte';
 	import LightSwitch from './light-switch.svelte';
 	import Logo from './logo.svelte';
 
 	/** `status` is where the connectivity/sync indicator goes (bananasplit#56). */
 	let { status }: { status?: Snippet } = $props();
+
+	let confirmSignOut = $state(false);
+
+	// Signing out deletes the device's copy, so unsynced changes need an explicit decision.
+	function signOut() {
+		if (pendingChanges.count > 0) confirmSignOut = true;
+		else goto('/sign-out');
+	}
 
 	const initials = $derived(
 		(auth.user?.name || auth.user?.email || '?')
@@ -58,7 +68,7 @@
 								<Download /> Add to Home Screen
 							</DropdownMenu.DropdownMenuItem>
 						{/if}
-						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/sign-out')}>
+						<DropdownMenu.DropdownMenuItem onSelect={signOut}>
 							<LogOut /> Sign out
 						</DropdownMenu.DropdownMenuItem>
 					</DropdownMenu.DropdownMenuContent>
@@ -67,3 +77,16 @@
 		</div>
 	</nav>
 </header>
+
+<ConfirmDialog
+	bind:open={confirmSignOut}
+	title="Sign out with unsynced changes?"
+	description="{unsyncedChanges(pendingChanges.count)} on this device {pendingChanges.count === 1
+		? 'has'
+		: 'have'} not reached the server. Signing out discards {pendingChanges.count === 1
+		? 'it'
+		: 'them'} for good."
+	confirmLabel="Discard and sign out"
+	cancelLabel="Stay signed in"
+	onConfirm={() => goto('/sign-out')}
+/>

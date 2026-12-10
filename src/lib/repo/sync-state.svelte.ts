@@ -1,6 +1,7 @@
 import { withSyncLock, type LockApi } from '../db/locks.js';
 import type { StorageHealth } from '../db/storage-health.svelte.js';
-import { isNetworkError } from '../pb-errors.js';
+import type { SyncSignals } from './sync-signals.js';
+import { isAuthRejected, isNetworkError } from '../pb-errors.js';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
 export type SyncOutcome = 'synced' | 'offline' | 'skipped' | 'error';
@@ -10,6 +11,7 @@ export type SyncContext = {
 	health: StorageHealth;
 	locks?: LockApi;
 	now: () => number;
+	signals: SyncSignals;
 };
 
 /** Progress of one revalidation (the overview or a group), shared by every store. */
@@ -53,7 +55,11 @@ export class SyncState {
 	}
 
 	private async execute(task: () => Promise<void>): Promise<SyncOutcome> {
-		const { userId, health, locks, now } = this.context;
+		const { userId, health, locks, now, signals } = this.context;
+		if (!signals.canSync()) {
+			this.status = 'offline';
+			return 'offline';
+		}
 		this.status = 'syncing';
 		try {
 			const result = await withSyncLock(userId, this.scope, task, locks);
@@ -61,6 +67,7 @@ export class SyncState {
 				this.status = 'idle';
 				return 'skipped';
 			}
+			signals.reachable(true);
 			this.status = 'idle';
 			this.error = null;
 			this.lastSyncedAt = now();
@@ -68,6 +75,12 @@ export class SyncState {
 		} catch (err) {
 			this.error = err;
 			if (isNetworkError(err)) {
+				signals.reachable(false);
+				this.status = 'offline';
+				return 'offline';
+			}
+			if (isAuthRejected(err)) {
+				signals.authRejected();
 				this.status = 'offline';
 				return 'offline';
 			}

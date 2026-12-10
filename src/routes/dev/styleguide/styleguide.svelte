@@ -26,6 +26,7 @@
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import StatTile from '#lib/components/app/stat-tile.svelte';
 	import StatusChip from '#lib/components/app/status-chip.svelte';
+	import SyncSheet from '#lib/components/app/sync-sheet.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -54,7 +55,29 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { getCurrency } from '#lib/currency.js';
+	import type { PendingChange } from '#lib/pending-changes.svelte.js';
 	import { toast } from 'svelte-sonner';
+
+	let syncSheet = $state<'waiting' | 'offline' | 'reauth' | null>(null);
+	const sampleNow = Date.now();
+	const samplePending: PendingChange[] = [
+		{
+			id: '1',
+			label: 'Added Dinner at Taberna',
+			group: 'Lisbon trip',
+			state: 'pending',
+			createdAt: 0
+		},
+		{ id: '2', label: 'Edited Fuel', group: 'Lisbon trip', state: 'pending', createdAt: 0 },
+		{
+			id: '3',
+			label: 'Deleted Groceries',
+			group: 'Lisbon trip',
+			state: 'failed',
+			error: 'Someone changed this expense first.',
+			createdAt: 0
+		}
+	];
 
 	const mode = $derived(page.url.searchParams.get('mode'));
 	const modes = $derived(mode === 'light' || mode === 'dark' ? [mode] : ['light', 'dark']);
@@ -526,6 +549,25 @@
 						<Button variant="outline" onclick={() => toast.error("Couldn't reach the server.")}>
 							Error toast
 						</Button>
+						<Button variant="outline" onclick={() => (syncSheet = 'waiting')}>Sync sheet</Button>
+						<Button variant="outline" onclick={() => (syncSheet = 'offline')}>
+							Sync sheet, offline
+						</Button>
+						<Button variant="outline" onclick={() => (syncSheet = 'reauth')}>
+							Sync sheet, sign in
+						</Button>
+						<SyncSheet
+							bind:open={() => syncSheet !== null, (open) => !open && (syncSheet = null)}
+							online={syncSheet !== 'offline'}
+							syncing={false}
+							lastSyncedAt={sampleNow - 4 * 60_000}
+							now={sampleNow}
+							locale="en"
+							items={samplePending}
+							needsReauth={syncSheet === 'reauth'}
+							onSyncNow={() => {}}
+							onSignIn={() => (syncSheet = null)}
+						/>
 						<ConfirmDialog
 							bind:open={confirmOpen}
 							title="Delete this group?"

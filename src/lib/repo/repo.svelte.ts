@@ -12,6 +12,7 @@ import type { StoreContext } from './context.js';
 import { GroupStore } from './group-store.svelte.js';
 import { GroupsStore } from './groups-store.svelte.js';
 import type { RemoteSource } from './remote.js';
+import { NO_SIGNALS, type SyncSignals } from './sync-signals.js';
 
 type Flags = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -23,6 +24,8 @@ export type RepoDeps = {
 	locks?: LockApi;
 	now?: () => number;
 	versions?: SchemaVersion[];
+	/** How syncing learns about the session and the connection, and reports back. */
+	signals?: SyncSignals;
 };
 
 export const syncedFlag = (userId: string) => `bananasplit:synced:${userId}`;
@@ -38,8 +41,10 @@ export class Repo {
 
 	private userId: string | null = null;
 	private db: MirrorDb | null = null;
-	private overview: GroupsStore | null = null;
+	private overview = $state.raw<GroupsStore | null>(null);
 	private readonly groupStores = new Map<string, GroupStore>();
+	/** Bumped when a group store is added, so `lastSyncedAt` and `syncing` notice it. */
+	private storeVersion = $state(0);
 	private readonly flags: Flags | null;
 
 	constructor(private readonly deps: RepoDeps) {
@@ -66,13 +71,34 @@ export class Repo {
 			store = created;
 			this.groupStores.set(groupId, created);
 			// Deferred: a component may create the store while Svelte is evaluating a derived value.
-			queueMicrotask(() => void created.refresh());
+			queueMicrotask(() => {
+				this.storeVersion++;
+				void created.refresh();
+			});
 		}
 		return store;
 	}
 
+	/** When anything last synced successfully, null before the first time. */
+	get lastSyncedAt(): number | null {
+		void this.storeVersion;
+		const times = [this.overview, ...this.groupStores.values()]
+			.map((store) => store?.sync.lastSyncedAt ?? null)
+			.filter((time): time is number => time !== null);
+		return times.length ? Math.max(...times) : null;
+	}
+
+	/** Something is being fetched from the server right now. */
+	get syncing(): boolean {
+		void this.storeVersion;
+		return [this.overview, ...this.groupStores.values()].some(
+			(store) => store?.sync.status === 'syncing'
+		);
+	}
+
 	/** Revalidates the overview and every open group, for example when the connection returns. */
 	async refreshAll(): Promise<void> {
+		if (!this.userId) return;
 		await Promise.all([
 			this.groups.refresh(),
 			...[...this.groupStores.values()].map((s) => s.refresh())
@@ -118,6 +144,7 @@ export class Repo {
 			health: this.health,
 			locks: this.deps.locks,
 			now: this.deps.now ?? Date.now,
+			signals: this.deps.signals ?? NO_SIGNALS,
 			onOverviewSynced: () => this.markSynced(db, userId)
 		};
 	}

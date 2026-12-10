@@ -16,6 +16,11 @@ export function isNetworkError(err: unknown): boolean {
 	return err instanceof ClientResponseError ? err.status === 0 : err instanceof TypeError;
 }
 
+/** The server did not accept the session token. */
+export function isAuthRejected(err: unknown): boolean {
+	return err instanceof ClientResponseError && err.status === 401;
+}
+
 export function isRateLimited(err: unknown): boolean {
 	return err instanceof ClientResponseError && err.status === 429;
 }

@@ -161,11 +161,13 @@ Update this table when a ticket installs a package or bumps a version.
   `hasSession`, `verified`, `refresh()`, `signOut()`), kept in sync with `pb.authStore`. It
   replaces edh-stats' context stores.
 - `AuthGuard` renders immediately from the stored session (works offline) and redirects to
-  `signInUrl(path)` = `/sign-in?next=<path>` when there is no session or `auth.refresh()` gets a
-  401/403/404, and to `verifyEmailUrl(email, path)` = `/verify-email?email=…&next=<path>` when the
-  session is unverified. Network, 5xx and 429 failures keep the session. It refreshes on mount and
-  again when the tab becomes visible if the session has not reached the server for 15 minutes
-  (`refreshDue` in `#lib/session.ts`); a server rejection shows a "session expired" toast. Always
+  `signInUrl(path)` = `/sign-in?next=<path>` when there is no session or `auth.refresh()` finds the
+  account gone (404), and to `verifyEmailUrl(email, path)` = `/verify-email?email=…&next=<path>`
+  when the session is unverified. Network, 5xx and 429 failures keep the session, and so does a
+  401/403: that only marks it for re-authentication (see
+  [Offline-safe session](#offline-safe-session-and-connectivity-bananasplit56)). It refreshes on
+  mount and again when the tab becomes visible if the session has not reached the server for 15
+  minutes (`refreshDue` in `#lib/session.ts`); a 404 shows a "session expired" toast. Always
   pass `next` through `safeNext()` from `#lib/navigation.js`: it resolves the path the way the
   browser does, so `//host`, `/\host` and `/<tab>/host` cannot become open redirects.
 - Sign-in (bananasplit#15): `/sign-in` shows one generic "Invalid email or password" for any 400
@@ -209,7 +211,7 @@ Update this table when a ticket installs a package or bumps a version.
   series. Reimbursements are italic. The banner above the list is the participant's total from
   `store.balances`. The pending-sync marker (bananasplit#58) and the "Expenses | Recurring" switch
   with its link to the series (bananasplit#57) are added by those tickets.
-- `Navbar` takes a `status` snippet for the connectivity/sync indicator (bananasplit#56).
+- `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
   placeholder (bananasplit#9). Use shadcn's `spinner`, `empty`, `field` and `skeleton` from
@@ -416,7 +418,8 @@ so it needs a connection. Bananasplit has:
   (bananasplit#58);
 - a **sync protocol**: change feed, tombstones, idempotent client-generated ids, optimistic
   concurrency with `rev`/`baseRev` (bananasplit#55);
-- an offline-safe session and a connectivity indicator (bananasplit#56);
+- an offline-safe session and a connectivity indicator (bananasplit#56, see
+  [Offline-safe session](#offline-safe-session-and-connectivity-bananasplit56));
 - tests on the production build (bananasplit#61).
 
 Scope (decision, can be widened later):
@@ -426,6 +429,46 @@ Scope (decision, can be widened later):
 - **Online only**: create group, group settings, members and invites, group deletion and restore,
   account, recurring-series management (pause/resume/stop), AI features, fetching new exchange
   rates. These controls are disabled with an explanation when offline.
+
+### Offline-safe session and connectivity (bananasplit#56)
+
+- **Network is not rejection.** `classifyRefreshFailure` (`#lib/session.ts`) sorts a failed
+  `authRefresh`: no response, 5xx and 429 say nothing and keep the session; 401/403 is a
+  rejection; 404 means the account is gone (the only case that signs out). A rejection sets
+  `auth.rejected` and opens the re-authentication dialog but keeps the stored session, the mirror
+  and (with #58) the outbox. A token whose `exp` has passed (`auth.tokenExpired`, re-checked every
+  minute) is treated the same, so offline the app opens, reads and queues as normal. Both mean
+  `auth.needsReauth`: stores stop syncing (`SyncSignals.canSync`), `SessionBanner` shows "Sign in
+  again to sync your changes" and `ReauthDialog` asks for the password of the same user only.
+  Success (`auth.reauthenticate`) keeps the mirror (the user id does not change) and runs
+  `repo.refreshAll()`. "Use a different account" goes to `/sign-out` after a confirmation that
+  counts the unsynced changes.
+- **The SDK must not clear the session on 401.** `pb.autoClearAuthStore(false)` (`#lib/pocketbase.ts`):
+  by default the SDK clears the auth store on any 401, which signs out and wipes the mirror. And
+  PocketBase answers **401 to every request that carries an invalid or expired token**, even
+  `/api/health` and a sign-in, not an empty guest view, so a stale session can never look like
+  "no groups" and empty the mirror. `reauthenticate` therefore sends its sign-in with an empty
+  `Authorization` header. A 401 during a sync (`isAuthRejected`) reaches `auth.reject()` through
+  `SyncSignals.authRejected`.
+- **`connectivity`** (`#lib/connectivity/`): `online` and `lastSuccessAt`. `navigator.onLine`
+  alone lies behind captive portals, so a `Heartbeat` probes `GET /api/health` (5 s timeout; the
+  body must be PocketBase's `{code: 200}`) every 60 s while it answers and with exponential backoff
+  (2 s doubling to 60 s) while it does not. The `online`/`offline` events and the tab coming back
+  only make it probe sooner; a probe in flight is shared. Real requests feed it too: a sync that
+  got an answer or none calls `SyncSignals.reachable`. When the server becomes reachable again,
+  `initRepo` refreshes the session (`auth.refresh()`, which also renews the token) and every
+  store. The token lifetime is `AUTH_TOKEN_DAYS` (30); it is refreshed on start, on reconnect and
+  when the tab returns after 15 minutes.
+- **UI.** `ConnectivityStatus` in the navbar is one button: a quiet cloud when everything is
+  synced, "Offline", a spinner while syncing, or "N changes waiting"; it opens `SyncSheet`
+  (connection state, last synced, the pending and failed changes, "Sync now", a sign-in prompt).
+  The list comes from `pendingChanges` (`#lib/pending-changes.svelte.ts`), which the outbox
+  (bananasplit#58) keeps current. Signing out with unsynced changes asks first (stay signed in, or
+  discard and sign out). `OnlineOnly` wraps controls that need the network: it hands the control
+  `disabled`, explains why with a `title` and, with `note`, in text; the group form and the invite
+  join button use it, and later tickets (settings, members, invites, account, AI, rates) must too.
+  Sign-in and register show an offline message and disable their submit. `/` reads the stored
+  session only.
 
 ### App shell (bananasplit#24)
 

@@ -322,3 +322,27 @@ describe('convergence', () => {
 		});
 	}
 });
+
+describe('a session the server no longer accepts', () => {
+	it('is not mistaken for a removed member: the mirror keeps its data and the 401 surfaces', async () => {
+		const s = await setup();
+		await create(s.alice, s.group.id, s.body());
+		// As in the app (`#lib/pocketbase.ts`): a 401 must not drop the token, or the next request
+		// would be a guest's and see no groups.
+		s.bob.pb.autoClearAuthStore(false);
+		const bob = mirrorFor(s.bob);
+		await syncGroup(bob.db, bob.remote, s.group.id);
+		expect(await bob.db.expenses.count()).toBe(1);
+
+		const admin = await adminClient();
+		await admin.collection('users').update(s.bob.user.id, {
+			password: 'a-new-password-123',
+			passwordConfirm: 'a-new-password-123'
+		});
+
+		await expect(syncGroup(bob.db, bob.remote, s.group.id)).rejects.toMatchObject({ status: 401 });
+		await expect(bob.remote.loadOverview()).rejects.toMatchObject({ status: 401 });
+		expect(await bob.db.expenses.count()).toBe(1);
+		expect(await bob.db.groups.get(s.group.id)).toBeDefined();
+	});
+});

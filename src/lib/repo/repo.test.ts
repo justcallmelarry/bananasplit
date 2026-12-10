@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ClientResponseError } from 'pocketbase';
 import { deleteOtherMirrors } from '../db/database.js';
 import { syncedFlag, Repo } from './repo.svelte.js';
+import type { SyncSignals } from './sync-signals.js';
 import {
 	expenseRow,
 	FakeRemote,
@@ -345,6 +347,64 @@ describe('errors', () => {
 			throw networkError();
 		};
 		expect(await repo.groups.refresh()).toBe('offline');
+	});
+});
+
+describe('sync signals', () => {
+	function signals(canSync: () => boolean = () => true) {
+		const seen = { reachable: [] as boolean[], rejected: 0 };
+		const value: SyncSignals = {
+			canSync,
+			reachable: (ok) => seen.reachable.push(ok),
+			authRejected: () => seen.rejected++
+		};
+		return { seen, value };
+	}
+
+	it('reports a reachable server after a sync and an unreachable one after a network failure', async () => {
+		const { seen, value } = signals();
+		const repo = await signedIn(createRepo({ signals: value }));
+		expect(seen.reachable.at(-1)).toBe(true);
+
+		remote.loadOverview = async () => {
+			throw networkError();
+		};
+		await repo.groups.refresh();
+		expect(seen.reachable.at(-1)).toBe(false);
+	});
+
+	it('keeps the mirror and syncs nothing while the session cannot sync', async () => {
+		let allowed = true;
+		const { value } = signals(() => allowed);
+		const repo = await signedIn(createRepo({ signals: value }));
+		await until(() => repo.groups.groups.length === 1, 'overview in the live query');
+
+		allowed = false;
+		remote.groups.clear();
+		const calls = remote.calls.length;
+		expect(await repo.groups.refresh()).toBe('offline');
+		expect(repo.groups.sync.status).toBe('offline');
+		expect(remote.calls.length).toBe(calls);
+		expect(repo.groups.groups).toHaveLength(1);
+	});
+
+	it('tells the app when the server rejects the session and keeps the mirror', async () => {
+		const { seen, value } = signals();
+		const repo = await signedIn(createRepo({ signals: value }));
+		await until(() => repo.groups.groups.length === 1, 'overview in the live query');
+
+		remote.loadOverview = async () => {
+			throw new ClientResponseError({ status: 401, response: {} });
+		};
+		expect(await repo.groups.refresh()).toBe('offline');
+		expect(seen.rejected).toBe(1);
+		expect(repo.groups.groups).toHaveLength(1);
+	});
+
+	it('reports when anything last synced and whether something is syncing', async () => {
+		const repo = await signedIn();
+		expect(repo.lastSyncedAt).not.toBeNull();
+		expect(repo.syncing).toBe(false);
 	});
 });
 

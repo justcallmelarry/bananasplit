@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dateOnlyToLocalDate, formatDateOnly, formatFileSize, normalizeString } from './format.js';
+import {
+	dateOnlyToLocalDate,
+	formatAgo,
+	formatDateOnly,
+	formatFileSize,
+	normalizeString
+} from './format.js';
 
 describe('dateOnlyToLocalDate', () => {
 	it('keeps the stored calendar day for a DATE column value', () => {
@@ -59,5 +65,29 @@ describe('normalizeString', () => {
 	it('strips diacritics and lower-cases', () => {
 		expect(normalizeString('áäåèéę')).toBe('aaaeee');
 		expect(normalizeString('Crème Brûlée')).toBe('creme brulee');
+	});
+});
+
+describe('formatAgo', () => {
+	const now = Date.UTC(2026, 11, 10, 12);
+	const minutes = (n: number) => now - n * 60_000;
+
+	it('says now for the first minute, however the clock jitters', () => {
+		expect(formatAgo(now - 5000, now, 'en')).toBe('now');
+		expect(formatAgo(now + 5000, now, 'en')).toBe('now');
+	});
+
+	it('counts minutes, hours and days', () => {
+		expect(formatAgo(minutes(5), now, 'en')).toBe('5 minutes ago');
+		expect(formatAgo(minutes(59), now, 'en')).toBe('59 minutes ago');
+		expect(formatAgo(minutes(60), now, 'en')).toBe('1 hour ago');
+		expect(formatAgo(minutes(60 * 5), now, 'en')).toBe('5 hours ago');
+		expect(formatAgo(minutes(60 * 24), now, 'en')).toBe('yesterday');
+		expect(formatAgo(minutes(60 * 24 * 3), now, 'en')).toBe('3 days ago');
+	});
+
+	it('follows the locale', () => {
+		expect(formatAgo(minutes(5), now, 'fi')).toContain('5');
+		expect(formatAgo(minutes(5), now, 'fi')).not.toBe(formatAgo(minutes(5), now, 'en'));
 	});
 });

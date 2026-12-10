@@ -48,3 +48,17 @@ export function formatFileSize(size: number, locale: string) {
 export function normalizeString(input: string): string {
 	return input.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/** "just now", "5 minutes ago", "yesterday": when something last happened, to the coarsest sensible unit. */
+export function formatAgo(then: number, now: number, locale: string): string {
+	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+	const elapsed = Math.max(0, now - then);
+	if (elapsed < MINUTE_MS) return rtf.format(0, 'second');
+	if (elapsed < HOUR_MS) return rtf.format(-Math.floor(elapsed / MINUTE_MS), 'minute');
+	if (elapsed < DAY_MS) return rtf.format(-Math.floor(elapsed / HOUR_MS), 'hour');
+	return rtf.format(-Math.floor(elapsed / DAY_MS), 'day');
+}

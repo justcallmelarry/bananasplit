@@ -1,3 +1,5 @@
+import { auth } from '../auth.svelte.js';
+import { connectivity } from '../connectivity/connectivity.svelte.js';
 import { pb } from '../pocketbase.js';
 import { PocketBaseRemote } from './pb-remote.js';
 import { Repo } from './repo.svelte.js';
@@ -10,7 +12,15 @@ function browserFlags(): Storage | null {
 	}
 }
 
-export const repo = new Repo({ remote: new PocketBaseRemote(pb), flags: browserFlags() });
+export const repo = new Repo({
+	remote: new PocketBaseRemote(pb),
+	flags: browserFlags(),
+	signals: {
+		canSync: () => !auth.needsReauth,
+		reachable: (ok) => (ok ? connectivity.reportSuccess() : connectivity.reportFailure()),
+		authRejected: () => void auth.reject()
+	}
+});
 
 let started = false;
 
@@ -20,6 +30,16 @@ export function initRepo(): Repo {
 	started = true;
 	void repo.switchUser(pb.authStore.record?.id ?? null);
 	pb.authStore.onChange((_token, record) => void repo.switchUser(record?.id ?? null));
+
+	// Signing in again after a rejection, and the server coming back, are the moments to catch up.
+	auth.onRecovered(() => void repo.refreshAll());
+	connectivity.onReconnect(() => {
+		void auth.refresh();
+		void repo.refreshAll();
+	});
+	// A token can run out while the app sits open offline, with nothing else to notice it.
+	setInterval(() => auth.checkExpiry(), 60_000);
+	connectivity.start();
 	return repo;
 }
 

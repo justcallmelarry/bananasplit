@@ -12,6 +12,7 @@
 		title,
 		description,
 		confirmLabel = 'Delete',
+		cancelLabel = 'Cancel',
 		variant = 'destructive',
 		onConfirm
 	}: {
@@ -19,6 +20,7 @@
 		title: string;
 		description: string;
 		confirmLabel?: string;
+		cancelLabel?: string;
 		/** `default` for a confirmation that does not destroy anything. */
 		variant?: 'destructive' | 'default';
 		onConfirm: () => unknown | Promise<unknown>;
@@ -50,7 +52,7 @@
 		</AlertDialog.Header>
 		{#if error}<InlineError message={error} />{/if}
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel disabled={busy}>Cancel</AlertDialog.Cancel>
+			<AlertDialog.Cancel disabled={busy}>{cancelLabel}</AlertDialog.Cancel>
 			<AlertDialog.Action class={buttonVariants({ variant })} disabled={busy} onclick={confirm}>
 				{confirmLabel}
 			</AlertDialog.Action>

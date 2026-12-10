@@ -8,6 +8,7 @@
 	import AuthCard from '#lib/components/app/auth-card.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -26,6 +27,7 @@
 		// The same message for an unknown email and a wrong password, so it reveals neither.
 		invalidCredentials: 'Invalid email or password.',
 		network: "Couldn't reach the server. Check your connection and try again.",
+		offline: "You're offline. Signing in needs a connection.",
 		rateLimited: 'Too many attempts. Wait a minute and try again.',
 		failed: "Couldn't sign in. Try again.",
 		errors: {
@@ -93,6 +95,7 @@
 
 <AuthCard title={t.title} description={t.description}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
+		{#if !connectivity.online}<InlineError message={t.offline} />{/if}
 		{#if formError}<InlineError message={formError} />{/if}
 		<FormField id="email" label={t.email} error={message(errors.email)}>
 			{#snippet children({ id, invalid, describedBy })}
@@ -125,7 +128,7 @@
 		>
 			{t.forgot}
 		</a>
-		<Button type="submit" size="lg" class="w-full" disabled={submitting}>
+		<Button type="submit" size="lg" class="w-full" disabled={submitting || !connectivity.online}>
 			{#if submitting}<Spinner />{/if}
 			{t.submit}
 		</Button>

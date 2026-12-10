@@ -2,6 +2,7 @@ import type { MirrorDb } from '../db/database.js';
 import type { LockApi } from '../db/locks.js';
 import type { StorageHealth } from '../db/storage-health.svelte.js';
 import type { RemoteSource } from './remote.js';
+import type { SyncSignals } from './sync-signals.js';
 
 /** What every store of one signed-in user shares. */
 export type StoreContext = {
@@ -11,6 +12,7 @@ export type StoreContext = {
 	health: StorageHealth;
 	locks?: LockApi;
 	now: () => number;
+	signals: SyncSignals;
 	/** Called after the overview was written to the mirror: the mirror is now usable offline. */
 	onOverviewSynced: () => Promise<void>;
 };

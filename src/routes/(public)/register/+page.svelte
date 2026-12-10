@@ -7,6 +7,8 @@
 	import { fieldErrors } from '#lib/form-errors.js';
 	import AuthCard from '#lib/components/app/auth-card.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
+	import InlineError from '#lib/components/app/inline-error.svelte';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -28,6 +30,7 @@
 		haveAccount: 'Already have an account?',
 		signIn: 'Sign in',
 		network: "Couldn't reach the server. Check your connection and try again.",
+		offline: "You're offline. Creating an account needs a connection.",
 		rateLimited: 'Too many attempts. Wait a minute and try again.',
 		failed: "Couldn't create the account. Try again.",
 		errors: {
@@ -94,6 +97,7 @@
 
 <AuthCard title={t.title} description={t.description}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
+		{#if !connectivity.online}<InlineError message={t.offline} />{/if}
 		<FormField id="name" label={t.name} description={t.nameHelp} error={message(errors.name)}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
@@ -151,7 +155,12 @@
 				/>
 			{/snippet}
 		</FormField>
-		<Button type="submit" size="lg" class="mt-1 w-full" disabled={submitting}>
+		<Button
+			type="submit"
+			size="lg"
+			class="mt-1 w-full"
+			disabled={submitting || !connectivity.online}
+		>
 			{#if submitting}<Spinner />{/if}
 			{t.submit}
 		</Button>
