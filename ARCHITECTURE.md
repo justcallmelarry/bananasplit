@@ -1003,6 +1003,25 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   links and tokens, and 127.0.0.1 is excluded from rate limiting (tests turn this off to test
   limits). PocketBase runs with `--automigrate=false`, so a test that changes a collection
   through the admin API (e.g. fault injection) cannot write a migration into `migrations/`.
+- **Permission matrix** (bananasplit#35, `tests/integration/permissions.test.ts`, world builder in
+  `permissions-world.ts`): the header of the file is the matrix as a table, and the test names are
+  its cells. Six actors against two groups: `owner`, `member`, `former` (left through the route),
+  `outsider` (owns the other group), `unverified` (added to the group but never confirmed) and
+  `anonymous`, plus a superuser for the routes. It covers
+  - every collection: who can list and view which rows (`READS`; the universe of rows spans both
+    groups, so a leak in either direction fails) and who may create, update or delete (`WRITES`;
+    a refused call must also leave the record untouched or create nothing);
+  - every custom route (`ROUTES`): anonymous 401, unverified 403, not in the group 404, owner-only
+    routes 403 for a member, the change feed 403 for a former member; allowed callers get a fresh
+    world, because most calls change it;
+  - ids of another group in the URL or body, what the change feed, `sync/groups`, the groups
+    summary and the invite preview return, hostile query and path input, file tokens for the
+    protected documents, and the attacks the rules exist for (rewriting `members`, `owner` or
+    `invite_key`, planting `external_id`, choosing owed amounts, verifying oneself).
+  - **Meta-tests**: the file parses `hooks/*.pb.js` for `routerAdd(...)` and lists the collections
+    from the database; a route or a collection without a row (or a row for one that is gone) fails.
+    A ticket that adds either adds its row here: a `ROUTES` entry (with `expect` for every actor)
+    or a `READS` and `WRITES` entry.
 - **Playwright** e2e suites (bananasplit#46, #47, #61).
 
 ### CI (`.github/`)
