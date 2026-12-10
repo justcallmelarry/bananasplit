@@ -15,13 +15,4 @@ function parseBool(value) {
 	);
 }
 
-/** A comma-separated list without blanks or repeats, in order: "a, b,,a" -> ["a", "b"]. */
-function parseList(value) {
-	const items = String(value || '')
-		.split(',')
-		.map((item) => item.trim())
-		.filter(Boolean);
-	return items.filter((item, i) => items.indexOf(item) === i);
-}
-
-module.exports = { getEnv, parseBool, parseList };
+module.exports = { getEnv, parseBool };

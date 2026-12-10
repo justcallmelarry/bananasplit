@@ -16,11 +16,7 @@ const SERVER = {
 	enableReceiptExtract: false,
 	enableCategoryExtract: true,
 	enableGroupDeletion: true,
-	defaultCurrencyCode: 'EUR',
-	analyticsProviders: ['plausible'],
-	analytics: {
-		plausible: { domain: 'split.example.com', host: null, scriptUrl: null, apiUrl: null }
-	}
+	defaultCurrencyCode: 'EUR'
 };
 
 const online = (body: unknown = SERVER) =>

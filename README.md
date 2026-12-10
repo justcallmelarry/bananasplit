@@ -32,8 +32,7 @@ All configuration is through environment variables, listed with comments in
 
 - `APP_URL`, `SMTP_*`, `MAIL_SENDER_*`, `AUTH_TOKEN_DAYS`: applied to PocketBase's settings on
   every start; unset or blank leaves the stored setting alone.
-- `ENABLE_*`, `DEFAULT_CURRENCY_CODE`, `ANALYTICS_PROVIDER`, `PLAUSIBLE_*`, `UMAMI_*`: served to
-  the app at `/api/bananasplit/config`.
+- `ENABLE_*`, `DEFAULT_CURRENCY_CODE`: served to the app at `/api/bananasplit/config`.
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md#deployment-config-env-vars).
 

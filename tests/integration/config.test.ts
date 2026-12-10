@@ -12,9 +12,7 @@ const DEFAULTS = {
 	enableReceiptExtract: false,
 	enableCategoryExtract: false,
 	enableGroupDeletion: false,
-	defaultCurrencyCode: 'USD',
-	analyticsProviders: [],
-	analytics: {}
+	defaultCurrencyCode: 'USD'
 };
 
 describe('GET /api/bananasplit/config', () => {
@@ -36,30 +34,17 @@ describe('GET /api/bananasplit/config', () => {
 				ENABLE_RECEIPT_EXTRACT: 'on',
 				ENABLE_CATEGORY_EXTRACT: 'nope',
 				ENABLE_GROUP_DELETION: '1',
-				DEFAULT_CURRENCY_CODE: ' eur ',
-				ANALYTICS_PROVIDER: 'plausible, umami,console,plausible,,bogus',
-				PLAUSIBLE_DOMAIN: 'split.example.com',
-				PLAUSIBLE_SCRIPT_URL: 'https://p.example.com/script.js',
-				UMAMI_WEBSITE_ID: ''
+				DEFAULT_CURRENCY_CODE: ' eur '
 			});
 		});
 
-		it('reflects flags, currency and analytics', async () => {
+		it('reflects flags and currency', async () => {
 			expect((await getConfig()).body).toEqual({
 				enableExpenseDocuments: true,
 				enableReceiptExtract: true,
 				enableCategoryExtract: false,
 				enableGroupDeletion: true,
-				defaultCurrencyCode: 'EUR',
-				analyticsProviders: ['plausible', 'console'],
-				analytics: {
-					plausible: {
-						domain: 'split.example.com',
-						host: null,
-						scriptUrl: 'https://p.example.com/script.js',
-						apiUrl: null
-					}
-				}
+				defaultCurrencyCode: 'EUR'
 			});
 		});
 
@@ -73,8 +58,7 @@ describe('GET /api/bananasplit/config', () => {
 		beforeAll(async () => {
 			await restartPocketBase({
 				ENABLE_GROUP_DELETION: '   ',
-				DEFAULT_CURRENCY_CODE: 'euros',
-				ANALYTICS_PROVIDER: ' , '
+				DEFAULT_CURRENCY_CODE: 'euros'
 			});
 		});
 

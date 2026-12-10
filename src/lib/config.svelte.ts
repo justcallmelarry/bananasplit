@@ -8,29 +8,7 @@ const configSchema = z.object({
 	defaultCurrencyCode: z
 		.string()
 		.regex(/^[A-Z]{3}$/)
-		.catch('USD'),
-	analyticsProviders: z.array(z.enum(['console', 'plausible', 'umami'])).catch([]),
-	analytics: z
-		.object({
-			plausible: z
-				.object({
-					domain: z.string(),
-					host: z.string().nullable(),
-					scriptUrl: z.string().nullable(),
-					apiUrl: z.string().nullable()
-				})
-				.optional()
-				.catch(undefined),
-			umami: z
-				.object({
-					websiteId: z.string(),
-					scriptUrl: z.string().nullable(),
-					hostUrl: z.string().nullable()
-				})
-				.optional()
-				.catch(undefined)
-		})
-		.catch({})
+		.catch('USD')
 });
 
 export type RuntimeConfig = z.output<typeof configSchema>;
