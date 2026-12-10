@@ -236,6 +236,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 
 | Var                                                                               | Effect                                                          |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `TZ`                                                                              | server timezone (IANA name; empty = UTC): "today" for dates     |
 | `APP_URL`                                                                         | `meta.appURL`, the base of links in emails (`{APP_URL}`)        |
 | `SMTP_HOST`                                                                       | enables SMTP with this host                                     |
 | `SMTP_PORT`                                                                       | default 587                                                     |
@@ -259,7 +260,9 @@ Feature flags and analytics vars reach the SPA through the runtime-config route 
 
 - Money is stored as **integer minor units** (cents) everywhere: `number` fields with
   `onlyInt: true`. Never use floats for amounts or balances.
-- Dates are date-only `YYYY-MM-DD`; `#lib/format.ts` has `dateOnlyToLocalDate`/`formatDateOnly`
+- Dates are date-only `YYYY-MM-DD` and are shown as stored, never converted between timezones.
+  Where the server picks a date (an expense created without one), it uses its own timezone, `TZ`
+  (the image ships `tzdata`; empty = UTC). `#lib/format.ts` has `dateOnlyToLocalDate`/`formatDateOnly`
   (no timezone shift), `formatFileSize` and `normalizeString` (search).
 - **Formatting money** (bananasplit#9): `#lib/money.ts` is the only place amounts become text.
   `formatMoney(minor, currency, { formatLocale, display })` uses `Intl.NumberFormat` with

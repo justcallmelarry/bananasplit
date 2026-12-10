@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computeOwed } from '#lib/splits/index.js';
 import type { SplitMode } from '#lib/types.js';
 import { addGuest, createExpense, createGroup, tinyPng, type TestUser } from './fixtures.js';
-import { adminClient, client, createUser } from './harness.js';
+import { adminClient, client, createUser, restartPocketBase } from './harness.js';
 
 const collectionUrl = (groupId: string) => `/api/bananasplit/groups/${groupId}/expenses`;
 const expenseUrl = (groupId: string, expenseId: string) => `${collectionUrl(groupId)}/${expenseId}`;
@@ -190,13 +190,6 @@ describe('POST /api/bananasplit/groups/{groupId}/expenses', () => {
 			recurrence_rule: 'MONTHLY'
 		});
 		expect(expense.expand.expense_paid_for_via_expense.map((r) => r.amount)).toEqual([-1200]);
-	});
-
-	it('defaults the date to today (UTC)', async () => {
-		const s = await setup();
-		const { expenseDate: _, ...body } = s.body();
-		const expense = await create(s.alice, s.group.id, body);
-		expect(expense.expense_date).toBe(new Date().toISOString().slice(0, 10));
 	});
 
 	it('attaches uploaded documents', async () => {
@@ -634,4 +627,19 @@ describe('atomicity', () => {
 		);
 		expect(await activitiesOf(s.group.id)).toHaveLength(activities);
 	});
+});
+
+describe('default date', () => {
+	// UTC+14 and UTC-11 are 25 hours apart, so at least one of them is never on UTC's date.
+	it.each(['Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
+		'is today in the server timezone (%s)',
+		async (timeZone) => {
+			await restartPocketBase({ TZ: timeZone });
+			const s = await setup();
+			const { expenseDate: _, ...body } = s.body();
+			const expense = await create(s.alice, s.group.id, body);
+			const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+			expect(expense.expense_date).toBe(today);
+		}
+	);
 });

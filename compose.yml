@@ -4,6 +4,7 @@ services:
     # Values come from the shell or a .env file next to this file (see .env.example). Empty means
     # "leave the stored PocketBase setting alone".
     environment:
+      TZ: ${TZ:-}
       APP_URL: ${APP_URL:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-}

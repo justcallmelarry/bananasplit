@@ -17,7 +17,8 @@ RUN version="${PB_VERSION:-$(tr -d '[:space:]' < /tmp/.pb-version)}" \
 	&& chmod +x /pb/pocketbase
 
 FROM alpine:3
-RUN apk add --no-cache ca-certificates
+# tzdata: without zoneinfo a TZ setting silently falls back to UTC.
+RUN apk add --no-cache ca-certificates tzdata
 COPY --from=pocketbase /pb/pocketbase /pb/pocketbase
 COPY --from=build /app/build /pb/pb_public
 COPY migrations /pb/pb_migrations

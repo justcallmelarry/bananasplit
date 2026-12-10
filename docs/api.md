@@ -35,7 +35,7 @@ The body is the output of `expenseFormSchema`: amounts and shares are already in
 
 | Field              | Type                                                      | Rules (error key)                                                                                                                                       |
 | ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expenseDate`      | `YYYY-MM-DD`                                              | pattern (`invalidDate`); omitted = today (UTC)                                                                                                          |
+| `expenseDate`      | `YYYY-MM-DD`                                              | pattern (`invalidDate`); omitted = today in the server's `TZ`                                                                                           |
 | `title`            | string                                                    | required (`titleRequired`), trimmed, 2-200 characters (`min2`, `max200`)                                                                                |
 | `category`         | category id, `''` or null                                 | must exist (`invalid`); empty = `uncategorized.general`                                                                                                 |
 | `amount`           | integer, minor units                                      | required (`amountRequired`), integer (`invalidNumber`), non-zero (`amountNotZero`), \|amount\| <= 1,000,000,000 (`amountTenMillion`); negative = income |

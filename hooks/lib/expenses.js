@@ -13,8 +13,11 @@ const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/valid
 
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
 
+/** Today in the server's timezone (`TZ`): expense dates are shown as stored, never converted. */
 function today() {
-	return new Date().toISOString().slice(0, 10);
+	const now = new Date();
+	const pad = (n) => String(n).padStart(2, '0');
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function findOrNull(app, collection, id) {
