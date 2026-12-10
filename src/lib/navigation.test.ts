@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { safeNext, signInUrl } from './navigation.js';
+import {
+	rememberNext,
+	safeNext,
+	signInUrl,
+	takeNext,
+	urlWith,
+	verifyEmailUrl
+} from './navigation.js';
 
 describe('safeNext', () => {
 	it('keeps same-origin paths', () => {
@@ -24,5 +31,44 @@ describe('signInUrl', () => {
 		const next = '/groups/a b?tab=balances';
 		const url = new URL(signInUrl(next), 'http://x');
 		expect(url.searchParams.get('next')).toBe(next);
+	});
+});
+
+describe('urlWith and verifyEmailUrl', () => {
+	it('leaves out empty parameters', () => {
+		expect(urlWith('/verify-email', { email: '', next: null })).toBe('/verify-email');
+		expect(verifyEmailUrl('a+b@example.com')).toBe('/verify-email?email=a%2Bb%40example.com');
+	});
+
+	it('keeps next readable and round-trips', () => {
+		const url = verifyEmailUrl('a@example.com', '/invite/x?y=1');
+		expect(url).toBe('/verify-email?email=a%40example.com&next=/invite/x%3Fy%3D1');
+		const parsed = new URL(url, 'http://x');
+		expect(parsed.searchParams.get('email')).toBe('a@example.com');
+		expect(parsed.searchParams.get('next')).toBe('/invite/x?y=1');
+	});
+});
+
+describe('rememberNext and takeNext', () => {
+	class MemoryStorage {
+		data = new Map<string, string>();
+		getItem = (key: string) => this.data.get(key) ?? null;
+		setItem = (key: string, value: string) => void this.data.set(key, value);
+		removeItem = (key: string) => void this.data.delete(key);
+	}
+	const storage = () => new MemoryStorage() as unknown as Storage;
+
+	it('returns the remembered path once', () => {
+		const s = storage();
+		rememberNext('/invite/abc', s);
+		expect(takeNext(s)).toBe('/invite/abc');
+		expect(takeNext(s)).toBeNull();
+	});
+
+	it('ignores unsafe or empty values', () => {
+		const s = storage();
+		rememberNext('https://evil.test', s);
+		rememberNext(null, s);
+		expect(takeNext(s)).toBeNull();
 	});
 });

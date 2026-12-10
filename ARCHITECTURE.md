@@ -154,9 +154,18 @@ Update this table when a ticket installs a package or bumps a version.
   `hasSession`, `verified`, `refresh()`, `signOut()`), kept in sync with `pb.authStore`. It
   replaces edh-stats' context stores.
 - `AuthGuard` renders immediately from the stored session (works offline) and redirects to
-  `signInUrl(path)` = `/sign-in?next=<path>` when there is no session, the user is unverified, or
-  `auth.refresh()` gets a 401/403/404. Network or 5xx failures keep the session. Use `safeNext()`
-  from `#lib/navigation.js` before following `next`, which blocks open redirects.
+  `signInUrl(path)` = `/sign-in?next=<path>` when there is no session or `auth.refresh()` gets a
+  401/403/404, and to `verifyEmailUrl(email, path)` = `/verify-email?email=…&next=<path>` when the
+  session is unverified. Network or 5xx failures keep the session. Use `safeNext()` from
+  `#lib/navigation.js` before following `next`, which blocks open redirects.
+- Registration (bananasplit#14): `/register` creates the account, signs it in and mails the
+  link, then goes to `/verify-email` (resend with a 60 s per-address cooldown persisted in
+  localStorage by `Cooldown`, plus "I've confirmed" which refreshes the session). The mailed
+  `/confirm-verification/{TOKEN}` cannot carry `next`, so register stores it with
+  `rememberNext()` and the confirm page reads it with `takeNext()` (same device only; on another
+  device it offers sign-in). Re-confirming an already verified account succeeds (PocketBase is
+  idempotent). Form validation uses the zod schemas in `#lib/auth-schemas.js` with limits from
+  `#lib/rules.js`; PocketBase errors are classified by `#lib/pb-errors.js`.
 - `Navbar` takes a `status` snippet for the connectivity/sync indicator (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`

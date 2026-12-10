@@ -50,6 +50,35 @@ class Auth {
 		}
 	}
 
+	/**
+	 * Creates an unverified account, signs it in (the guard then keeps it on /verify-email) and
+	 * mails the verification link. A failed mail request does not fail registration: the user can
+	 * resend from /verify-email.
+	 */
+	async register(values: {
+		name: string;
+		email: string;
+		password: string;
+		passwordConfirm: string;
+	}) {
+		const users = pb.collection('users');
+		await users.create({ ...values, emailVisibility: false });
+		await users.authWithPassword(values.email, values.password);
+		await users.requestVerification(values.email).catch(() => {});
+	}
+
+	async requestVerification(email: string) {
+		await pb.collection('users').requestVerification(email);
+	}
+
+	/**
+	 * Verifies the email behind a mailed token. Works signed out and on another device; when the
+	 * token belongs to the signed-in user, the SDK marks the stored record verified.
+	 */
+	async confirmVerification(token: string) {
+		await pb.collection('users').confirmVerification(token);
+	}
+
 	signOut() {
 		pb.authStore.clear();
 	}

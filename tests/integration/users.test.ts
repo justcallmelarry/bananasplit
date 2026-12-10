@@ -48,6 +48,26 @@ describe('users: registration and verification', () => {
 		expect(auth.record.verified).toBe(true);
 	});
 
+	// The register page maps this to a field error on email (bananasplit#14).
+	it('reports a duplicate email as validation_not_unique on the email field', async () => {
+		const { email } = await register();
+		const err = await client()
+			.collection('users')
+			.create({ email, password: PASSWORD, passwordConfirm: PASSWORD, name: 'Again' })
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ClientResponseError);
+		expect((err as ClientResponseError).status).toBe(400);
+		expect((err as ClientResponseError).response.data).toEqual({
+			email: expect.objectContaining({ code: 'validation_not_unique' })
+		});
+	});
+
+	it('lets an unverified user sign in, so the app can send them to /verify-email', async () => {
+		const { email } = await register();
+		const auth = await client().collection('users').authWithPassword(email, PASSWORD);
+		expect(auth.record.verified).toBe(false);
+	});
+
 	it('rejects passwords shorter than 8 or longer than 71 characters', async () => {
 		const pb = client();
 		for (const password of ['short', 'x'.repeat(72)]) {

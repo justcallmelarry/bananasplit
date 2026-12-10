@@ -6,7 +6,45 @@ export function safeNext(next: string | null | undefined, fallback = '/groups'):
 	return next;
 }
 
-/** `/sign-in?next=<path>`, keeping slashes readable in the query string. */
+function encode(value: string): string {
+	return encodeURIComponent(value).replace(/%2F/gi, '/');
+}
+
+/**
+ * `path` with a query string, keeping slashes readable. Empty values are left out, so an absent
+ * `next` does not end up as `next=`.
+ */
+export function urlWith(path: string, params: Record<string, string | null | undefined>): string {
+	const query = Object.entries(params)
+		.filter((entry): entry is [string, string] => !!entry[1])
+		.map(([key, value]) => `${key}=${encode(value)}`)
+		.join('&');
+	return query ? `${path}?${query}` : path;
+}
+
+/** `/sign-in?next=<path>`. */
 export function signInUrl(next: string): string {
-	return `/sign-in?next=${encodeURIComponent(next).replace(/%2F/gi, '/')}`;
+	return urlWith('/sign-in', { next });
+}
+
+/** `/verify-email?email=...&next=...`, where unverified users wait for their link. */
+export function verifyEmailUrl(email: string | null | undefined, next?: string | null): string {
+	return urlWith('/verify-email', { email, next });
+}
+
+const PENDING_NEXT_KEY = 'bananasplit:pending-next';
+
+/**
+ * Keeps `next` (e.g. an invite link) across the verification email, whose link cannot carry it.
+ * Only works on the device that registered; elsewhere the user lands on the default page.
+ */
+export function rememberNext(next: string | null | undefined, storage: Storage = localStorage) {
+	if (next && safeNext(next, '') !== '') storage.setItem(PENDING_NEXT_KEY, next);
+}
+
+/** The remembered `next`, cleared once read. */
+export function takeNext(storage: Storage = localStorage): string | null {
+	const next = storage.getItem(PENDING_NEXT_KEY);
+	storage.removeItem(PENDING_NEXT_KEY);
+	return next && safeNext(next, '') !== '' ? next : null;
 }

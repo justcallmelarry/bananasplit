@@ -3,6 +3,10 @@
  * Dependency-free so it can be compiled for the PocketBase hooks. Amounts are minor units.
  */
 
+/** `users.name` and `users.password` in the users migration; PocketBase caps passwords at 71. */
+export const USER_NAME = { min: 1, max: 50 } as const;
+export const PASSWORD = { min: 8, max: 71 } as const;
+
 export const GROUP_NAME = { min: 2, max: 50 } as const;
 export const GROUP_INFORMATION_MAX = 10_000;
 export const GROUP_CURRENCY = { min: 1, max: 5 } as const;
