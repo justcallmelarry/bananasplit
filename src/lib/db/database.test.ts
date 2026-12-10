@@ -38,7 +38,8 @@ const overview = (...ids: string[]): OverviewSnapshot => ({
 	groups: ids.map((id) => group(id)),
 	participants: ids.flatMap((id) => snapshot(id).participants),
 	prefs: [],
-	categories: []
+	categories: [],
+	summaries: ids.map((id) => ({ group: id, last_expense_date: '2026-03-01' }))
 });
 
 describe('mirror database', () => {
@@ -130,6 +131,30 @@ describe('replacing data', () => {
 		expect((await db.groups.toArray()).map((g) => g.id)).toEqual(['g2']);
 		expect((await db.expenses.toArray()).map((e) => e.group)).toEqual(['g2']);
 		expect((await db.participants.toArray()).every((p) => p.group === 'g2')).toBe(true);
+	});
+
+	it('keeps the summaries of the overview and drops them with the group', async () => {
+		const db = open('u1');
+		await replaceOverview(db, overview('g1', 'g2'));
+		expect((await db.summaries.toArray()).map((s) => s.group).sort()).toEqual(['g1', 'g2']);
+
+		await replaceOverview(db, overview('g2'));
+		expect((await db.summaries.toArray()).map((s) => s.group)).toEqual(['g2']);
+
+		await removeGroup(db, 'g2');
+		expect(await db.summaries.count()).toBe(0);
+	});
+
+	it('keeps a waiting favourite through an overview refresh and drops it with the group', async () => {
+		const db = open('u1');
+		await replaceOverview(db, overview('g1', 'g2'));
+		await db.pending_prefs.bulkPut([
+			{ group: 'g1', favorite: true },
+			{ group: 'g2', favorite: true }
+		]);
+
+		await replaceOverview(db, overview('g1'));
+		expect(await db.pending_prefs.toArray()).toEqual([{ group: 'g1', favorite: true }]);
 	});
 
 	it('removes one group', async () => {

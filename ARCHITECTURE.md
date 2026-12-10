@@ -215,6 +215,26 @@ Update this table when a ticket installs a package or bumps a version.
   `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
   conflicted one "Conflict"). The "Expenses | Recurring" switch with its link to the series
   (bananasplit#57) is added by that ticket.
+- Groups list (bananasplit#20): `/groups` reads `repo.groups.cards`, built by `buildGroupCards`
+  (`#lib/groups/group-list.ts`) from the mirror, so it works offline. Order: favourites first, then
+  the day of the latest expense, falling back to the day the group was created (ties by name, then
+  id, so the list never jumps). The last expense date is the newer of the server's figure and the
+  newest expense the mirror holds, so an expense queued offline moves its group up at once.
+  Groups with `delete_at` set are left out until the deletion ticket (bananasplit#29) adds the
+  restore list. The server's figure comes from `GET /api/bananasplit/groups/summary`, fetched with
+  the overview refresh and kept in the mirror's `summaries` table (schema version 3), so the whole
+  list costs a fixed number of requests (five) whatever the group count. The participant count is
+  counted from the mirrored participants. **Favourites are offline-capable**: `setFavorite` writes
+  the choice to the mirror's `pending_prefs` table (the latest intent per group), shows it at
+  once and sends it through `PocketBaseRemote.savePrefs`; the overview refresh sends what is
+  waiting first. `savePrefs` looks up an existing `user_group_prefs` row on the server before
+  creating one, so two devices never create two rows (the unique index would refuse the second). A
+  400/403/404 on sending drops the waiting change; anything else keeps it. The card menu offers
+  "Copy invite link" (`/invite/<invite_key>`, built on the client from the mirrored group) and
+  "Leave group" (disabled while offline); the owner gets the toast "You
+  cannot leave groups you have created." and no request. Leave calls
+  `POST /api/bananasplit/groups/{id}/leave`, which bananasplit#27 adds. The card has a `balance`
+  slot for the global balance (bananasplit#38).
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -600,10 +620,12 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 
 - `src/lib/db/`: a Dexie database **per user** (`bananasplit:<userId>`) with `groups`,
   `participants`, `categories`, `expenses` (paid-for rows embedded, with the stored owed amounts),
-  `recurring_series`, `activities` (newest 100 per group), `prefs`, `documents` (metadata only)
-  and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
+  `recurring_series`, `activities` (newest 100 per group), `prefs`, `documents` (metadata only),
+  `summaries` (the server's latest expense date per group, bananasplit#20), `pending_prefs`
+  (favourites toggled but not yet sent) and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
   `SCHEMA_VERSIONS` (never edit an earlier one) with an `upgrade` that migrates the rows; the
-  `outbox` table was added that way (version 2) by bananasplit#58.
+  `outbox` table was added that way (version 2) by bananasplit#58, `summaries` and `pending_prefs`
+  (version 3) by bananasplit#20.
 - `src/lib/repo/`: `repo` (from `initRepo()` in the root `+layout.ts`) owns the signed-in user's
   mirror and hands out `repo.groups` (groups, participants, prefs, categories),
   `repo.group(id)` (one group: participants, expenses newest first, series, activities, documents,

@@ -161,6 +161,34 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 
 `original_amount` and `conversion_rate` are 0 when not set.
 
+## Groups list (bananasplit#20)
+
+`hooks/groups.pb.js` with the logic in `hooks/lib/group-summary.js`. Verified accounts only (401
+anonymous, 403 unverified).
+
+### `GET /api/bananasplit/groups/summary`
+
+What the groups list needs about every group of the caller, in a fixed number of queries however
+many groups there are (groups, participant counts, latest expense dates, favourites).
+
+```json
+{
+	"groups": [
+		{
+			"id": "…",
+			"name": "Trip",
+			"participantCount": 3,
+			"lastExpenseDate": "2026-09-15",
+			"favorite": true
+		}
+	]
+}
+```
+
+`lastExpenseDate` is the latest `expense_date` (`YYYY-MM-DD`) or `""` for a group without
+expenses. `favorite` is the caller's own `user_group_prefs.favorite`. The order is not specified:
+the client sorts. Only groups the caller is a member of are listed.
+
 ## Sync (bananasplit#55)
 
 `hooks/sync.pb.js` with the logic in `hooks/lib/sync.js`. For the offline mirror (see

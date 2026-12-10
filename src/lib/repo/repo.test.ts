@@ -292,11 +292,70 @@ describe('writes through the outbox', () => {
 	it('saves a favourite through the server and the mirror', async () => {
 		const repo = await signedIn();
 		await repo.groups.setFavorite('g1', true);
-		await until(() => repo.groups.favoriteIds.has('g1'), 'favourite');
-		expect(remote.prefs[0].favorite).toBe(true);
+		await until(() => remote.prefs[0]?.favorite === true, 'favourite on the server');
+		await until(() => repo.groups.prefs.some((p) => p.favorite), 'favourite in the mirror');
+		expect(repo.groups.favoriteIds.has('g1')).toBe(true);
+
 		await repo.groups.setFavorite('g1', false);
+		await until(() => remote.prefs[0]?.favorite === false, 'unfavourite on the server');
 		await until(() => !repo.groups.favoriteIds.has('g1'), 'unfavourite');
 		expect(remote.prefs).toHaveLength(1);
+	});
+
+	it('shows a favourite chosen offline at once and sends it when the server is back', async () => {
+		const repo = await signedIn();
+		await until(() => repo.groups.ready && repo.groups.groups.length === 1, 'overview');
+
+		remote.online = false;
+		await repo.groups.setFavorite('g1', true);
+		await until(() => repo.groups.favoriteIds.has('g1'), 'favourite shown offline');
+		expect(repo.groups.cards[0].favorite).toBe(true);
+		expect(remote.prefs).toHaveLength(0);
+
+		remote.online = true;
+		expect(await repo.groups.refresh()).toBe('synced');
+		expect(remote.prefs.map((p) => [p.group, p.favorite])).toEqual([['g1', true]]);
+		await until(() => repo.groups.prefs.some((p) => p.favorite), 'favourite confirmed');
+		expect(repo.groups.favoriteIds.has('g1')).toBe(true);
+		expect(await repo.groups.refresh()).toBe('synced');
+		expect(repo.groups.favoriteIds.has('g1')).toBe(true);
+	});
+
+	it('keeps only the last of several favourite changes made offline', async () => {
+		const repo = await signedIn();
+		await until(() => repo.groups.ready && repo.groups.groups.length === 1, 'overview');
+
+		remote.online = false;
+		await repo.groups.setFavorite('g1', true);
+		await repo.groups.setFavorite('g1', false);
+		await repo.groups.setFavorite('g1', true);
+
+		remote.online = true;
+		await repo.groups.refresh();
+		expect(remote.prefs.filter((p) => p.favorite)).toHaveLength(1);
+		expect(remote.prefs).toHaveLength(1);
+	});
+
+	it('drops a favourite for a group the server refuses', async () => {
+		const repo = await signedIn();
+		await until(() => repo.groups.ready && repo.groups.groups.length === 1, 'overview');
+
+		remote.failures.set('savePrefs', [new ClientResponseError({ status: 400, response: {} })]);
+		await repo.groups.setFavorite('g1', true);
+		await until(() => !repo.groups.favoriteIds.has('g1'), 'favourite dropped');
+		expect(await repo.groups.refresh()).toBe('synced');
+	});
+
+	it('builds the groups list with the server’s last expense date', async () => {
+		const repo = await signedIn();
+		await until(() => repo.groups.cards.length === 1, 'cards');
+		expect(repo.groups.cards[0]).toMatchObject({
+			id: 'g1',
+			participantCount: 2,
+			lastExpenseDate: '2026-03-01',
+			favorite: false,
+			isOwner: true
+		});
 	});
 });
 

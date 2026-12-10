@@ -8,8 +8,10 @@ import type {
 	GroupRow,
 	MetaRow,
 	ParticipantRow,
+	PendingFavoriteRow,
 	PrefsRow,
-	SeriesRow
+	SeriesRow,
+	SummaryRow
 } from './types.js';
 
 export const DB_PREFIX = 'bananasplit:';
@@ -45,6 +47,10 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
 	{
 		version: 2,
 		stores: { outbox: '++seq, group, expense, status' }
+	},
+	{
+		version: 3,
+		stores: { summaries: 'group', pending_prefs: 'group' }
 	}
 ];
 
@@ -69,6 +75,8 @@ export class MirrorDb extends Dexie {
 	declare documents: Table<DocumentRow, string>;
 	declare meta: Table<MetaRow, string>;
 	declare outbox: Table<OutboxOp, number>;
+	declare summaries: Table<SummaryRow, string>;
+	declare pending_prefs: Table<PendingFavoriteRow, string>;
 
 	constructor(
 		readonly userId: string,

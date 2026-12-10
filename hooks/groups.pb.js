@@ -8,6 +8,21 @@ onRecordCreate((e) => {
 	e.next();
 }, 'groups');
 
+// The groups list in one request: for each group of the caller its participant count, the date of
+// its latest expense and whether it is a favorite (bananasplit#20). Responds { groups: [...] }.
+routerAdd(
+	'GET',
+	'/api/bananasplit/groups/summary',
+	(e) => {
+		const { requireVerified } = require(`${__hooks}/lib/http.js`);
+		const { groupSummaries } = require(`${__hooks}/lib/group-summary.js`);
+
+		requireVerified(e);
+		return e.json(200, { groups: groupSummaries(e.app, e.auth.id) });
+	},
+	$apis.requireAuth('users')
+);
+
 // Creates a group with its participants in one transaction and links the creator to one of them
 // (bananasplit#18). Body: { name, information?, currency, currencyCode?, participants: [{ name }],
 // me? } where `me` is the index of the creator's participant; without it a participant is created

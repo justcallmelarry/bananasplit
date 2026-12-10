@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { group, participant } from '../repo/test-support.js';
+import { buildGroupCards, inviteUrl, type GroupListInput } from './group-list.js';
+
+const created = (id: string, createdAt: string, extra: Partial<ReturnType<typeof group>> = {}) => ({
+	...group(id),
+	name: id,
+	created: `${createdAt} 10:00:00.000Z`,
+	...extra
+});
+
+function input(overrides: Partial<GroupListInput> = {}): GroupListInput {
+	return {
+		userId: 'u1',
+		groups: [],
+		participants: [],
+		favoriteIds: new Set(),
+		summaries: [],
+		localLastExpense: new Map(),
+		...overrides
+	};
+}
+
+const ids = (cards: { id: string }[]) => cards.map((c) => c.id);
+
+describe('buildGroupCards', () => {
+	it('shows name, participant count, last expense date and ownership', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [created('g1', '2026-01-01'), created('g2', '2026-01-02', { owner: 'u2' })],
+				participants: [participant('a', 'g1'), participant('b', 'g1'), participant('c', 'g2')],
+				summaries: [{ group: 'g1', last_expense_date: '2026-05-05' }]
+			})
+		);
+		expect(cards.find((c) => c.id === 'g1')).toMatchObject({
+			name: 'g1',
+			participantCount: 2,
+			lastExpenseDate: '2026-05-05',
+			isOwner: true
+		});
+		expect(cards.find((c) => c.id === 'g2')).toMatchObject({
+			participantCount: 1,
+			lastExpenseDate: '',
+			isOwner: false
+		});
+	});
+
+	it('orders by latest expense, falling back to the day the group was created', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [
+					created('old', '2026-01-01'),
+					created('fresh-no-expenses', '2026-06-01'),
+					created('active', '2026-02-01')
+				],
+				summaries: [{ group: 'active', last_expense_date: '2026-04-01' }]
+			})
+		);
+		expect(ids(cards)).toEqual(['fresh-no-expenses', 'active', 'old']);
+	});
+
+	it('pins favourites first, each side ordered by activity', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [
+					created('a', '2026-01-01'),
+					created('b', '2026-03-01'),
+					created('c', '2026-02-01'),
+					created('d', '2026-04-01')
+				],
+				favoriteIds: new Set(['a', 'c'])
+			})
+		);
+		expect(ids(cards)).toEqual(['c', 'a', 'd', 'b']);
+		expect(cards.map((c) => c.favorite)).toEqual([true, true, false, false]);
+	});
+
+	it('takes the newer of the server date and what the mirror holds', () => {
+		const groups = [created('g1', '2026-01-01')];
+		const summaries = [{ group: 'g1', last_expense_date: '2026-03-01' }];
+
+		const offlineAdded = buildGroupCards(
+			input({ groups, summaries, localLastExpense: new Map([['g1', '2026-03-09']]) })
+		);
+		expect(offlineAdded[0].lastExpenseDate).toBe('2026-03-09');
+
+		const staleMirror = buildGroupCards(
+			input({ groups, summaries, localLastExpense: new Map([['g1', '2026-02-01']]) })
+		);
+		expect(staleMirror[0].lastExpenseDate).toBe('2026-03-01');
+	});
+
+	it('leaves out groups scheduled for deletion', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [
+					created('kept', '2026-01-01'),
+					created('going', '2026-01-02', { delete_at: '2026-12-31' })
+				]
+			})
+		);
+		expect(ids(cards)).toEqual(['kept']);
+	});
+
+	it('breaks ties by name and then id, so the order never jumps around', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [created('b', '2026-01-01'), created('a', '2026-01-01'), created('c', '2026-01-01')]
+			})
+		);
+		expect(ids(cards)).toEqual(['a', 'b', 'c']);
+	});
+
+	it('is empty without groups', () => {
+		expect(buildGroupCards(input())).toEqual([]);
+	});
+});
+
+describe('inviteUrl', () => {
+	it('points at the invite page', () => {
+		expect(inviteUrl('https://split.example', 'abc')).toBe('https://split.example/invite/abc');
+	});
+});

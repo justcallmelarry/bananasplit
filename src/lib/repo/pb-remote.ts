@@ -28,6 +28,7 @@ export const FEED_PAGE_SIZE = 200;
 /** Parallel requests to one collection must not cancel each other. */
 const independent = { requestKey: null } as const;
 
+const SUMMARY_PATH = '/api/bananasplit/groups/summary';
 const groupPath = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 const expensesPath = (groupId: string) => `${groupPath(groupId)}/expenses`;
 
@@ -64,17 +65,22 @@ export class PocketBaseRemote implements RemoteSource {
 
 	async loadOverview(): Promise<OverviewSnapshot> {
 		const { pb } = this;
-		const [groups, participants, prefs, categories] = await Promise.all([
+		const [groups, participants, prefs, categories, summary] = await Promise.all([
 			pb.collection('groups').getFullList(independent),
 			pb.collection('participants').getFullList(independent),
 			pb.collection('user_group_prefs').getFullList(independent),
-			pb.collection('categories').getFullList({ ...independent, sort: 'sort_order' })
+			pb.collection('categories').getFullList({ ...independent, sort: 'sort_order' }),
+			pb.send<{ groups: { id: string; lastExpenseDate: string }[] }>(SUMMARY_PATH, independent)
 		]);
 		return {
 			groups: groups.map(groupRow),
 			participants: participants.map(participantRow),
 			prefs: prefs.map(prefsRow),
-			categories: categories.map(categoryRow)
+			categories: categories.map(categoryRow),
+			summaries: summary.groups.map(({ id, lastExpenseDate }) => ({
+				group: id,
+				last_expense_date: lastExpenseDate
+			}))
 		};
 	}
 
@@ -160,10 +166,21 @@ export class PocketBaseRemote implements RemoteSource {
 	}
 
 	async savePrefs({ id, group, ...patch }: PrefsInput): Promise<PrefsRow> {
-		const users = this.pb.collection('user_group_prefs');
-		const record = id
-			? await users.update(id, patch)
-			: await users.create({ ...patch, group, user: this.pb.authStore.record?.id });
+		const prefs = this.pb.collection('user_group_prefs');
+		// Another device may have created the row since this one last synced; the list rule only
+		// shows the user's own rows.
+		const existingId =
+			id ??
+			(
+				await prefs.getList(1, 1, {
+					...independent,
+					filter: this.pb.filter('group = {:group}', { group }),
+					skipTotal: true
+				})
+			).items[0]?.id;
+		const record = existingId
+			? await prefs.update(existingId, patch)
+			: await prefs.create({ ...patch, group, user: this.pb.authStore.record?.id });
 		return prefsRow(record);
 	}
 }

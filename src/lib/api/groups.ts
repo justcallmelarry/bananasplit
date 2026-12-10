@@ -25,3 +25,13 @@ export async function createGroup(values: GroupFormValues, me: number): Promise<
 	});
 	return id;
 }
+
+/**
+ * Removes the signed-in user from the group; their participant stays, so balances do not change.
+ * The route belongs to member management (bananasplit#27).
+ */
+export async function leaveGroup(groupId: string): Promise<void> {
+	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}/leave`, {
+		method: 'POST'
+	});
+}

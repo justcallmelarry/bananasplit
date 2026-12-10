@@ -120,6 +120,16 @@ export type DocumentRow = {
 	updated: string;
 };
 
+/** What the server's groups summary knows that the mirror's rows do not (bananasplit#20). */
+export type SummaryRow = {
+	group: string;
+	/** `YYYY-MM-DD` of the group's latest expense on the server, `''` when it has none. */
+	last_expense_date: string;
+};
+
+/** A favourite toggled on this device that the server has not confirmed yet; the latest intent wins. */
+export type PendingFavoriteRow = { group: string; favorite: boolean };
+
 export type MetaRow = { key: string; value: string | number | boolean };
 
 /** Everything not scoped to one group: the user's groups, their people, preferences, categories. */
@@ -128,6 +138,7 @@ export type OverviewSnapshot = {
 	participants: ParticipantRow[];
 	prefs: PrefsRow[];
 	categories: CategoryRow[];
+	summaries: SummaryRow[];
 };
 
 export type GroupSnapshot = {

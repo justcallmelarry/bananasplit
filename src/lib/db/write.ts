@@ -11,7 +11,14 @@ import type {
 	SeriesRow
 } from './types.js';
 
-const ALL_TABLES = ['groups', 'categories', 'meta', ...GROUP_TABLES] as const;
+const ALL_TABLES = [
+	'groups',
+	'categories',
+	'meta',
+	'summaries',
+	'pending_prefs',
+	...GROUP_TABLES
+] as const;
 
 /** Where the mirror keeps how far it has read a group's change feed. */
 export const groupCursorKey = (groupId: string) => `cursor:${groupId}`;
@@ -19,14 +26,20 @@ export const groupCursorKey = (groupId: string) => `cursor:${groupId}`;
 async function removeGroupRows(db: MirrorDb, groupId: string): Promise<void> {
 	await Promise.all(GROUP_TABLES.map((table) => db[table].where('group').equals(groupId).delete()));
 	await db.meta.delete(groupCursorKey(groupId));
+	await db.summaries.delete(groupId);
+	await db.pending_prefs.delete(groupId);
 }
 
 /** Removes a group and everything stored for it. */
 export function removeGroup(db: MirrorDb, groupId: string): Promise<void> {
-	return db.transaction('rw', [db.groups, db.meta, ...GROUP_TABLES.map((t) => db[t])], async () => {
-		await removeGroupRows(db, groupId);
-		await db.groups.delete(groupId);
-	});
+	return db.transaction(
+		'rw',
+		ALL_TABLES.map((t) => db[t]),
+		async () => {
+			await removeGroupRows(db, groupId);
+			await db.groups.delete(groupId);
+		}
+	);
 }
 
 export async function getGroupCursor(db: MirrorDb, groupId: string): Promise<string> {
@@ -47,14 +60,15 @@ export function replaceOverview(db: MirrorDb, snapshot: OverviewSnapshot): Promi
 			const stored = await db.groups.toCollection().primaryKeys();
 			for (const id of stored) if (!keep.has(id)) await removeGroupRows(db, id);
 
-			await Promise.all([db.groups.clear(), db.categories.clear()]);
+			await Promise.all([db.groups.clear(), db.categories.clear(), db.summaries.clear()]);
 			await db.prefs.clear();
 			await db.participants.clear();
 			await Promise.all([
 				db.groups.bulkPut(snapshot.groups),
 				db.categories.bulkPut(snapshot.categories),
 				db.prefs.bulkPut(snapshot.prefs),
-				db.participants.bulkPut(snapshot.participants)
+				db.participants.bulkPut(snapshot.participants),
+				db.summaries.bulkPut(snapshot.summaries)
 			]);
 		}
 	);

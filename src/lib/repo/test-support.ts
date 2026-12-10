@@ -165,7 +165,15 @@ export class FakeRemote implements RemoteSource {
 			groups: all.map((s) => s.group),
 			participants: all.flatMap((s) => s.participants),
 			prefs: this.prefs,
-			categories: this.categories
+			categories: this.categories,
+			summaries: all.map((s) => ({
+				group: s.group.id,
+				last_expense_date:
+					s.expenses
+						.map((e) => e.expense_date)
+						.sort()
+						.at(-1) ?? ''
+			}))
 		};
 	}
 
