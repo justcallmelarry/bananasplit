@@ -321,3 +321,33 @@ describe('formatMoney, signed', () => {
 		expect(formatMoney(0, eur, { formatLocale: 'en-US', signed: true })).toBe('€0.00');
 	});
 });
+
+describe('formatMoney, rounded', () => {
+	const eur = getCurrency('EUR');
+	const jpy = getCurrency('JPY');
+	const en = { formatLocale: 'en-US', rounded: true };
+
+	it('shows whole units, rounding half away from zero on the exact decimal', () => {
+		expect(formatMoney(1234, eur, en)).toBe('€12');
+		expect(formatMoney(1250, eur, en)).toBe('€13');
+		expect(formatMoney(-1250, eur, en)).toBe('-€13');
+		expect(formatMoney(1249, eur, en)).toBe('€12');
+	});
+
+	it('follows the locale and the currency display', () => {
+		expect(formatMoney(123456, eur, { formatLocale: 'de-DE', rounded: true })).toMatch(
+			/^1\.235\s€$/
+		);
+		expect(formatMoney(1234, eur, { ...en, display: 'code' })).toBe('EUR\u00a012');
+	});
+
+	it('keeps custom symbols and zero-decimal currencies', () => {
+		const custom = getCurrencyFromGroup({ currency: 'kr', currency_code: '' });
+		expect(formatMoney(1234, custom, en)).toBe('kr12');
+		expect(formatMoney(1234, jpy, en)).toBe('¥1,234');
+	});
+
+	it('does not show a minus sign for an amount that rounds to zero', () => {
+		expect(formatMoney(-40, eur, en)).toBe('€0');
+	});
+});

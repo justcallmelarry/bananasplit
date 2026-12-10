@@ -1,4 +1,5 @@
 import type { LedgerExpense } from './balances.js';
+import type { StatsCategory, StatsExpense } from './totals.js';
 
 export type PaidForRecord = { participant: string; amount: number };
 
@@ -39,5 +40,24 @@ export function expenseRowToLedger(row: {
 		amount: row.amount,
 		paidBy: row.paid_by,
 		owed: row.paid_for.map(({ participant, amount }) => ({ participantId: participant, amount }))
+	};
+}
+
+/** An expense row from the local mirror for the stats libs; `categories` maps category ids. */
+export function expenseRowToStats(
+	row: Parameters<typeof expenseRowToLedger>[0] & {
+		title: string;
+		expense_date: string;
+		is_reimbursement: boolean;
+		category: string;
+	},
+	categories: ReadonlyMap<string, StatsCategory>
+): StatsExpense {
+	return {
+		...expenseRowToLedger(row),
+		title: row.title,
+		expenseDate: row.expense_date,
+		isReimbursement: row.is_reimbursement,
+		category: categories.get(row.category) ?? null
 	};
 }

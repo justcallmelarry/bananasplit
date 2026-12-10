@@ -11,6 +11,8 @@ export type MoneyFormatOptions = {
 	display?: MoneyDisplay;
 	/** Also show '+' on positive amounts, for balances where colour must not be the only signal. */
 	signed?: boolean;
+	/** Whole currency units, rounded half away from zero on the exact decimal; for chart labels. */
+	rounded?: boolean;
 };
 
 /** Formats custom currencies; its symbol is swapped for the group's symbol after formatting. */
@@ -81,15 +83,19 @@ export function formatAmountAsDecimal(amount: number, currency: Currency): strin
 	return minorToDecimalString(amount, currency.decimal_digits);
 }
 
-function numberFormat(currency: Currency, { formatLocale, display, signed }: MoneyFormatOptions) {
+function numberFormat(
+	currency: Currency,
+	{ formatLocale, display, signed, rounded }: MoneyFormatOptions
+) {
 	const custom = currency.code === '';
+	const fractionDigits = rounded ? 0 : currency.decimal_digits;
 	return new Intl.NumberFormat(formatLocale, {
 		style: 'currency',
 		currency: custom ? REFERENCE_CURRENCY : currency.code,
 		currencyDisplay: !custom && display === 'code' ? 'code' : 'symbol',
-		minimumFractionDigits: currency.decimal_digits,
-		maximumFractionDigits: currency.decimal_digits,
-		signDisplay: signed ? 'exceptZero' : 'auto'
+		minimumFractionDigits: fractionDigits,
+		maximumFractionDigits: fractionDigits,
+		signDisplay: signed ? 'exceptZero' : rounded ? 'negative' : 'auto'
 	});
 }
 

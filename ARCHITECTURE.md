@@ -107,6 +107,7 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `@internationalized/date`      | 3.12.4       | calendar                                                      |
 | `dexie`                        | 4.4.7        | IndexedDB mirror and live queries (bananasplit#54)            |
 | `fake-indexeddb`               | 6.2.9        | IndexedDB in the unit tests                                   |
+| `dayjs`                        | 1.11.23      | date maths in the stats and date-group libs (bananasplit#13)  |
 
 Known blockers:
 
@@ -370,6 +371,18 @@ Decisions:
   unchanged. `#lib/pb-mappers.ts` maps `expenses` records expanded with
   `expense_paid_for_via_expense` into its input. A minimum-transfer variant was measured and
   rejected because it breaks that stability; see [docs/splits.md](docs/splits.md).
+- **Stats** (bananasplit#13): `#lib/totals.ts`, `#lib/monthly-spending.ts`, `#lib/date-groups.ts`
+  and `#lib/chart-currency.ts` are framework-free and read `StatsExpense` (a `LedgerExpense` plus
+  `title`, `expenseDate` as `YYYY-MM-DD`, `isReimbursement` and a `{ key, grouping, name }`
+  category; `expenseRowToStats` in `#lib/pb-mappers.ts` builds it from a mirror row). Per-participant
+  figures sum the stored owed amounts, so no stats module computes a split. Reimbursements are left
+  out of every spending figure. Categories are identified by `key` (`uncategorized.general` when
+  missing), not Spliit's numeric ids. Recurring stats count only series with status `active`;
+  `recurringCost(amount, rule, 'perMonth' | 'perYear')` is the shared normalisation (a 365.25-day
+  year as exact fractions, rounded half away from zero) for the recurring list (bananasplit#57).
+  Week start comes from `Intl.Locale` week info for the format locale (`getWeekStartsOn`), not from
+  dayjs' locale plugins, so grouping is deterministic. `formatChartCurrency` goes through
+  `formatMoney` (`rounded: true` shows whole units).
 - Testing (bananasplit#12, #52, #59): exhaustive small cases, property tests for n = 2..20, oracle
   differential tests, golden fixtures, cross-runtime parity, mutation testing, fairness simulation
   and a live integrity check.
