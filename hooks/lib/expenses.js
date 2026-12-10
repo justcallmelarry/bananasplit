@@ -9,6 +9,7 @@ const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
 const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
 const { computeOwed, SplitError } = require(`${__hooks}/lib/splits.js`);
+const { findOrNull, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
 const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/validation.js`);
 
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
@@ -22,14 +23,6 @@ function today() {
 	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function findOrNull(app, collection, id) {
-	try {
-		return app.findRecordById(collection, id);
-	} catch (_) {
-		return null;
-	}
-}
-
 /** The group, if `userId` is a member; otherwise the same 404 as for a group that doesn't exist. */
 function memberGroup(app, groupId, userId) {
 	const group = findOrNull(app, 'groups', groupId);
@@ -37,19 +30,6 @@ function memberGroup(app, groupId, userId) {
 		throw new NotFoundError('Group not found.');
 	}
 	return group;
-}
-
-/**
- * The expense to update or delete, read inside the write transaction (SQLite serialises writers,
- * so nothing changes it until commit). The sync protocol (bananasplit#55) adds its `baseRev`
- * check here.
- */
-function loadAndLockExpense(app, group, expenseId) {
-	const expense = findOrNull(app, 'expenses', expenseId);
-	if (!expense || expense.getString('group') !== group.id) {
-		throw new NotFoundError('Expense not found.');
-	}
-	return expense;
 }
 
 /** Validates a request body into an expense payload (see validateExpenseInput) or throws a 400. */
@@ -207,8 +187,7 @@ function externalKeyTaken(app, group, input) {
 /**
  * The record id a client chose for a new expense, or '' when it sent none. The split engine
  * breaks ties by expense id, so a client that minted the id before saving can show the exact
- * owed amounts the server will store. Replaying a create is bananasplit#55's job: a taken id is
- * a 409 for now.
+ * owed amounts the server will store, and a replayed create finds the expense it already made.
  */
 function clientRecordId(body) {
 	if (body.id === undefined || body.id === null || body.id === '') return '';
@@ -218,25 +197,66 @@ function clientRecordId(body) {
 	return body.id;
 }
 
+/** The revision a client based an update or delete on, or null when it sent none. */
+function parseBaseRev(raw) {
+	if (raw === undefined || raw === null || raw === '') return null;
+	const rev = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw;
+	if (!Number.isSafeInteger(rev) || rev < 1) throw fieldErrors({ baseRev: 'invalid' });
+	return rev;
+}
+
+/**
+ * Identifies one write: the revision it was based on and the normalised payload, with the rows
+ * whose order carries no meaning sorted. Stored on the expense so the same write arriving twice
+ * is recognised instead of conflicting with itself.
+ */
+function writeHash(baseRev, input) {
+	const canonical = Object.assign({}, input, {
+		paidFor: input.paidFor.slice().sort((a, b) => (a.participant < b.participant ? -1 : 1)),
+		documents: input.documents.slice().sort()
+	});
+	return $security.sha256(`${baseRev}:${JSON.stringify(canonical)}`);
+}
+
 /**
  * Creates an expense with its paid-for rows (owed amounts from the split engine), documents,
  * recurrence and activity entry. `input` comes from normalizeExpenseInput.
  */
 function createExpenseTx(app, group, user, input, id = '') {
+	const hash = writeHash(0, input);
+	if (id) {
+		const existing = findOrNull(app, 'expenses', id);
+		if (existing) {
+			// The same caller sending the same payload again is a replay: the answer is the expense.
+			if (
+				existing.getString('group') === group.id &&
+				existing.getString('created_by') === user.id &&
+				existing.getString('create_hash') === hash
+			) {
+				return existing;
+			}
+			throw new ApiError(409, 'An expense with this id already exists.', {
+				id: new ValidationError('taken', 'taken')
+			});
+		}
+		if (tombstoneExists(app, 'expenses', id, group.id)) {
+			throw new ApiError(409, 'An expense with this id was created and deleted.', {
+				id: new ValidationError('deleted', 'deleted')
+			});
+		}
+	}
+
 	const { categoryId, documents } = checkReferences(app, group, input, null);
 	if (externalKeyTaken(app, group, input)) throw fieldErrors({ externalId: 'duplicate' });
 
-	if (id && findOrNull(app, 'expenses', id)) {
-		throw new ApiError(409, 'An expense with this id already exists.', {
-			id: new ValidationError('taken', 'taken')
-		});
-	}
 	const expense = new Record(app.findCollectionByNameOrId('expenses'));
 	if (id) expense.set('id', id);
 	expense.set('group', group.id);
 	setExpenseFields(expense, input, categoryId);
 	expense.set('created_by', user.id);
 	expense.set('rev', 1);
+	expense.set('create_hash', hash);
+	expense.set('write_hash', hash);
 	expense.set('external_id', input.externalId);
 	expense.set('external_source', input.externalSource);
 	app.save(expense);
@@ -259,7 +279,7 @@ function createExpenseTx(app, group, user, input, id = '') {
  * Replaces an expense's fields, paid-for rows and documents, keeping `created_by` and bumping
  * `rev`. External ids are set once: the payload may omit or repeat them, never change them.
  */
-function updateExpenseTx(app, group, user, expense, input) {
+function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 	const { categoryId, documents } = checkReferences(app, group, input, expense);
 	const externalErrors = {};
 	if (input.externalId && input.externalId !== expense.getString('external_id')) {
@@ -272,6 +292,7 @@ function updateExpenseTx(app, group, user, expense, input) {
 
 	const previous = { recurrenceRule: expense.getString('recurrence_rule') };
 	setExpenseFields(expense, input, categoryId);
+	expense.set('write_hash', writeHash(baseRev === null ? expense.getInt('rev') : baseRev, input));
 	expense.set('rev', expense.getInt('rev') + 1);
 	app.save(expense);
 
@@ -303,13 +324,80 @@ function deleteExpenseTx(app, group, user, expense) {
 	});
 }
 
+/** The expense in this group, or null (also for an expense of another group). */
+function findExpense(app, group, expenseId) {
+	const expense = findOrNull(app, 'expenses', expenseId);
+	return expense && expense.getString('group') === group.id ? expense : null;
+}
+
+/**
+ * Updates an expense, honouring `baseRev` (null = overwrite whatever is there). Returns
+ * `{ status, expense }`: `updated`; `replayed` (this exact write already happened, so the current
+ * expense is the answer); `stale` (someone changed it since `baseRev`, `expense` is theirs); or
+ * `deleted` (it was deleted since the client loaded it).
+ */
+function updateWithBaseRev(app, group, user, expenseId, input, baseRev) {
+	const expense = findExpense(app, group, expenseId);
+	if (!expense) {
+		if (baseRev !== null && tombstoneExists(app, 'expenses', expenseId, group.id)) {
+			return { status: 'deleted', expense: null };
+		}
+		throw new NotFoundError('Expense not found.');
+	}
+	if (baseRev !== null && expense.getInt('rev') !== baseRev) {
+		const replay = expense.getString('write_hash') === writeHash(baseRev, input);
+		return { status: replay ? 'replayed' : 'stale', expense };
+	}
+	return { status: 'updated', expense: updateExpenseTx(app, group, user, expense, input, baseRev) };
+}
+
+/**
+ * Deletes an expense. Returns `{ status, expense }`: `deleted`; `replayed` (already gone, which is
+ * what the client wanted); or `stale` (edited since `baseRev`, nothing deleted, `expense` is the
+ * current one).
+ */
+function deleteWithBaseRev(app, group, user, expenseId, baseRev) {
+	const expense = findExpense(app, group, expenseId);
+	if (!expense) {
+		if (tombstoneExists(app, 'expenses', expenseId, group.id)) {
+			return { status: 'replayed', expense: null };
+		}
+		throw new NotFoundError('Expense not found.');
+	}
+	if (baseRev !== null && expense.getInt('rev') !== baseRev) {
+		return { status: 'stale', expense };
+	}
+	deleteExpenseTx(app, group, user, expense);
+	return { status: 'deleted', expense: null };
+}
+
+/**
+ * The 409 for an update or delete that lost against another write. Nothing was written, so it is
+ * a plain response rather than an error that rolls back. It keeps PocketBase's error shape and
+ * adds the server's current expense, so the client can show both sides.
+ */
+function conflictResponse(e, key, code, current) {
+	const body = {
+		status: 409,
+		message: 'The expense changed on the server.',
+		data: { [key]: { code, message: code } }
+	};
+	if (current) {
+		const record = e.app.findRecordById('expenses', current.id);
+		$apis.enrichRecord(e, record, PAID_FOR_EXPAND);
+		body.current = record;
+	}
+	return e.json(409, body);
+}
+
 module.exports = {
 	PAID_FOR_EXPAND,
 	clientRecordId,
+	conflictResponse,
 	createExpenseTx,
-	deleteExpenseTx,
-	loadAndLockExpense,
+	deleteWithBaseRev,
 	memberGroup,
 	normalizeExpenseInput,
-	updateExpenseTx
+	parseBaseRev,
+	updateWithBaseRev
 };

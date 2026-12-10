@@ -1,5 +1,34 @@
 import type { SplittingOptions, ExpenseFormValues } from '../schemas.js';
-import type { ExpenseRow, GroupSnapshot, OverviewSnapshot, PrefsRow } from '../db/types.js';
+import type {
+	ActivityRow,
+	DocumentRow,
+	ExpenseRow,
+	GroupRow,
+	OverviewSnapshot,
+	ParticipantRow,
+	PrefsRow,
+	SeriesRow
+} from '../db/types.js';
+
+/** What changed in a group: the rows to put and the ids to drop. */
+export type GroupDelta = {
+	group: GroupRow | null;
+	participants: ParticipantRow[];
+	expenses: ExpenseRow[];
+	series: SeriesRow[];
+	/** Metadata of the documents attached to the delivered expenses. */
+	documents: DocumentRow[];
+	deleted: { collection: string; id: string }[];
+};
+
+/** One page of the change feed (docs/api.md). */
+export type GroupChanges = GroupDelta & {
+	/** Opaque: send it back to continue from here. */
+	cursor: string;
+	hasMore: boolean;
+	/** The cursor is older than the server remembers deletions: start over from an empty one. */
+	resyncRequired: boolean;
+};
 
 export type PrefsInput = {
 	/** The existing row, when there is one. */
@@ -10,17 +39,25 @@ export type PrefsInput = {
 };
 
 /**
- * Where the mirror's data comes from and where writes go. The first implementation refetches
- * whole snapshots and calls the expense routes directly (online only); the change feed
- * (bananasplit#55) and the outbox (bananasplit#58) replace it without touching the repositories.
+ * Where the mirror's data comes from and where writes go. Group data arrives through the change
+ * feed (`pullChanges`); the outbox (bananasplit#58) will replace the direct write calls without
+ * touching the repositories.
  */
 export interface RemoteSource {
 	loadOverview(): Promise<OverviewSnapshot>;
-	/** `null` when the group no longer exists or the user is no longer a member. */
-	loadGroup(groupId: string): Promise<GroupSnapshot | null>;
+	/** One feed page after `cursor` ('' = from the start); `null` when the group is gone for this user. */
+	pullChanges(groupId: string, cursor: string): Promise<GroupChanges | null>;
+	/** The newest activity entries; not part of the feed. */
+	loadActivities(groupId: string): Promise<ActivityRow[]>;
 	/** `id` is the record id the client minted, so its preview of the split is the stored one. */
 	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow>;
-	updateExpense(groupId: string, expenseId: string, values: ExpenseFormValues): Promise<ExpenseRow>;
-	deleteExpense(groupId: string, expenseId: string): Promise<void>;
+	/** With `baseRev` the server refuses (409) when the expense changed since that revision. */
+	updateExpense(
+		groupId: string,
+		expenseId: string,
+		values: ExpenseFormValues,
+		baseRev?: number
+	): Promise<ExpenseRow>;
+	deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void>;
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;
 }

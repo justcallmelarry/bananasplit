@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import PocketBase, { type RecordModel } from 'pocketbase';
 import { inject } from 'vitest';
@@ -164,6 +165,21 @@ export async function restartPocketBase(
 ): Promise<string> {
 	await stopPocketBase();
 	return startPocketBase(env, serveArgs);
+}
+
+/**
+ * Runs a statement straight against the running server's SQLite file, for what the API will not
+ * let a test do: stamping rows with a chosen `updated` time to make them collide.
+ */
+export function sql(statement: string, ...params: (string | number)[]): void {
+	if (!instance) throw new Error('PocketBase is not running');
+	const db = new DatabaseSync(join(instance.dir, 'data.db'));
+	try {
+		db.exec('PRAGMA busy_timeout = 5000');
+		db.prepare(statement).run(...params);
+	} finally {
+		db.close();
+	}
 }
 
 export function pbUrl(): string {

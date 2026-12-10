@@ -10,7 +10,7 @@ function browserFlags(): Storage | null {
 	}
 }
 
-export const repo = new Repo({ remote: new PocketBaseRemote(), flags: browserFlags() });
+export const repo = new Repo({ remote: new PocketBaseRemote(pb), flags: browserFlags() });
 
 let started = false;
 

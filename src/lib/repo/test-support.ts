@@ -1,6 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { computeOwed } from '../splits/index.js';
 import type {
+	ActivityRow,
 	ExpenseRow,
 	GroupRow,
 	GroupSnapshot,
@@ -9,7 +10,7 @@ import type {
 	PrefsRow
 } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
-import type { PrefsInput, RemoteSource } from './remote.js';
+import type { GroupChanges, PrefsInput, RemoteSource } from './remote.js';
 
 const STAMP = '2026-01-01 00:00:00.000Z';
 
@@ -115,7 +116,9 @@ export class FakeRemote implements RemoteSource {
 	];
 	prefs: PrefsRow[] = [];
 	private nextId = 1;
-	/** Resolves a pending `loadGroup` call by hand when set. */
+	/** What each cursor handed out has seen, so the next pull can answer with the difference. */
+	private served = new Map<string, GroupSnapshot>();
+	/** Resolves a pending `pullChanges` call by hand when set. */
 	gate: Promise<void> | null = null;
 
 	constructor(userId = 'u1') {
@@ -146,10 +149,59 @@ export class FakeRemote implements RemoteSource {
 		};
 	}
 
-	async loadGroup(groupId: string): Promise<GroupSnapshot | null> {
-		this.check(`loadGroup:${groupId}`);
+	/**
+	 * A feed over whatever `groups` holds: the cursor names the snapshot a client was last given,
+	 * and a pull answers with the rows that differ from it, so tests can change the "server" by
+	 * editing `groups` directly. An unknown cursor asks for a resync.
+	 */
+	async pullChanges(groupId: string, cursor: string): Promise<GroupChanges | null> {
+		this.check(`pullChanges:${groupId}`);
 		await this.gate;
-		return structuredClone(this.groups.get(groupId) ?? null);
+		const current = this.groups.get(groupId);
+		if (!current) return null;
+
+		const before = cursor === '' ? undefined : this.served.get(cursor);
+		if (cursor !== '' && !before) {
+			return { ...emptyDelta(), cursor: '', hasMore: false, resyncRequired: true };
+		}
+		const next = `fake-${this.nextId++}`;
+		this.served.set(next, structuredClone(current));
+
+		const changed = <T extends { id: string }>(now: T[], was: T[] = []) =>
+			structuredClone(
+				now.filter(
+					(row) => JSON.stringify(row) !== JSON.stringify(was.find((r) => r.id === row.id))
+				)
+			);
+		const gone = <T extends { id: string }>(collection: string, now: T[], was: T[] = []) =>
+			was.filter((row) => !now.some((r) => r.id === row.id)).map((r) => ({ collection, id: r.id }));
+
+		const expenses = changed(current.expenses, before?.expenses);
+		return {
+			cursor: next,
+			hasMore: false,
+			resyncRequired: false,
+			group:
+				JSON.stringify(current.group) === JSON.stringify(before?.group)
+					? null
+					: structuredClone(current.group),
+			participants: changed(current.participants, before?.participants),
+			expenses,
+			series: changed(current.series, before?.series),
+			documents: structuredClone(
+				current.documents.filter((d) => expenses.some((e) => e.id === d.expense))
+			),
+			deleted: [
+				...gone('expenses', current.expenses, before?.expenses),
+				...gone('participants', current.participants, before?.participants),
+				...gone('recurring_series', current.series, before?.series)
+			]
+		};
+	}
+
+	async loadActivities(groupId: string): Promise<ActivityRow[]> {
+		this.check(`loadActivities:${groupId}`);
+		return structuredClone(this.groups.get(groupId)?.activities ?? []);
 	}
 
 	async createExpense(
@@ -176,7 +228,8 @@ export class FakeRemote implements RemoteSource {
 	async updateExpense(
 		groupId: string,
 		expenseId: string,
-		values: ExpenseFormValues
+		values: ExpenseFormValues,
+		_baseRev?: number
 	): Promise<ExpenseRow> {
 		this.check(`updateExpense:${expenseId}`);
 		const snapshot = this.groups.get(groupId)!;
@@ -195,7 +248,7 @@ export class FakeRemote implements RemoteSource {
 		return structuredClone(row);
 	}
 
-	async deleteExpense(groupId: string, expenseId: string): Promise<void> {
+	async deleteExpense(groupId: string, expenseId: string, _baseRev?: number): Promise<void> {
 		this.check(`deleteExpense:${expenseId}`);
 		const snapshot = this.groups.get(groupId)!;
 		snapshot.expenses = snapshot.expenses.filter((e) => e.id !== expenseId);
@@ -216,6 +269,10 @@ export class FakeRemote implements RemoteSource {
 		this.prefs = [...this.prefs.filter((p) => p !== existing), row];
 		return structuredClone(row);
 	}
+}
+
+function emptyDelta() {
+	return { group: null, participants: [], expenses: [], series: [], documents: [], deleted: [] };
 }
 
 export class MemoryFlags {

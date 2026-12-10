@@ -2,7 +2,7 @@
 
 // Expense write routes (bananasplit#22), the only way to write expenses, their paid-for rows and
 // attached documents. Verified members only; anyone else gets the 404 of a missing group. Each
-// write is one transaction. Contract: docs/api.md.
+// write is one transaction and safe to send twice (bananasplit#55). Contract: docs/api.md.
 
 routerAdd(
 	'POST',
@@ -37,14 +37,26 @@ routerAdd(
 
 		requireVerified(e);
 		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
-		const input = expenses.normalizeExpenseInput(jsonBody(e));
-		const expense = transaction(e.app, (txApp) => {
+		const body = jsonBody(e);
+		const input = expenses.normalizeExpenseInput(body);
+		const baseRev = expenses.parseBaseRev(body.baseRev);
+		const outcome = transaction(e.app, (txApp) => {
 			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
-			const current = expenses.loadAndLockExpense(txApp, group, e.request.pathValue('expenseId'));
-			return expenses.updateExpenseTx(txApp, group, e.auth, current, input);
+			return expenses.updateWithBaseRev(
+				txApp,
+				group,
+				e.auth,
+				e.request.pathValue('expenseId'),
+				input,
+				baseRev
+			);
 		});
 
-		const record = e.app.findRecordById('expenses', expense.id);
+		if (outcome.status === 'stale')
+			return expenses.conflictResponse(e, 'baseRev', 'stale', outcome.expense);
+		if (outcome.status === 'deleted')
+			return expenses.conflictResponse(e, 'expense', 'deleted', null);
+		const record = e.app.findRecordById('expenses', outcome.expense.id);
 		$apis.enrichRecord(e, record, expenses.PAID_FOR_EXPAND);
 		return e.json(200, record);
 	},
@@ -59,11 +71,21 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		transaction(e.app, (txApp) => {
+		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const baseRev = expenses.parseBaseRev(e.request.url.query().get('baseRev'));
+		const outcome = transaction(e.app, (txApp) => {
 			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
-			const current = expenses.loadAndLockExpense(txApp, group, e.request.pathValue('expenseId'));
-			expenses.deleteExpenseTx(txApp, group, e.auth, current);
+			return expenses.deleteWithBaseRev(
+				txApp,
+				group,
+				e.auth,
+				e.request.pathValue('expenseId'),
+				baseRev
+			);
 		});
+
+		if (outcome.status === 'stale')
+			return expenses.conflictResponse(e, 'baseRev', 'stale', outcome.expense);
 		return e.noContent(204);
 	},
 	$apis.requireAuth('users')

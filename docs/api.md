@@ -49,7 +49,8 @@ The body is the output of `expenseFormSchema`: amounts and shares are already in
 | `notes`            | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
 | `recurrence`       | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
 | `documents`        | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
-| `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); 409 `taken` if it exists. Omitted = the server mints one. See below                          |
+| `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); omitted = the server mints one. Replays and conflicts: see below                             |
+| `baseRev`          | integer >= 1, update only                                 | the `rev` the edit was based on (`invalid`); a stale one is a 409. Omitted = overwrite. See below                                                       |
 | `externalId`       | string or null                                            | <= 128 characters (`max128`); see below                                                                                                                 |
 | `externalSource`   | string or null                                            | <= 64 characters (`max64`)                                                                                                                              |
 
@@ -68,8 +69,36 @@ A value of the wrong type is `invalid` at its path. Unknown fields are ignored, 
 
 **Client-chosen id (create only).** The split engine breaks ties by expense id, so a client that
 mints the id first (`newRecordId()` in `#lib/records.ts`) can show the exact owed amounts the server
-will store. `id` is read from the raw body, outside `validateExpenseInput`. A taken id answers 409
-(`id: taken`); replaying a create idempotently is bananasplit#55.
+will store. `id` is read from the raw body, outside `validateExpenseInput`.
+
+**Safe to send twice** (bananasplit#55). Each write is remembered by a hash of its normalised
+payload (rows whose order carries no meaning are sorted) and, for an edit, the `baseRev`:
+
+| Request                                                         | Answer                                                                             |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `POST` with an `id` that exists: same group, caller and payload | 200, the expense as it is now (later edits included). Nothing is written or logged |
+| `POST` with an `id` that exists, any difference                 | 409 `id: taken`                                                                    |
+| `POST` with the `id` of an expense that was since deleted       | 409 `id: deleted`: it was created, and is gone                                     |
+| `PUT` with `baseRev` equal to the current `rev`                 | applied, 200                                                                       |
+| `PUT` with a stale `baseRev`, and it is exactly the last write  | 200, the current expense: a retry of an edit that already happened                 |
+| `PUT` with a stale `baseRev`, anything else                     | 409 `baseRev: stale`, with the server's expense in `current` (shape of a 200)      |
+| `PUT` with `baseRev` for an expense that was deleted            | 409 `expense: deleted`. Without `baseRev` it is the usual 404                      |
+| `DELETE` of an expense already deleted                          | 204. An id that never existed is 404                                               |
+| `DELETE ?baseRev=N` and the expense changed since               | 409 `baseRev: stale`, with `current`; nothing is deleted                           |
+
+A 409 keeps PocketBase's error shape and adds `current`:
+
+```json
+{
+	"status": 409,
+	"message": "The expense changed on the server.",
+	"data": { "baseRev": { "code": "stale", "message": "stale" } },
+	"current": { "id": "k3o9…", "rev": 2, "title": "Dinner", "expand": {} }
+}
+```
+
+Conflicts are whole-record: the client shows both versions and resubmits one of them with the
+`rev` it got in `current`.
 
 The server validator is `validateExpenseInput` (`src/lib/validation/expense-input.ts`, bundled
 into `hooks/lib/validation.js`). A parity test keeps it in step with `expenseFormSchema`.
@@ -91,10 +120,11 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   omitted or repeated, but not changed or added later (`immutable`). Idempotent replay and lookup
   are bananasplit#64.
 - **Bookkeeping.** `created_by` is the caller on create and never changes; `rev` is 1 on create
-  and goes up by one on each update.
+  and goes up by one on each update. A replayed write does not change it.
 - **Activity.** `CREATE_EXPENSE`, `UPDATE_EXPENSE` or `DELETE_EXPENSE`, with the caller, their
   participant, the expense id and the title as `data`.
-- **Delete.** Removes the expense; its rows and documents (and files) go by cascade.
+- **Delete.** Removes the expense; its rows and documents (and files) go by cascade, and a
+  tombstone is written in the same transaction (see Sync).
 
 ### Response
 
@@ -130,3 +160,74 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 ```
 
 `original_amount` and `conversion_rate` are 0 when not set.
+
+## Sync (bananasplit#55)
+
+`hooks/sync.pb.js` with the logic in `hooks/lib/sync.js`. For the offline mirror (see
+[ARCHITECTURE.md](../ARCHITECTURE.md#mirror-and-repositories-bananasplit54)). Both routes need a
+verified account.
+
+### `GET /api/bananasplit/groups/{groupId}/changes?cursor=&limit=`
+
+Everything that changed in a group after `cursor`, oldest first. An empty cursor is a full
+snapshot. `limit` is 1 to 500 (default 100); a malformed `cursor` or `limit` is a 400.
+
+```json
+{
+	"cursor": "1796900000123.k3o9mq2x4b7c1de.1.1796900000500",
+	"hasMore": false,
+	"resyncRequired": false,
+	"group": { "id": "…", "name": "Trip", "rev": 3, "updated": "…" },
+	"participants": [{ "id": "…", "name": "Alice", "rev": 0 }],
+	"expenses": [
+		{
+			"id": "…",
+			"rev": 2,
+			"expand": {
+				"expense_paid_for_via_expense": [{ "participant": "…", "shares": 100, "amount": 334 }],
+				"expense_documents_via_expense": [{ "id": "…", "file": "…", "width": 1, "height": 1 }]
+			}
+		}
+	],
+	"series": [],
+	"deleted": [{ "collection": "expenses", "id": "…", "rev": 1 }]
+}
+```
+
+- `group` is `null` when it did not change. Expenses carry their paid-for rows with the stored owed
+  amounts and the documents attached to them (unattached uploads are not part of the feed).
+  `deleted` lists expenses, participants and series that no longer exist.
+- **Cursor.** Opaque: pass back what you got. Changes are ordered by `(time, id)` across all the
+  lists. While `hasMore` is true the cursor is strict (resumes after the last row), so paging
+  always advances. When `hasMore` is false the cursor **re-reads the last millisecond**: a
+  transaction that commits just after a read can save rows with that same timestamp. A client
+  merges by `id`, so a row delivered twice is harmless; skip writing rows whose `updated` and `rev`
+  are unchanged.
+- **`resyncRequired`.** The cursor was issued longer ago than `TOMBSTONE_RETENTION_DAYS`
+  (default 90), so deletions may have been forgotten. Nothing else is returned: start again with
+  an empty cursor and replace the local copy with the snapshot.
+- Access: 404 for a group that does not exist or the caller never belonged to; **403 for a user who
+  was in the group and no longer is**, so the client drops its copy.
+- The feed is for pulling; use it as a notification plus pull (realtime, bananasplit#44) rather
+  than a second event channel.
+
+### `GET /api/bananasplit/sync/groups`
+
+```json
+{
+	"groups": [{ "id": "…", "name": "Trip", "rev": 3, "updated": "…" }],
+	"removedGroups": [{ "id": "…", "removedAt": "2026-12-10 16:00:00.123Z" }]
+}
+```
+
+`removedGroups` are groups the caller used to be a member of (removed, left, or deleted) and no
+longer is; a group the user joined again is not listed.
+
+### Tombstones
+
+Deleting an expense, participant or series writes a row in `tombstones` in the same transaction.
+Removing a user from `groups.members` and deleting a group write one `members` row per user. The
+collection has no client access. A daily job (`purgeTombstones`) removes rows past
+`TOMBSTONE_RETENTION_DAYS`; rows with an external key (bananasplit#64) are kept for
+`EXTERNAL_ID_RETENTION_DAYS` (default 365, 0 = forever), and `resyncRequired` only considers the
+plain retention.

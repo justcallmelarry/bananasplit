@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteMirror, deleteOtherMirrors, MirrorDb, SCHEMA_VERSIONS } from './database.js';
-import { removeGroup, replaceGroup, replaceOverview } from './write.js';
+import { removeGroup, replaceActivities, replaceGroupRows, replaceOverview } from './write.js';
 import { expenseRow, group, participant } from '../repo/test-support.js';
 import type { GroupSnapshot, OverviewSnapshot } from './types.js';
 
@@ -17,6 +17,13 @@ afterEach(async () => {
 	for (const db of dbs.splice(0)) db.close();
 	await deleteOtherMirrors(null);
 });
+
+/** Stores a full snapshot of a group, as the first pull of the change feed does. */
+async function replaceGroup(db: MirrorDb, snapshot: GroupSnapshot) {
+	const { activities, ...rest } = snapshot;
+	await replaceGroupRows(db, snapshot.group.id, { ...rest, deleted: [] }, 'cursor');
+	await replaceActivities(db, snapshot.group.id, activities);
+}
 
 const snapshot = (id: string): GroupSnapshot => ({
 	group: group(id),

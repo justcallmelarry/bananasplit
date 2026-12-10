@@ -1,5 +1,5 @@
 import { getBalances, type Balances } from '../balances.js';
-import { deleteExpenseRow, putExpense, removeGroup, replaceGroup } from '../db/write.js';
+import { deleteExpenseRow, putExpense } from '../db/write.js';
 import type {
 	ActivityRow,
 	DocumentRow,
@@ -13,6 +13,7 @@ import { expenseRowToLedger } from '../pb-mappers.js';
 import { newRecordId } from '../records.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import type { StoreContext } from './context.js';
+import { syncGroup } from './group-sync.js';
 import { Live } from './live.svelte.js';
 import { SyncState, type SyncOutcome } from './sync-state.svelte.js';
 
@@ -127,13 +128,9 @@ export class GroupStore {
 		return this.view.ready;
 	}
 
-	/** Revalidates from the server; a group that is gone or no longer visible is removed locally. */
+	/** Pulls what changed from the server's change feed; a group that is gone is removed locally. */
 	refresh(): Promise<SyncOutcome> {
-		return this.sync.run(async () => {
-			const snapshot = await this.ctx.remote.loadGroup(this.groupId);
-			if (snapshot) await replaceGroup(this.ctx.db, snapshot);
-			else await removeGroup(this.ctx.db, this.groupId);
-		});
+		return this.sync.run(() => syncGroup(this.ctx.db, this.ctx.remote, this.groupId));
 	}
 
 	/** `id` is minted up front (`newRecordId()`) when the caller shows a preview seeded with it. */

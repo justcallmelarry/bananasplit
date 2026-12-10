@@ -265,21 +265,23 @@ defaultCurrencyCode }`.
 Applied by `hooks/settings.pb.js` on every boot; env wins over the admin UI, unset or empty vars
 leave the stored setting alone. `compose.yml` passes them through and `.env.example` lists them.
 
-| Var                                       | Effect                                                          |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| `TZ`                                      | server timezone (IANA name; empty = UTC): "today" for dates     |
-| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)        |
-| `SMTP_HOST`                               | enables SMTP with this host                                     |
-| `SMTP_PORT`                               | default 587                                                     |
-| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                       |
-| `SMTP_TLS`                                | `true` for implicit TLS                                         |
-| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`) |
-| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                |
-| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41)                 |
-| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                     |
-| `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                 |
-| `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                       |
-| `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)             |
+| Var                                       | Effect                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `TZ`                                      | server timezone (IANA name; empty = UTC): "today" for dates          |
+| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)             |
+| `SMTP_HOST`                               | enables SMTP with this host                                          |
+| `SMTP_PORT`                               | default 587                                                          |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                            |
+| `SMTP_TLS`                                | `true` for implicit TLS                                              |
+| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)      |
+| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                     |
+| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41)                      |
+| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                          |
+| `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                      |
+| `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                            |
+| `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                  |
+| `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)              |
+| `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever) |
 
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
 Feature flags and the default currency reach the SPA through the runtime-config route below.
@@ -494,12 +496,21 @@ Scope (decision, can be widened later):
   store then revalidates from the server and writes the result through, and the live query
   updates the UI. Every store has `sync` (`status`: idle, syncing, offline, error;
   `lastSyncedAt`) and `refresh()`.
-- Where data comes from is the small `RemoteSource` interface (`remote.ts`). `PocketBaseRemote`
-  refetches whole snapshots (`getFullList` with `expand`) and calls the expense routes directly,
-  so writes are online-only for now. The change feed (bananasplit#55) and the outbox
-  (bananasplit#58) replace it without touching the stores. A write goes to the server first; only
-  then is the response written to the mirror, followed by a refresh for what the server added
-  (activity, series). A failing mirror write never fails an action the server accepted.
+- Where data comes from is the small `RemoteSource` interface (`remote.ts`). A group is kept
+  current by `syncGroup` (`group-sync.ts`) over the change feed (bananasplit#55): it pulls every
+  page after the cursor stored in `meta` (`cursor:<groupId>`), then applies the result to the
+  mirror in **one transaction**, so a reader never sees an expense before its participant. With no
+  cursor, or when the server answers `resyncRequired`, the pages form a full snapshot and the
+  mirror is made equal to it (rows the server no longer has disappear); otherwise rows are merged
+  by id and only written when `updated` or `rev` differ, so the feed's re-read boundary wakes
+  nobody. A group the server no longer shows (403/404) is removed with its cursor. Activity
+  entries are not in the feed and are fetched apart. The overview (groups, participants, prefs,
+  categories) is still a plain refetch. `PocketBaseRemote` takes its `PocketBase` client, which is
+  how the integration tests run it under Node. Writes call the expense routes directly, so they are
+  online-only until the outbox (bananasplit#58), which will use `baseRev` for edits and deletes. A
+  write goes to the server first; only then is the response written to the mirror, followed by a
+  refresh for what the server added (activity, series). A failing mirror write never fails an
+  action the server accepted.
 - Signing out, or another user signing in, deletes the previous mirror and any other
   `bananasplit:*` database; the user switch follows `pb.authStore`.
 - Multi-tab: live queries see other tabs' writes. Each scope (the overview, one group) syncs in
@@ -660,8 +671,16 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   or group. Replaces Spliit's localStorage favorites and saved splitting options.
 - Expenses, paid-for rows, series and activities are readable by verified group members and have
   no client write rules. Test fixtures for these live in `tests/integration/fixtures.ts`.
-- **`tombstones`**: `collection`, `record_id`, `group`, `deleted_at`, `rev`. Written by delete
-  hooks; feeds offline sync.
+- **`tombstones`** (bananasplit#55): `collection` (`expenses`, `participants`, `recurring_series`,
+  or `members`), `record_id`, `group` (plain ids, since the rows are gone), `deleted_at`, `rev`,
+  `external_source`, `external_id` (copied from a deleted expense). No client access. Written in the
+  transaction of the delete itself by `onRecordDelete` hooks (`hooks/sync.pb.js`; a failing
+  tombstone write rolls the delete back). A `members` tombstone says a user left, was removed from,
+  or lost a deleted group (`record_id` is the user id). A daily cron purges plain tombstones after
+  `TOMBSTONE_RETENTION_DAYS` and ones with an external key after `EXTERNAL_ID_RETENTION_DAYS`.
+- **`rev`** on `groups`, `participants`, `recurring_series` is bumped by an `onRecordUpdate` hook on
+  every change; the expense routes bump their own. `expenses` also carries two hidden hashes
+  (`create_hash`, `write_hash`) the routes use to recognise a replayed write.
 
 ## Access rules and API
 
@@ -708,13 +727,29 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
   same 404. The request/response contract is in [docs/api.md](docs/api.md).
   - `hooks/lib/expenses.js` holds the logic shared with the batch route and Spliit import
     (bananasplit#64, #45): `normalizeExpenseInput` (validation, no DB), `memberGroup`,
-    `loadAndLockExpense` (where #55 adds its `baseRev` check), and `createExpenseTx` /
-    `updateExpenseTx` / `deleteExpenseTx`, which check references (participants of this group,
+    `updateWithBaseRev` / `deleteWithBaseRev` (the `baseRev` check and the replay handling) and
+    `createExpenseTx`, which check references (participants of this group,
     existing category, the group's unattached documents), compute and store owed amounts, attach
     or delete documents, call the `applyRecurrence` extension point (#39) and log activity
     through `hooks/lib/activity.js#logActivity`.
   - An unknown category id is rejected (`category: invalid`); only an empty one falls back to
     `uncategorized.general`.
+- **Sync protocol** (bananasplit#55, `hooks/sync.pb.js`, `hooks/lib/sync.js`; contract in
+  [docs/api.md](docs/api.md#sync-bananasplit55)):
+  - `GET /api/bananasplit/groups/{groupId}/changes?cursor&limit` is the change feed. The cursor is
+    the `(time, id)` of the last change a client saw, merged across the group, participants,
+    expenses (with owed amounts and documents), series and deletions. A feed that is caught up hands
+    out a cursor that **re-reads its last millisecond**: rows saved by a transaction that commits
+    just after the read can share it, and clients merge by id, so a row delivered twice is
+    harmless. A page with more behind it hands out a strict cursor, so paging always advances even
+    when a whole page shares one millisecond. A cursor issued longer ago than the retention gets
+    `resyncRequired`.
+  - `GET /api/bananasplit/sync/groups` lists the user's groups and the ones they were removed from.
+  - **Idempotent writes**: a replayed create (same id, caller and payload) returns the expense; a
+    replayed delete of a deleted expense is a 204; an update carries `baseRev` and a stale one is a
+    409 with the server's copy (edit vs delete reported as `expense: deleted`).
+  - Removing a user from `groups.members` (or deleting the group) writes `members` tombstones, so
+    the user hears about it and the feed answers them with 403 instead of the plain 404.
 - Integration API (external ids, idempotent create, lookup, batch, OpenAPI spec): bananasplit#64
   and #65.
 

@@ -230,7 +230,7 @@ describe('revalidation', () => {
 		remote.gate = null;
 		await Promise.all([first, second, third]);
 
-		expect(remote.calls.filter((c) => c === 'loadGroup:g1')).toHaveLength(2);
+		expect(remote.calls.filter((c) => c === 'pullChanges:g1')).toHaveLength(2);
 	});
 
 	it('skips when another tab holds the sync lock', async () => {

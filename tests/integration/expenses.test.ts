@@ -611,7 +611,8 @@ describe('DELETE /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => 
 			expense: expense.id,
 			data: 'Dinner'
 		});
-		expect((await fails(remove(s.bob, s.group.id, expense.id))).status).toBe(404);
+		await remove(s.bob, s.group.id, expense.id);
+		expect((await fails(remove(s.bob, s.group.id, newRecordId()))).status).toBe(404);
 	});
 
 	it('deletes expenses written before the route existed', async () => {

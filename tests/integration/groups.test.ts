@@ -135,7 +135,7 @@ describe('groups: access', () => {
 			expect(await status(groups.update(group.id, body)), JSON.stringify(body)).toBe(404);
 		}
 		const after = await groups.getOne(group.id);
-		expect(after).toMatchObject({ members: [alice.user.id], owner: alice.user.id, rev: 0 });
+		expect(after).toMatchObject({ members: [alice.user.id], owner: alice.user.id, rev: 1 });
 		expect(after.invite_key).toBe(group.invite_key);
 	});
 
