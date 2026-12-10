@@ -156,8 +156,15 @@ Update this table when a ticket installs a package or bumps a version.
 - `AuthGuard` renders immediately from the stored session (works offline) and redirects to
   `signInUrl(path)` = `/sign-in?next=<path>` when there is no session or `auth.refresh()` gets a
   401/403/404, and to `verifyEmailUrl(email, path)` = `/verify-email?email=…&next=<path>` when the
-  session is unverified. Network or 5xx failures keep the session. Use `safeNext()` from
-  `#lib/navigation.js` before following `next`, which blocks open redirects.
+  session is unverified. Network, 5xx and 429 failures keep the session. It refreshes on mount and
+  again when the tab becomes visible if the session has not reached the server for 15 minutes
+  (`refreshDue` in `#lib/session.ts`); a server rejection shows a "session expired" toast. Always
+  pass `next` through `safeNext()` from `#lib/navigation.js`: it resolves the path the way the
+  browser does, so `//host`, `/\host` and `/<tab>/host` cannot become open redirects.
+- Sign-in (bananasplit#15): `/sign-in` shows one generic "Invalid email or password" for any 400
+  so it does not reveal which accounts exist, sends unverified accounts to `/verify-email`
+  (remembering `next`) and follows `safeNext(next)` otherwise. `/sign-out` clears the session on
+  mount, after the `(app)` guard has unmounted, so the guard cannot mistake it for an expiry.
 - Registration (bananasplit#14): `/register` creates the account, signs it in and mails the
   link, then goes to `/verify-email` (resend with a 60 s per-address cooldown persisted in
   localStorage by `Cooldown`, plus "I've confirmed" which refreshes the session). The mailed

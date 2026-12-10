@@ -68,6 +68,23 @@ describe('users: registration and verification', () => {
 		expect(auth.record.verified).toBe(false);
 	});
 
+	// The sign-in page shows one generic message for both (bananasplit#15).
+	it('answers a wrong password and an unknown email with the same 400', async () => {
+		const { email } = await register();
+		const attempt = (identity: string, password: string) =>
+			client()
+				.collection('users')
+				.authWithPassword(identity, password)
+				.then(
+					() => null,
+					(err: ClientResponseError) => ({ status: err.status, message: err.response.message })
+				);
+		const wrongPassword = await attempt(email, 'not-the-password');
+		const unknownEmail = await attempt(uniqueEmail(), PASSWORD);
+		expect(wrongPassword).toEqual({ status: 400, message: expect.any(String) });
+		expect(unknownEmail).toEqual(wrongPassword);
+	});
+
 	it('rejects passwords shorter than 8 or longer than 71 characters', async () => {
 		const pb = client();
 		for (const password of ['short', 'x'.repeat(72)]) {

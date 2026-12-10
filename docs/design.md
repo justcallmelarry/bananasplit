@@ -130,6 +130,14 @@ When you add a token, add its pairs to the script.
 | `<FormField id label description error>`               | Label, control, help and error, with the `aria-*` wiring |
 | `<ConfirmDialog title description onConfirm>`          | Destructive confirmation. Async-aware, shows errors      |
 | `<Logo>`, `<BananaMark>`                               | Brand                                                    |
+| `<AuthCard title description footer>`                  | Centred card for sign-in, register and email flows       |
+
+Toasts (`toast.*` from `svelte-sonner`) are for outcomes that are not tied to one field: saved,
+offline, rate limited, session expired. Form failures go inline with `<InlineError>` or the
+field's error. Every toast type uses the popover surface; only the text takes `success`,
+`warning` or `destructive` (mapped in `ui/sonner/sonner.svelte`). In CSS, use the raw tokens
+(`var(--success)`); the `--color-*` names exist only inside Tailwind's `@theme inline`, and a
+guard test rejects them.
 
 ## Logo and assets
 

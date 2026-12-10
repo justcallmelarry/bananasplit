@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldErrors, registerSchema } from './auth-schemas.js';
+import { fieldErrors, registerSchema, signInSchema } from './auth-schemas.js';
 
 const valid = {
 	name: 'Alice',
@@ -42,5 +42,28 @@ describe('registerSchema', () => {
 	it('accepts the password length limits 8 and 71', () => {
 		expect(errors({ password: 'x'.repeat(8), passwordConfirm: 'x'.repeat(8) })).toEqual({});
 		expect(errors({ password: 'x'.repeat(71), passwordConfirm: 'x'.repeat(71) })).toEqual({});
+	});
+});
+
+describe('signInSchema', () => {
+	const errors = (values: Record<string, string>) => {
+		const result = signInSchema.safeParse(values);
+		return result.success ? {} : fieldErrors(result.error);
+	};
+
+	it('requires an email and a password', () => {
+		expect(errors({ email: ' ', password: '' })).toEqual({
+			email: 'emailRequired',
+			password: 'passwordRequired'
+		});
+	});
+
+	it('accepts any non-empty password and trims the email', () => {
+		const result = signInSchema.parse({ email: ' a@b.test ', password: 'x' });
+		expect(result).toEqual({ email: 'a@b.test', password: 'x' });
+	});
+
+	it('rejects a malformed email', () => {
+		expect(errors({ email: 'nope', password: 'x' })).toEqual({ email: 'emailInvalid' });
 	});
 });

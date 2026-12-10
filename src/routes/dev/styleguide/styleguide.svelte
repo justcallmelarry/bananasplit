@@ -54,6 +54,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { getCurrency } from '#lib/currency.js';
+	import { toast } from 'svelte-sonner';
 
 	const mode = $derived(page.url.searchParams.get('mode'));
 	const modes = $derived(mode === 'light' || mode === 'dark' ? [mode] : ['light', 'dark']);
@@ -511,6 +512,19 @@
 						</DropdownMenu.Root>
 						<Button variant="destructive" onclick={() => (confirmOpen = true)}>
 							Delete group…
+						</Button>
+						<Button variant="outline" onclick={() => toast('Expense saved.')}>Toast</Button>
+						<Button variant="outline" onclick={() => toast.info('Your session has expired.')}>
+							Info toast
+						</Button>
+						<Button variant="outline" onclick={() => toast.success('Settled up with Alice.')}>
+							Success toast
+						</Button>
+						<Button variant="outline" onclick={() => toast.warning('Rates are 3 days old.')}>
+							Warning toast
+						</Button>
+						<Button variant="outline" onclick={() => toast.error("Couldn't reach the server.")}>
+							Error toast
 						</Button>
 						<ConfirmDialog
 							bind:open={confirmOpen}

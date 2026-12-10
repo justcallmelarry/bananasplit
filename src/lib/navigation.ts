@@ -1,9 +1,19 @@
-/** Only same-origin paths are accepted as `next`, so sign-in can't be used as an open redirect. */
+const PROBE_ORIGIN = 'http://same-origin.invalid';
+
+/**
+ * Only same-origin paths are accepted as `next`, so sign-in can't be used as an open redirect.
+ * The final check parses like the browser does, which strips tabs and newlines (`/\t/evil.test`
+ * becomes `//evil.test`) and reads `\` as `/`.
+ */
 export function safeNext(next: string | null | undefined, fallback = '/groups'): string {
 	if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
 		return fallback;
 	}
-	return next;
+	try {
+		return new URL(next, PROBE_ORIGIN).origin === PROBE_ORIGIN ? next : fallback;
+	} catch {
+		return fallback;
+	}
 }
 
 function encode(value: string): string {

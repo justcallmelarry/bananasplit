@@ -19,3 +19,8 @@ export function isNetworkError(err: unknown): boolean {
 export function isRateLimited(err: unknown): boolean {
 	return err instanceof ClientResponseError && err.status === 429;
 }
+
+/** A 400 from the server; for `authWithPassword` that means wrong email or password. */
+export function isBadRequest(err: unknown): boolean {
+	return err instanceof ClientResponseError && err.status === 400;
+}

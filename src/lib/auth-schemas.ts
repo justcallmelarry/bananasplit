@@ -26,6 +26,12 @@ export const registerSchema = z
 
 export type RegisterValues = z.output<typeof registerSchema>;
 
+/** Sign-in checks presence only: length rules are for new passwords, the server decides the rest. */
+export const signInSchema = z.object({
+	email: emailSchema,
+	password: z.string().min(1, 'passwordRequired')
+});
+
 /** The first message key per field, for showing one error under each input. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
 	const errors: Record<string, string> = {};

@@ -19,11 +19,6 @@
 			.slice(0, 2)
 			.toUpperCase()
 	);
-
-	function signOut() {
-		auth.signOut();
-		goto('/sign-in');
-	}
 </script>
 
 <header class="border-b">
@@ -53,7 +48,7 @@
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
 							<UserIcon /> Account
 						</DropdownMenu.DropdownMenuItem>
-						<DropdownMenu.DropdownMenuItem onSelect={signOut}>
+						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/sign-out')}>
 							<LogOut /> Sign out
 						</DropdownMenu.DropdownMenuItem>
 					</DropdownMenu.DropdownMenuContent>

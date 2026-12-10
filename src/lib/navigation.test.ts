@@ -13,12 +13,34 @@ describe('safeNext', () => {
 		expect(safeNext('/invite/abc?x=1')).toBe('/invite/abc?x=1');
 	});
 
-	it.each([null, undefined, '', 'groups', 'https://evil.test', '//evil.test', '/\\evil.test'])(
-		'falls back for %s',
-		(next) => {
-			expect(safeNext(next)).toBe('/groups');
-		}
-	);
+	it('keeps paths that only look unusual', () => {
+		expect(safeNext('/./groups')).toBe('/./groups');
+		expect(safeNext('/groups#//evil.test')).toBe('/groups#//evil.test');
+		expect(safeNext('/a?next=https://evil.test')).toBe('/a?next=https://evil.test');
+	});
+
+	it.each([
+		null,
+		undefined,
+		'',
+		'groups',
+		'https://evil.test',
+		'http:evil.test',
+		'javascript:alert(1)',
+		'//evil.test',
+		'/\\evil.test',
+		'/\t/evil.test',
+		'/\n/evil.test',
+		'/\r\n/evil.test',
+		' //evil.test',
+		'\\\\evil.test'
+	])('falls back for %j', (next) => {
+		expect(safeNext(next)).toBe('/groups');
+	});
+
+	it('uses the given fallback', () => {
+		expect(safeNext('//evil.test', '')).toBe('');
+	});
 });
 
 describe('signInUrl', () => {

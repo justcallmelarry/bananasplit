@@ -22,6 +22,10 @@ const RULES: [RegExp, string][] = [
 			`\\b(?:bg|text|border|ring|fill|stroke|from|via|to|outline|decoration|shadow|accent|caret|divide|placeholder)-(?:${PALETTE}|white|black)\\b`
 		),
 		'Tailwind palette colour (use a token)'
+	],
+	[
+		/var\(--color-/,
+		'`--color-*` only exists inside `@theme inline`; use the raw token, e.g. `var(--success)`'
 	]
 ];
 

@@ -1,5 +1,6 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { pb } from './pocketbase.js';
+import { refreshDue } from './session.js';
 
 export type User = RecordModel & {
 	email: string;
@@ -15,6 +16,8 @@ export type RefreshResult = 'ok' | 'offline' | 'signed-out';
 class Auth {
 	user = $state<User | null>(pb.authStore.record as User | null);
 	token = $state(pb.authStore.token);
+	/** When the session last reached the server; 0 means not since the app started. */
+	private lastRefreshAt = 0;
 
 	constructor() {
 		pb.authStore.onChange((token, record) => {
@@ -40,6 +43,7 @@ class Auth {
 		if (!this.hasSession) return 'signed-out';
 		try {
 			await pb.collection('users').authRefresh();
+			this.lastRefreshAt = Date.now();
 			return 'ok';
 		} catch (err) {
 			if (err instanceof ClientResponseError && [401, 403, 404].includes(err.status)) {
@@ -48,6 +52,18 @@ class Auth {
 			}
 			return 'offline';
 		}
+	}
+
+	/** `refresh()` unless the session reached the server within `SESSION_REFRESH_MS`. */
+	async refreshIfStale(now = Date.now()): Promise<RefreshResult> {
+		if (!this.hasSession) return 'signed-out';
+		return refreshDue(this.lastRefreshAt, now) ? this.refresh() : 'ok';
+	}
+
+	/** Signs in with email and password; the caller checks `verified` to decide where to go. */
+	async signIn(email: string, password: string) {
+		await pb.collection('users').authWithPassword(email, password);
+		this.lastRefreshAt = Date.now();
 	}
 
 	/**
@@ -64,6 +80,7 @@ class Auth {
 		const users = pb.collection('users');
 		await users.create({ ...values, emailVisibility: false });
 		await users.authWithPassword(values.email, values.password);
+		this.lastRefreshAt = Date.now();
 		await users.requestVerification(values.email).catch(() => {});
 	}
 
