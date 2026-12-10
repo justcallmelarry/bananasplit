@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { LogOut, User as UserIcon } from '@lucide/svelte';
+	import { Download, LogOut, User as UserIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '#lib/auth.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { pwa } from '#lib/pwa/pwa.svelte.js';
 	import LightSwitch from './light-switch.svelte';
 	import Logo from './logo.svelte';
 
@@ -48,6 +49,15 @@
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
 							<UserIcon /> Account
 						</DropdownMenu.DropdownMenuItem>
+						{#if pwa.canInstall}
+							<DropdownMenu.DropdownMenuItem onSelect={() => pwa.install()}>
+								<Download /> Install app
+							</DropdownMenu.DropdownMenuItem>
+						{:else if pwa.showIosHint}
+							<DropdownMenu.DropdownMenuItem onSelect={() => (pwa.iosHintOpen = true)}>
+								<Download /> Add to Home Screen
+							</DropdownMenu.DropdownMenuItem>
+						{/if}
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/sign-out')}>
 							<LogOut /> Sign out
 						</DropdownMenu.DropdownMenuItem>

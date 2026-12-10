@@ -392,7 +392,7 @@ Decisions:
 User priority: the PWA must really work offline. Spliit's service worker only caches static assets,
 so it needs a connection. Bananasplit has:
 
-- an app shell that loads with no network (bananasplit#24);
+- an app shell that loads with no network (bananasplit#24, see [App shell](#app-shell-bananasplit24));
 - a **per-user IndexedDB mirror** of everything the user can see, behind a repository API
   (bananasplit#54);
 - an **outbox** of queued writes replayed on reconnect, with conflict resolution UI
@@ -409,6 +409,59 @@ Scope (decision, can be widened later):
 - **Online only**: create group, group settings, members and invites, group deletion and restore,
   account, recurring-series management (pause/resume/stop), AI features, fetching new exchange
   rates. These controls are disabled with an explanation when offline.
+
+### App shell (bananasplit#24)
+
+- **Native SvelteKit service worker**, not `@vite-pwa/sveltekit`: `src/service-worker/index.ts` is
+  bundled by Kit 3 into `/service-worker.js`. The caching rules are few and exact (an atomic
+  precache, shell-first navigation, no data caching), so owning them is simpler than configuring
+  Workbox, and it adds no dependency. Kit 3 differs from earlier majors: the build lists come
+  from `$app/manifest` (`immutable`, `assets`, `prerendered`; paths are relative), the version from
+  `$app/env`, and `self` from `$app/service-worker`. The worker has its own `tsconfig.json`
+  (excluded from the root one), which `npm run check` also runs. Registration is manual
+  (`serviceWorker: { register: false }` in `vite.config.ts`) so it is production-only and can show
+  the update prompt.
+- The logic lives in `#lib/pwa/sw-core.ts` (no `$app/*`, tested with fake caches). At install it
+  fetches the whole shell, `/` (the SPA fallback; `/index.html` redirects on PocketBase and a
+  redirected response cannot answer a navigation), every hashed file, `static/` files and prerendered
+  pages, into one cache named `shell-<version>`. It is **all or nothing**: any non-OK, redirected
+  or HTML-instead-of-a-script response fails the install and deletes the partial cache, so the
+  previous worker and its shell stay in charge. (PocketBase answers a missing file with the SPA
+  fallback as a 200, hence the HTML check.) Old shells are deleted on activate only.
+- Navigations without a file extension get the cached `/` (or the prerendered page for that
+  path), so deep links such as `/groups/<id>/balances` open offline; precached files are
+  cache-first; an unknown file path goes to the network and then `offline.html`. `/api/*`, `/_/*`,
+  `/_app/version.json` and `?nosw` are not touched by the worker at all, so an offline API call
+  fails natively (`TypeError`, status 0 in the SDK), which `isNetworkError` already treats as
+  offline. The data layer stays the mirror and outbox.
+- **Updates**: a new worker installs and waits; no `skipWaiting()` or `clients.claim()` on its own.
+  `pwa` (`#lib/pwa/pwa.svelte.ts`, mounted by `<PwaHost>`) shows a "New version available" toast
+  when a waiting worker exists and an older one controls the page (not on first install); "Reload"
+  posts `SKIP_WAITING` and reloads once the new worker takes over, with a 10 s guard against reload
+  loops. It checks hourly and when the tab becomes visible (at most once a minute). A tab whose
+  controller changed without it asking (another tab updated) also offers a reload. The IndexedDB
+  mirror and its schema upgrades are independent of the worker, so an update loses no data.
+- **Sign-out** posts `CLEAR_RUNTIME_CACHES`: the worker deletes every cache that is not a shell.
+  It holds no runtime caches today; the shell has no user data. `?nosw` unregisters the worker and
+  deletes all caches, for debugging.
+- **Install**: Chromium's `beforeinstallprompt` is captured and offered as "Install app" in the
+  user menu; iOS and iPadOS Safari never fire it, so the menu offers "Add to Home Screen" with
+  instructions. Installed iOS apps are exempt from Safari's seven-day storage eviction.
+- The manifest (`static/manifest.webmanifest`) has one `theme_color` and `background_color` (the
+  light tokens; manifests cannot vary by colour scheme), the three icons from `scripts/brand`, and a
+  "Your groups" shortcut (an "Add expense" shortcut needs a group id, so it waits for a
+  "last used group" feature). Splash images are not shipped: iOS builds one from the manifest's
+  background colour and icon.
+- **Headers** (`hooks/static.pb.js`, `hooks/lib/static-headers.js`): PocketBase sets no
+  `Cache-Control` on `pb_public`. The hook sends `no-cache` for everything outside `/api` and `/_`
+  (the worker, the manifest, HTML, icons), `immutable` for hashed files under `/_app/immutable/`
+  **that exist** (a missing one is the HTML fallback and must not be cached for a year), and
+  `application/manifest+json` for the manifest (Go's MIME table lacks `.webmanifest`). It finds the
+  public dir from `--publicDir`, else PocketBase's default next to the binary.
+- Verified in Chrome against the built app served by PocketBase: cold offline loads of `/`,
+  `/landing` and deep links; an unknown file path shows `offline.html`; the update prompt, switch
+  and cache cleanup keep localStorage and IndexedDB; Chrome reports no installability errors. The
+  permanent Playwright coverage is bananasplit#61.
 
 ### Mirror and repositories (bananasplit#54)
 

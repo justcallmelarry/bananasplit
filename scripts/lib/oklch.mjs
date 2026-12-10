@@ -1,4 +1,7 @@
-/** oklch(L C h [/ a]) -> gamma-encoded sRGB channels in 0..1 (clipped to the gamut) and alpha. */
+/**
+ * oklch(L C h [/ a]) -> gamma-encoded sRGB channels in 0..1 (clipped to the gamut) and alpha.
+ * @param {string} value
+ */
 export function parseOklch(value) {
 	const m = value.match(
 		/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)(%?))?\s*\)$/
@@ -18,10 +21,12 @@ export function parseOklch(value) {
 		-1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
 		-0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s
 	].map((c) => Math.min(1, Math.max(0, c)));
+	/** @param {number} c */
 	const encode = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 	return { rgb: linear.map(encode), alpha };
 }
 
+/** @param {string} value */
 export function oklchToHex(value) {
 	return (
 		'#' +
@@ -35,7 +40,12 @@ export function oklchToHex(value) {
 	);
 }
 
-/** The custom properties declared directly in the first rule whose selector is exactly `selector`. */
+/**
+ * The custom properties declared directly in the first rule whose selector is exactly `selector`.
+ * @param {string} css
+ * @param {string} selector
+ * @returns {Record<string, string>}
+ */
 export function tokenBlock(css, selector) {
 	const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	const match = css.match(new RegExp(`(^|\\n)${escaped}\\s*\\{([^}]*)\\}`));

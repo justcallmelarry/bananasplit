@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { ModeWatcher } from 'mode-watcher';
 	import favicon from '#lib/assets/favicon.svg';
+	import PwaHost from '#lib/components/app/pwa-host.svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
 
@@ -15,6 +16,7 @@
 
 <ModeWatcher />
 <Toaster richColors />
+<PwaHost />
 
 <div class="min-h-dvh bg-background text-foreground">
 	{@render children()}

@@ -70,9 +70,13 @@ async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
 
 /**
  * Starts a PocketBase with a fresh temp data dir and the repo's hooks and migrations. `env` adds
- * or overrides environment variables for the server (e.g. `AUTH_TOKEN_DAYS`).
+ * or overrides environment variables for the server (e.g. `AUTH_TOKEN_DAYS`); `serveArgs` adds
+ * `serve` flags (e.g. `--publicDir=...`).
  */
-export async function startPocketBase(env: Record<string, string> = {}): Promise<string> {
+export async function startPocketBase(
+	env: Record<string, string> = {},
+	serveArgs: string[] = []
+): Promise<string> {
 	if (instance) throw new Error('PocketBase already started for this test file');
 	const bin = inject('pocketbaseBin');
 	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-it-'));
@@ -102,7 +106,7 @@ export async function startPocketBase(env: Record<string, string> = {}): Promise
 		const port = await freePort();
 		const proc = spawn(
 			bin,
-			['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common],
+			['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common, ...serveArgs],
 			{
 				stdio: ['ignore', 'pipe', 'pipe'],
 				env: {
@@ -153,10 +157,13 @@ export async function stopPocketBase() {
 	await rm(dir, { recursive: true, force: true });
 }
 
-/** Replaces this file's PocketBase with a fresh one (empty DB) started with `env`. */
-export async function restartPocketBase(env: Record<string, string> = {}): Promise<string> {
+/** Replaces this file's PocketBase with a fresh one (empty DB) started with `env` and `serveArgs`. */
+export async function restartPocketBase(
+	env: Record<string, string> = {},
+	serveArgs: string[] = []
+): Promise<string> {
 	await stopPocketBase();
-	return startPocketBase(env);
+	return startPocketBase(env, serveArgs);
 }
 
 export function pbUrl(): string {

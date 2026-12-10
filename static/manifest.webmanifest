@@ -1,0 +1,27 @@
+{
+	"id": "/",
+	"name": "bananasplit",
+	"short_name": "bananasplit",
+	"description": "Split shared expenses with friends. Works offline.",
+	"lang": "en",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"theme_color": "#f9fafd",
+	"background_color": "#f9fafd",
+	"categories": ["finance", "utilities"],
+	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	],
+	"shortcuts": [
+		{
+			"name": "Your groups",
+			"short_name": "Groups",
+			"description": "Open your groups",
+			"url": "/groups",
+			"icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		}
+	]
+}

@@ -28,7 +28,9 @@ dark, and exposed to Tailwind through `@theme inline`. **Never use raw colours i
 
 - `app.css`, which defines the tokens;
 - `app.html`, whose `theme-color` meta has to be a literal;
-- the generated brand assets in `static/`.
+- the generated brand assets in `static/`;
+- `static/manifest.webmanifest` and `static/offline.html`, which cannot use the app's CSS (a test
+  checks that their colours equal the tokens).
 
 | Token                                | Use                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------ |
