@@ -223,6 +223,31 @@ A rejected edit changes nothing. Success logs one `UPDATE_GROUP` activity. `owne
 Owner only: 403 for another member, 404 for a stranger. Gives the group a new `invite_key`;
 the previous invite link answers 404 from then on. Responds `{ "inviteKey": "…" }`.
 
+## Members (bananasplit#27)
+
+`hooks/members.pb.js` with the logic in `hooks/lib/members.js`. Verified accounts; the caller must
+be a member of the group, otherwise 404 (not told apart from an unknown group). Every route
+answers **204** and runs in a transaction. A member who leaves or is removed keeps their
+participant in the group with `user` cleared, so expenses and balances do not change.
+
+| Method | Path                                                         | Who                                  |
+| ------ | ------------------------------------------------------------ | ------------------------------------ |
+| `POST` | `/api/bananasplit/groups/{groupId}/leave`                    | any member except the owner          |
+| `POST` | `/api/bananasplit/groups/{groupId}/members/{userId}/remove`  | owner                                |
+| `POST` | `/api/bananasplit/groups/{groupId}/transfer-ownership`       | owner; body `{ "userId": "…" }`      |
+| `POST` | `/api/bananasplit/groups/{groupId}/participants/{id}/link`   | member for themselves, owner for any |
+| `POST` | `/api/bananasplit/groups/{groupId}/participants/{id}/unlink` | member for their own, owner for any  |
+
+`link` takes an optional body `{ "userId": "…" }` (default: the caller). Errors:
+
+| Status | Code (path)                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------- |
+| 403    | the caller is not the owner (or not the member concerned)                                               |
+| 404    | not a member of the group; `remove` of someone who is not a member; a participant of another group      |
+| 409    | `owner: ownerMustTransfer`, `owner: soleOwner` (leave); `userId: ownerCannotBeRemoved` (remove)         |
+| 409    | `participant: participantTaken`, `userId: userHasParticipant` (link); `participant: notLinked` (unlink) |
+| 400    | `userId: invalid`, `notMember`, `alreadyOwner` (transfer, link)                                         |
+
 ## Sync (bananasplit#55)
 
 `hooks/sync.pb.js` with the logic in `hooks/lib/sync.js`. For the offline mirror (see

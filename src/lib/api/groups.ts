@@ -27,8 +27,8 @@ export async function createGroup(values: GroupFormValues, me: number): Promise<
 }
 
 /**
- * Removes the signed-in user from the group; their participant stays, so balances do not change.
- * The route belongs to member management (bananasplit#27).
+ * Removes the signed-in user from the group; their participant stays as a guest, so balances do
+ * not change. 409 for the owner (`ownerMustTransfer`, `soleOwner`).
  */
 export async function leaveGroup(groupId: string): Promise<void> {
 	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}/leave`, {

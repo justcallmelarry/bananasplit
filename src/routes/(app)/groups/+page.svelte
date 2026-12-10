@@ -11,7 +11,7 @@
 	import GroupRow from '#lib/components/groups/group-row.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { inviteUrl, type GroupCard } from '#lib/groups/group-list.js';
-	import { isNetworkError } from '#lib/pb-errors.js';
+	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
 
 	const t = {
@@ -30,7 +30,6 @@
 			'You will lose access to this group. Your expenses stay, and you can rejoin with an invite link.',
 		leaveConfirm: 'Leave group',
 		left: (name: string) => `You left ${name}`,
-		leaveOffline: "You're offline. Leaving a group needs a connection.",
 		leaveFailed: "Couldn't leave the group. Try again."
 	};
 
@@ -76,7 +75,7 @@
 		try {
 			await leaveGroup(card.id);
 		} catch (err) {
-			throw new Error(isNetworkError(err) ? t.leaveOffline : t.leaveFailed);
+			throw new Error(memberErrorMessage(err, t.leaveFailed));
 		}
 		toast.success(t.left(card.name));
 		await groups.refresh();

@@ -235,7 +235,7 @@ Update this table when a ticket installs a package or bumps a version.
   "Copy invite link" (`/invite/<invite_key>`, built on the client from the mirrored group) and
   "Leave group" (disabled while offline); the owner gets the toast "You
   cannot leave groups you have created." and no request. Leave calls
-  `POST /api/bananasplit/groups/{id}/leave`, which bananasplit#27 adds. The card has a `balance`
+  `POST /api/bananasplit/groups/{id}/leave` (bananasplit#27). The card has a `balance`
   slot for the global balance (bananasplit#38).
 - Group settings (bananasplit#26): `/groups/[groupId]/settings` is the create-group form
   (`GroupForm`, `ParticipantsEditor`) filled from the mirror, plus an invite section. Saving is
@@ -252,6 +252,18 @@ Update this table when a ticket installs a package or bumps a version.
   offline: the link is built from the mirrored `invite_key` and `location.origin`
   (`inviteUrl`). The QR image is a PNG data URL from `qrcode` with its default colours (dark on
   white in both themes, so it scans), imported on demand by `inviteQrDataUrl`.
+- Members (bananasplit#27): the settings page has a Members section (`MembersSection`) and a
+  "Leave group" section. Rows come from `buildMemberRows` (`#lib/groups/members.ts`): the owner
+  first, then members by name, then members without a participant. A member's name is their
+  participant's name, because accounts of other users are not readable (never their email). What a
+  row offers comes from `memberActions`: the owner can make another member the owner, remove them,
+  and link or unlink their participant; anyone can change their own link ("Change who I am" is an
+  unlink, after which the shell's "Who are you?" dialog opens by itself). Every action sits behind
+  a confirmation that says expenses are kept, is disabled offline, and shows the server's reason on
+  failure (`memberErrorMessage`). The owner's "Leave group" button is disabled with an
+  explanation; a successful leave navigates to `/groups` first and only then refreshes the
+  overview, because refreshing removes the group the layout is showing. Someone removed on
+  another device finds out through the feed (403) and lands on `/404`.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -890,6 +902,26 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
   - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
     member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
     once. Responds `{ inviteKey }`.
+- Member routes (bananasplit#27, `hooks/members.pb.js`, logic in `hooks/lib/members.js`),
+  verified members only (a stranger gets 404), all answering 204:
+  - `POST /groups/{groupId}/leave`: removes the caller from `members`. **Their participant stays
+    with `user` cleared**, so it becomes a guest and every expense and balance is unchanged; the
+    groups hook writes the `members` tombstone. The owner cannot leave: 409 `ownerMustTransfer`
+    when others are in the group, 409 `soleOwner` when alone (group deletion, bananasplit#29, will
+    turn that into scheduling the deletion).
+  - `POST /groups/{groupId}/members/{userId}/remove`: owner only (403), same effect on another
+    member; 409 `ownerCannotBeRemoved` for the owner, 404 for a non-member.
+  - `POST /groups/{groupId}/transfer-ownership` `{ userId }`: owner only; the target must be
+    another member (400 `notMember`, `alreadyOwner`, `invalid`).
+  - `POST /groups/{groupId}/participants/{participantId}/link` `{ userId? }`: links an unlinked
+    guest to a member who has no participant (409 `participantTaken`, `userHasParticipant`). A
+    member links themselves; the owner may name another member (403 otherwise).
+  - `POST /groups/{groupId}/participants/{participantId}/unlink`: frees a linked participant; the
+    owner for anyone, a member for their own (403 otherwise, 409 `notLinked`).
+  - Each action runs in a transaction. A former member rejoins through the invite and claims
+    their old participant like any guest. Prefs (`user_group_prefs`) are left in place; their rule
+    hides them from someone who is no longer a member. Activity entries for these actions
+    (`MEMBER_LEFT`, ...) are part of bananasplit#34.
 - Expense write routes (bananasplit#22, `hooks/expenses.pb.js`): `POST
 /api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
   Verified members only; anyone else, an unknown group and an expense of another group get the
