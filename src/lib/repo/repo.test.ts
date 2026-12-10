@@ -42,6 +42,14 @@ async function signedIn(repo = createRepo(), userId = 'u1') {
 describe('hydrate', () => {
 	it('loads the overview into the mirror and exposes it reactively', async () => {
 		const repo = await signedIn();
+		await until(
+			() =>
+				repo.groups.ready &&
+				repo.groups.groups.length === 1 &&
+				repo.groups.participants.length === 2 &&
+				repo.groups.categories.length === 2,
+			'overview in the live query'
+		);
 
 		expect(repo.groups.groups.map((g) => g.id)).toEqual(['g1']);
 		expect(repo.groups.participants).toHaveLength(2);

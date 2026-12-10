@@ -18,7 +18,8 @@ export interface RemoteSource {
 	loadOverview(): Promise<OverviewSnapshot>;
 	/** `null` when the group no longer exists or the user is no longer a member. */
 	loadGroup(groupId: string): Promise<GroupSnapshot | null>;
-	createExpense(groupId: string, values: ExpenseFormValues): Promise<ExpenseRow>;
+	/** `id` is the record id the client minted, so its preview of the split is the stored one. */
+	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow>;
 	updateExpense(groupId: string, expenseId: string, values: ExpenseFormValues): Promise<ExpenseRow>;
 	deleteExpense(groupId: string, expenseId: string): Promise<void>;
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;

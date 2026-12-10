@@ -10,6 +10,7 @@ import type {
 	SeriesRow
 } from '../db/types.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
+import { newRecordId } from '../records.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import type { StoreContext } from './context.js';
 import { Live } from './live.svelte.js';
@@ -135,8 +136,9 @@ export class GroupStore {
 		});
 	}
 
-	async createExpense(values: ExpenseFormValues): Promise<ExpenseRow> {
-		const row = await this.ctx.remote.createExpense(this.groupId, values);
+	/** `id` is minted up front (`newRecordId()`) when the caller shows a preview seeded with it. */
+	async createExpense(values: ExpenseFormValues, id = newRecordId()): Promise<ExpenseRow> {
+		const row = await this.ctx.remote.createExpense(this.groupId, values, id);
 		await this.writeThrough(() => putExpense(this.ctx.db, row));
 		return row;
 	}

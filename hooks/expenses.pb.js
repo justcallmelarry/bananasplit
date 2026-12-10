@@ -13,10 +13,12 @@ routerAdd(
 
 		requireVerified(e);
 		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
-		const input = expenses.normalizeExpenseInput(jsonBody(e));
+		const body = jsonBody(e);
+		const input = expenses.normalizeExpenseInput(body);
+		const id = expenses.clientRecordId(body);
 		const expense = transaction(e.app, (txApp) => {
 			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
-			return expenses.createExpenseTx(txApp, group, e.auth, input);
+			return expenses.createExpenseTx(txApp, group, e.auth, input, id);
 		});
 
 		const record = e.app.findRecordById('expenses', expense.id);

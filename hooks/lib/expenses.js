@@ -13,6 +13,8 @@ const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/valid
 
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
 
+const CLIENT_ID_PATTERN = /^[a-z0-9]{15}$/;
+
 /** Today in the server's timezone (`TZ`): expense dates are shown as stored, never converted. */
 function today() {
 	const now = new Date();
@@ -203,14 +205,34 @@ function externalKeyTaken(app, group, input) {
 }
 
 /**
+ * The record id a client chose for a new expense, or '' when it sent none. The split engine
+ * breaks ties by expense id, so a client that minted the id before saving can show the exact
+ * owed amounts the server will store. Replaying a create is bananasplit#55's job: a taken id is
+ * a 409 for now.
+ */
+function clientRecordId(body) {
+	if (body.id === undefined || body.id === null || body.id === '') return '';
+	if (typeof body.id !== 'string' || !CLIENT_ID_PATTERN.test(body.id)) {
+		throw fieldErrors({ id: 'invalid' });
+	}
+	return body.id;
+}
+
+/**
  * Creates an expense with its paid-for rows (owed amounts from the split engine), documents,
  * recurrence and activity entry. `input` comes from normalizeExpenseInput.
  */
-function createExpenseTx(app, group, user, input) {
+function createExpenseTx(app, group, user, input, id = '') {
 	const { categoryId, documents } = checkReferences(app, group, input, null);
 	if (externalKeyTaken(app, group, input)) throw fieldErrors({ externalId: 'duplicate' });
 
+	if (id && findOrNull(app, 'expenses', id)) {
+		throw new ApiError(409, 'An expense with this id already exists.', {
+			id: new ValidationError('taken', 'taken')
+		});
+	}
 	const expense = new Record(app.findCollectionByNameOrId('expenses'));
+	if (id) expense.set('id', id);
 	expense.set('group', group.id);
 	setExpenseFields(expense, input, categoryId);
 	expense.set('created_by', user.id);
@@ -283,6 +305,7 @@ function deleteExpenseTx(app, group, user, expense) {
 
 module.exports = {
 	PAID_FOR_EXPAND,
+	clientRecordId,
 	createExpenseTx,
 	deleteExpenseTx,
 	loadAndLockExpense,

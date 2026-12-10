@@ -160,6 +160,21 @@ export function getCurrencyAdornment(
 	};
 }
 
+/**
+ * A scaled integer (`1250` with 2 digits) as text for an input field: the locale's decimal
+ * separator, no grouping or symbol, so `parseDecimalInput` reads it back. `trim` drops trailing
+ * zeros ("1.5" rather than "1.50"), for share counts and percentages.
+ */
+export function formatDecimalInput(
+	scaled: number,
+	decimalDigits: number,
+	options: { formatLocale?: string; trim?: boolean } = {}
+): string {
+	let text = minorToDecimalString(scaled, decimalDigits);
+	if (options.trim && text.includes('.')) text = text.replace(/\.?0+$/, '');
+	return text.replace('.', separators(options.formatLocale).decimal);
+}
+
 export type ParseMoneyError = 'empty' | 'invalid' | 'too-precise' | 'too-large';
 export type ParseMoneyResult = { ok: true; amount: number } | { ok: false; error: ParseMoneyError };
 

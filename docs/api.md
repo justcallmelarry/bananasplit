@@ -49,6 +49,7 @@ The body is the output of `expenseFormSchema`: amounts and shares are already in
 | `notes`            | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
 | `recurrence`       | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
 | `documents`        | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
+| `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); 409 `taken` if it exists. Omitted = the server mints one. See below                          |
 | `externalId`       | string or null                                            | <= 128 characters (`max128`); see below                                                                                                                 |
 | `externalSource`   | string or null                                            | <= 64 characters (`max64`)                                                                                                                              |
 
@@ -64,6 +65,11 @@ A value of the wrong type is `invalid` at its path. Unknown fields are ignored, 
   BY_SHARES shares x 100 with a total <= 9,000,000 (`sharesTooLarge`), BY_PERCENTAGE percent x 100
   summing to 10000 (`percentageSum`), BY_AMOUNT minor units as positive magnitudes summing to
   |amount| (`amountSum`).
+
+**Client-chosen id (create only).** The split engine breaks ties by expense id, so a client that
+mints the id first (`newRecordId()` in `#lib/records.ts`) can show the exact owed amounts the server
+will store. `id` is read from the raw body, outside `validateExpenseInput`. A taken id answers 409
+(`id: taken`); replaying a create idempotently is bananasplit#55.
 
 The server validator is `validateExpenseInput` (`src/lib/validation/expense-input.ts`, bundled
 into `hooks/lib/validation.js`). A parity test keeps it in step with `expenseFormSchema`.

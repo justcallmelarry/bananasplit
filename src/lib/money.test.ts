@@ -4,10 +4,12 @@ import {
 	amountAsDecimal,
 	amountAsMinorUnits,
 	formatAmountAsDecimal,
+	formatDecimalInput,
 	formatMoney,
 	formatMoneyParts,
 	getCurrencyAdornment,
 	minorToDecimalString,
+	parseDecimalInput,
 	parseMoneyInput
 } from './money.js';
 
@@ -349,5 +351,33 @@ describe('formatMoney, rounded', () => {
 
 	it('does not show a minus sign for an amount that rounds to zero', () => {
 		expect(formatMoney(-40, eur, en)).toBe('€0');
+	});
+});
+
+describe('formatDecimalInput', () => {
+	it('uses the locale decimal separator and no grouping', () => {
+		expect(formatDecimalInput(123456, 2, { formatLocale: 'en-US' })).toBe('1234.56');
+		expect(formatDecimalInput(123456, 2, { formatLocale: 'fi-FI' })).toBe('1234,56');
+		expect(formatDecimalInput(-5, 2, { formatLocale: 'de-DE' })).toBe('-0,05');
+		expect(formatDecimalInput(1500, 0, { formatLocale: 'fi-FI' })).toBe('1500');
+	});
+
+	it('trims trailing zeros on request', () => {
+		expect(formatDecimalInput(150, 2, { formatLocale: 'en-US', trim: true })).toBe('1.5');
+		expect(formatDecimalInput(100, 2, { formatLocale: 'en-US', trim: true })).toBe('1');
+		expect(formatDecimalInput(3333, 2, { formatLocale: 'fi-FI', trim: true })).toBe('33,33');
+		expect(formatDecimalInput(0, 2, { formatLocale: 'en-US', trim: true })).toBe('0');
+	});
+
+	it('reads back through parseDecimalInput', () => {
+		for (const formatLocale of ['en-US', 'fi-FI', 'de-CH', 'fr-FR']) {
+			for (const scaled of [0, 5, 150, 3333, 123456, -250]) {
+				const text = formatDecimalInput(scaled, 2, { formatLocale });
+				expect(parseDecimalInput(text, 2, { formatLocale }), `${formatLocale} ${text}`).toEqual({
+					ok: true,
+					amount: scaled
+				});
+			}
+		}
 	});
 });

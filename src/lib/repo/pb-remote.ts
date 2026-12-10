@@ -12,6 +12,7 @@ import {
 	prefsRow,
 	seriesRow
 } from './pb-rows.js';
+import { expensePayload } from './pb-payload.js';
 import type { PrefsInput, RemoteSource } from './remote.js';
 
 /** How many of the newest activity entries each group keeps locally. */
@@ -72,8 +73,11 @@ export class PocketBaseRemote implements RemoteSource {
 		}
 	}
 
-	async createExpense(groupId: string, values: ExpenseFormValues): Promise<ExpenseRow> {
-		const record = await pb.send(expensesPath(groupId), { method: 'POST', body: values });
+	async createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow> {
+		const record = await pb.send(expensesPath(groupId), {
+			method: 'POST',
+			body: expensePayload(values, id)
+		});
 		return expenseRow(record);
 	}
 
@@ -84,7 +88,7 @@ export class PocketBaseRemote implements RemoteSource {
 	): Promise<ExpenseRow> {
 		const record = await pb.send(`${expensesPath(groupId)}/${expenseId}`, {
 			method: 'PUT',
-			body: values
+			body: expensePayload(values)
 		});
 		return expenseRow(record);
 	}

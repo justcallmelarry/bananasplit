@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
+import { newRecordId } from '#lib/records.js';
 import { computeOwed } from '#lib/splits/index.js';
 import type { SplitMode } from '#lib/types.js';
 import { addGuest, createExpense, createGroup, tinyPng, type TestUser } from './fixtures.js';
@@ -294,6 +295,57 @@ describe('owed amounts', () => {
 		]) {
 			expect((await fails(create(s.alice, s.group.id, body))).status).toBe(400);
 		}
+	});
+});
+
+describe('client-chosen ids', () => {
+	it('uses the id, so the owed amounts equal what the client computed from it', async () => {
+		const alice = await createUser();
+		const { group, participantOf } = await createGroup(alice);
+		const guests = [];
+		for (let i = 0; i < 19; i++) guests.push(await addGuest(group, `Guest ${i}`));
+		const people = [participantOf[alice.user.id], ...guests];
+
+		for (let n = 2; n <= 20; n++) {
+			// 10 cents over n people never divides evenly, so the tie-break decides who pays the extra
+			const amount = n * 100 + 7;
+			const id = newRecordId();
+			const paidFor = people.slice(0, n).map((p) => ({ participant: p.id, shares: 100 }));
+			const expected = computeOwed({ seed: id, amount, splitMode: 'EVENLY', paidFor });
+
+			const expense = await create(alice, group.id, {
+				id,
+				title: `Even ${n}`,
+				amount,
+				paidBy: people[0].id,
+				paidFor,
+				splitMode: 'EVENLY'
+			});
+
+			expect(expense.id, `n=${n}`).toBe(id);
+			expect(owedOf(await rowsOf(id)), `n=${n}`).toEqual(Object.fromEntries(expected));
+		}
+	}, 60_000);
+
+	it('rejects a malformed id and one that is taken', async () => {
+		const s = await setup();
+		for (const id of ['short', 'UPPERCASE1234567', 'has space 123456', 12345, 'abcdefghijklmnop']) {
+			expect(codes(await fails(create(s.alice, s.group.id, s.body({ id })))), String(id)).toEqual({
+				id: 'invalid'
+			});
+		}
+
+		const id = newRecordId();
+		await create(s.alice, s.group.id, s.body({ id }));
+		const again = await fails(create(s.alice, s.group.id, s.body({ id, title: 'Again' })));
+		expect(again.status).toBe(409);
+		expect(codes(again)).toEqual({ id: 'taken' });
+	});
+
+	it('still mints an id when none is sent', async () => {
+		const s = await setup();
+		const expense = await create(s.alice, s.group.id, s.body());
+		expect(expense.id).toMatch(/^[a-z0-9]{15}$/);
 	});
 });
 

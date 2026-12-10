@@ -152,9 +152,13 @@ export class FakeRemote implements RemoteSource {
 		return structuredClone(this.groups.get(groupId) ?? null);
 	}
 
-	async createExpense(groupId: string, values: ExpenseFormValues): Promise<ExpenseRow> {
+	async createExpense(
+		groupId: string,
+		values: ExpenseFormValues,
+		clientId?: string
+	): Promise<ExpenseRow> {
 		this.check(`createExpense:${groupId}`);
-		const id = `new${this.nextId++}`;
+		const id = clientId ?? `new${this.nextId++}`;
 		const row = {
 			...expenseRow(
 				id,

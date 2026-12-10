@@ -520,6 +520,37 @@ Scope (decision, can be widened later):
   `.collection(...)` for a collection other than `users`, or the expense routes. It runs with the
   unit tests in CI.
 
+### Expense form (bananasplit#31)
+
+- `/groups/[groupId]/expenses/create` (with `?duplicate=<id>`) and `.../[expenseId]/edit` share
+  `components/expenses/expense-form.svelte`. The form edits an `ExpenseDraft`
+  (`#lib/groups/expense-draft.ts`, framework-free): the text the user sees, one row per
+  participant (`included` plus the typed share), and a `carried` part for what the form has no
+  field for yet (original amount, currency and rate, document ids), so saving an edit never drops
+  them. `draftInput` turns it into `expenseFormSchema` input; nothing is parsed twice.
+- **The preview is the stored result.** The client mints the expense's record id up front
+  (`newRecordId()` in `#lib/records.ts`, 15 characters of `[a-z0-9]`), `previewOwed` runs
+  `computeOwed` with that id as the seed, and the create route accepts the optional `id`
+  (`clientRecordId` in `hooks/lib/expenses.js`; a taken id is a 409 with `id: taken`, which the
+  form treats as "an earlier attempt already saved it"). The same id means the same tie-break, so
+  the preview equals `expense_paid_for.amount` for every mode and participant count.
+- Switching the split mode, or changing who is included, reseeds the typed shares
+  (`changeSplitMode`, `setIncluded`): one share each, an exact 100 % (`evenPercentages`), or the
+  even split of the amount in BY_AMOUNT. The running "total" or "left to assign" line comes from
+  `splitTotals`.
+- `PocketBaseRemote` maps the form's output to the route body (`expensePayload`):
+  `recurrenceRule` becomes `recurrence: { rule } | null`, `saveDefaultSplittingOptions` is dropped
+  and `id` is added on create. "Remember this split" is saved afterwards with
+  `repo.groups.savePrefs` as `user_group_prefs.default_splitting`; the new-expense draft applies it
+  to the participants that still exist.
+- Recurrence sits in a collapsed "Advanced" disclosure that opens for a recurring expense or a
+  recurrence error and shows a dot when set and collapsed. The "next expense on" line is
+  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what bananasplit#39's cron will do.
+- Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
+  fields by `serverFieldErrors`. Marked slots remain for multi-currency (bananasplit#40),
+  documents (#41) and "Suggest category" (#42); the outbox (#58) will replace the
+  online-only save with a queued one.
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call
