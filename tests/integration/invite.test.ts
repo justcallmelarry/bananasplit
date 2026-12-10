@@ -202,6 +202,58 @@ describe('POST /api/bananasplit/invite/{code}/join', () => {
 		});
 	});
 
+	describe('a member without a linked participant', () => {
+		async function unlinked() {
+			const ctx = await setup();
+			const member = await createUser();
+			await join(member, ctx.code, { participantId: ctx.gus.id });
+			const admin = await adminClient();
+			await admin.collection('participants').update(ctx.gus.id, { user: '' });
+			return { ...ctx, member, admin };
+		}
+
+		it('is told alreadyMember with no participant when it sends no choice', async () => {
+			const { group, code, member } = await unlinked();
+			expect(await join(member, code, {})).toEqual({
+				groupId: group.id,
+				participantId: null,
+				alreadyMember: true
+			});
+		});
+
+		it('links a guest without changing the member list', async () => {
+			const { group, code, member, gus, ann } = await unlinked();
+			const before = (await reload(group)).members;
+			expect(await join(member, code, { participantId: ann.id })).toEqual({
+				groupId: group.id,
+				participantId: ann.id,
+				alreadyMember: true
+			});
+			expect((await reload(group)).members).toEqual(before);
+			expect((await member.pb.collection('participants').getOne(ann.id)).user).toBe(member.user.id);
+			expect((await member.pb.collection('participants').getOne(gus.id)).user).toBe('');
+		});
+
+		it('creates a new participant for the member', async () => {
+			const { code, member } = await unlinked();
+			const { participantId } = await join(member, code, { newParticipantName: 'Mia' });
+			expect(await member.pb.collection('participants').getOne(participantId)).toMatchObject({
+				name: 'Mia',
+				user: member.user.id
+			});
+		});
+
+		it('refuses a participant someone else already claimed (409)', async () => {
+			const { code, member, owner, group } = await unlinked();
+			const admin = await adminClient();
+			const taken = (
+				await admin.collection('participants').getFullList({ filter: `group = "${group.id}"` })
+			).find((p) => p.user === owner.user.id);
+			expect(taken).toBeDefined();
+			expect((await fails(join(member, code, { participantId: taken!.id }))).status).toBe(409);
+		});
+	});
+
 	it('rejects anonymous, unverified and unknown codes', async () => {
 		const { code } = await setup();
 		const anonymous = client().send(`/api/bananasplit/invite/${code}/join`, {

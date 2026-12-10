@@ -1,0 +1,55 @@
+export const GROUP_TABS = [
+	{ key: 'expenses', label: 'Expenses' },
+	{ key: 'balances', label: 'Balances' },
+	{ key: 'stats', label: 'Stats' },
+	{ key: 'activity', label: 'Activity' },
+	{ key: 'information', label: 'Information' },
+	{ key: 'settings', label: 'Settings' }
+] as const;
+
+export type GroupTabKey = (typeof GROUP_TABS)[number]['key'];
+
+export const tabPath = (groupId: string, tab: GroupTabKey) => `/groups/${groupId}/${tab}`;
+
+/** The tab a path belongs to; deeper paths such as `expenses/new` keep their tab highlighted. */
+export function activeTab(pathname: string, groupId: string): GroupTabKey | null {
+	const prefix = `/groups/${groupId}/`;
+	if (!pathname.startsWith(prefix)) return null;
+	const [segment] = pathname.slice(prefix.length).split('/');
+	return GROUP_TABS.find((tab) => tab.key === segment)?.key ?? null;
+}
+
+export type ShellState =
+	/** The group is in the mirror: render it, whatever the network is doing. */
+	| 'ready'
+	/** Waiting for the mirror, or for the first answer from the server. */
+	| 'loading'
+	/** A completed sync says the group does not exist or the user is not a member. */
+	| 'missing'
+	/** Not in the mirror and the server could not be asked, so nothing can be said about it. */
+	| 'unavailable';
+
+/**
+ * Only a successful sync may call a group missing; a failed or offline one never redirects to
+ * the 404 page.
+ */
+export function shellState(input: {
+	hasGroup: boolean;
+	mirrorReady: boolean;
+	syncStatus: 'idle' | 'syncing' | 'offline' | 'error';
+	lastSyncedAt: number | null;
+}): ShellState {
+	if (input.hasGroup) return 'ready';
+	if (!input.mirrorReady) return 'loading';
+	if (input.syncStatus === 'offline' || input.syncStatus === 'error') return 'unavailable';
+	if (input.syncStatus === 'idle' && input.lastSyncedAt !== null) return 'missing';
+	return 'loading';
+}
+
+/** The participant linked to the signed-in user. */
+export function findActiveParticipant<P extends { user: string }>(
+	participants: readonly P[],
+	userId: string | null | undefined
+): P | undefined {
+	return userId ? participants.find((p) => p.user === userId) : undefined;
+}

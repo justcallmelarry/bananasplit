@@ -179,6 +179,20 @@ Update this table when a ticket installs a package or bumps a version.
   device it offers sign-in). Re-confirming an already verified account succeeds (PocketBase is
   idempotent). Form validation uses the zod schemas in `#lib/auth-schemas.js` with limits from
   `#lib/rules.js`; PocketBase errors are classified by `#lib/pb-errors.js`.
+- Group shell (bananasplit#21): `/groups/[groupId]` has a layout that reads `repo.group(id)` and
+  renders from the mirror at once; the route `/groups/[groupId]` redirects to `expenses`. Tabs
+  (Expenses, Balances, Stats, Activity, Information, Settings) are real links under
+  `/groups/[groupId]/<tab>`; the active one comes from the URL (`activeTab` in
+  `#lib/groups/shell.ts`), so deep links and reloads highlight correctly and deeper paths such as
+  `expenses/new` keep their tab. `shellState` decides what to show: a group in the mirror is
+  always rendered, and `/404` happens only after a **successful** sync that does not contain the
+  group (the server answers 404 or 403, or the user was removed), never because the network is
+  down; with no mirror copy and no network the shell says the group is not available offline.
+  Pages read `getGroupContext()` (`#lib/groups/group-context.svelte.ts`): `store` (the shared
+  `GroupStore`, so switching tabs refetches nothing), `group`, `participants` and
+  `activeParticipant`, the participant whose `user` is the signed-in user. A member with no
+  linked participant gets a blocking "Who are you in this group?" dialog that claims or creates
+  one through the invite join route.
 - `Navbar` takes a `status` snippet for the connectivity/sync indicator (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -553,7 +567,10 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     `duplicateParticipantName` or `groupFull`). One transaction adds the user to `members` and
     links the participant; responds `{ groupId, participantId, alreadyMember }`. Joining again
     returns the existing participant, and a former member whose participant is still linked
-    rejoins as it.
+    rejoins as it. A member whose participant link is missing (a data fault)
+    can link one by sending the same body: the route then links the participant and leaves the
+    member list alone (`alreadyMember: true`, `participantId` set); without a choice in the body it
+    answers `participantId: null`. The group shell uses this.
   - Shared hook helpers: `hooks/lib/http.js` (`fieldErrors`, `requireVerified`, `jsonBody`,
     `transaction`) and `hooks/lib/invite.js`. An error thrown straight out of `runInTransaction`
     reaches the client as a generic 400. Use `transaction(app, fn)`: anything `fn` throws rolls

@@ -62,9 +62,11 @@ export class Repo {
 		const ctx = this.context();
 		let store = this.groupStores.get(groupId);
 		if (!store) {
-			store = new GroupStore(groupId, ctx);
-			this.groupStores.set(groupId, store);
-			void store.refresh();
+			const created = new GroupStore(groupId, ctx);
+			store = created;
+			this.groupStores.set(groupId, created);
+			// Deferred: a component may create the store while Svelte is evaluating a derived value.
+			queueMicrotask(() => void created.refresh());
 		}
 		return store;
 	}

@@ -68,7 +68,12 @@ routerAdd(
 			const members = group.getStringSlice('members');
 			const own = linkedParticipant(txApp, group, userId);
 
-			if (members.includes(userId)) {
+			const isMember = members.includes(userId);
+			// A member whose participant link is missing (a data fault) can link one by sending a choice;
+			// without a choice they get the plain answer, with participantId null.
+			const choosing =
+				body && (body.participantId !== undefined || body.newParticipantName !== undefined);
+			if (isMember && (own || !choosing)) {
 				result = { groupId: group.id, participantId: own ? own.id : null, alreadyMember: true };
 				return;
 			}
@@ -115,9 +120,11 @@ routerAdd(
 				participant.set('user', userId);
 				txApp.save(participant);
 			}
-			group.set('members', members.concat([userId]));
-			txApp.save(group);
-			result = { groupId: group.id, participantId: participant.id, alreadyMember: false };
+			if (!isMember) {
+				group.set('members', members.concat([userId]));
+				txApp.save(group);
+			}
+			result = { groupId: group.id, participantId: participant.id, alreadyMember: isMember };
 		});
 
 		if (failure) throw failure;

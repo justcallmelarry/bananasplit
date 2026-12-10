@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { activeTab, findActiveParticipant, GROUP_TABS, shellState, tabPath } from './shell.js';
+
+describe('activeTab', () => {
+	it('matches each tab and its deeper pages', () => {
+		for (const { key } of GROUP_TABS) {
+			expect(activeTab(`/groups/g1/${key}`, 'g1')).toBe(key);
+			expect(activeTab(`/groups/g1/${key}/`, 'g1')).toBe(key);
+		}
+		expect(activeTab('/groups/g1/expenses/new', 'g1')).toBe('expenses');
+		expect(activeTab('/groups/g1/expenses/abc/edit', 'g1')).toBe('expenses');
+	});
+
+	it('is null outside the group or on an unknown segment', () => {
+		expect(activeTab('/groups/g1', 'g1')).toBeNull();
+		expect(activeTab('/groups/g2/expenses', 'g1')).toBeNull();
+		expect(activeTab('/groups/g1/expensesx', 'g1')).toBeNull();
+		expect(activeTab('/groups/g1/nope', 'g1')).toBeNull();
+	});
+
+	it('round-trips with tabPath', () => {
+		for (const { key } of GROUP_TABS) expect(activeTab(tabPath('g1', key), 'g1')).toBe(key);
+	});
+
+	it('keeps Spliit tab order', () => {
+		expect(GROUP_TABS.map((t) => t.label)).toEqual([
+			'Expenses',
+			'Balances',
+			'Stats',
+			'Activity',
+			'Information',
+			'Settings'
+		]);
+	});
+});
+
+describe('shellState', () => {
+	const base = {
+		hasGroup: false,
+		mirrorReady: true,
+		syncStatus: 'idle',
+		lastSyncedAt: null
+	} as const;
+
+	it('renders a group that is in the mirror even offline or mid-sync', () => {
+		for (const syncStatus of ['idle', 'syncing', 'offline', 'error'] as const) {
+			expect(shellState({ ...base, hasGroup: true, syncStatus })).toBe('ready');
+		}
+	});
+
+	it('waits for the mirror and for the first sync', () => {
+		expect(shellState({ ...base, mirrorReady: false })).toBe('loading');
+		expect(shellState({ ...base, syncStatus: 'syncing' })).toBe('loading');
+		expect(shellState(base)).toBe('loading');
+	});
+
+	it('calls a group missing only after a successful sync', () => {
+		expect(shellState({ ...base, lastSyncedAt: 1 })).toBe('missing');
+	});
+
+	it('never redirects because the network is down', () => {
+		expect(shellState({ ...base, syncStatus: 'offline' })).toBe('unavailable');
+		expect(shellState({ ...base, syncStatus: 'offline', lastSyncedAt: 1 })).toBe('unavailable');
+		expect(shellState({ ...base, syncStatus: 'error' })).toBe('unavailable');
+	});
+});
+
+describe('findActiveParticipant', () => {
+	const people = [
+		{ id: 'a', user: '' },
+		{ id: 'b', user: 'u1' }
+	];
+
+	it('finds the participant linked to the user', () => {
+		expect(findActiveParticipant(people, 'u1')?.id).toBe('b');
+	});
+
+	it('is undefined without a link or a user', () => {
+		expect(findActiveParticipant(people, 'u2')).toBeUndefined();
+		expect(findActiveParticipant(people, null)).toBeUndefined();
+		expect(findActiveParticipant(people, '')).toBeUndefined();
+	});
+});
