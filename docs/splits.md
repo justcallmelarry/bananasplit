@@ -250,3 +250,64 @@ All tests live in `src/lib/splits/test/` and run with `npm test`.
   - curated cases: 1.00/3, 100.00/7, 0.01/20, 0.19/20, 100.00/13, JPY 100/3, KWD 1.000/7,
     shares 1:2:3, 33.33/33.33/33.34 %, BY_AMOUNT exact, incomes, the extremes, and Spliit's cases;
   - each case is also checked against the oracle.
+
+## Balances and settle-up
+
+Source: `src/lib/balances.ts` (pure TypeScript, integers only) and `src/lib/pb-mappers.ts`
+(bananasplit#52). The engine decides what each participant owes; this layer only adds stored
+amounts up.
+
+- `getBalances(expenses)` takes `{ id, amount, paidBy, owed: [{ participantId, amount }] }`. Per
+  participant it returns `paid` (the amounts they paid), `paidFor` (the stored owed amounts) and
+  `total = paid - paidFor`. Shares are never recomputed. A reimbursement is an ordinary expense:
+  the payer pays `amount`, the receiver owes it. `expenseToLedger` maps a PocketBase `expenses`
+  record fetched with `expand: 'expense_paid_for_via_expense'` into that shape and throws if the
+  expand is missing, because a missing expand would otherwise read as "nobody owes anything".
+- In dev builds (`import.meta.env.DEV`) `getBalances` throws when an amount is not a safe integer,
+  when an expense's owed amounts do not sum to its amount, or when the balances do not sum to 0.
+- `getSuggestedReimbursements(balances)` pairs creditors in ascending id order with debtors in
+  descending id order, and each transfer settles the smaller of the two remaining amounts. This is
+  Spliit's algorithm; it depends on participant ids only, never on the order of the input.
+  (Spliit's wording is "largest creditor against largest debtor", but it sorts by id, not by
+  amount, and sorting by amount would break the stability below.)
+- `getPublicBalances(reimbursements)` turns transfers back into balances.
+
+Guarantees, all covered by property tests for 2..20 participants and 1..500 expenses in all four
+split modes, with reimbursements and incomes:
+
+1. Σ `total` is exactly 0 and Σ `paid` = Σ `paidFor` = Σ expense amounts.
+2. At most n - 1 transfers; each is a positive integer from a debtor to a creditor, never to
+   oneself.
+3. Booking every suggestion (as a reimbursement expense) brings every balance to 0.
+4. Expense order, owed-row order and participant order do not change balances or suggestions.
+5. **Stability**: booking any one suggested transfer in full leaves the remaining suggestions
+   exactly as they were. Picture creditors and debtors as two runs of intervals laid end to end on
+   one axis, in the pairing order above; each transfer is the overlap of one creditor and one
+   debtor interval. Booking a transfer deletes that overlap from both axes and shifts everything
+   after it by the same amount, so the other overlaps keep their length and their pair.
+6. Results equal an independent BigInt implementation in the test file.
+
+### Spike: minimum number of transfers
+
+`src/lib/balances-spike.test.ts` implements the optimal settle-up: partition the non-zero
+balances into the maximum number of zero-sum groups with a bitmask DP over the 2^n subsets, then
+settle each group with the greedy. The number of transfers is n minus the number of groups.
+
+| Question                             | Result                                                                                                                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ever more transfers than the greedy? | No (property test, n <= 12). The greedy already settles each minimal group optimally.                                                                                         |
+| Fewer transfers?                     | Often, on random balances: 24 % of cases at n = 6, 59 % at n = 8, 95 % at n = 12, saving about one transfer in six at n = 12. Real groups have more structure than this data. |
+| Runtime at n = 20                    | 2 to 10 ms in Node (1 M subsets, 9 MB of typed arrays), well under the 50 ms limit, so no worker is needed.                                                                   |
+| Booking one transfer keeps the rest? | **No.** The other suggestions changed in 1 % of cases at n = 6, 13 % at n = 8, 33 % at n = 10 and 48 % at n = 12.                                                             |
+
+The instability is not a tie-break detail. Booking a transfer changes two balances, which can
+create a zero-sum subset that did not exist before, and then a different partition is optimal. For
+balances `[-12, 24, -19, -23, -19, 49]` (ids `p00`..`p05`) the optimal plan has 5 transfers
+including `p03 -> p01: 5`. After booking it, `p01` and `p02` cancel out, and the plan becomes
+`p02 -> p01: 19` instead of two transfers into `p05`.
+
+**Decision: keep the greedy.** A suggestion list that reshuffles after someone pays one entry
+breaks the payer's mental model ("I paid Alice, now the app wants me to pay Bob") and the "record
+a payment" flow of the balances page (bananasplit#32). That is worth more than occasionally saving
+one transfer. If minimum transfers are wanted later, offer them as an explicit "fewest payments" view that is
+recomputed as a whole, never mixed into the stable list.

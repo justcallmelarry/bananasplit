@@ -347,6 +347,13 @@ Decisions:
 - Source `src/lib/splits/` (no deps, no `Intl`), imported by the frontend; `npm run build:hooks`
   bundles it into the committed `hooks/lib/splits.js` (a unit test fails when it is stale). goja
   in 0.43.1 runs it unchanged (and has BigInt, which the engine does not use).
+- **Balances and settle-up** (bananasplit#52): `#lib/balances.ts` sums the stored owed amounts
+  into per-participant `paid` / `paidFor` / `total` (integers only; dev builds assert that every
+  expense's owed amounts sum to its amount and that balances sum to 0) and suggests at most n - 1
+  transfers with Spliit's id-ordered greedy. Booking any one suggestion leaves the others
+  unchanged. `#lib/pb-mappers.ts` maps `expenses` records expanded with
+  `expense_paid_for_via_expense` into its input. A minimum-transfer variant was measured and
+  rejected because it breaks that stability; see [docs/splits.md](docs/splits.md).
 - Testing (bananasplit#12, #52, #59): exhaustive small cases, property tests for n = 2..20, oracle
   differential tests, golden fixtures, cross-runtime parity, mutation testing, fairness simulation
   and a live integrity check.
