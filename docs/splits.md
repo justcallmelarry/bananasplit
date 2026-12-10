@@ -121,11 +121,14 @@ With these bounds, `m * w <= 10^9 * 9 * 10^6 = 9 * 10^15`. Adding W gives at mos
 
 `divMod` (`int.ts`) is the engine's only division:
 
-1. It starts from `Math.floor(x / d)`. For x < 2^53 the double quotient is off by at most one.
-2. It then corrects the quotient until `0 <= x - q*d < d`.
+1. It takes `Math.floor(x / d)`. The double quotient has a relative error of at most 2^-53, so
+   an absolute error below x / (d * 2^53) < 1 / d for x < 2^53. A quotient that is not an integer is
+   at least 1 / d from the nearest one, so the floor is exact. An earlier version corrected the
+   quotient in a loop; mutation testing showed the loop can never run, and it was removed.
+2. The remainder is `x - q*d`. `q*d <= x` is a safe integer, so it is exact.
 
-`q*d` stays below `x + d`, which is safe. So the result is exact and no rounding depends on floating
-point. A source-guard test checks that no other engine file contains `/`, `Math.round`, `**`,
+So no rounding depends on floating point. `int.test.ts` backs the argument with BigInt on the
+extremes. A source-guard test checks that no other engine file contains `/`, `Math.round`, `**`,
 `toFixed`, `parseFloat` or `BigInt`.
 
 BY_AMOUNT never multiplies, which removes Spliit's 10^18 product. The write route and the form
@@ -204,7 +207,7 @@ It differs from Spliit in four ways:
 - On PocketBase 0.43.1 (goja), the bundle has been checked to load and to give the same results as Node on sample inputs.
   Classes, `instanceof SplitError` and `Map` all work. goja does support BigInt, but the engine
   doesn't use it.
-- Automated cross-runtime parity and mutation testing are bananasplit#59.
+- Cross-runtime parity is checked automatically, see "Verification" below.
 
 ## Versioning
 
@@ -215,6 +218,19 @@ It differs from Spliit in four ways:
   - adding a migration note here.
 - Stored owed amounts are never recomputed implicitly. An old expense keeps its split until it is
   edited.
+
+### Version register
+
+`src/lib/splits/test/engine-versions.json` maps each engine version to the sha256 of its frozen
+outputs (the golden file plus the parity corpus fixture). `engine-versions.test.ts` fails when the
+outputs change without a new version being registered, and when a registered version has no note
+below. After an intended change, bump `SPLIT_ENGINE_VERSION`, regenerate the fixtures
+(`SPLITS_CORPUS_WRITE=1 npm test -- corpus`), add the new digest and write the note.
+
+### engine v1
+
+The first version. Hamilton largest-remainder apportionment, ties broken by larger weight, then a
+seeded hash of the participant id, then the id. Nothing to migrate.
 
 ## Tests
 
@@ -250,6 +266,129 @@ All tests live in `src/lib/splits/test/` and run with `npm test`.
   - curated cases: 1.00/3, 100.00/7, 0.01/20, 0.19/20, 100.00/13, JPY 100/3, KWD 1.000/7,
     shares 1:2:3, 33.33/33.33/33.34 %, BY_AMOUNT exact, incomes, the extremes, and Spliit's cases;
   - each case is also checked against the oracle.
+
+## Verification
+
+Bananasplit#59 adds the layers that the unit, property and oracle tests above cannot provide. Each
+catches a different kind of failure; `npm test` and `npm run test:integration` run all but the
+last two on every PR.
+
+### Cross-runtime parity
+
+`src/lib/splits/test/corpus.ts` generates 10,000 valid payloads from a fixed seed: n = 2..20 plus
+1, 50, 64, 99 and 100; all four modes; weight ratios up to 1,000,000:1; amounts of 0-, 2- and
+3-decimal currencies up to +-1,000,000,000 and down to +-1; 20 % negative. The BigInt oracle's owed
+amounts are frozen in `corpus.expected.json.gz` (328 kB), so the fixture does not depend on the code
+under test. The same corpus is answered by:
+
+- **Node**: `corpus.test.ts` also checks the generator against the fixture's input digest, the
+  coverage of the corpus, and that the fixture equals a fresh oracle run.
+- **The PocketBase JS runtime (goja)**: `tests/integration/splits-parity.test.ts` creates all 10,000
+  expenses through the create route (client ids seed the tie-break) in one group with the 100 pool
+  participants, reads back every `expense_paid_for.amount` and compares exactly.
+- **Chromium**: `scripts/splits-browser-parity.mjs` bundles the engine as the SPA ships it, evaluates
+  the corpus in a real browser and compares. `npm run test:browser-parity` (CI installs
+  Chromium with `npx playwright-core install --with-deps chromium`; locally set `CHROME_PATH` to an
+  installed Chrome).
+
+CI also rebuilds `hooks/lib` and fails on a diff, so the goja run always uses the current source.
+After an intended change of the generator or the engine, regenerate the fixture with
+`SPLITS_CORPUS_WRITE=1 npx vitest run --project unit src/lib/splits/test/corpus.test.ts`.
+
+### Version guard
+
+`src/lib/splits/test/engine-versions.json` maps each engine version to the sha256 of its frozen
+outputs (`splits.golden.json` and the corpus fixture), and `engine-versions.test.ts` fails when:
+
+- the outputs change but `SPLIT_ENGINE_VERSION` did not;
+- the current version is not registered;
+- a registered version has no `### engine vN` note below.
+
+To change behaviour: bump `SPLIT_ENGINE_VERSION`, regenerate both fixtures, add the digest and write
+the migration note. Stored owed amounts never change (the stored snapshot is the history), so the
+note is about new expenses and about any client that previews with a different version.
+
+### engine v1
+
+The first version: Hamilton apportionment with the tie rule above. Nothing to migrate.
+
+### Fairness
+
+`fairness.test.ts` simulates who receives the leftover units, deterministically (seeded PRNG), for
+every n in 2..20 and for two id sets (sequential ids, which hash the least randomly, and random-looking
+ids). For each, 20,000 EVENLY expenses with 1..n-1 leftover units are split under random seeds.
+
+- With r leftover units a participant gets one with probability r/n, so their count is a sum of
+  independent Bernoulli variables with known mean and variance.
+- Every participant must stay within **5 standard deviations** of that expectation. With about 400
+  such comparisons per run, a fair engine would fail once in roughly 4,000 runs; the run is
+  deterministic, so a failure is a bias, not bad luck.
+- The count must show no linear **trend** over the participants in id order (the statistic
+  sum of (position - mean position) x (count - expectation), whose variance follows from the same
+  Bernoulli model), also within 5 sigma. Together with the per-participant bound this rules out a
+  systematic preference by position, by id and by alphabetical order.
+- Entry order must not matter: a shuffled input gives the identical result.
+
+A version of the engine that ignores the expense seed fails 38 of the 43 tests.
+
+### Server invariants
+
+`tests/integration/splits-invariants.test.ts` fuzzes the write routes:
+
+- 2,000 random valid creates and 1,000 random updates (the corpus generator with other seeds). From
+  the stored rows: one row per paid-for participant; the owed amounts add up to the amount; for the
+  modes with weights, every owed amount is within one minor unit of the exact quota
+  (`|owed x Σshares - amount x shares| < Σshares`, in BigInt); after an update the rows are
+  exactly the oracle's and `rev` is 2.
+- Rejected writes (BY_AMOUNT sum off by one, a zero share, a negative share, a participant or payer
+  of another group, a duplicated participant, a zero amount), each on create and on update: the
+  route answers 400 and no expense or paid-for row appears, and an updated expense keeps its rows
+  and its `rev`.
+- Client-supplied owed amounts are ignored: see `expenses.test.ts`, which sends them and checks the
+  stored ones are the engine's.
+
+### Integrity check
+
+`GET /api/bananasplit/admin/integrity` and the daily `integrityCheck` cron job
+(`hooks/lib/integrity.js`) report, from the stored data, expenses whose owed amounts do not add up,
+rows pointing outside their group, and groups whose balances do not sum to 0. Contract in
+`docs/api.md`; `tests/integration/integrity.test.ts` corrupts rows through the admin API and checks
+that each is found.
+
+### Mutation testing
+
+`npm run test:mutation` runs Stryker (vitest runner, per-test coverage) over `splits/engine.ts`,
+`splits/hash.ts`, `splits/int.ts`, `shares.ts` and `balances.ts` against the tests in
+`vitest.mutation.config.ts`, and fails under a **95 % mutation score**. It takes about 3 minutes, so it
+runs daily and on PRs touching those files (`mutation.yml`), not on every PR. The score was 84.8 %
+on the first run and is 96.0 % now (313 of 326 mutants detected).
+
+What mutation testing changed:
+
+- `divMod` had two correction loops that never ran. For x < 2^53 the double quotient cannot cross
+  an integer (see "Bounds"), so they were removed and `int.test.ts` checks the argument against
+  BigInt.
+- `getBalances` normalised negative zeros that cannot occur (sums start at +0) and re-checked
+  that balances sum to 0, which the per-expense check already implies. Both were removed.
+- New tests for the error messages, tie fallbacks on equal hashes, the dev-only ledger checks and
+  locale-aware share parsing.
+
+The 13 survivors are equivalent mutants, that is, they cannot change any observable result:
+
+| Where                                          | Mutation                                  | Why it is equivalent                                                                                                                                             |
+| ---------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine.ts` `amount < 0` at three places       | `amount <= 0`                             | An amount of 0 gives all-zero owed amounts either way (`negate(0)` is 0).                                                                                        |
+| `engine.ts` `compareIds` (5 mutants)           | other comparison for equal or greater ids | The sort only consults whether a comparator result is negative, and equal ids are rejected as duplicates before any ordering matters.                            |
+| `engine.ts` `distribute` fallbacks (3 mutants) | `a + b`, `undefined`                      | The order starts ascending and the sort is stable, so a tie already stays in index order. The explicit comparator is kept for runtimes whose sort is not stable. |
+| `balances.ts` `byId`                           | `<=`                                      | Participant ids are unique, so the equal case never occurs.                                                                                                      |
+| `shares.ts` `strip`                            | `['Stryker was here']` instead of `[]`    | Stryker's placeholder string never appears in a share input.                                                                                                     |
+
+### Demonstration
+
+An off-by-one injected in the engine (`for (let i = 0; i <= leftover; i++)` in `apportion`) is caught
+by every layer above: the engine, exhaustive, property, golden and corpus tests under Node, the
+fairness test, the stale-bundle check, the browser parity script, the PocketBase parity test, the
+server invariants and the mutation run. The bananasplit#59 ticket has the measured output.
 
 ## Balances and settle-up
 

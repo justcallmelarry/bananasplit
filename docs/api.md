@@ -231,3 +231,40 @@ collection has no client access. A daily job (`purgeTombstones`) removes rows pa
 `TOMBSTONE_RETENTION_DAYS`; rows with an external key (bananasplit#64) are kept for
 `EXTERNAL_ID_RETENTION_DAYS` (default 365, 0 = forever), and `resyncRequired` only considers the
 plain retention.
+
+## Integrity check (bananasplit#59)
+
+### `GET /api/bananasplit/admin/integrity`
+
+Superusers only (401 without credentials, 403 for a user). Scans every group and returns what is
+stored against what the write routes guarantee. It reports and never repairs.
+
+```json
+{
+	"ok": false,
+	"checkedAt": "2026-12-10T03:41:00.000Z",
+	"groups": 12,
+	"expenses": 934,
+	"issues": [
+		{
+			"type": "owed-sum-mismatch",
+			"groupId": "…",
+			"expenseId": "…",
+			"participantId": "",
+			"detail": "owed amounts add up to 99, the amount is 100"
+		}
+	]
+}
+```
+
+`type` is one of:
+
+- `owed-sum-mismatch`: the `expense_paid_for.amount` rows of an expense do not add up to its
+  `amount` (also an expense with no rows).
+- `foreign-participant`: `paid_by` or a paid-for row names a participant of another group
+  (`participantId` says which).
+- `balances-not-zero`: the balances of a group (paid minus owed, per participant) do not sum to 0.
+
+The same scan runs daily from the `integrityCheck` cron job. Each issue is logged at `warn` level
+and the outcome at `info` level ("integrity check finished") through `$app.logger()`, so the
+PocketBase logs show it.

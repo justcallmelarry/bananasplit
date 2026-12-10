@@ -29,10 +29,27 @@ jobs:
         run: npm run prettier
       - name: Colour contrast and colour-blind-safe charts
         run: npm run check:contrast
-      - name: Unit tests (includes the split engine and the hooks/lib/splits.js staleness check)
+      - name: Hook bundles are rebuilt from the TypeScript source
+        run: |
+          npm run build:hooks
+          git diff --exit-code hooks/lib
+      - name: Unit tests (split engine, parity corpus under Node, fairness simulation, version guard)
         run: npm test
       - name: Build
         run: npm run build
+
+  browser-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - name: Split parity corpus in Chromium against the BigInt oracle
+        run: npm run test:browser-parity
 
   integration:
     runs-on: ubuntu-latest
@@ -50,5 +67,5 @@ jobs:
           key: pocketbase-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pb-version') }}
       - name: Download PocketBase
         run: scripts/pocketbase-bin.sh
-      - name: Integration tests
+      - name: Integration tests (includes split parity in PocketBase, write-route fuzzing, integrity check)
         run: npm run test:integration

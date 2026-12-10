@@ -37,6 +37,18 @@ describe('normalizeShare', () => {
 		).toEqual({ ok: true, shares: 1230 });
 	});
 
+	it('reads amounts in the locale the form is shown in', () => {
+		expect(
+			normalizeShare('BY_AMOUNT', '1.234', { currency: getCurrency('USD'), formatLocale: 'de-DE' })
+		).toEqual({ ok: true, shares: 123400 });
+	});
+
+	it('accepts a percent sign only for percentages', () => {
+		expect(shares('BY_PERCENTAGE', '50%')).toBe(5000);
+		expect(shares('BY_SHARES', '50%')).toBe('invalid');
+		expect(shares('BY_AMOUNT', '50%')).toBe('invalid');
+	});
+
 	it('passes numbers through as normalized weights and treats blanks as 0', () => {
 		expect(shares('BY_SHARES', 250)).toBe(250);
 		expect(shares('BY_AMOUNT', 1.5)).toBe('invalid');

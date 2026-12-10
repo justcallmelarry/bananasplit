@@ -70,17 +70,8 @@ function tiePriority(seed, key) {
 
 // src/lib/splits/int.ts
 function divMod(x, d) {
-  let q = Math.floor(x / d);
-  let r = x - q * d;
-  while (r < 0) {
-    q -= 1;
-    r += d;
-  }
-  while (r >= d) {
-    q += 1;
-    r -= d;
-  }
-  return [q, r];
+  const q = Math.floor(x / d);
+  return [q, x - q * d];
 }
 function negate(x) {
   return x === 0 ? 0 : -x;
@@ -105,13 +96,11 @@ function apportion(amount, weights, compareTies) {
     distributed += q;
   }
   const leftover = magnitude - distributed;
-  if (leftover > 0) {
-    const order = weights.map((_, i) => i);
-    order.sort(
-      (a, b) => remainders[b] - remainders[a] || weights[b] - weights[a] || compareTies(a, b)
-    );
-    for (let i = 0; i < leftover; i++) owed[order[i]] += 1;
-  }
+  const order = weights.map((_, i) => i);
+  order.sort(
+    (a, b) => remainders[b] - remainders[a] || weights[b] - weights[a] || compareTies(a, b)
+  );
+  for (let i = 0; i < leftover; i++) owed[order[i]] += 1;
   return amount < 0 ? owed.map(negate) : owed;
 }
 function checkAmount(amount) {

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	getBalances,
 	getPublicBalances,
@@ -634,5 +634,81 @@ describe('integer-only guard', () => {
 			.replace(/\/\/.*$/gm, '');
 		expect(code).not.toContain('/');
 		expect(code).not.toMatch(/Math\.(round|floor|ceil|trunc)|toFixed|parseFloat/);
+	});
+});
+
+describe('ledger checks in dev builds', () => {
+	it('refuses an expense whose owed amounts do not add up to the amount', () => {
+		const broken: LedgerExpense = {
+			id: 'e1',
+			amount: 100,
+			paidBy: 'alice',
+			owed: [
+				{ participantId: 'alice', amount: 50 },
+				{ participantId: 'bob', amount: 49 }
+			]
+		};
+		expect(() => getBalances([broken])).toThrow('Expense e1: owed amounts sum to 99, not 100');
+	});
+
+	it('leaves the ledger unchecked in production builds', () => {
+		vi.stubEnv('DEV', false);
+		try {
+			const broken: LedgerExpense = {
+				id: 'e1',
+				amount: 100,
+				paidBy: 'alice',
+				owed: [{ participantId: 'bob', amount: 99 }]
+			};
+			expect(getBalances([broken]).bob.paidFor).toBe(99);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('refuses a fractional amount', () => {
+		const fractional: LedgerExpense = {
+			id: 'e2',
+			amount: 10.5,
+			paidBy: 'alice',
+			owed: [{ participantId: 'alice', amount: 10 }]
+		};
+		expect(() => getBalances([fractional])).toThrow('Expense e2: amount is not an integer');
+	});
+
+	it('refuses a fractional owed amount', () => {
+		const fractional: LedgerExpense = {
+			id: 'e3',
+			amount: 10,
+			paidBy: 'alice',
+			owed: [{ participantId: 'bob', amount: 10.5 }]
+		};
+		expect(() => getBalances([fractional])).toThrow(
+			'Expense e3: owed amount of bob is not an integer'
+		);
+	});
+});
+
+describe('getSuggestedReimbursements on balances that do not add up to zero', () => {
+	const balance = (total: number): Balances[string] => ({ paid: 0, paidFor: 0, total });
+
+	it('stops when only creditors are left', () => {
+		expect(getSuggestedReimbursements({ alice: balance(100) })).toEqual([]);
+	});
+
+	it('stops when only debtors are left', () => {
+		expect(getSuggestedReimbursements({ alice: balance(-100) })).toEqual([]);
+	});
+
+	it('stops once the debts are settled while credit remains', () => {
+		expect(getSuggestedReimbursements({ alice: balance(300), bob: balance(-100) })).toEqual([
+			{ from: 'bob', to: 'alice', amount: 100 }
+		]);
+	});
+
+	it('stops once the credit is used up while debt remains', () => {
+		expect(getSuggestedReimbursements({ alice: balance(100), bob: balance(-300) })).toEqual([
+			{ from: 'bob', to: 'alice', amount: 100 }
+		]);
 	});
 });

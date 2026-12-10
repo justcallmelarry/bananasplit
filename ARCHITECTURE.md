@@ -65,49 +65,52 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 
 ### Resolved versions (2026-12-09)
 
-| Package                        | Version      | Notes                                                         |
-| ------------------------------ | ------------ | ------------------------------------------------------------- |
-| PocketBase server              | 0.43.1       | exact pin in `.pb-version`                                    |
-| Node (Docker build stage)      | 26.x         | current LTS ("Lithium"), 26.15.0                              |
-| `pocketbase` (JS SDK)          | 0.29.0       |                                                               |
-| `svelte`                       | 5.60.2       |                                                               |
-| `@sveltejs/kit`                | 3.5.2        |                                                               |
-| `@sveltejs/adapter-static`     | 4.0.1        |                                                               |
-| `@sveltejs/vite-plugin-svelte` | 7.3.3        |                                                               |
-| `vite`                         | 8.4.2        |                                                               |
-| `tailwindcss`                  | 4.3.5        | with `@tailwindcss/vite` 4.3.5                                |
-| `@tailwindcss/typography`      | 0.5.20       | loaded via `@plugin` in CSS                                   |
-| `@tailwindcss/forms`           | 0.5.11       | loaded via `@plugin` in CSS                                   |
-| `bits-ui`                      | 2.24.0       |                                                               |
-| `shadcn-svelte` (CLI)          | 1.8.2        |                                                               |
-| `layerchart`                   | 2.16.0       |                                                               |
-| `svelte-sonner`                | 1.2.3        |                                                               |
-| `@lucide/svelte`               | 1.89.0       | `lucide-svelte` is deprecated in favour of this package       |
-| `mode-watcher`                 | 1.1.0        |                                                               |
-| `@tanstack/table-core`         | 9.3.1        |                                                               |
-| `svelte-i18n`                  | 4.0.1        |                                                               |
-| `zod`                          | 4.6.7        |                                                               |
-| `vitest`                       | 5.1.2        |                                                               |
-| `fast-check`                   | 4.11.0       | property tests of the split engine                            |
-| `esbuild`                      | 0.28.2       | builds the `hooks/lib/` bundles (`npm run build:hooks`)       |
-| `@playwright/test`             | 1.65.2       |                                                               |
-| `prettier`                     | 3.10.2       |                                                               |
-| `prettier-plugin-svelte`       | 4.2.0        |                                                               |
-| `prettier-plugin-tailwindcss`  | 0.8.1        |                                                               |
-| `svelte-check`                 | 4.7.9        |                                                               |
-| `typescript`                   | 6.0.3        | **blocked from 7.x**, see below                               |
-| `@types/node`                  | 26.6.11      | referenced only from Node-side test files                     |
-| `@fontsource-variable/outfit`  | 5.3.1        | the UI and wordmark font, self-hosted (bananasplit#62)        |
-| `tailwind-variants`            | 3.3.1        | **held at 3.x** by the shadcn-svelte registry, see below      |
-| `tw-animate-css`               | 1.4.0        | added by shadcn-svelte                                        |
-| `cn`                           | 0.5.2        | class merging for `cn()` in `#lib/utils.ts`                   |
-| `sv` (scaffolding CLI)         | 1.8.0        | used once to create the app                                   |
-| `vaul-svelte`                  | 1.0.0-next.7 | **prerelease**: drawer; npm `latest` (0.3.2) is Svelte 4 only |
-| `embla-carousel-svelte`        | 8.6.0        | carousel                                                      |
-| `@internationalized/date`      | 3.12.4       | calendar                                                      |
-| `dexie`                        | 4.4.7        | IndexedDB mirror and live queries (bananasplit#54)            |
-| `fake-indexeddb`               | 6.2.9        | IndexedDB in the unit tests                                   |
-| `dayjs`                        | 1.11.23      | date maths in the stats and date-group libs (bananasplit#13)  |
+| Package                          | Version      | Notes                                                                    |
+| -------------------------------- | ------------ | ------------------------------------------------------------------------ |
+| PocketBase server                | 0.43.1       | exact pin in `.pb-version`                                               |
+| Node (Docker build stage)        | 26.x         | current LTS ("Lithium"), 26.15.0                                         |
+| `pocketbase` (JS SDK)            | 0.29.0       |                                                                          |
+| `svelte`                         | 5.60.2       |                                                                          |
+| `@sveltejs/kit`                  | 3.5.2        |                                                                          |
+| `@sveltejs/adapter-static`       | 4.0.1        |                                                                          |
+| `@sveltejs/vite-plugin-svelte`   | 7.3.3        |                                                                          |
+| `vite`                           | 8.4.2        |                                                                          |
+| `tailwindcss`                    | 4.3.5        | with `@tailwindcss/vite` 4.3.5                                           |
+| `@tailwindcss/typography`        | 0.5.20       | loaded via `@plugin` in CSS                                              |
+| `@tailwindcss/forms`             | 0.5.11       | loaded via `@plugin` in CSS                                              |
+| `bits-ui`                        | 2.24.0       |                                                                          |
+| `shadcn-svelte` (CLI)            | 1.8.2        |                                                                          |
+| `layerchart`                     | 2.16.0       |                                                                          |
+| `svelte-sonner`                  | 1.2.3        |                                                                          |
+| `@lucide/svelte`                 | 1.89.0       | `lucide-svelte` is deprecated in favour of this package                  |
+| `mode-watcher`                   | 1.1.0        |                                                                          |
+| `@tanstack/table-core`           | 9.3.1        |                                                                          |
+| `svelte-i18n`                    | 4.0.1        |                                                                          |
+| `zod`                            | 4.6.7        |                                                                          |
+| `vitest`                         | 5.1.2        |                                                                          |
+| `fast-check`                     | 4.11.0       | property tests of the split engine                                       |
+| `esbuild`                        | 0.28.2       | builds the `hooks/lib/` bundles (`npm run build:hooks`)                  |
+| `@playwright/test`               | 1.65.2       |                                                                          |
+| `playwright-core`                | 1.65.2       | runs the split parity corpus in Chromium (`npm run test:browser-parity`) |
+| `@stryker-mutator/core`          | 10.1.1       | mutation testing of the splits, shares and balances modules              |
+| `@stryker-mutator/vitest-runner` | 10.1.1       |                                                                          |
+| `prettier`                       | 3.10.2       |                                                                          |
+| `prettier-plugin-svelte`         | 4.2.0        |                                                                          |
+| `prettier-plugin-tailwindcss`    | 0.8.1        |                                                                          |
+| `svelte-check`                   | 4.7.9        |                                                                          |
+| `typescript`                     | 6.0.3        | **blocked from 7.x**, see below                                          |
+| `@types/node`                    | 26.6.11      | referenced only from Node-side test files                                |
+| `@fontsource-variable/outfit`    | 5.3.1        | the UI and wordmark font, self-hosted (bananasplit#62)                   |
+| `tailwind-variants`              | 3.3.1        | **held at 3.x** by the shadcn-svelte registry, see below                 |
+| `tw-animate-css`                 | 1.4.0        | added by shadcn-svelte                                                   |
+| `cn`                             | 0.5.2        | class merging for `cn()` in `#lib/utils.ts`                              |
+| `sv` (scaffolding CLI)           | 1.8.0        | used once to create the app                                              |
+| `vaul-svelte`                    | 1.0.0-next.7 | **prerelease**: drawer; npm `latest` (0.3.2) is Svelte 4 only            |
+| `embla-carousel-svelte`          | 8.6.0        | carousel                                                                 |
+| `@internationalized/date`        | 3.12.4       | calendar                                                                 |
+| `dexie`                          | 4.4.7        | IndexedDB mirror and live queries (bananasplit#54)                       |
+| `fake-indexeddb`                 | 6.2.9        | IndexedDB in the unit tests                                              |
+| `dayjs`                          | 1.11.23      | date maths in the stats and date-group libs (bananasplit#13)             |
 
 Known blockers:
 
@@ -404,8 +407,21 @@ Decisions:
   dayjs' locale plugins, so grouping is deterministic. `formatChartCurrency` goes through
   `formatMoney` (`rounded: true` shows whole units).
 - Testing (bananasplit#12, #52, #59): exhaustive small cases, property tests for n = 2..20, oracle
-  differential tests, golden fixtures, cross-runtime parity, mutation testing, fairness simulation
-  and a live integrity check.
+  differential tests, golden fixtures, and the verification layers of bananasplit#59, each of which
+  catches a different failure (docs/splits.md has the details):
+  - **Parity**: a seeded corpus of 10,000 cases with outputs frozen from the BigInt oracle
+    (`corpus.expected.json.gz`), answered identically by Node (vitest), the PocketBase JS runtime
+    (integration test through the expense create route, comparing the stored `expense_paid_for.amount`)
+    and Chromium (`scripts/splits-browser-parity.mjs`).
+  - **Fairness**: a deterministic simulation of who receives leftover units, bounded at 5 sigma.
+  - **Server invariants**: 2,000 fuzzed creates and 1,000 fuzzed updates through the write routes,
+    plus rejected writes that must leave nothing behind.
+  - **Mutation testing**: Stryker over the engine, `shares.ts` and `balances.ts`, score >= 95 %.
+  - **Version guard**: `engine-versions.json` registers the digest of the frozen outputs per engine
+    version, so outputs cannot change without a new version and a migration note.
+  - **Live integrity check**: `GET /api/bananasplit/admin/integrity` and a daily `integrityCheck`
+    cron report expenses whose owed amounts do not add up, rows outside their group and groups
+    whose balances do not sum to 0 (`hooks/lib/integrity.js`; superusers only, report only).
 
 ## Offline-first
 
@@ -902,9 +918,14 @@ button usage, touch targets, motion and brand assets. The rules that apply every
 
 ### CI (`.github/`)
 
-- `ci.yml` (push to main, PRs): svelte-check, Prettier, unit tests (which include the
-  `hooks/lib/splits.js` staleness check), the SPA build, and the integration tests with the
-  PocketBase binary cached by `.pb-version`. Node 26.
+- `ci.yml` (push to main, PRs): svelte-check, Prettier, a rebuild-and-diff of the `hooks/lib`
+  bundles, unit tests (split engine, parity corpus under Node, fairness simulation, version
+  guard), the SPA build, the browser parity job (Chromium through `playwright-core`), and the
+  integration tests with the PocketBase binary cached by `.pb-version` (these include parity in
+  PocketBase, the write-route fuzzing and the integrity check). Node 26.
+- `mutation.yml` (daily, and PRs touching the splits, shares or balances modules or the Stryker
+  config): `npm run test:mutation`, failing under a 95 % mutation score; the HTML report is an
+  artifact.
 - `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
   amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
@@ -923,7 +944,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   `main` requiring the CI jobs.
 - To be added by their tickets: the contrast gate (`npm run check:contrast`) once bananasplit#62
   applies a palette, the raw-colour lint (#62), `i18n:check` (#23), the repository-layer guard
-  (#54), mutation testing and parity (#59).
+  (#54).
 
 ## Source references
 

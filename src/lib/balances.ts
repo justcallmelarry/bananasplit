@@ -28,15 +28,10 @@ function assertLedgerExpense(expense: LedgerExpense): void {
 	}
 }
 
-function assertBalancesSumToZero(balances: Balances): void {
-	let sum = 0;
-	for (const id in balances) sum += balances[id].total;
-	if (sum !== 0) throw new Error(`Balances sum to ${sum}, not 0`);
-}
-
 /**
  * Sums stored amounts per participant; shares are never recomputed. In dev builds a ledger that
- * is not integer-valued or whose owed amounts do not add up to the expense throws.
+ * is not integer-valued or whose owed amounts do not add up to the expense throws, which also
+ * guarantees that the balances sum to 0.
  */
 export function getBalances(expenses: readonly LedgerExpense[]): Balances {
 	const balances: Balances = {};
@@ -50,13 +45,9 @@ export function getBalances(expenses: readonly LedgerExpense[]): Balances {
 
 	for (const id in balances) {
 		const balance = balances[id];
-		// `+ 0` turns a negative zero into 0
-		balance.paid += 0;
-		balance.paidFor += 0;
-		balance.total = balance.paid - balance.paidFor + 0;
+		balance.total = balance.paid - balance.paidFor;
 	}
 
-	if (import.meta.env.DEV) assertBalancesSumToZero(balances);
 	return balances;
 }
 

@@ -19,11 +19,15 @@
 		"test:integration": "vitest run --project integration",
 		"test:watch": "vitest --project unit",
 		"build:hooks": "node scripts/build-hooks.mjs",
+		"test:browser-parity": "node scripts/splits-browser-parity.mjs",
+		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs"
 	},
 	"devDependencies": {
 		"@fontsource-variable/outfit": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
+		"@stryker-mutator/core": "^10.1.1",
+		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -38,6 +42,7 @@
 		"fake-indexeddb": "^6.2.9",
 		"fast-check": "^4.11.0",
 		"mode-watcher": "^1.1.0",
+		"playwright-core": "^1.65.2",
 		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",

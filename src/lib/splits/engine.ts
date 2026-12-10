@@ -57,13 +57,11 @@ function apportion(
 	}
 
 	const leftover = magnitude - distributed;
-	if (leftover > 0) {
-		const order = weights.map((_, i) => i);
-		order.sort(
-			(a, b) => remainders[b] - remainders[a] || weights[b] - weights[a] || compareTies(a, b)
-		);
-		for (let i = 0; i < leftover; i++) owed[order[i]] += 1;
-	}
+	const order = weights.map((_, i) => i);
+	order.sort(
+		(a, b) => remainders[b] - remainders[a] || weights[b] - weights[a] || compareTies(a, b)
+	);
+	for (let i = 0; i < leftover; i++) owed[order[i]] += 1;
 	return amount < 0 ? owed.map(negate) : owed;
 }
 

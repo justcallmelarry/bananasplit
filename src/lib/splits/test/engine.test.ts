@@ -355,7 +355,8 @@ describe('bounds', () => {
 	});
 });
 
-describe('source guard', () => {
+// Stryker instruments the sources it mutates, which the text checks would flag.
+describe.skipIf(process.env.STRYKER_MUTATOR_WORKER !== undefined)('source guard', () => {
 	const dir = new URL('../', import.meta.url);
 	const sources = readdirSync(dir).filter((f) => f.endsWith('.ts'));
 	const code = (file: string) =>
