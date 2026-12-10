@@ -40,15 +40,28 @@ function freePort(): Promise<number> {
 	});
 }
 
+class PortTaken extends Error {}
+
+/**
+ * Waits for this process to log that it is serving, then for /api/health. Matching our own log
+ * line matters: if the port was taken, a health check could be answered by another test file's
+ * PocketBase on that port.
+ */
 async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
-		if (inst.proc.exitCode !== null) break;
-		try {
-			const res = await fetch(`${inst.url}/api/health`);
-			if (res.ok) return;
-		} catch {
-			// not listening yet
+		const log = inst.output.join('');
+		if (inst.proc.exitCode !== null) {
+			if (log.includes('address already in use')) throw new PortTaken();
+			break;
+		}
+		if (log.includes('Server started')) {
+			try {
+				const res = await fetch(`${inst.url}/api/health`);
+				if (res.ok) return;
+			} catch {
+				// not listening yet
+			}
 		}
 		await new Promise((r) => setTimeout(r, 50));
 	}
@@ -83,28 +96,46 @@ export async function startPocketBase(env: Record<string, string> = {}): Promise
 
 	const mail = new MailCatcher();
 	const smtpPort = await mail.start();
-	const port = await freePort();
-	const proc = spawn(bin, ['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common], {
-		stdio: ['ignore', 'pipe', 'pipe'],
-		env: {
-			...process.env,
-			APP_URL,
-			SMTP_HOST: '127.0.0.1',
-			SMTP_PORT: String(smtpPort),
-			MAIL_SENDER_ADDRESS: 'noreply@test.local',
-			...env
-		}
-	});
-	const output: string[] = [];
-	const collect = (chunk: Buffer) => {
-		output.push(chunk.toString());
-		if (process.env.PB_TEST_LOG) process.stderr.write(chunk);
-	};
-	proc.stdout!.on('data', collect);
-	proc.stderr!.on('data', collect);
+	// freePort() releases the port before PocketBase binds it, so a test file starting in
+	// parallel can take it first; then try another one.
+	for (let attempt = 1; ; attempt++) {
+		const port = await freePort();
+		const proc = spawn(
+			bin,
+			['serve', `--http=127.0.0.1:${port}`, '--hooksWatch=false', ...common],
+			{
+				stdio: ['ignore', 'pipe', 'pipe'],
+				env: {
+					...process.env,
+					APP_URL,
+					SMTP_HOST: '127.0.0.1',
+					SMTP_PORT: String(smtpPort),
+					MAIL_SENDER_ADDRESS: 'noreply@test.local',
+					...env
+				}
+			}
+		);
+		const output: string[] = [];
+		const collect = (chunk: Buffer) => {
+			output.push(chunk.toString());
+			if (process.env.PB_TEST_LOG) process.stderr.write(chunk);
+		};
+		proc.stdout!.on('data', collect);
+		proc.stderr!.on('data', collect);
 
-	instance = { url: `http://127.0.0.1:${port}`, proc, dir, output, mail };
-	await waitForHealth(instance);
+		const candidate: Instance = { url: `http://127.0.0.1:${port}`, proc, dir, output, mail };
+		try {
+			await waitForHealth(candidate);
+			instance = candidate;
+			break;
+		} catch (err) {
+			if (!(err instanceof PortTaken) || attempt >= 5) {
+				if (proc.exitCode === null) proc.kill('SIGTERM');
+				await mail.stop();
+				throw err;
+			}
+		}
+	}
 	await setRateLimitBypass(true);
 	return instance.url;
 }
