@@ -201,6 +201,11 @@ Update this table when a ticket installs a package or bumps a version.
   `--build-arg PB_VERSION=x.y.z`) and downloads the binary for `TARGETARCH`.
 - First run: create the superuser from the installer link PocketBase prints in the logs, or run
   `/pb/pocketbase superuser upsert EMAIL PASSWORD --dir=/pb/pb_data` in the container.
+- Schema changes only through `migrations/`. The image runs `serve --automigrate=false`, so
+  collection edits in a deployed admin UI (`/_/`) change the database but write no migration file;
+  they are not in the repo and a fresh deploy will not have them. Make schema changes locally with
+  `scripts/dev.sh` (automigrate on there), which writes the migration into `migrations/` to
+  commit.
 - Same origin: in production the SDK base URL is `window.location.origin` (no build-time URL). In
   dev, Vite proxies `/api` and `/_` to `http://localhost:8090`.
 

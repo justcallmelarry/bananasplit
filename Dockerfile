@@ -24,4 +24,7 @@ COPY migrations /pb/pb_migrations
 COPY hooks /pb/pb_hooks
 VOLUME /pb/pb_data
 EXPOSE 8090
-CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations"]
+# No automigrate: schema changes come from migrations/ in the repo. With it on, an admin UI edit
+# would write a migration file into the container (lost on the next image) or, under compose,
+# into the mounted checkout.
+CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--hooksDir=/pb/pb_hooks", "--migrationsDir=/pb/pb_migrations", "--automigrate=false"]
