@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseFormValues } from '../schemas.js';
+import { computeOwed } from '../splits/index.js';
+import { buildExpenseRow, overlayExpenses } from './optimistic.js';
+import type { OutboxOp } from './types.js';
+
+const values = (overrides: Partial<ExpenseFormValues> = {}): ExpenseFormValues =>
+	({
+		expenseDate: '2026-12-01',
+		title: 'Dinner',
+		category: 'c1',
+		amount: 1000,
+		originalAmount: undefined,
+		originalCurrency: '',
+		conversionRate: undefined,
+		paidBy: 'alice',
+		paidFor: [
+			{ participant: 'alice', shares: 100 },
+			{ participant: 'bob', shares: 100 },
+			{ participant: 'carol', shares: 100 }
+		],
+		splitMode: 'EVENLY',
+		saveDefaultSplittingOptions: false,
+		isReimbursement: false,
+		documents: [],
+		notes: '',
+		recurrenceRule: 'NONE',
+		...overrides
+	}) as ExpenseFormValues;
+
+const stored = (id: string, title = 'Stored'): ExpenseRow =>
+	buildExpenseRow({
+		id,
+		group: 'g1',
+		values: values({ title }),
+		userId: 'u1',
+		at: 0,
+		base: undefined
+	});
+
+function op(partial: Partial<OutboxOp> & Pick<OutboxOp, 'type' | 'expense' | 'seq'>): OutboxOp {
+	return {
+		opId: `o${partial.seq}`,
+		group: 'g1',
+		payload: partial.type === 'delete' ? null : values(),
+		baseRev: null,
+		title: 't',
+		createdAt: 1_000,
+		attempts: 0,
+		lastError: '',
+		status: 'pending',
+		failure: null,
+		conflict: null,
+		...partial
+	};
+}
+
+describe('buildExpenseRow', () => {
+	it('stores the owed amounts the split engine gives for the same id', () => {
+		const row = buildExpenseRow({
+			id: 'abc123abc123abc',
+			group: 'g1',
+			values: values(),
+			userId: 'u1',
+			at: 0
+		});
+		const owed = computeOwed({
+			seed: 'abc123abc123abc',
+			amount: 1000,
+			splitMode: 'EVENLY',
+			paidFor: values().paidFor
+		});
+		expect(row.paid_for.map((p) => [p.participant, p.amount])).toEqual([...owed.entries()]);
+		expect(row.paid_for.reduce((sum, p) => sum + p.amount, 0)).toBe(1000);
+		expect(row).toMatchObject({ rev: 0, created_by: 'u1', series: '', original_amount: 0 });
+	});
+
+	it('keeps what only the server knows when editing', () => {
+		const base = { ...stored('e1'), rev: 4, series: 's1', external_id: 'x', created_by: 'bob' };
+		const row = buildExpenseRow({
+			id: 'e1',
+			group: 'g1',
+			values: values({ title: 'Edited' }),
+			userId: 'u1',
+			at: 5_000,
+			base
+		});
+		expect(row).toMatchObject({
+			title: 'Edited',
+			rev: 4,
+			series: 's1',
+			external_id: 'x',
+			created_by: 'bob',
+			created: base.created
+		});
+		expect(row.updated).not.toBe(base.updated);
+	});
+});
+
+describe('overlayExpenses', () => {
+	it('shows a queued create, with its owed amounts, and marks it', () => {
+		const { expenses, pending } = overlayExpenses(
+			[stored('e1')],
+			[op({ seq: 1, type: 'create', expense: 'new1' })],
+			'u1'
+		);
+		expect(expenses.map((e) => e.id).sort()).toEqual(['e1', 'new1']);
+		expect(pending.get('new1')).toMatchObject({ type: 'create', status: 'pending' });
+		expect(pending.has('e1')).toBe(false);
+	});
+
+	it('shows queued edits over the stored row and hides deleted expenses', () => {
+		const { expenses } = overlayExpenses(
+			[stored('e1'), stored('e2')],
+			[
+				op({ seq: 1, type: 'update', expense: 'e1', payload: values({ title: 'Edited' }) }),
+				op({ seq: 2, type: 'delete', expense: 'e2' })
+			],
+			'u1'
+		);
+		expect(expenses.map((e) => [e.id, e.title])).toEqual([['e1', 'Edited']]);
+	});
+
+	it('keeps showing an edit whose expense is no longer in the mirror', () => {
+		const { expenses, pending } = overlayExpenses(
+			[],
+			[op({ seq: 1, type: 'update', expense: 'gone', payload: values({ title: 'Kept' }) })],
+			'u1'
+		);
+		expect(expenses.map((e) => [e.id, e.title])).toEqual([['gone', 'Kept']]);
+		expect(pending.get('gone')?.type).toBe('update');
+	});
+
+	it('applies the ops in queue order', () => {
+		const { expenses, pending } = overlayExpenses(
+			[],
+			[
+				op({ seq: 2, type: 'update', expense: 'n', payload: values({ title: 'second' }) }),
+				op({ seq: 1, type: 'create', expense: 'n', payload: values({ title: 'first' }) })
+			],
+			'u1'
+		);
+		expect(expenses.map((e) => e.title)).toEqual(['second']);
+		expect(pending.get('n')?.type).toBe('update');
+	});
+
+	it('leaves the mirror rows alone', () => {
+		const rows = [stored('e1')];
+		overlayExpenses(rows, [op({ seq: 1, type: 'delete', expense: 'e1' })], 'u1');
+		expect(rows).toHaveLength(1);
+	});
+});

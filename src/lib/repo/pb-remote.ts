@@ -12,7 +12,12 @@ import {
 	seriesRow
 } from './pb-rows.js';
 import { expensePayload } from './pb-payload.js';
-import type { GroupChanges, PrefsInput, RemoteSource } from './remote.js';
+import {
+	RemoteConflictError,
+	type GroupChanges,
+	type PrefsInput,
+	type RemoteSource
+} from './remote.js';
 
 /** How many of the newest activity entries each group keeps locally. */
 export const ACTIVITY_LIMIT = 100;
@@ -25,6 +30,22 @@ const independent = { requestKey: null } as const;
 
 const groupPath = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 const expensesPath = (groupId: string) => `${groupPath(groupId)}/expenses`;
+
+/** A 409 from an expense route as a `RemoteConflictError`; anything else as it was. */
+function asConflict(err: unknown): unknown {
+	if (!(err instanceof ClientResponseError) || err.status !== 409) return err;
+	const data = err.response?.data ?? {};
+	const code = (field: string) => (data[field] as { code?: string } | undefined)?.code;
+	if (code('baseRev') === 'stale') {
+		const current = err.response?.current as RecordModel | undefined;
+		return new RemoteConflictError('stale', current ? expenseRow(current) : null);
+	}
+	if (code('expense') === 'deleted' || code('id') === 'deleted') {
+		return new RemoteConflictError('deleted', null);
+	}
+	if (code('id') === 'taken') return new RemoteConflictError('taken', null);
+	return err;
+}
 
 type FeedPage = {
 	cursor: string;
@@ -96,11 +117,16 @@ export class PocketBaseRemote implements RemoteSource {
 	}
 
 	async createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow> {
-		const record = await this.pb.send(expensesPath(groupId), {
-			method: 'POST',
-			body: expensePayload(values, id)
-		});
-		return expenseRow(record);
+		try {
+			const record = await this.pb.send(expensesPath(groupId), {
+				method: 'POST',
+				body: expensePayload(values, id),
+				...independent
+			});
+			return expenseRow(record);
+		} catch (err) {
+			throw asConflict(err);
+		}
 	}
 
 	async updateExpense(
@@ -109,18 +135,28 @@ export class PocketBaseRemote implements RemoteSource {
 		values: ExpenseFormValues,
 		baseRev?: number
 	): Promise<ExpenseRow> {
-		const record = await this.pb.send(`${expensesPath(groupId)}/${expenseId}`, {
-			method: 'PUT',
-			body: expensePayload(values, undefined, baseRev)
-		});
-		return expenseRow(record);
+		try {
+			const record = await this.pb.send(`${expensesPath(groupId)}/${expenseId}`, {
+				method: 'PUT',
+				body: expensePayload(values, undefined, baseRev),
+				...independent
+			});
+			return expenseRow(record);
+		} catch (err) {
+			throw asConflict(err);
+		}
 	}
 
 	async deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void> {
-		await this.pb.send(`${expensesPath(groupId)}/${expenseId}`, {
-			method: 'DELETE',
-			query: baseRev === undefined ? {} : { baseRev }
-		});
+		try {
+			await this.pb.send(`${expensesPath(groupId)}/${expenseId}`, {
+				method: 'DELETE',
+				query: baseRev === undefined ? {} : { baseRev },
+				...independent
+			});
+		} catch (err) {
+			throw asConflict(err);
+		}
 	}
 
 	async savePrefs({ id, group, ...patch }: PrefsInput): Promise<PrefsRow> {

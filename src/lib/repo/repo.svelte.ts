@@ -11,6 +11,8 @@ import { setMeta } from '../db/write.js';
 import type { StoreContext } from './context.js';
 import { GroupStore } from './group-store.svelte.js';
 import { GroupsStore } from './groups-store.svelte.js';
+import { OutboxStore } from './outbox-store.svelte.js';
+import { pendingChanges } from '../pending-changes.svelte.js';
 import type { RemoteSource } from './remote.js';
 import { NO_SIGNALS, type SyncSignals } from './sync-signals.js';
 
@@ -42,6 +44,8 @@ export class Repo {
 	private userId: string | null = null;
 	private db: MirrorDb | null = null;
 	private overview = $state.raw<GroupsStore | null>(null);
+	/** The signed-in user's queued changes and the runner that sends them. */
+	outbox = $state.raw<OutboxStore | null>(null);
 	private readonly groupStores = new Map<string, GroupStore>();
 	/** Bumped when a group store is added, so `lastSyncedAt` and `syncing` notice it. */
 	private storeVersion = $state(0);
@@ -91,14 +95,18 @@ export class Repo {
 	/** Something is being fetched from the server right now. */
 	get syncing(): boolean {
 		void this.storeVersion;
-		return [this.overview, ...this.groupStores.values()].some(
-			(store) => store?.sync.status === 'syncing'
+		return (
+			this.outbox?.running === true ||
+			[this.overview, ...this.groupStores.values()].some(
+				(store) => store?.sync.status === 'syncing'
+			)
 		);
 	}
 
 	/** Revalidates the overview and every open group, for example when the connection returns. */
 	async refreshAll(): Promise<void> {
 		if (!this.userId) return;
+		void this.outbox?.kick();
 		await Promise.all([
 			this.groups.refresh(),
 			...[...this.groupStores.values()].map((s) => s.refresh())
@@ -127,6 +135,12 @@ export class Repo {
 			const db = new MirrorDb(userId, this.deps.versions ?? SCHEMA_VERSIONS);
 			this.db = db;
 			this.overview = new GroupsStore(this.context());
+			const outbox = new OutboxStore(this.context(), {
+				onGroupSettled: (groupId) => void this.groupStores.get(groupId)?.refresh()
+			});
+			this.outbox = outbox;
+			pendingChanges.bind(() => outbox.items);
+			void outbox.kick();
 			void this.checkEviction(db, userId).then(() => {
 				if (this.db === db) void this.overview?.refresh();
 			});
@@ -145,12 +159,16 @@ export class Repo {
 			locks: this.deps.locks,
 			now: this.deps.now ?? Date.now,
 			signals: this.deps.signals ?? NO_SIGNALS,
+			kickOutbox: () => void this.outbox?.kick(),
 			onOverviewSynced: () => this.markSynced(db, userId)
 		};
 	}
 
 	private teardown() {
 		this.overview?.dispose();
+		this.outbox?.dispose();
+		this.outbox = null;
+		pendingChanges.unbind();
 		for (const store of this.groupStores.values()) store.dispose();
 		this.groupStores.clear();
 		this.overview = null;

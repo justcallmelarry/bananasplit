@@ -1,0 +1,125 @@
+import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseFormValues } from '../schemas.js';
+import { computeOwed } from '../splits/index.js';
+import type { OpConflict, OpFailure, OpStatus, OpType, OutboxOp } from './types.js';
+
+/** PocketBase's timestamp format, so pending rows sort like stored ones. */
+const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+
+/**
+ * The expense as the server will store it, from what the form produced: the owed amounts come
+ * from the same split engine seeded with the same id, so balances are right before the server has
+ * heard of the change. `base` is the row being edited; what only the server knows (revision,
+ * series, external reference) is kept from it.
+ */
+export function buildExpenseRow(input: {
+	id: string;
+	group: string;
+	values: ExpenseFormValues;
+	userId: string;
+	at: number;
+	base?: ExpenseRow;
+}): ExpenseRow {
+	const { id, group, values, userId, at, base } = input;
+	const when = stamp(at);
+
+	let owed: Map<string, number> | null = null;
+	try {
+		owed = computeOwed({
+			seed: id,
+			amount: values.amount,
+			splitMode: values.splitMode,
+			paidFor: values.paidFor
+		});
+	} catch {
+		// The form checked the split already; the server has the last word if it disagrees.
+	}
+
+	return {
+		id,
+		group,
+		expense_date: values.expenseDate,
+		title: values.title,
+		category: values.category ?? '',
+		amount: values.amount,
+		original_amount: values.originalAmount ?? 0,
+		original_currency: values.originalCurrency,
+		conversion_rate: values.conversionRate ?? 0,
+		paid_by: values.paidBy,
+		is_reimbursement: values.isReimbursement,
+		split_mode: values.splitMode,
+		notes: values.notes ?? '',
+		recurrence_rule: values.recurrenceRule,
+		series: base?.series ?? '',
+		created_by: base?.created_by ?? userId,
+		rev: base?.rev ?? 0,
+		external_source: base?.external_source ?? '',
+		external_id: base?.external_id ?? '',
+		created: base?.created ?? when,
+		updated: when,
+		paid_for: values.paidFor.map(({ participant, shares }) => ({
+			participant,
+			shares,
+			amount: owed?.get(participant) ?? 0
+		}))
+	};
+}
+
+/** What the UI needs to know about an expense with a change waiting. */
+export type PendingMark = {
+	opId: string;
+	type: OpType;
+	status: OpStatus;
+	failure: OpFailure | null;
+	conflict: OpConflict | null;
+	error: string;
+};
+
+export type Overlay = {
+	expenses: ExpenseRow[];
+	/** The last queued change of each expense that has one, by expense id. */
+	pending: Map<string, PendingMark>;
+};
+
+/**
+ * The mirror's expenses with the queued changes applied on top: created and edited expenses show
+ * their new values, deleted ones disappear. An edit of an expense the mirror no longer has (it
+ * was deleted elsewhere) stays visible, built from the edit, until the user decides what to do. The mirror itself keeps only what the server said, so
+ * the feed can never overwrite a change that is still waiting, and discarding a change simply
+ * removes it from the queue.
+ */
+export function overlayExpenses(
+	mirrored: readonly ExpenseRow[],
+	ops: readonly OutboxOp[],
+	userId: string
+): Overlay {
+	const rows = new Map(mirrored.map((row) => [row.id, row]));
+	const pending = new Map<string, PendingMark>();
+
+	for (const op of [...ops].sort((a, b) => (a.seq as number) - (b.seq as number))) {
+		const base = rows.get(op.expense);
+		if (op.type === 'delete') rows.delete(op.expense);
+		else if (op.payload) {
+			rows.set(
+				op.expense,
+				buildExpenseRow({
+					id: op.expense,
+					group: op.group,
+					values: op.payload,
+					userId,
+					at: op.createdAt,
+					base
+				})
+			);
+		}
+		pending.set(op.expense, {
+			opId: op.opId,
+			type: op.type,
+			status: op.status,
+			failure: op.failure,
+			conflict: op.conflict,
+			error: op.lastError
+		});
+	}
+	return { expenses: [...rows.values()], pending };
+}

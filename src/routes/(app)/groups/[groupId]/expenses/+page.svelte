@@ -28,6 +28,7 @@
 			categories={repo.groups.categories}
 			{currency}
 			activeParticipantId={active?.id}
+			marks={store.marks}
 			ready={store.ready}
 		/>
 	</div>

@@ -1,5 +1,5 @@
 import { getBalances, type Balances } from '../balances.js';
-import { deleteExpenseRow, putExpense } from '../db/write.js';
+import { enqueueOp } from '../db/outbox.js';
 import type {
 	ActivityRow,
 	DocumentRow,
@@ -9,6 +9,8 @@ import type {
 	PrefsRow,
 	SeriesRow
 } from '../db/types.js';
+import { buildExpenseRow, overlayExpenses, type PendingMark } from '../outbox/optimistic.js';
+import type { OutboxOp } from '../outbox/types.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
 import { newRecordId } from '../records.js';
 import type { ExpenseFormValues } from '../schemas.js';
@@ -32,6 +34,10 @@ export type GroupView = {
 	activities: ActivityRow[];
 	documents: DocumentRow[];
 	prefs: PrefsRow | undefined;
+	/** This group's queued changes. */
+	ops: OutboxOp[];
+	/** The last queued change of each expense that has one. */
+	pending: Map<string, PendingMark>;
 };
 
 const EMPTY_VIEW: GroupView = {
@@ -41,7 +47,9 @@ const EMPTY_VIEW: GroupView = {
 	series: [],
 	activities: [],
 	documents: [],
-	prefs: undefined
+	prefs: undefined,
+	ops: [],
+	pending: new Map()
 };
 
 /**
@@ -71,10 +79,11 @@ export class GroupStore {
 						db.recurring_series,
 						db.activities,
 						db.documents,
-						db.prefs
+						db.prefs,
+						db.outbox
 					],
 					async (): Promise<GroupView> => {
-						const [group, participants, expenses, series, activities, documents, prefs] =
+						const [group, participants, mirrored, series, activities, documents, prefs, ops] =
 							await Promise.all([
 								db.groups.get(groupId),
 								db.participants.where('group').equals(groupId).toArray(),
@@ -82,8 +91,10 @@ export class GroupStore {
 								db.recurring_series.where('group').equals(groupId).toArray(),
 								db.activities.where('group').equals(groupId).toArray(),
 								db.documents.where('group').equals(groupId).toArray(),
-								db.prefs.where('group').equals(groupId).first()
+								db.prefs.where('group').equals(groupId).first(),
+								db.outbox.where('group').equals(groupId).toArray()
 							]);
+						const { expenses, pending } = overlayExpenses(mirrored, ops, ctx.userId);
 						return {
 							group,
 							participants: participants.sort((a, b) =>
@@ -93,7 +104,9 @@ export class GroupStore {
 							series,
 							activities: activities.sort((a, b) => (a.time < b.time ? 1 : -1)),
 							documents,
-							prefs
+							prefs,
+							ops,
+							pending
 						};
 					}
 				),
@@ -124,6 +137,21 @@ export class GroupStore {
 		return this.view.value.prefs;
 	}
 
+	/** Queued changes of this group that the server has not accepted yet. */
+	get unsyncedCount() {
+		return this.view.value.ops.length;
+	}
+
+	/** Every expense's waiting change by expense id. */
+	get marks() {
+		return this.view.value.pending;
+	}
+
+	/** The state of an expense's waiting change, if it has one. */
+	pendingMark(expenseId: string): PendingMark | undefined {
+		return this.view.value.pending.get(expenseId);
+	}
+
 	get ready() {
 		return this.view.ready;
 	}
@@ -133,36 +161,65 @@ export class GroupStore {
 		return this.sync.run(() => syncGroup(this.ctx.db, this.ctx.remote, this.groupId));
 	}
 
-	/** `id` is minted up front (`newRecordId()`) when the caller shows a preview seeded with it. */
+	/**
+	 * Adds the expense to the outbox and shows it at once; the server hears of it when the runner
+	 * gets to it, now if there is a connection. `id` is minted up front (`newRecordId()`) when the
+	 * caller shows a preview seeded with it, so the preview's split is the stored one.
+	 */
 	async createExpense(values: ExpenseFormValues, id = newRecordId()): Promise<ExpenseRow> {
-		const row = await this.ctx.remote.createExpense(this.groupId, values, id);
-		await this.writeThrough(() => putExpense(this.ctx.db, row));
-		return row;
+		const at = this.ctx.now();
+		await enqueueOp(this.ctx.db, {
+			opId: newRecordId(),
+			type: 'create',
+			group: this.groupId,
+			expense: id,
+			payload: values,
+			baseRev: null,
+			title: values.title,
+			createdAt: at
+		});
+		this.ctx.kickOutbox();
+		return buildExpenseRow({ id, group: this.groupId, values, userId: this.ctx.userId, at });
 	}
 
 	async updateExpense(expenseId: string, values: ExpenseFormValues): Promise<ExpenseRow> {
-		const row = await this.ctx.remote.updateExpense(this.groupId, expenseId, values);
-		await this.writeThrough(() => putExpense(this.ctx.db, row));
-		return row;
+		const at = this.ctx.now();
+		const base = await this.ctx.db.expenses.get(expenseId);
+		await enqueueOp(this.ctx.db, {
+			opId: newRecordId(),
+			type: 'update',
+			group: this.groupId,
+			expense: expenseId,
+			payload: values,
+			baseRev: base?.rev ?? null,
+			title: values.title,
+			createdAt: at
+		});
+		this.ctx.kickOutbox();
+		return buildExpenseRow({
+			id: expenseId,
+			group: this.groupId,
+			values,
+			userId: this.ctx.userId,
+			at,
+			base
+		});
 	}
 
 	async deleteExpense(expenseId: string): Promise<void> {
-		await this.ctx.remote.deleteExpense(this.groupId, expenseId);
-		await this.writeThrough(() => deleteExpenseRow(this.ctx.db, expenseId));
-	}
-
-	/**
-	 * The server already accepted the write, so a failing mirror update must not fail the action.
-	 * A refresh repairs the mirror and also brings in the activity entry and series the server
-	 * created; a full disk is reported through `StorageHealth` instead.
-	 */
-	private async writeThrough(write: () => Promise<void>): Promise<void> {
-		try {
-			await write();
-		} catch (err) {
-			this.ctx.health.noteWriteError(err);
-		}
-		void this.refresh();
+		const base = await this.ctx.db.expenses.get(expenseId);
+		const shown = this.expenses.find((e) => e.id === expenseId);
+		await enqueueOp(this.ctx.db, {
+			opId: newRecordId(),
+			type: 'delete',
+			group: this.groupId,
+			expense: expenseId,
+			payload: null,
+			baseRev: base?.rev ?? null,
+			title: shown?.title ?? base?.title ?? '',
+			createdAt: this.ctx.now()
+		});
+		this.ctx.kickOutbox();
 	}
 
 	dispose() {

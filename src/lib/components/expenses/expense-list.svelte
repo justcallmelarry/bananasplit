@@ -6,6 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Currency } from '#lib/currency.js';
 	import type { CategoryRow, ExpenseRow } from '#lib/db/types.js';
+	import type { PendingMark } from '#lib/outbox/optimistic.js';
 	import { EXPENSE_GROUPS, getGroupedExpensesByDate, getWeekStartsOn } from '#lib/date-groups.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { countDocuments, PAGE_SIZE, searchExpenses } from '#lib/groups/expense-list.js';
@@ -20,6 +21,7 @@
 		categories,
 		currency,
 		activeParticipantId,
+		marks,
 		ready
 	}: {
 		groupId: string;
@@ -29,6 +31,8 @@
 		categories: readonly CategoryRow[];
 		currency: Currency;
 		activeParticipantId?: string;
+		/** Waiting changes by expense id. */
+		marks?: ReadonlyMap<string, PendingMark>;
 		/** The mirror has been read; before that the list shows placeholders, not "no expenses". */
 		ready: boolean;
 	} = $props();
@@ -147,6 +151,7 @@
 									categoryKey={categoryKeys.get(expense.category)}
 									documentCount={documentCounts.get(expense.id)}
 									{activeParticipantId}
+									mark={marks?.get(expense.id)}
 								/>
 							{/each}
 						</ul>

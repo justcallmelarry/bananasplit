@@ -13,6 +13,8 @@ export type StoreContext = {
 	locks?: LockApi;
 	now: () => number;
 	signals: SyncSignals;
+	/** Asks the outbox to send what is waiting. */
+	kickOutbox: () => void;
 	/** Called after the overview was written to the mirror: the mirror is now usable offline. */
 	onOverviewSynced: () => Promise<void>;
 };

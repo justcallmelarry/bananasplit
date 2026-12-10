@@ -1,9 +1,18 @@
 <script lang="ts" module>
-	export type Status = 'active' | 'paused' | 'ended' | 'pending' | 'automatic';
+	export type Status =
+		'active' | 'paused' | 'ended' | 'pending' | 'automatic' | 'failed' | 'conflict';
 </script>
 
 <script lang="ts">
-	import { CircleCheck, CircleDashed, CirclePause, CircleStop, Repeat } from '@lucide/svelte';
+	import {
+		CircleAlert,
+		CircleCheck,
+		CircleDashed,
+		CirclePause,
+		CircleStop,
+		GitMerge,
+		Repeat
+	} from '@lucide/svelte';
 	import { cn } from '#lib/utils.js';
 
 	/** Status with an icon and a label, so colour is never the only signal. */
@@ -18,7 +27,9 @@
 		paused: { icon: CirclePause, text: 'Paused', class: 'text-warning' },
 		ended: { icon: CircleStop, text: 'Ended', class: 'text-muted-foreground' },
 		pending: { icon: CircleDashed, text: 'Not synced', class: 'text-pending' },
-		automatic: { icon: Repeat, text: 'Automatic', class: 'text-automatic' }
+		automatic: { icon: Repeat, text: 'Automatic', class: 'text-automatic' },
+		failed: { icon: CircleAlert, text: 'Needs attention', class: 'text-destructive' },
+		conflict: { icon: GitMerge, text: 'Conflict', class: 'text-warning' }
 	} as const;
 	const style = $derived(styles[status]);
 </script>

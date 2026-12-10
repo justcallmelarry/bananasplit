@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight, CircleCheck, Plus, Scale } from '@lucide/svelte';
+	import { ArrowRight, CircleCheck, CircleDashed, Plus, Scale } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
 	import BalanceList from '#lib/components/balances/balance-list.svelte';
@@ -15,7 +15,7 @@
 	import { draftInput, reimbursementDraft } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { formatMoney } from '#lib/money.js';
-	import { isNetworkError } from '#lib/pb-errors.js';
+	import { unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 
 	const t = {
@@ -35,7 +35,6 @@
 			`This adds a reimbursement to the group: ${from} paid ${to} ${amount}.`,
 		recorded: 'Payment recorded',
 		reimbursement: 'Reimbursement',
-		offline: "You're offline. Try again when you're back online.",
 		invalid: 'This payment could not be recorded.'
 	};
 
@@ -69,11 +68,7 @@
 		});
 		const values = expenseFormSchema(formContext).safeParse(draftInput(draft));
 		if (!values.success) throw new Error(t.invalid);
-		try {
-			await store.createExpense(values.data);
-		} catch (err) {
-			throw isNetworkError(err) ? new Error(t.offline) : err;
-		}
+		await store.createExpense(values.data);
 		toast.success(t.recorded);
 	}
 </script>
@@ -88,6 +83,17 @@
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-6">
+		{#if store.unsyncedCount > 0}
+			<p
+				class="flex items-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm text-muted-foreground"
+				data-testid="unsynced-note"
+			>
+				<CircleDashed class="size-4 shrink-0 text-pending" aria-hidden="true" />
+				<span>
+					Includes {unsyncedChanges(store.unsyncedCount)}. They are not on the server yet.
+				</span>
+			</p>
+		{/if}
 		<section aria-labelledby="balances-heading">
 			<h2
 				id="balances-heading"

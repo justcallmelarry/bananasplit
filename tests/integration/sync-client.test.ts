@@ -3,6 +3,10 @@ import 'fake-indexeddb/auto';
 import type { RecordModel } from 'pocketbase';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MirrorDb } from '#lib/db/database.js';
+import { enqueueOp, listOps, patchOp, resolveConflict } from '#lib/db/outbox.js';
+import type { ExpenseFormValues } from '#lib/schemas.js';
+import { OutboxRunner } from '#lib/outbox/runner.js';
+import type { NewOp } from '#lib/outbox/types.js';
 import { getGroupCursor, groupCursorKey } from '#lib/db/write.js';
 import { newRecordId } from '#lib/records.js';
 import { PocketBaseRemote } from '#lib/repo/pb-remote.js';
@@ -344,5 +348,119 @@ describe('a session the server no longer accepts', () => {
 		await expect(bob.remote.loadOverview()).rejects.toMatchObject({ status: 401 });
 		expect(await bob.db.expenses.count()).toBe(1);
 		expect(await bob.db.groups.get(s.group.id)).toBeDefined();
+	});
+});
+
+describe('the outbox against the real server', () => {
+	const signals = { canSync: () => true, reachable: () => {}, authRejected: () => {} };
+	const runnerFor = (db: MirrorDb, remote: PocketBaseRemote, userId: string) =>
+		new OutboxRunner({ db, remote, userId, signals });
+	const values = (s: Awaited<ReturnType<typeof setup>>, title: string) =>
+		({
+			expenseDate: '2026-09-01',
+			title,
+			category: '',
+			amount: 1500,
+			originalCurrency: '',
+			paidBy: s.pa.id,
+			paidFor: [s.pa, s.pb].map((p) => ({ participant: p.id, shares: 100 })),
+			splitMode: 'EVENLY',
+			saveDefaultSplittingOptions: false,
+			isReimbursement: false,
+			documents: [],
+			notes: '',
+			recurrenceRule: 'NONE'
+		}) as unknown as ExpenseFormValues;
+	const queue = (db: MirrorDb, op: Partial<NewOp> & Pick<NewOp, 'type' | 'group' | 'expense'>) =>
+		enqueueOp(db, {
+			opId: newRecordId(),
+			payload: null,
+			baseRev: null,
+			title: 't',
+			createdAt: Date.now(),
+			...op
+		});
+
+	it('sends a create once, and a replay of it changes nothing', async () => {
+		const s = await setup();
+		const { db, remote } = mirrorFor(s.alice);
+		const id = newRecordId();
+		await queue(db, {
+			type: 'create',
+			group: s.group.id,
+			expense: id,
+			payload: values(s, 'Outbox dinner')
+		});
+		const [op] = await listOps(db);
+		// the page died after the server had the request: the op is still queued as `syncing`
+		await remote.createExpense(s.group.id, op.payload!, id);
+		await patchOp(db, op.seq as number, { status: 'syncing', attempts: 1 });
+
+		expect(await runnerFor(db, remote, 'x').kick()).toBe('drained');
+		expect(await listOps(db)).toEqual([]);
+		expect((await served(s.group.id)).expenses.filter((e) => e.id === id)).toHaveLength(1);
+		expect((await db.expenses.get(id))?.paid_for.reduce((n, p) => n + p.amount, 0)).toBe(1500);
+	});
+
+	it('turns a stale edit into a conflict that carries the server copy, and resends on the new revision', async () => {
+		const s = await setup();
+		const created = await create(s.alice, s.group.id, s.body());
+		const { db, remote } = mirrorFor(s.bob);
+		await syncGroup(db, remote, s.group.id);
+
+		await queue(db, {
+			type: 'update',
+			group: s.group.id,
+			expense: created.id,
+			payload: values(s, 'Bob edit'),
+			baseRev: (await db.expenses.get(created.id))!.rev
+		});
+		await update(
+			s.alice,
+			s.group.id,
+			created.id,
+			s.body({ title: 'Alice edit', baseRev: created.rev })
+		);
+
+		await runnerFor(db, remote, 'x').kick();
+		const [op] = await listOps(db);
+		expect(op).toMatchObject({ status: 'conflict', conflict: { kind: 'stale' } });
+		expect((op.conflict as { theirs: { title: string } }).theirs.title).toBe('Alice edit');
+
+		await resolveConflict(db, op.seq as number, { kind: 'keep-mine' });
+		await runnerFor(db, remote, 'x').kick();
+		expect(await listOps(db)).toEqual([]);
+		expect((await served(s.group.id)).expenses.find((e) => e.id === created.id)?.title).toBe(
+			'Bob edit'
+		);
+	});
+
+	it('reports an edit of a deleted expense as a conflict and finishes a delete of one', async () => {
+		const s = await setup();
+		const created = await create(s.alice, s.group.id, s.body());
+		const { db, remote } = mirrorFor(s.bob);
+		await syncGroup(db, remote, s.group.id);
+		await queue(db, {
+			type: 'update',
+			group: s.group.id,
+			expense: created.id,
+			payload: values(s, 'Too late'),
+			baseRev: created.rev
+		});
+		await remove(s.alice, s.group.id, created.id);
+
+		await runnerFor(db, remote, 'x').kick();
+		expect((await listOps(db))[0]).toMatchObject({
+			status: 'conflict',
+			conflict: { kind: 'deleted' }
+		});
+		await resolveConflict(db, (await listOps(db))[0].seq as number, { kind: 'take-theirs' });
+
+		const other = await create(s.alice, s.group.id, s.body({ title: 'Other' }));
+		await syncGroup(db, remote, s.group.id);
+		await queue(db, { type: 'delete', group: s.group.id, expense: other.id, baseRev: other.rev });
+		await remove(s.alice, s.group.id, other.id);
+		await runnerFor(db, remote, 'x').kick();
+		expect(await listOps(db)).toEqual([]);
 	});
 });

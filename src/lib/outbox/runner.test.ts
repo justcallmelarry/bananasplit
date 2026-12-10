@@ -1,0 +1,368 @@
+import 'fake-indexeddb/auto';
+import { ClientResponseError } from 'pocketbase';
+import { afterEach, describe, expect, it } from 'vitest';
+import { MirrorDb } from '../db/database.js';
+import { enqueueOp, listOps, patchOp } from '../db/outbox.js';
+import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseFormValues } from '../schemas.js';
+import { RemoteConflictError } from '../repo/remote.js';
+import type { SyncSignals } from '../repo/sync-signals.js';
+import {
+	expenseRow,
+	FakeRemote,
+	formValues,
+	group,
+	networkError,
+	participant
+} from '../repo/test-support.js';
+import { OutboxRunner, type RunnerTimers } from './runner.js';
+import type { NewOp } from './types.js';
+
+const dbs: MirrorDb[] = [];
+let n = 0;
+afterEach(async () => {
+	for (const db of dbs.splice(0)) await db.delete();
+});
+
+function manualTimers() {
+	const pending = new Map<number, { callback: () => void; ms: number }>();
+	let id = 0;
+	const timers: RunnerTimers = {
+		set(callback, ms) {
+			const mine = ++id;
+			pending.set(mine, {
+				callback: () => {
+					pending.delete(mine);
+					callback();
+				},
+				ms
+			});
+			return mine;
+		},
+		clear: (handle) => void pending.delete(handle as number)
+	};
+	return { timers, pending };
+}
+
+function setup(
+	options: {
+		canSync?: () => boolean;
+		online?: () => boolean;
+		locks?: Parameters<typeof withLocks>[0];
+	} = {}
+) {
+	const db = new MirrorDb(`runner-${n++}`);
+	dbs.push(db);
+	const remote = new FakeRemote();
+	remote.groups.set('g2', {
+		group: group('g2'),
+		participants: [participant('alice', 'g2', 'u1'), participant('bob', 'g2')],
+		expenses: [],
+		series: [],
+		activities: [],
+		documents: []
+	});
+	const clock = manualTimers();
+	const seen = { reachable: [] as boolean[], rejected: 0, settled: [] as string[] };
+	const signals: SyncSignals = {
+		canSync: options.canSync ?? (() => true),
+		online: options.online,
+		reachable: (ok) => seen.reachable.push(ok),
+		authRejected: () => seen.rejected++
+	};
+	const runner = new OutboxRunner({
+		db,
+		remote,
+		userId: 'u1',
+		signals,
+		timers: clock.timers,
+		random: () => 0,
+		onGroupSettled: (g) => seen.settled.push(g),
+		locks: options.locks ? withLocks(options.locks) : undefined
+	});
+	return { db, remote, runner, clock, seen };
+}
+
+function withLocks(held: Set<string>) {
+	return {
+		request: async (name: string, _o: unknown, cb: (l: object | null) => unknown) =>
+			held.has(name) ? cb(null) : cb({})
+	} as never;
+}
+
+let ids = 0;
+const op = (
+	type: NewOp['type'],
+	expense: string,
+	extra: Partial<NewOp> & { values?: ExpenseFormValues } = {},
+	groupId = 'g1'
+): NewOp => {
+	ids += 1;
+	const { values, ...rest } = extra;
+	return {
+		opId: `op${ids}`,
+		type,
+		group: groupId,
+		expense,
+		payload:
+			type === 'delete'
+				? null
+				: (values ?? formValues(`T ${expense}`, 'alice', 1000, ['alice', 'bob'])),
+		baseRev: type === 'create' ? null : 1,
+		title: expense,
+		createdAt: ids,
+		...rest
+	};
+};
+
+const mirrorIds = async (db: MirrorDb) => (await db.expenses.toArray()).map((e) => e.id).sort();
+
+describe('OutboxRunner', () => {
+	it('sends changes in order, puts the server rows in the mirror and empties the queue', async () => {
+		const { db, remote, runner, seen } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		await enqueueOp(db, op('create', 'n1'));
+		await enqueueOp(
+			db,
+			op('update', 'e1', { values: formValues('Edited', 'alice', 3000, ['alice']) })
+		);
+		await enqueueOp(db, op('create', 'n2'));
+
+		expect(await runner.kick()).toBe('drained');
+
+		expect(remote.calls.filter((c) => /Expense/.test(c))).toEqual([
+			'createExpense:n1',
+			'updateExpense:e1',
+			'createExpense:n2'
+		]);
+		expect(await listOps(db)).toEqual([]);
+		expect(await mirrorIds(db)).toEqual(['e1', 'n1', 'n2']);
+		expect((await db.expenses.get('e1'))?.title).toBe('Edited');
+		expect((await db.expenses.get('e1'))?.rev).toBe(2);
+		expect(seen.settled).toEqual(['g1']);
+		expect(seen.reachable.at(-1)).toBe(true);
+	});
+
+	it('keeps the change and retries later, with backoff, when the server cannot be reached', async () => {
+		const { db, remote, runner, clock, seen } = setup();
+		await enqueueOp(db, op('create', 'n1'));
+		await enqueueOp(db, op('create', 'n2'));
+		remote.online = false;
+
+		expect(await runner.kick()).toBe('retry');
+		const [first, second] = await listOps(db);
+		expect(first).toMatchObject({ status: 'pending', attempts: 1, lastError: expect.any(String) });
+		expect(second).toMatchObject({ status: 'pending', attempts: 0 });
+		expect(seen.reachable.at(-1)).toBe(false);
+		expect([...clock.pending.values()].map((t) => t.ms)).toEqual([1000]);
+
+		remote.online = true;
+		[...clock.pending.values()][0].callback();
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(await mirrorIds(db)).toEqual(['n1', 'n2']);
+		expect([...clock.pending.values()]).toEqual([]);
+	});
+
+	it('grows the retry delay while the failures continue', async () => {
+		const { db, remote, runner, clock } = setup();
+		await enqueueOp(db, op('create', 'n1'));
+		remote.online = false;
+		const delays: number[] = [];
+		for (let i = 0; i < 4; i++) {
+			await runner.kick();
+			delays.push([...clock.pending.values()].at(-1)!.ms);
+		}
+		expect(delays).toEqual([1000, 2000, 4000, 8000]);
+	});
+
+	it('retries a server error without giving up the change', async () => {
+		const { db, remote, runner, clock } = setup();
+		await enqueueOp(db, op('create', 'n1'));
+		remote.failures.set('createExpense', [new ClientResponseError({ status: 503, response: {} })]);
+		expect(await runner.kick()).toBe('retry');
+		expect(clock.pending.size).toBe(1);
+		expect(await runner.kick()).toBe('drained');
+		expect(await mirrorIds(db)).toEqual(['n1']);
+	});
+
+	it('pauses on a 401 and tells the session flow', async () => {
+		const { db, remote, runner, seen } = setup();
+		await enqueueOp(db, op('create', 'n1'));
+		remote.failures.set('createExpense', [new ClientResponseError({ status: 401, response: {} })]);
+		expect(await runner.kick()).toBe('paused');
+		expect(seen.rejected).toBe(1);
+		expect((await listOps(db))[0].status).toBe('pending');
+	});
+
+	it('does nothing while the session cannot sync', async () => {
+		const { db, remote, runner } = setup({ canSync: () => false });
+		await enqueueOp(db, op('create', 'n1'));
+		expect(await runner.kick()).toBe('blocked');
+		expect(remote.calls).toEqual([]);
+		expect(await listOps(db)).toHaveLength(1);
+	});
+
+	it('parks a refused change as failed and carries on with the others', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(db, op('create', 'bad'));
+		await enqueueOp(db, op('create', 'good'));
+		remote.failures.set('createExpense:bad', [
+			new ClientResponseError({
+				status: 400,
+				response: { data: { category: { code: 'invalid', message: 'x' } } }
+			})
+		]);
+		expect(await runner.kick()).toBe('drained');
+
+		const [bad] = await listOps(db);
+		expect(bad).toMatchObject({ expense: 'bad', status: 'failed', failure: 'invalid' });
+		expect(bad.lastError).toContain('category: invalid');
+		expect(await mirrorIds(db)).toEqual(['good']);
+	});
+
+	it('does not send anything queued behind a failed change to the same expense', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(db, op('create', 'a'));
+		const [created] = await listOps(db);
+		await patchOp(db, created.seq as number, { status: 'syncing' });
+		await enqueueOp(db, op('update', 'a'));
+		remote.failures.set('createExpense:a', [
+			new ClientResponseError({ status: 403, response: {} })
+		]);
+
+		await runner.kick();
+		expect((await listOps(db)).map((o) => [o.type, o.status])).toEqual([
+			['create', 'failed'],
+			['update', 'pending']
+		]);
+		expect(remote.calls.some((c) => c.startsWith('updateExpense'))).toBe(false);
+	});
+
+	it('stops the group queue on a conflict but keeps sending other groups', async () => {
+		const { db, remote, runner } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		const theirs: ExpenseRow = { ...remote.groups.get('g1')!.expenses[0], title: 'Theirs', rev: 4 };
+		remote.groups.get('g1')!.expenses[0] = theirs;
+
+		await enqueueOp(db, op('update', 'e1', { baseRev: 1 }));
+		await enqueueOp(db, op('create', 'later-in-g1'));
+		await enqueueOp(db, op('create', 'in-g2'));
+		const ops = await listOps(db);
+		await patchOp(db, ops[2].seq as number, {});
+		await db.outbox.update(ops[2].seq as number, { group: 'g2' });
+
+		await runner.kick();
+
+		const left = await listOps(db);
+		expect(left.map((o) => [o.expense, o.status])).toEqual([
+			['e1', 'conflict'],
+			['later-in-g1', 'pending']
+		]);
+		expect(left[0].conflict).toMatchObject({ kind: 'stale', theirs: { rev: 4, title: 'Theirs' } });
+		expect(remote.groups.get('g2')!.expenses.map((e) => e.id)).toEqual(['in-g2']);
+		expect(remote.calls).not.toContain('createExpense:later-in-g1');
+	});
+
+	it('reports an edit of an expense somebody deleted as a conflict', async () => {
+		const { db, remote, runner } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		remote.groups.get('g1')!.expenses = [];
+		remote.deletedIds.add('e1');
+		await enqueueOp(db, op('update', 'e1', { baseRev: 1 }));
+		await runner.kick();
+		expect((await listOps(db))[0]).toMatchObject({
+			status: 'conflict',
+			conflict: { kind: 'deleted' }
+		});
+	});
+
+	it('finishes a delete of an expense that is already gone', async () => {
+		const { db, remote, runner } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		remote.groups.get('g1')!.expenses = [];
+		remote.deletedIds.add('e1');
+		await enqueueOp(db, op('delete', 'e1', { baseRev: 1 }));
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(await mirrorIds(db)).toEqual([]);
+	});
+
+	it('reads the revision from the mirror for a change queued behind a send', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(db, op('create', 'a'));
+		const [created] = await listOps(db);
+		await patchOp(db, created.seq as number, { status: 'syncing' });
+		await enqueueOp(db, op('update', 'a', { baseRev: null }));
+
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect((await db.expenses.get('a'))?.rev).toBe(2);
+		expect(remote.groups.get('g1')!.expenses.find((e) => e.id === 'a')?.rev).toBe(2);
+	});
+
+	it('resumes a send that was cut off without creating the expense twice', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(db, op('create', 'a'));
+		const [created] = await listOps(db);
+
+		// the request reached the server, then the page died before the answer was handled
+		await patchOp(db, created.seq as number, { status: 'syncing', attempts: 1 });
+		await remote.createExpense('g1', created.payload!, 'a');
+
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(remote.groups.get('g1')!.expenses.filter((e) => e.id === 'a')).toHaveLength(1);
+		expect(await mirrorIds(db)).toEqual(['a']);
+		expect(remote.creates('a')).toBe(2);
+	});
+
+	it('sends what is queued while a run is going in the same call', async () => {
+		const { db, runner } = setup();
+		await enqueueOp(db, op('create', 'first'));
+		const running = runner.kick();
+		await enqueueOp(db, op('create', 'second'));
+		const again = runner.kick();
+		await Promise.all([running, again]);
+		expect(await listOps(db)).toEqual([]);
+		expect(await mirrorIds(db)).toEqual(['first', 'second']);
+	});
+
+	it('does not lose a kick that arrives just as a run gives up for being offline', async () => {
+		let online = false;
+		const { db, runner } = setup({ online: () => online });
+		await enqueueOp(db, op('create', 'a'));
+
+		const first = runner.kick();
+		online = true;
+		const second = runner.kick();
+		expect(await first).toBe('offline');
+		await second;
+
+		expect(await listOps(db)).toEqual([]);
+		expect(await mirrorIds(db)).toEqual(['a']);
+	});
+
+	it('leaves the queue to another tab that is already sending', async () => {
+		const { db, remote, runner } = setup({ locks: new Set(['bananasplit:sync:u1:outbox']) });
+		await enqueueOp(db, op('create', 'a'));
+		expect(await runner.kick()).toBe('skipped');
+		expect(remote.calls).toEqual([]);
+		expect(await listOps(db)).toHaveLength(1);
+	});
+
+	it('treats a network error thrown as a plain TypeError like any other', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(db, op('create', 'a'));
+		remote.failures.set('createExpense', [networkError()]);
+		expect(await runner.kick()).toBe('retry');
+	});
+});
+
+it('keeps RemoteConflictError and the fake in step', async () => {
+	const remote = new FakeRemote();
+	await expect(
+		remote.updateExpense('g1', 'e1', formValues('x', 'alice', 1, ['alice']), 99)
+	).rejects.toBeInstanceOf(RemoteConflictError);
+	expect(expenseRow('x', 'g1', 'alice', 1, ['alice']).rev).toBe(1);
+});

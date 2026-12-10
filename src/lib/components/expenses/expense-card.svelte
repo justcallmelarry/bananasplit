@@ -6,6 +6,7 @@
 	import StatusChip from '#lib/components/app/status-chip.svelte';
 	import { getCurrency, type Currency } from '#lib/currency.js';
 	import type { ExpenseRow } from '#lib/db/types.js';
+	import type { PendingMark } from '#lib/outbox/optimistic.js';
 	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
@@ -19,7 +20,8 @@
 		participants,
 		categoryKey,
 		documentCount = 0,
-		activeParticipantId
+		activeParticipantId,
+		mark
 	}: {
 		expense: ExpenseRow;
 		currency: Currency;
@@ -28,6 +30,8 @@
 		categoryKey?: string;
 		documentCount?: number;
 		activeParticipantId?: string;
+		/** The expense's waiting change, if it has one. */
+		mark?: PendingMark;
 	} = $props();
 
 	const t = {
@@ -69,6 +73,17 @@
 		<CategoryIcon icon={categoryIcon(categoryKey)} />
 	{/snippet}
 	{#snippet chips()}
+		{#if mark}
+			<span data-testid="pending-mark" data-status={mark.status}>
+				<StatusChip
+					status={mark.status === 'failed'
+						? 'failed'
+						: mark.status === 'conflict'
+							? 'conflict'
+							: 'pending'}
+				/>
+			</span>
+		{/if}
 		{#if expense.series}
 			<StatusChip status="automatic" label={t.recurring} />
 		{/if}

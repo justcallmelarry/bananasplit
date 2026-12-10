@@ -10,6 +10,22 @@ import type {
 	SeriesRow
 } from '../db/types.js';
 
+/**
+ * A write the server refused with a 409. `stale`: the expense changed since the `baseRev` the
+ * change was based on (`current` is its state now). `deleted`: the expense was deleted (an edit
+ * of it, or a create whose expense was made and removed since). `taken`: the id exists with
+ * different content.
+ */
+export class RemoteConflictError extends Error {
+	constructor(
+		readonly kind: 'stale' | 'deleted' | 'taken',
+		readonly current: ExpenseRow | null
+	) {
+		super(`Expense write conflict: ${kind}`);
+		this.name = 'RemoteConflictError';
+	}
+}
+
 /** What changed in a group: the rows to put and the ids to drop. */
 export type GroupDelta = {
 	group: GroupRow | null;

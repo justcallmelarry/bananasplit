@@ -15,7 +15,6 @@
 		splittingOptionsOf
 	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
-	import { isAlreadySaved, serverFieldErrors } from '#lib/groups/expense-save.js';
 	import { newRecordId } from '#lib/records.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
@@ -67,16 +66,7 @@
 	});
 
 	async function submit(values: ExpenseFormValues) {
-		try {
-			await store.createExpense(values, expenseId);
-		} catch (err) {
-			if (isAlreadySaved(err)) void store.refresh();
-			else {
-				const errors = serverFieldErrors(err);
-				if (errors) return errors;
-				throw err;
-			}
-		}
+		await store.createExpense(values, expenseId);
 		if (values.saveDefaultSplittingOptions) {
 			try {
 				await repo.groups.savePrefs({

@@ -4,6 +4,7 @@
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import ConfirmDialog from './confirm-dialog.svelte';
 	import StatusChip from './status-chip.svelte';
 
 	/**
@@ -20,7 +21,10 @@
 		items,
 		needsReauth = false,
 		onSyncNow,
-		onSignIn
+		onSignIn,
+		onRetry,
+		onDiscard,
+		onResolve
 	}: {
 		open?: boolean;
 		online: boolean;
@@ -32,6 +36,9 @@
 		needsReauth?: boolean;
 		onSyncNow?: () => void;
 		onSignIn?: () => void;
+		onRetry?: (item: PendingChange) => void;
+		onDiscard?: (item: PendingChange) => void | Promise<void>;
+		onResolve?: (item: PendingChange) => void;
 	} = $props();
 
 	const t = {
@@ -45,14 +52,29 @@
 		never: 'Not yet',
 		waiting: 'Waiting to sync',
 		nothing: 'Nothing is waiting. Everything on this device is on the server.',
-		failed: 'Needs attention',
 		syncNow: 'Sync now',
-		syncing: 'Syncing…'
+		syncing: 'Syncing…',
+		retryNow: 'Retry now',
+		discard: 'Discard',
+		resolve: 'Resolve',
+		fix: 'Fix in form',
+		willRetry: 'Will try again.',
+		discardTitle: 'Discard this change?',
+		discardDescription: (label: string) =>
+			`“${label}” will be removed from this device and never reach the server.`
 	};
 
-	const state = $derived(
+	const mode = $derived(
 		needsReauth ? 'reauth' : !online ? 'offline' : syncing ? 'syncing' : 'online'
 	);
+
+	let discarding = $state<PendingChange | null>(null);
+	let discardOpen = $state(false);
+
+	const chip = (item: PendingChange) =>
+		item.state === 'failed' ? 'failed' : item.state === 'conflict' ? 'conflict' : 'pending';
+	const editHref = (item: PendingChange) =>
+		`/groups/${item.groupId}/expenses/${item.expenseId}/edit`;
 </script>
 
 <Sheet.Root bind:open>
@@ -62,12 +84,12 @@
 			<Sheet.Description>{t.description}</Sheet.Description>
 		</Sheet.Header>
 
-		<div class="flex flex-col gap-4 px-4 pb-4">
-			<div class="flex items-start gap-2 text-sm" data-testid="sync-state" data-state={state}>
-				{#if state === 'offline'}
+		<div class="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
+			<div class="flex items-start gap-2 text-sm" data-testid="sync-state" data-state={mode}>
+				{#if mode === 'offline'}
 					<CloudOff class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 					<p>{t.offline}</p>
-				{:else if state === 'reauth'}
+				{:else if mode === 'reauth'}
 					<CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
 					<div class="flex flex-col items-start gap-2">
 						<p>{t.reauth}</p>
@@ -75,12 +97,12 @@
 					</div>
 				{:else}
 					<RefreshCw
-						class="mt-0.5 size-4 shrink-0 text-muted-foreground {state === 'syncing'
+						class="mt-0.5 size-4 shrink-0 text-muted-foreground {mode === 'syncing'
 							? 'animate-spin'
 							: ''}"
 						aria-hidden="true"
 					/>
-					<p>{state === 'syncing' ? t.syncing : t.online}</p>
+					<p>{mode === 'syncing' ? t.syncing : t.online}</p>
 				{/if}
 			</div>
 
@@ -103,17 +125,56 @@
 				{:else}
 					<ul class="flex flex-col divide-y rounded-lg border" data-testid="pending-list">
 						{#each items as item (item.id)}
-							<li class="flex flex-col gap-1 p-3 text-sm">
+							<li class="flex flex-col gap-1.5 p-3 text-sm" data-state={item.state}>
 								<div class="flex items-center justify-between gap-2">
 									<span class="min-w-0 truncate font-medium">{item.label}</span>
-									{#if item.state === 'failed'}
-										<StatusChip status="ended" label={t.failed} class="text-destructive" />
-									{:else}
-										<StatusChip status="pending" />
-									{/if}
+									<StatusChip status={chip(item)} />
 								</div>
 								{#if item.group}<span class="text-muted-foreground">{item.group}</span>{/if}
-								{#if item.error}<span class="text-destructive">{item.error}</span>{/if}
+								{#if item.error}
+									<span
+										class={item.state === 'pending' ? 'text-muted-foreground' : 'text-destructive'}
+									>
+										{item.error}{item.state === 'pending' ? ` ${t.willRetry}` : ''}
+									</span>
+								{/if}
+								<div class="flex flex-wrap gap-2 pt-1">
+									{#if item.state === 'conflict' && onResolve}
+										<Button size="sm" onclick={() => onResolve?.(item)}>{t.resolve}</Button>
+									{/if}
+									{#if item.state === 'failed' && item.failure === 'invalid' && item.groupId && item.expenseId}
+										<Button
+											size="sm"
+											href={editHref(item)}
+											onclick={() => (open = false)}
+											data-testid="fix-op"
+										>
+											{t.fix}
+										</Button>
+									{/if}
+									{#if (item.state === 'failed' || (item.state === 'pending' && item.error)) && onRetry}
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={!online || needsReauth}
+											onclick={() => onRetry?.(item)}
+										>
+											{t.retryNow}
+										</Button>
+									{/if}
+									{#if onDiscard && item.state !== 'conflict'}
+										<Button
+											size="sm"
+											variant="ghost"
+											onclick={() => {
+												discarding = item;
+												discardOpen = true;
+											}}
+										>
+											{t.discard}
+										</Button>
+									{/if}
+								</div>
 							</li>
 						{/each}
 					</ul>
@@ -128,3 +189,11 @@
 		</div>
 	</Sheet.Content>
 </Sheet.Root>
+
+<ConfirmDialog
+	bind:open={discardOpen}
+	title={t.discardTitle}
+	description={discarding ? t.discardDescription(discarding.label) : ''}
+	confirmLabel={t.discard}
+	onConfirm={() => (discarding ? onDiscard?.(discarding) : undefined)}
+/>

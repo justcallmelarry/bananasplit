@@ -1,0 +1,60 @@
+import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseFormValues } from '../schemas.js';
+
+export type OpType = 'create' | 'update' | 'delete';
+
+/**
+ * `pending` waits for its turn, `syncing` has been sent (or may have been: a crash leaves it
+ * here and the retry is safe because ids and payloads are idempotent), `failed` needs the user
+ * (the server refused it), `conflict` lost a race with someone else's change.
+ */
+export type OpStatus = 'pending' | 'syncing' | 'failed' | 'conflict';
+
+/** Why a failed op failed: `invalid` can be fixed in the form, `access` can only be discarded. */
+export type OpFailure = 'invalid' | 'access';
+
+export type OpConflict =
+	/** The expense changed on the server since `baseRev`; `theirs` is its current state. */
+	| { kind: 'stale'; theirs: ExpenseRow }
+	/** The expense was deleted on the server. */
+	| { kind: 'deleted' };
+
+export type OutboxOp = {
+	/** Assigned by IndexedDB on insert; the order of the queue. */
+	seq?: number;
+	opId: string;
+	type: OpType;
+	group: string;
+	expense: string;
+	/** The form's output; null for a delete. */
+	payload: ExpenseFormValues | null;
+	/**
+	 * The revision the change is based on: the server's `rev` of the expense when it was edited.
+	 * Null for a create, and for a change queued behind one that is still being sent, whose
+	 * revision is read from the mirror when its turn comes.
+	 */
+	baseRev: number | null;
+	/** For labels: the expense's title when the change was made. */
+	title: string;
+	createdAt: number;
+	attempts: number;
+	lastError: string;
+	status: OpStatus;
+	failure: OpFailure | null;
+	conflict: OpConflict | null;
+};
+
+export type NewOp = Pick<
+	OutboxOp,
+	'type' | 'group' | 'expense' | 'payload' | 'baseRev' | 'title'
+> & {
+	opId: string;
+	createdAt: number;
+};
+
+/** What to do with the queue for one expense when a change arrives. */
+export type EnqueuePlan =
+	| { kind: 'append'; op: OutboxOp }
+	| { kind: 'replace'; seq: number; op: OutboxOp }
+	| { kind: 'drop'; seq: number }
+	| { kind: 'ignore' };

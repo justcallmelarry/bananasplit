@@ -209,8 +209,9 @@ Update this table when a ticket installs a package or bumps a version.
   when all are included, "Received by" for an income), the signed-in participant's balance on that
   expense, original amount, document count and a "Recurring" chip when the expense belongs to a
   series. Reimbursements are italic. The banner above the list is the participant's total from
-  `store.balances`. The pending-sync marker (bananasplit#58) and the "Expenses | Recurring" switch
-  with its link to the series (bananasplit#57) are added by those tickets.
+  `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
+  conflicted one "Conflict"). The "Expenses | Recurring" switch with its link to the series
+  (bananasplit#57) is added by that ticket.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -415,7 +416,7 @@ so it needs a connection. Bananasplit has:
 - a **per-user IndexedDB mirror** of everything the user can see, behind a repository API
   (bananasplit#54);
 - an **outbox** of queued writes replayed on reconnect, with conflict resolution UI
-  (bananasplit#58);
+  (bananasplit#58, see [Outbox](#outbox-bananasplit58));
 - a **sync protocol**: change feed, tombstones, idempotent client-generated ids, optimistic
   concurrency with `rev`/`baseRev` (bananasplit#55);
 - an offline-safe session and a connectivity indicator (bananasplit#56, see
@@ -436,7 +437,7 @@ Scope (decision, can be widened later):
   `authRefresh`: no response, 5xx and 429 say nothing and keep the session; 401/403 is a
   rejection; 404 means the account is gone (the only case that signs out). A rejection sets
   `auth.rejected` and opens the re-authentication dialog but keeps the stored session, the mirror
-  and (with #58) the outbox. A token whose `exp` has passed (`auth.tokenExpired`, re-checked every
+  and the outbox. A token whose `exp` has passed (`auth.tokenExpired`, re-checked every
   minute) is treated the same, so offline the app opens, reads and queues as normal. Both mean
   `auth.needsReauth`: stores stop syncing (`SyncSignals.canSync`), `SessionBanner` shows "Sign in
   again to sync your changes" and `ReauthDialog` asks for the password of the same user only.
@@ -463,12 +464,68 @@ Scope (decision, can be widened later):
   synced, "Offline", a spinner while syncing, or "N changes waiting"; it opens `SyncSheet`
   (connection state, last synced, the pending and failed changes, "Sync now", a sign-in prompt).
   The list comes from `pendingChanges` (`#lib/pending-changes.svelte.ts`), which the outbox
-  (bananasplit#58) keeps current. Signing out with unsynced changes asks first (stay signed in, or
+  keeps current (`repo.outbox`). Signing out with unsynced changes asks first (stay signed in, or
   discard and sign out). `OnlineOnly` wraps controls that need the network: it hands the control
   `disabled`, explains why with a `title` and, with `note`, in text; the group form and the invite
   join button use it, and later tickets (settings, members, invites, account, AI, rates) must too.
   Sign-in and register show an offline message and disable their submit. `/` reads the stored
   session only.
+
+### Outbox (bananasplit#58)
+
+- **Queue.** The `outbox` table of the mirror holds `OutboxOp`s (`#lib/outbox/types.ts`) in the
+  order of an auto-increment `seq`: `{opId, type: create|update|delete, group, expense, payload (the
+form's output), baseRev, title, createdAt, attempts, lastError, status: pending|syncing|failed|
+conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExpense` write to the
+  queue in one transaction and return at once, so a change is stored before the UI confirms it and
+  a crash loses nothing; then they kick the runner.
+- **Collapsing** (`planEnqueue`, applied inside the same transaction by `enqueueOp`): create +
+  update becomes one create with the final values; create + delete cancels out; update + update
+  keeps the last values and the first one's `baseRev`; update + delete becomes a delete on the
+  first one's `baseRev`; anything after a queued delete is ignored. A `syncing` op is never merged
+  into (it may already be at the server and a replay is only safe unchanged); the new change
+  queues behind it and takes its `baseRev` from the mirror when its turn comes. Editing a failed
+  or conflicted op returns it to `pending`; editing over a stale conflict adopts the server's
+  `rev` as the base. A property test applies random intents, interrupted sends and crashes to the
+  queue and to a plain model and requires the same final state.
+- **Optimistic view without touching the mirror.** The mirror only ever holds what the server said.
+  `GroupStore` reads the mirror and the group's ops in one transaction and `overlayExpenses`
+  (`#lib/outbox/optimistic.ts`) applies the ops on top: created and edited expenses appear with
+  owed amounts from the same split engine and the same id (`buildExpenseRow`), deleted ones
+  disappear, and every expense with a waiting op gets a `PendingMark` (`store.marks`). So the feed
+  can never overwrite a waiting change, balances include it at once, and discarding a change is
+  just deleting the op. An edit of an expense the server deleted stays visible, built from the
+  edit, until it is resolved.
+- **Runner** (`OutboxRunner`, one per signed-in user, `repo.outbox.kick()`): holds a Web Lock
+  (`bananasplit:sync:<user>:outbox`, so one tab sends), walks the queue in order and sends each op
+  with `PocketBaseRemote` (client-generated id on create, `baseRev` on update and delete). A sent
+  op replaces the mirror's row with the server's (the server's owed amounts win) and leaves the
+  queue in the same transaction. It is triggered by an enqueue, app start, sign-in, the tab
+  becoming visible, the connection coming back (`repo.refreshAll`) and its own retry timer;
+  Background Sync is not used (not on iOS Safari). A `kick` that arrives during a run causes one
+  more run, so a change queued at the wrong moment is not stranded.
+- **Outcomes** (`classifyAttemptError`): no answer, 5xx, 429 -> stop the run, keep the op
+  `pending` and retry after `retryDelay` (2 s doubling to 5 min, jittered between half and all of
+  each step); 401 -> pause and hand to the session flow (`SyncSignals.authRejected`, then
+  `auth.onRecovered` resumes); 403, and 404 on a create -> `failed` (`access`: only discard);
+  400 -> `failed` (`invalid`: "Fix in form" opens the expense, saving it re-queues it); 409 stale
+  -> `conflict` carrying the server's expense; 404/409 deleted on an update -> `conflict`
+  (`deleted`); a delete of something already gone, or a create of something created and deleted
+  since, counts as done. A conflict holds the rest of its group's queue (other groups carry on); a
+  failed op holds only later ops on the same expense.
+- **Never twice.** The id is minted before the op is queued, the server stores a replayed create
+  (same id, caller and payload) as a no-op (docs/api.md), and an op marked `syncing` keeps its
+  payload, so a send cut off by a crash is simply sent again.
+- **Resolving** (`resolveConflict`, one transaction): _Keep mine_ rebases the op on the server's
+  `rev` and requeues it; _Take theirs_ puts the server's expense in the mirror and drops the op;
+  _Edit_ opens the form (saving rebases as above); for a deleted expense _Restore as new expense_
+  turns the edit into a create under a new id, and _Discard_ removes the op. The conflict dialog
+  (`ConflictDialog`, rows from `conflictRows`) shows both versions side by side with differing
+  fields highlighted.
+- **UI.** `SyncSheet` lists every op with its state and last error and offers Retry now, Fix in
+  form, Resolve and Discard (with confirmation); the navbar badge counts waiting changes;
+  `pendingChanges` is bound to the outbox while somebody is signed in (sign-out confirmation reads
+  it). Recurring expenses queue as ordinary creates; series management stays online-only.
 
 ### App shell (bananasplit#24)
 
@@ -530,7 +587,7 @@ Scope (decision, can be widened later):
   `recurring_series`, `activities` (newest 100 per group), `prefs`, `documents` (metadata only)
   and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
   `SCHEMA_VERSIONS` (never edit an earlier one) with an `upgrade` that migrates the rows; the
-  outbox table is added that way by bananasplit#58.
+  `outbox` table was added that way (version 2) by bananasplit#58.
 - `src/lib/repo/`: `repo` (from `initRepo()` in the root `+layout.ts`) owns the signed-in user's
   mirror and hands out `repo.groups` (groups, participants, prefs, categories),
   `repo.group(id)` (one group: participants, expenses newest first, series, activities, documents,
@@ -549,11 +606,8 @@ Scope (decision, can be widened later):
   nobody. A group the server no longer shows (403/404) is removed with its cursor. Activity
   entries are not in the feed and are fetched apart. The overview (groups, participants, prefs,
   categories) is still a plain refetch. `PocketBaseRemote` takes its `PocketBase` client, which is
-  how the integration tests run it under Node. Writes call the expense routes directly, so they are
-  online-only until the outbox (bananasplit#58), which will use `baseRev` for edits and deletes. A
-  write goes to the server first; only then is the response written to the mirror, followed by a
-  refresh for what the server added (activity, series). A failing mirror write never fails an
-  action the server accepted.
+  how the integration tests run it under Node. Expense writes go through the outbox (below), never
+  straight to the server.
 - Signing out, or another user signing in, deletes the previous mirror and any other
   `bananasplit:*` database; the user switch follows `pb.authStore`.
 - Multi-tab: live queries see other tabs' writes. Each scope (the overview, one group) syncs in
@@ -602,8 +656,8 @@ Scope (decision, can be widened later):
   `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what bananasplit#39's cron will do.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
   fields by `serverFieldErrors`. Marked slots remain for multi-currency (bananasplit#40),
-  documents (#41) and "Suggest category" (#42); the outbox (#58) will replace the
-  online-only save with a queued one.
+  documents (#41) and "Suggest category" (#42). Saving queues the change in the outbox, so it
+  works offline and the form never sees a network error.
 
 ### Balances page (bananasplit#32)
 
@@ -616,9 +670,8 @@ Scope (decision, can be widened later):
   `reimbursementFromQuery` ignores anything that is not a positive whole amount between two
   members, and `reimbursementDraft` builds the form (title "Reimbursement", EVENLY, one payee).
 - **Settle up** confirms, then creates that same reimbursement through
-  `GroupStore.createExpense` (after parsing with `expenseFormSchema`). It is online-only until the
-  outbox (bananasplit#58) exists, and says so when offline. The "includes N unsynced changes" note
-  also waits for the outbox.
+  `GroupStore.createExpense` (after parsing with `expenseFormSchema`), so it also works offline. The
+  page notes "Includes N unsynced changes" while the group has changes waiting.
 
 Rules:
 

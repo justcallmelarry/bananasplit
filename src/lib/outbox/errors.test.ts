@@ -1,0 +1,106 @@
+import { ClientResponseError } from 'pocketbase';
+import { describe, expect, it } from 'vitest';
+import type { ExpenseRow } from '../db/types.js';
+import { RemoteConflictError } from '../repo/remote.js';
+import { classifyAttemptError } from './errors.js';
+import { retryDelay, RETRY_BASE_MS, RETRY_MAX_MS } from './retry.js';
+
+const http = (status: number, data: object = {}) =>
+	new ClientResponseError({ status, response: { data } });
+
+describe('classifyAttemptError', () => {
+	it('retries when the server cannot be reached, whatever the change', () => {
+		for (const type of ['create', 'update', 'delete'] as const) {
+			expect(classifyAttemptError(http(0), type).kind).toBe('retry');
+			expect(classifyAttemptError(new TypeError('Failed to fetch'), type).kind).toBe('retry');
+		}
+	});
+
+	it('retries on server errors and rate limits', () => {
+		expect(classifyAttemptError(http(500), 'create').kind).toBe('retry');
+		expect(classifyAttemptError(http(503), 'update').kind).toBe('retry');
+		expect(classifyAttemptError(http(429), 'update').kind).toBe('retry');
+	});
+
+	it('hands a 401 to the session flow', () => {
+		expect(classifyAttemptError(http(401), 'create')).toEqual({ kind: 'auth' });
+	});
+
+	it('fails a 403 as an access problem that can only be discarded', () => {
+		expect(classifyAttemptError(http(403), 'update')).toMatchObject({
+			kind: 'failed',
+			failure: 'access'
+		});
+	});
+
+	it('fails a 400 as fixable and says which fields', () => {
+		const outcome = classifyAttemptError(
+			http(400, { paidFor: { code: 'invalid', message: 'x' } }),
+			'create'
+		);
+		expect(outcome).toMatchObject({ kind: 'failed', failure: 'invalid' });
+		expect((outcome as { message: string }).message).toContain('paidFor: invalid');
+	});
+
+	it('reads 404 by what was being done', () => {
+		expect(classifyAttemptError(http(404), 'delete')).toEqual({ kind: 'done' });
+		expect(classifyAttemptError(http(404), 'update')).toMatchObject({
+			kind: 'conflict',
+			conflict: { kind: 'deleted' }
+		});
+		expect(classifyAttemptError(http(404), 'create')).toMatchObject({
+			kind: 'failed',
+			failure: 'access'
+		});
+	});
+
+	it("makes a stale 409 a conflict carrying the server's expense", () => {
+		const theirs = { id: 'e1', rev: 5 } as ExpenseRow;
+		expect(classifyAttemptError(new RemoteConflictError('stale', theirs), 'update')).toMatchObject({
+			kind: 'conflict',
+			conflict: { kind: 'stale', theirs }
+		});
+		expect(classifyAttemptError(new RemoteConflictError('stale', theirs), 'delete')).toMatchObject({
+			kind: 'conflict'
+		});
+	});
+
+	it('treats a deleted expense as finished work for a create or a delete', () => {
+		expect(classifyAttemptError(new RemoteConflictError('deleted', null), 'create')).toEqual({
+			kind: 'done'
+		});
+		expect(classifyAttemptError(new RemoteConflictError('deleted', null), 'delete')).toEqual({
+			kind: 'done'
+		});
+		expect(classifyAttemptError(new RemoteConflictError('deleted', null), 'update')).toMatchObject({
+			kind: 'conflict',
+			conflict: { kind: 'deleted' }
+		});
+	});
+
+	it('fails a taken id', () => {
+		expect(classifyAttemptError(new RemoteConflictError('taken', null), 'create')).toMatchObject({
+			kind: 'failed',
+			failure: 'invalid'
+		});
+	});
+});
+
+describe('retryDelay', () => {
+	it('doubles up to the cap, with jitter between half and all of each step', () => {
+		expect(retryDelay(1, 0)).toBe(RETRY_BASE_MS / 2);
+		expect(retryDelay(1, 0.999)).toBeLessThanOrEqual(RETRY_BASE_MS);
+		expect(retryDelay(3, 0)).toBe((RETRY_BASE_MS * 4) / 2);
+		expect(retryDelay(50, 0)).toBe(RETRY_MAX_MS / 2);
+		expect(retryDelay(50, 0.9999)).toBeLessThanOrEqual(RETRY_MAX_MS);
+	});
+
+	it('never goes backwards as failures pile up', () => {
+		let last = 0;
+		for (let n = 1; n < 15; n++) {
+			const delay = retryDelay(n, 0);
+			expect(delay).toBeGreaterThanOrEqual(last);
+			last = delay;
+		}
+	});
+});

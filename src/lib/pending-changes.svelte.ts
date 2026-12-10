@@ -1,33 +1,54 @@
+import type { OpFailure, OpStatus, OpType } from './outbox/types.js';
+
 export type PendingChange = {
+	/** The queued change's `opId`. */
 	id: string;
 	/** What the change does, for example "Added Dinner". */
 	label: string;
-	/** The group it belongs to, when more than one is open. */
+	/** The group's name. */
 	group?: string;
-	/** `failed` changes need the user: the server refused them or they conflict. */
-	state: 'pending' | 'failed';
+	groupId?: string;
+	expenseId?: string;
+	type?: OpType;
+	/** `failed` and `conflict` changes need the user. */
+	state: OpStatus;
+	failure?: OpFailure | null;
 	error?: string;
 	createdAt: number;
 };
 
 /**
- * Changes made on this device that the server has not accepted yet. The outbox
- * (bananasplit#58) keeps this list current; the navbar indicator, the sync sheet and the
- * sign-out confirmation read it.
+ * Changes made on this device that the server has not accepted yet, as the navbar indicator,
+ * the sync sheet and the sign-out confirmation read them. The repo binds its outbox here while
+ * somebody is signed in.
  */
 class PendingChanges {
-	items = $state<PendingChange[]>([]);
+	private source = $state<() => PendingChange[]>(() => []);
+
+	get items(): PendingChange[] {
+		return this.source();
+	}
 
 	get count() {
 		return this.items.length;
 	}
 
-	get failedCount() {
-		return this.items.filter((item) => item.state === 'failed').length;
+	/** Changes the user has to act on. */
+	get attentionCount() {
+		return this.items.filter((item) => item.state === 'failed' || item.state === 'conflict').length;
 	}
 
+	bind(source: () => PendingChange[]) {
+		this.source = source;
+	}
+
+	unbind() {
+		this.source = () => [];
+	}
+
+	/** For tests and the style guide. */
 	replace(items: PendingChange[]) {
-		this.items = items;
+		this.source = () => items;
 	}
 }
 

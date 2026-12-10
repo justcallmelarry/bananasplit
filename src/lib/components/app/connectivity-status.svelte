@@ -7,9 +7,34 @@
 	import { repo } from '#lib/repo/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import { getCurrencyFromGroup } from '#lib/currency.js';
+	import { formatPrefs as prefs } from '#lib/format-prefs.svelte.js';
+	import type { PendingChange } from '#lib/pending-changes.svelte.js';
+	import ConflictDialog from './conflict-dialog.svelte';
 	import SyncSheet from './sync-sheet.svelte';
 
 	let open = $state(false);
+	let conflictOpen = $state(false);
+	let conflictId = $state<string | null>(null);
+
+	const conflictOp = $derived(conflictId ? repo.outbox?.opFor(conflictId) : undefined);
+	const conflictStore = $derived(conflictOp ? repo.group(conflictOp.group) : undefined);
+	const conflictMine = $derived(conflictStore?.expenses.find((e) => e.id === conflictOp?.expense));
+	const conflictLookup = $derived.by(() => {
+		const group = conflictStore?.group;
+		if (!group) return null;
+		return {
+			currency: getCurrencyFromGroup(group),
+			money: prefs.moneyOptions,
+			participants: new Map(conflictStore!.participants.map((p) => [p.id, p.name])),
+			categories: new Map(repo.groups.categories.map((c) => [c.id, c.name]))
+		};
+	});
+
+	function resolve(item: PendingChange) {
+		conflictId = item.id;
+		conflictOpen = true;
+	}
 	let now = $state(Date.now());
 
 	// The sheet's "5 minutes ago" is only as fresh as this clock.
@@ -69,8 +94,23 @@
 	items={pendingChanges.items}
 	needsReauth={auth.needsReauth}
 	onSyncNow={() => void repo.refreshAll()}
+	onRetry={(item) => void repo.outbox?.retry(item.id)}
+	onDiscard={(item) => repo.outbox?.discard(item.id)}
+	onResolve={resolve}
 	onSignIn={() => {
 		open = false;
 		auth.reauthPrompt = true;
 	}}
 />
+
+{#if conflictLookup}
+	<ConflictDialog
+		bind:open={conflictOpen}
+		op={conflictOp}
+		mine={conflictMine}
+		lookup={conflictLookup}
+		editHref={conflictOp ? `/groups/${conflictOp.group}/expenses/${conflictOp.expense}/edit` : '#'}
+		onResolve={(choice) => repo.outbox?.resolve(conflictOp!.opId, choice)}
+		onEdit={() => (open = false)}
+	/>
+{/if}

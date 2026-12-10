@@ -73,8 +73,19 @@
 			id: '3',
 			label: 'Deleted Groceries',
 			group: 'Lisbon trip',
-			state: 'failed',
+			state: 'conflict',
 			error: 'Someone changed this expense first.',
+			createdAt: 0
+		},
+		{
+			id: '4',
+			label: 'Added Taxi',
+			group: 'Lisbon trip',
+			groupId: 'g',
+			expenseId: 'e',
+			state: 'failed',
+			failure: 'invalid',
+			error: 'The server did not accept it (category: invalid).',
 			createdAt: 0
 		}
 	];
@@ -567,6 +578,9 @@
 							needsReauth={syncSheet === 'reauth'}
 							onSyncNow={() => {}}
 							onSignIn={() => (syncSheet = null)}
+							onRetry={() => {}}
+							onDiscard={() => {}}
+							onResolve={() => {}}
 						/>
 						<ConfirmDialog
 							bind:open={confirmOpen}

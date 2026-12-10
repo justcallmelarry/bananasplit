@@ -17,6 +17,7 @@ export const repo = new Repo({
 	flags: browserFlags(),
 	signals: {
 		canSync: () => !auth.needsReauth,
+		online: () => connectivity.online,
 		reachable: (ok) => (ok ? connectivity.reportSuccess() : connectivity.reportFailure()),
 		authRejected: () => void auth.reject()
 	}
@@ -36,6 +37,9 @@ export function initRepo(): Repo {
 	connectivity.onReconnect(() => {
 		void auth.refresh();
 		void repo.refreshAll();
+	});
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') void repo.outbox?.kick();
 	});
 	// A token can run out while the app sits open offline, with nothing else to notice it.
 	setInterval(() => auth.checkExpiry(), 60_000);

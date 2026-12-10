@@ -5,6 +5,8 @@ export type SyncSignals = {
 	 * expired) gets a 401 from every route, so syncing it only produces errors.
 	 */
 	canSync(): boolean;
+	/** The server looks reachable. Optional: without it the runner just tries. */
+	online?(): boolean;
 	/** A request did or did not get an answer from the server. */
 	reachable(ok: boolean): void;
 	/** The server answered 401: the session needs a new sign-in. */

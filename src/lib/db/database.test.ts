@@ -52,15 +52,15 @@ describe('mirror database', () => {
 		);
 	});
 
-	it('survives a schema upgrade from v1 to v2 with its data', async () => {
-		const v1 = open('u1');
+	it('survives a schema upgrade with its data and gains the outbox', async () => {
+		const v1 = open('u1', SCHEMA_VERSIONS.slice(0, 1));
 		await replaceGroup(v1, snapshot('g1'));
 		v1.close();
 
 		const v2 = open('u1', [
 			...SCHEMA_VERSIONS,
 			{
-				version: 2,
+				version: SCHEMA_VERSIONS.length + 1,
 				stores: { expenses: 'id, group, [group+expense_date], series, paid_by' },
 				upgrade: (tx) =>
 					tx
@@ -75,6 +75,7 @@ describe('mirror database', () => {
 		expect(expenses.map((e) => e.title)).toEqual(['EXPENSE G1-E1']);
 		expect(await v2.participants.count()).toBe(2);
 		expect(await v2.groups.count()).toBe(1);
+		expect(await v2.outbox.count()).toBe(0);
 	});
 
 	it('deletes a mirror and all other mirrors', async () => {

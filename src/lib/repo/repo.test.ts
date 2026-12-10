@@ -3,6 +3,7 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ClientResponseError } from 'pocketbase';
 import { deleteOtherMirrors } from '../db/database.js';
+import { pendingChanges } from '../pending-changes.svelte.js';
 import { syncedFlag, Repo } from './repo.svelte.js';
 import type { SyncSignals } from './sync-signals.js';
 import {
@@ -126,40 +127,137 @@ describe('read-through when offline', () => {
 	});
 });
 
-describe('write-through', () => {
-	it('creates, updates and deletes expenses in the mirror and on the server', async () => {
-		const repo = await signedIn();
-		const store = repo.group('g1');
-		await until(() => store.expenses.length === 1, 'group sync');
-
-		const created = await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
-		await until(() => store.expenses.some((e) => e.id === created.id), 'created row');
-		expect(store.balances.alice.total).toBe(1500 - 1000);
-		expect(remote.groups.get('g1')!.expenses.map((e) => e.title)).toContain('Taxi');
-
-		await store.updateExpense(created.id, formValues('Taxi 2', 'bob', 4000, ['alice', 'bob']));
-		await until(
-			() => store.expenses.find((e) => e.id === created.id)?.title === 'Taxi 2',
-			'update'
-		);
-		expect(store.balances.bob.paid).toBe(4000);
-
-		await store.deleteExpense(created.id);
-		await until(() => store.expenses.length === 1, 'delete');
-		expect(store.balances.bob.paid).toBe(0);
+describe('writes through the outbox', () => {
+	const reachable = () => ({
+		canSync: () => true,
+		online: () => remote.online,
+		reachable: () => {},
+		authRejected: () => {}
 	});
+	const taxi = () => formValues('Taxi', 'bob', 2000, ['alice', 'bob']);
 
-	it('does not touch the mirror when the server rejects the write', async () => {
-		const repo = await signedIn();
+	it('shows a change at once and sends it when the server is reachable', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
 		const store = repo.group('g1');
 		await until(() => store.expenses.length === 1, 'group sync');
 
 		remote.online = false;
-		await expect(store.createExpense(formValues('Nope', 'bob', 100, ['alice']))).rejects.toThrow();
-		expect(store.expenses).toHaveLength(1);
+		const created = await store.createExpense(taxi());
+		await until(() => store.expenses.some((e) => e.id === created.id), 'optimistic row');
+		expect(store.pendingMark(created.id)).toMatchObject({ type: 'create' });
+		expect(store.unsyncedCount).toBe(1);
+		expect(store.balances.alice.total).toBe(1500 - 1000);
+		expect(remote.groups.get('g1')!.expenses).toHaveLength(1);
+		expect(pendingChanges.count).toBe(1);
+
+		remote.online = true;
+		await repo.outbox!.kick();
+		await until(() => store.unsyncedCount === 0, 'outbox drained');
+		expect(store.pendingMark(created.id)).toBeUndefined();
+		expect(remote.groups.get('g1')!.expenses.map((e) => e.title)).toContain('Taxi');
+		expect(remote.creates(created.id)).toBe(1);
+		expect(store.expenses).toHaveLength(2);
+		expect(pendingChanges.count).toBe(0);
 	});
 
-	it('picks up server-side extras (activity) with a refresh after a write', async () => {
+	it('creates, updates and deletes expenses through to the server when online', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		const created = await store.createExpense(taxi());
+		await repo.outbox!.kick();
+		await until(() => store.unsyncedCount === 0, 'create sent');
+		expect(remote.groups.get('g1')!.expenses.map((e) => e.id)).toContain(created.id);
+
+		await store.updateExpense(created.id, formValues('Taxi 2', 'bob', 4000, ['alice', 'bob']));
+		await repo.outbox!.kick();
+		await until(() => store.unsyncedCount === 0, 'update sent');
+		expect(store.expenses.find((e) => e.id === created.id)?.title).toBe('Taxi 2');
+		expect(store.expenses.find((e) => e.id === created.id)?.rev).toBe(2);
+		expect(store.balances.bob.paid).toBe(4000);
+
+		await store.deleteExpense(created.id);
+		await repo.outbox!.kick();
+		await until(() => store.unsyncedCount === 0, 'delete sent');
+		expect(store.expenses).toHaveLength(1);
+		expect(store.balances.bob.paid).toBe(0);
+	});
+
+	it('sends nothing for an expense that was created and deleted while offline', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+		remote.online = false;
+
+		const created = await store.createExpense(taxi());
+		await store.updateExpense(created.id, formValues('Taxi 2', 'bob', 3000, ['alice']));
+		await until(() => store.unsyncedCount === 1, 'edits collapsed into one create');
+		await store.deleteExpense(created.id);
+		await until(() => store.unsyncedCount === 0, 'create dropped');
+
+		remote.online = true;
+		await repo.outbox!.kick();
+		expect(remote.calls.filter((c) => c.includes(created.id))).toHaveLength(0);
+	});
+
+	it('keeps queued changes across a reload and marks them pending', async () => {
+		const first = await signedIn(createRepo({ signals: reachable() }));
+		const store = first.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+		remote.online = false;
+		const created = await store.createExpense(taxi());
+		await until(() => store.unsyncedCount === 1, 'queued');
+		first.close();
+
+		const second = createRepo({ signals: reachable() });
+		void second.switchUser('u1');
+		const again = second.group('g1');
+		await until(() => again.expenses.some((e) => e.id === created.id), 'row after reload');
+		expect(again.pendingMark(created.id)).toBeDefined();
+
+		remote.online = true;
+		await second.outbox!.kick();
+		await until(() => again.unsyncedCount === 0, 'sent after reload');
+		expect(remote.creates(created.id)).toBe(1);
+	});
+
+	it('turns a change somebody else got in before into a conflict the user resolves', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.online = false;
+		await store.updateExpense('e1', formValues('Mine', 'alice', 5000, ['alice', 'bob']));
+		remote.groups.get('g1')!.expenses = remote.groups
+			.get('g1')!
+			.expenses.map((e) => ({ ...e, title: 'Theirs', rev: 2 }));
+		remote.online = true;
+		await repo.outbox!.kick();
+
+		await until(() => repo.outbox!.items[0]?.state === 'conflict', 'conflict');
+		expect(store.pendingMark('e1')?.conflict).toMatchObject({ kind: 'stale' });
+		expect(store.expenses.find((e) => e.id === 'e1')?.title).toBe('Mine');
+
+		await repo.outbox!.resolve(repo.outbox!.items[0].id, 'keep-mine');
+		await until(() => store.unsyncedCount === 0, 'resent');
+		expect(remote.groups.get('g1')!.expenses[0]).toMatchObject({ title: 'Mine', rev: 3 });
+	});
+
+	it('discards a change on request and shows the server version again', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+		remote.online = false;
+		await store.updateExpense('e1', formValues('Mine', 'alice', 5000, ['alice']));
+		await until(() => store.expenses[0].title === 'Mine', 'optimistic edit');
+
+		await repo.outbox!.discard(repo.outbox!.items[0].id);
+		await until(() => store.expenses[0].title === 'Expense e1', 'reverted');
+		expect(store.unsyncedCount).toBe(0);
+	});
+
+	it('picks up server-side extras (activity) once a group has been sent', async () => {
 		const repo = await signedIn();
 		const store = repo.group('g1');
 		await until(() => store.expenses.length === 1, 'group sync');
@@ -175,8 +273,20 @@ describe('write-through', () => {
 			series: '',
 			data: 'Taxi'
 		});
-		await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
+		await store.createExpense(taxi());
 		await until(() => store.activities.length === 1, 'activity after refresh');
+	});
+
+	it('does not confirm a change it could not queue', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		const db = (repo as unknown as { db: { outbox: { add: () => Promise<never> } } }).db;
+		db.outbox.add = () =>
+			Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
+		await expect(store.createExpense(taxi())).rejects.toThrow();
+		expect(store.expenses).toHaveLength(1);
 	});
 
 	it('saves a favourite through the server and the mirror', async () => {
@@ -187,21 +297,6 @@ describe('write-through', () => {
 		await repo.groups.setFavorite('g1', false);
 		await until(() => !repo.groups.favoriteIds.has('g1'), 'unfavourite');
 		expect(remote.prefs).toHaveLength(1);
-	});
-
-	it('reports a full disk without failing the action the server accepted', async () => {
-		const repo = await signedIn();
-		const store = repo.group('g1');
-		await until(() => store.expenses.length === 1, 'group sync');
-
-		const db = (repo as unknown as { db: { expenses: { put: () => Promise<never> } } }).db;
-		db.expenses.put = () =>
-			Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
-
-		const row = await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
-		expect(row.title).toBe('Taxi');
-		expect(repo.health.quotaExceeded).toBe(true);
-		expect(repo.health.nearQuota).toBe(true);
 	});
 });
 

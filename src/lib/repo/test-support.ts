@@ -10,7 +10,12 @@ import type {
 	PrefsRow
 } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
-import type { GroupChanges, PrefsInput, RemoteSource } from './remote.js';
+import {
+	RemoteConflictError,
+	type GroupChanges,
+	type PrefsInput,
+	type RemoteSource
+} from './remote.js';
 
 const STAMP = '2026-01-01 00:00:00.000Z';
 
@@ -133,9 +138,24 @@ export class FakeRemote implements RemoteSource {
 		this.groups.set('g1', snapshot);
 	}
 
+	/** Errors to throw, once each in order, for calls whose name starts with the key. */
+	failures = new Map<string, unknown[]>();
+	/** Expense ids that were deleted, so a later edit of one is a conflict, not a 404. */
+	deletedIds = new Set<string>();
+
 	private check(call: string) {
 		this.calls.push(call);
 		if (!this.online) throw networkError();
+		for (const [prefix, errors] of this.failures) {
+			if (call.startsWith(prefix) && errors.length > 0) throw errors.shift();
+		}
+	}
+
+	private delivered = new Map<string, number>();
+
+	/** How many create requests for an id reached the server, to prove a replay is harmless. */
+	creates(id: string): number {
+		return this.delivered.get(id) ?? 0;
 	}
 
 	async loadOverview(): Promise<OverviewSnapshot> {
@@ -209,19 +229,27 @@ export class FakeRemote implements RemoteSource {
 		values: ExpenseFormValues,
 		clientId?: string
 	): Promise<ExpenseRow> {
-		this.check(`createExpense:${groupId}`);
 		const id = clientId ?? `new${this.nextId++}`;
+		this.check(`createExpense:${id}`);
+		this.delivered.set(id, (this.delivered.get(id) ?? 0) + 1);
+		const snapshot = this.groups.get(groupId);
+		if (!snapshot) throw new ClientResponseError({ status: 404, response: {} });
+		const existing = snapshot.expenses.find((e) => e.id === id);
+		if (existing) return structuredClone(existing);
+		if (this.deletedIds.has(id)) throw new RemoteConflictError('deleted', null);
 		const row = {
 			...expenseRow(
 				id,
 				groupId,
 				values.paidBy,
 				values.amount,
-				values.paidFor.map((p) => p.participant)
+				values.paidFor.map((p) => p.participant),
+				values.expenseDate
 			),
-			title: values.title
+			title: values.title,
+			notes: values.notes ?? ''
 		};
-		this.groups.get(groupId)!.expenses.push(row);
+		snapshot.expenses.push(row);
 		return structuredClone(row);
 	}
 
@@ -229,29 +257,52 @@ export class FakeRemote implements RemoteSource {
 		groupId: string,
 		expenseId: string,
 		values: ExpenseFormValues,
-		_baseRev?: number
+		baseRev?: number
 	): Promise<ExpenseRow> {
 		this.check(`updateExpense:${expenseId}`);
-		const snapshot = this.groups.get(groupId)!;
+		const snapshot = this.groups.get(groupId);
+		if (!snapshot) throw new ClientResponseError({ status: 404, response: {} });
+		const current = snapshot.expenses.find((e) => e.id === expenseId);
+		if (!current) {
+			if (baseRev !== undefined && this.deletedIds.has(expenseId)) {
+				throw new RemoteConflictError('deleted', null);
+			}
+			throw new ClientResponseError({ status: 404, response: {} });
+		}
+		if (baseRev !== undefined && baseRev !== current.rev) {
+			throw new RemoteConflictError('stale', structuredClone(current));
+		}
 		const row = {
 			...expenseRow(
 				expenseId,
 				groupId,
 				values.paidBy,
 				values.amount,
-				values.paidFor.map((p) => p.participant)
+				values.paidFor.map((p) => p.participant),
+				values.expenseDate
 			),
 			title: values.title,
-			rev: 2
+			notes: values.notes ?? '',
+			rev: current.rev + 1
 		};
 		snapshot.expenses = snapshot.expenses.map((e) => (e.id === expenseId ? row : e));
 		return structuredClone(row);
 	}
 
-	async deleteExpense(groupId: string, expenseId: string, _baseRev?: number): Promise<void> {
+	async deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void> {
 		this.check(`deleteExpense:${expenseId}`);
-		const snapshot = this.groups.get(groupId)!;
+		const snapshot = this.groups.get(groupId);
+		if (!snapshot) throw new ClientResponseError({ status: 404, response: {} });
+		const current = snapshot.expenses.find((e) => e.id === expenseId);
+		if (!current) {
+			if (this.deletedIds.has(expenseId)) return;
+			throw new ClientResponseError({ status: 404, response: {} });
+		}
+		if (baseRev !== undefined && baseRev !== current.rev) {
+			throw new RemoteConflictError('stale', structuredClone(current));
+		}
 		snapshot.expenses = snapshot.expenses.filter((e) => e.id !== expenseId);
+		this.deletedIds.add(expenseId);
 	}
 
 	async savePrefs(input: PrefsInput): Promise<PrefsRow> {

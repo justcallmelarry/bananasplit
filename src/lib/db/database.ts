@@ -1,4 +1,5 @@
 import Dexie, { type Table, type Transaction } from 'dexie';
+import type { OutboxOp } from '../outbox/types.js';
 import type {
 	ActivityRow,
 	CategoryRow,
@@ -40,6 +41,10 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
 			documents: 'id, group, expense',
 			meta: 'key'
 		}
+	},
+	{
+		version: 2,
+		stores: { outbox: '++seq, group, expense, status' }
 	}
 ];
 
@@ -63,6 +68,7 @@ export class MirrorDb extends Dexie {
 	declare prefs: Table<PrefsRow, string>;
 	declare documents: Table<DocumentRow, string>;
 	declare meta: Table<MetaRow, string>;
+	declare outbox: Table<OutboxOp, number>;
 
 	constructor(
 		readonly userId: string,

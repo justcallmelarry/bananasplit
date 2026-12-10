@@ -9,7 +9,6 @@
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
-	import { serverFieldErrors } from '#lib/groups/expense-save.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
@@ -44,13 +43,7 @@
 
 	async function submit(values: ExpenseFormValues) {
 		if (!expense) return;
-		try {
-			await store.updateExpense(expense.id, values);
-		} catch (err) {
-			const errors = serverFieldErrors(err);
-			if (errors) return errors;
-			throw err;
-		}
+		await store.updateExpense(expense.id, values);
 		if (values.saveDefaultSplittingOptions) {
 			try {
 				await repo.groups.savePrefs({

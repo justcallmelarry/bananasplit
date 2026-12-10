@@ -1,0 +1,98 @@
+import type { MirrorDb } from './database.js';
+import { planEnqueue } from '../outbox/plan.js';
+import type { EnqueuePlan, NewOp, OutboxOp } from '../outbox/types.js';
+
+/**
+ * Queues a change in the outbox, collapsing it into the expense's last queued change where that is
+ * safe (`planEnqueue`). One transaction, so two tabs cannot interleave their reads and writes.
+ */
+export function enqueueOp(db: MirrorDb, incoming: NewOp): Promise<EnqueuePlan['kind']> {
+	return db.transaction('rw', db.outbox, async () => {
+		const ops = await db.outbox.where('expense').equals(incoming.expense).toArray();
+		const last = ops.sort((a, b) => (a.seq as number) - (b.seq as number)).at(-1);
+		const plan = planEnqueue(last, incoming);
+		if (plan.kind === 'append') await db.outbox.add(plan.op);
+		else if (plan.kind === 'replace') await db.outbox.put(plan.op);
+		else if (plan.kind === 'drop') await db.outbox.delete(plan.seq);
+		return plan.kind;
+	});
+}
+
+/** Every queued change, in the order they must reach the server. */
+export function listOps(db: MirrorDb): Promise<OutboxOp[]> {
+	return db.outbox.orderBy('seq').toArray();
+}
+
+export function patchOp(db: MirrorDb, seq: number, patch: Partial<OutboxOp>): Promise<number> {
+	return db.outbox.update(seq, patch);
+}
+
+export function removeOp(db: MirrorDb, seq: number): Promise<void> {
+	return db.outbox.delete(seq);
+}
+
+/** A failed change, edited or not, goes back in line. */
+export function retryOp(db: MirrorDb, seq: number): Promise<number> {
+	return db.outbox.update(seq, {
+		status: 'pending',
+		failure: null,
+		lastError: '',
+		attempts: 0
+	});
+}
+
+export type ConflictResolution =
+	/** Resend my change against the server's current revision. */
+	| { kind: 'keep-mine' }
+	/** Drop my change and show the server's expense. */
+	| { kind: 'take-theirs' }
+	/** My edit of an expense somebody deleted, made again as a new expense. */
+	| { kind: 'restore-as-new'; newId: string };
+
+/**
+ * Settles a conflicted change. All of it happens in one transaction, so the screen never shows
+ * the change half resolved.
+ */
+export function resolveConflict(
+	db: MirrorDb,
+	seq: number,
+	resolution: ConflictResolution
+): Promise<void> {
+	return db.transaction('rw', [db.outbox, db.expenses, db.documents], async () => {
+		const op = await db.outbox.get(seq);
+		if (!op || op.status !== 'conflict' || !op.conflict) return;
+		const { conflict } = op;
+
+		if (resolution.kind === 'take-theirs') {
+			if (conflict.kind === 'stale') await db.expenses.put(conflict.theirs);
+			else {
+				await db.expenses.delete(op.expense);
+				await db.documents.where('expense').equals(op.expense).delete();
+			}
+			await db.outbox.delete(seq);
+		} else if (resolution.kind === 'keep-mine' && conflict.kind === 'stale') {
+			await db.outbox.update(seq, {
+				baseRev: conflict.theirs.rev,
+				status: 'pending',
+				conflict: null,
+				lastError: '',
+				attempts: 0
+			});
+		} else if (
+			resolution.kind === 'restore-as-new' &&
+			conflict.kind === 'deleted' &&
+			op.type === 'update'
+		) {
+			await db.expenses.delete(op.expense);
+			await db.outbox.update(seq, {
+				type: 'create',
+				expense: resolution.newId,
+				baseRev: null,
+				status: 'pending',
+				conflict: null,
+				lastError: '',
+				attempts: 0
+			});
+		}
+	});
+}
