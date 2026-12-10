@@ -1,3 +1,4 @@
+import './zod-config.js';
 import * as z from 'zod';
 import { getCurrency, type Currency } from './currency.js';
 import { parseDecimalInput, parseMoneyInput, type ParseMoneyError } from './money.js';

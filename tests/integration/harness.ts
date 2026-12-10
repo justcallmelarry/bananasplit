@@ -76,7 +76,8 @@ async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
  */
 export async function startPocketBase(
 	env: Record<string, string> = {},
-	serveArgs: string[] = []
+	serveArgs: string[] = [],
+	options: { createSuperuser?: boolean } = {}
 ): Promise<string> {
 	if (instance) throw new Error('PocketBase already started for this test file');
 	const bin = inject('pocketbaseBin');
@@ -90,14 +91,17 @@ export async function startPocketBase(
 		'--automigrate=false'
 	];
 
-	// Runs the migrations and creates the superuser before the server holds the DB.
-	await promisify(execFile)(bin, [
-		'superuser',
-		'upsert',
-		SUPERUSER_EMAIL,
-		SUPERUSER_PASSWORD,
-		...common
-	]);
+	// Runs the migrations and creates the superuser before the server holds the DB. A test of the
+	// first-run bootstrap leaves it out and lets the server's environment create one.
+	if (options.createSuperuser !== false) {
+		await promisify(execFile)(bin, [
+			'superuser',
+			'upsert',
+			SUPERUSER_EMAIL,
+			SUPERUSER_PASSWORD,
+			...common
+		]);
+	}
 
 	const mail = new MailCatcher();
 	const smtpPort = await mail.start();
@@ -137,6 +141,7 @@ export async function startPocketBase(
 			if (!(err instanceof PortTaken) || attempt >= 5) {
 				if (proc.exitCode === null) proc.kill('SIGTERM');
 				await mail.stop();
+				await rm(dir, { recursive: true, force: true });
 				throw err;
 			}
 		}
@@ -158,13 +163,17 @@ export async function stopPocketBase() {
 	await rm(dir, { recursive: true, force: true });
 }
 
-/** Replaces this file's PocketBase with a fresh one (empty DB) started with `env` and `serveArgs`. */
+/**
+ * Replaces this file's PocketBase with a fresh one (empty DB) started with `env` and `serveArgs`.
+ * `createSuperuser: false` starts it without the test superuser.
+ */
 export async function restartPocketBase(
 	env: Record<string, string> = {},
-	serveArgs: string[] = []
+	serveArgs: string[] = [],
+	options: { createSuperuser?: boolean } = {}
 ): Promise<string> {
 	await stopPocketBase();
-	return startPocketBase(env, serveArgs);
+	return startPocketBase(env, serveArgs, options);
 }
 
 /**

@@ -12,7 +12,8 @@ docker compose up --build
 ```
 
 The app is served at <http://localhost:8090>, the PocketBase admin UI at <http://localhost:8090/_/>.
-On first start, create the admin (superuser) with the link PocketBase prints in the logs.
+On first start, create the admin (superuser) with the link PocketBase prints in the logs, or set
+`SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD` to have one created.
 
 Prebuilt multi-arch images (amd64, arm64) are published to GitHub Container Registry for every
 release tag:
@@ -34,7 +35,8 @@ All configuration is through environment variables, listed with comments in
   every start; unset or blank leaves the stored setting alone.
 - `ENABLE_*`, `DEFAULT_CURRENCY_CODE`: served to the app at `/api/bananasplit/config`.
 
-Details: [ARCHITECTURE.md](ARCHITECTURE.md#deployment-config-env-vars).
+Details: [ARCHITECTURE.md](ARCHITECTURE.md#deployment-config-env-vars). For a public deployment
+(reverse proxy, rate limits, backups, the admin UI) read [docs/hardening.md](docs/hardening.md).
 
 ## Development
 

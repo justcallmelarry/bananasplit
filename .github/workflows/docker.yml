@@ -37,8 +37,25 @@ jobs:
           curl -fsS http://127.0.0.1:8090/api/health
           curl -fsS http://127.0.0.1:8090/ | grep -q '<html'
           curl -fsS http://127.0.0.1:8090/api/bananasplit/config
+      - name: Smoke test hardening (non-root, headers, CORS)
+        run: |
+          test "$(docker exec smoke sh -c 'stat -c %U /proc/$(pidof pocketbase)')" = pocketbase
+          curl -fsSI http://127.0.0.1:8090/ | grep -qi '^content-security-policy:'
+          curl -fsSI http://127.0.0.1:8090/api/health | grep -qi '^x-content-type-options: nosniff'
+          if curl -fsSI -H 'Origin: https://evil.example' http://127.0.0.1:8090/api/health | grep -qi '^access-control-allow-origin:'; then
+            echo 'CORS is open to other origins'; exit 1
+          fi
+          test "$(docker inspect --format '{{.State.Health.Status}}' smoke)" != unhealthy
       - if: failure()
         run: docker logs smoke
+
+      - name: Scan the image for vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: bananasplit:smoke
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
 
       - uses: docker/login-action@v4.8.0
         if: startsWith(github.ref, 'refs/tags/v')

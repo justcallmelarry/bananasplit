@@ -1,3 +1,4 @@
+import './zod-config.js';
 import * as z from 'zod';
 import { PASSWORD, USER_NAME } from './rules.js';
 

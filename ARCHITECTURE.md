@@ -59,6 +59,15 @@ Verified facts about 0.43.1 (add to this list as you learn more):
   `*:confirmPasswordReset`, `*:requestEmailChange`, `*:confirmEmailChange`, `*:requestOTP`,
   `*:list|view|create|update|delete|file`, `<collection>:<tag>`, paths (`/api/`, `POST /a/b`).
   Limits are per IP; audience `''`, `@guest` or `@auth`; superusers are never limited.
+- `routerUse` middleware runs before the route handler, so it sets response headers that a handler
+  or PocketBase's own file route may still overwrite; `hooks/security.pb.js` uses it for security
+  headers and for refusing oversized or length-less bodies on the app's own routes.
+- A `*.pb.js` handler cannot read top-level `const`s, but a `require()`d lib keeps module state per
+  runtime (the CSP script-hash cache in `hooks/lib/security-headers.js` relies on it).
+- PocketBase serves every origin through CORS unless `--origins` lists some (an empty value still
+  means `*`).
+- Backups: the cron job is `__pbAutoBackup__`; `POST /api/backups {name}` makes one and a restore is
+  an unzip into an empty data dir.
 - Path rate-limit labels match by prefix, and **the first matching rule in the list applies**, not
   the most specific: a `/api/bananasplit/invite/` rule placed after `/api/` never fires (checked by
   `tests/integration/invite.test.ts`). Insert specific path rules before `/api/`.
@@ -283,6 +292,9 @@ Update this table when a ticket installs a package or bumps a version.
 
 ### Deployment: single container
 
+Production hardening (rate limits, headers and CSP, body limits, proxy, backups, non-root
+container) is described and checked off in [docs/hardening.md](docs/hardening.md).
+
 - Multi-stage Dockerfile: a Node (current LTS) stage builds the SPA into `/pb/pb_public`; the final
   alpine image has the PocketBase binary (downloaded from the new host, amd64 + arm64),
   `migrations/` copied to `/pb/pb_migrations` and `hooks/` to `/pb/pb_hooks`.
@@ -292,6 +304,9 @@ Update this table when a ticket installs a package or bumps a version.
   `--build-arg PB_VERSION=x.y.z`) and downloads the binary for `TARGETARCH`.
 - First run: create the superuser from the installer link PocketBase prints in the logs, or run
   `/pb/pocketbase superuser upsert EMAIL PASSWORD --dir=/pb/pb_data` in the container.
+- The image runs PocketBase as the non-root user `pocketbase` (uid 10001) through
+  `docker-entrypoint.sh`, which fixes the ownership of `/pb/pb_data` when started as root and sets
+  `--origins` (no cross-origin access unless `CORS_ORIGINS` says so); it has a `HEALTHCHECK`.
 - Schema changes only through `migrations/`. The image runs `serve --automigrate=false`, so
   collection edits in a deployed admin UI (`/_/`) change the database but write no migration file;
   they are not in the repo and a fresh deploy will not have them. Make schema changes locally with
@@ -320,23 +335,31 @@ defaultCurrencyCode }`.
 Applied by `hooks/settings.pb.js` on every boot; env wins over the admin UI, unset or empty vars
 leave the stored setting alone. `compose.yml` passes them through and `.env.example` lists them.
 
-| Var                                       | Effect                                                               |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `TZ`                                      | server timezone (IANA name; empty = UTC): "today" for dates          |
-| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)             |
-| `SMTP_HOST`                               | enables SMTP with this host                                          |
-| `SMTP_PORT`                               | default 587                                                          |
-| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                            |
-| `SMTP_TLS`                                | `true` for implicit TLS                                              |
-| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)      |
-| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                     |
-| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41)                      |
-| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                          |
-| `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                      |
-| `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                            |
-| `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                  |
-| `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)              |
-| `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever) |
+| Var                                       | Effect                                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `TZ`                                      | server timezone (IANA name; empty = UTC): "today" for dates                               |
+| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)                                  |
+| `SMTP_HOST`                               | enables SMTP with this host                                                               |
+| `SMTP_PORT`                               | default 587                                                                               |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                                                 |
+| `SMTP_TLS`                                | `true` for implicit TLS                                                                   |
+| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                           |
+| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                                          |
+| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41)                                           |
+| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                                               |
+| `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                                           |
+| `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
+| `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
+| `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
+| `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
+| `TRUSTED_PROXY_HEADERS`                   | `trustedProxy.headers`, comma-separated; the client IP for rate limits                    |
+| `FORCE_HSTS`                              | send `Strict-Transport-Security` (read per request by security.pb.js)                     |
+| `CORS_ORIGINS`                            | `--origins` of `serve`, set by `docker-entrypoint.sh` (default: none)                     |
+| `HIDE_ADMIN_CONTROLS`                     | `meta.hideControls` (compose defaults to `true`)                                          |
+| `LOGS_MAX_DAYS`                           | `logs.maxDays` (default 7)                                                                |
+| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD`   | creates a superuser on boot only if there is none                                         |
+| `BACKUP_CRON`, `BACKUP_MAX_KEEP`          | `backups.cron`, `backups.cronMaxKeep`                                                     |
+| `BACKUP_S3_*`                             | `backups.s3` (`BUCKET`, `REGION`, `ENDPOINT`, `ACCESS_KEY`, `SECRET`, `FORCE_PATH_STYLE`) |
 
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
 Feature flags and the default currency reach the SPA through the runtime-config route below.
