@@ -189,6 +189,40 @@ many groups there are (groups, participant counts, latest expense dates, favouri
 expenses. `favorite` is the caller's own `user_group_prefs.favorite`. The order is not specified:
 the client sorts. Only groups the caller is a member of are listed.
 
+### `PUT /api/bananasplit/groups/{groupId}`
+
+Edits a group and its participants (bananasplit#26). Any member may call it; a stranger gets 404.
+
+```json
+{
+	"name": "Trip",
+	"information": "",
+	"currency": "€",
+	"currencyCode": "EUR",
+	"participants": [{ "id": "abcdefghij12345", "name": "Alice" }, { "name": "New person" }]
+}
+```
+
+`participants` is the complete new list. An entry with an `id` keeps that participant (renamed
+when the name differs; the account link is untouched), an entry without one is created, and an
+existing participant that is not listed is deleted. Rules and error keys are those of the create
+form (`min2`, `max50`, `duplicateParticipantName`, ...), by path, plus `participants.N.id:
+invalid` (wrong type or length, or listed twice).
+
+| Status | When                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 200    | `{ "id": "<groupId>" }`                                                                                                         |
+| 400    | field errors                                                                                                                    |
+| 409    | `participants: participantInUse` (an expense names it), `participants: participantLinked`, `participants.N.id: participantGone` |
+
+A rejected edit changes nothing. Success logs one `UPDATE_GROUP` activity. `owner`, `members`,
+`invite_key`, `delete_at` and `rev` in the body are ignored.
+
+### `POST /api/bananasplit/groups/{groupId}/invite/regenerate`
+
+Owner only: 403 for another member, 404 for a stranger. Gives the group a new `invite_key`;
+the previous invite link answers 404 from then on. Responds `{ "inviteKey": "…" }`.
+
 ## Sync (bananasplit#55)
 
 `hooks/sync.pb.js` with the logic in `hooks/lib/sync.js`. For the offline mirror (see

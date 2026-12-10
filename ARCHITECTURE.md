@@ -111,6 +111,8 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `dexie`                          | 4.4.7        | IndexedDB mirror and live queries (bananasplit#54)                       |
 | `fake-indexeddb`                 | 6.2.9        | IndexedDB in the unit tests                                              |
 | `dayjs`                          | 1.11.23      | date maths in the stats and date-group libs (bananasplit#13)             |
+| `qrcode`                         | 1.5.4        | invite QR code, loaded on demand (bananasplit#26)                        |
+| `@types/qrcode`                  | 1.5.6        |                                                                          |
 
 Known blockers:
 
@@ -235,6 +237,21 @@ Update this table when a ticket installs a package or bumps a version.
   cannot leave groups you have created." and no request. Leave calls
   `POST /api/bananasplit/groups/{id}/leave`, which bananasplit#27 adds. The card has a `balance`
   slot for the global balance (bananasplit#38).
+- Group settings (bananasplit#26): `/groups/[groupId]/settings` is the create-group form
+  (`GroupForm`, `ParticipantsEditor`) filled from the mirror, plus an invite section. Saving is
+  online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}` through
+  `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store and **remounts the form**
+  (`{#key}`), so participants created by the save carry their ids; without that a second save
+  would send them as new again. Each existing participant shows a chip (You, Member, Guest) and
+  the reason it cannot be removed, computed from the mirror by `participantNote`
+  (`#lib/groups/group-settings.ts`): linked to an account, or named by an expense. The server
+  enforces the same rules (409), so a stale mirror only gets the error later. Changing the
+  currency of a group with expenses shows a warning that amounts are not converted. The invite
+  section (`InviteLink`) copies the link, shows a QR code, offers `navigator.share` where the
+  browser has it, and for the owner makes a new link behind a confirmation. Copy and QR work
+  offline: the link is built from the mirrored `invite_key` and `location.origin`
+  (`inviteUrl`). The QR image is a PNG data URL from `qrcode` with its default colours (dark on
+  white in both themes, so it scans), imported on demand by `inviteQrDataUrl`.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -855,6 +872,24 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     `transaction`) and `hooks/lib/invite.js`. An error thrown straight out of `runInTransaction`
     reaches the client as a generic 400. Use `transaction(app, fn)`: anything `fn` throws rolls
     back and is rethrown with its own status and data.
+- Group settings routes (bananasplit#26, `hooks/groups.pb.js`, logic in
+  `hooks/lib/group-settings.js`), verified users only:
+  - `PUT /api/bananasplit/groups/{groupId}`: any member may edit (as in Spliit). Body is the group
+    form's output, `participants` being the **whole new list**: an entry with an `id` is renamed
+    (its `user` link is never touched), one without is created, an existing participant that is
+    missing is deleted. Validation is `validateUpdateGroup`, the same rules, keys and paths as
+    `groupFormSchema` plus `participants.N.id`. 409 when a participant to delete is named by an
+    expense (payer or paid-for) or linked to an account (`participants: participantInUse |
+participantLinked`), or when a listed id no longer exists (`participants.N.id:
+participantGone`); deleting such a participant would cascade-delete expenses or leave a member
+    with no participant. Deletes run first, then renames (through placeholder names when a rename
+    takes a name another row still holds, so swaps work), then creates. One transaction; logs
+    one `UPDATE_GROUP` activity (`data` = the group name, `participant` = the editor's). Because
+    the list is complete, a participant someone else added a moment earlier is deleted by an edit
+    made from a stale form; the same last-writer-wins as Spliit.
+  - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
+    member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
+    once. Responds `{ inviteKey }`.
 - Expense write routes (bananasplit#22, `hooks/expenses.pb.js`): `POST
 /api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
   Verified members only; anyone else, an unknown group and an expense of another group get the

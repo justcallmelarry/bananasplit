@@ -35,3 +35,31 @@ export async function leaveGroup(groupId: string): Promise<void> {
 		method: 'POST'
 	});
 }
+
+/**
+ * Saves the group form of an existing group: the group's fields and its whole participant list
+ * (entries with an `id` are kept or renamed, entries without are new, missing ones are deleted).
+ * Failures are `ClientResponseError`s; field errors carry the schema keys by path, and a 409
+ * names the participant that cannot be removed (`participantInUse`, `participantLinked`).
+ */
+export async function updateGroup(groupId: string, values: GroupFormValues): Promise<void> {
+	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}`, {
+		method: 'PUT',
+		body: {
+			name: values.name,
+			information: values.information ?? '',
+			currency: values.currency,
+			currencyCode: values.currencyCode ?? '',
+			participants: values.participants.map(({ id, name }) => (id ? { id, name } : { name }))
+		}
+	});
+}
+
+/** Gives the group a new invite key (owner only) and returns it; the old link stops working. */
+export async function regenerateInvite(groupId: string): Promise<string> {
+	const { inviteKey } = await pb.send<{ inviteKey: string }>(
+		`/api/bananasplit/groups/${encodeURIComponent(groupId)}/invite/regenerate`,
+		{ method: 'POST' }
+	);
+	return inviteKey;
+}

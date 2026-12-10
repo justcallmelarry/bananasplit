@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fieldErrors } from '../form-errors.js';
 import { groupFormSchema } from '../schemas.js';
-import { validateCreateGroup, type FieldErrors } from './group-input.js';
+import { validateCreateGroup, validateUpdateGroup, type FieldErrors } from './group-input.js';
 
 function zodErrors(body: unknown): FieldErrors | null {
 	const result = groupFormSchema.safeParse(body);
@@ -98,6 +98,22 @@ describe('parity with groupFormSchema', () => {
 			{ ...valid, participants: [{ name: 'Bob' }, { name: ' bob' }, { name: 'BOB' }] }
 		],
 		['duplicate and short', { ...valid, participants: [{ name: 'A' }, { name: 'a' }] }],
+		[
+			'ids',
+			{ ...valid, participants: [{ id: 'abcdefghij12345', name: 'Alice' }, { name: 'Bob' }] }
+		],
+		['empty id', { ...valid, participants: [{ id: '', name: 'Alice' }, { name: 'Bob' }] }],
+		['long id', { ...valid, participants: [{ id: 'x'.repeat(16), name: 'Alice' }] }],
+		['numeric id', { ...valid, participants: [{ id: 3, name: 'Alice' }] }],
+		['null id', { ...valid, participants: [{ id: null, name: 'Alice' }] }],
+		[
+			'empty id and a duplicate',
+			{ ...valid, participants: [{ id: '', name: 'Alice' }, { name: 'alice' }] }
+		],
+		[
+			'numeric id and a duplicate',
+			{ ...valid, participants: [{ id: 3, name: 'Alice' }, { name: 'alice' }] }
+		],
 		['bad element types', { ...valid, participants: [null, { name: 3 }, {}, { name: 'Al' }] }],
 		['type garbage', { name: null, currency: 5, currencyCode: 7, participants: 'x' }],
 		['empty object', {}]
@@ -123,8 +139,14 @@ describe('parity with groupFormSchema', () => {
 			fc.string({ unit: fc.constantFrom('a', 'A', ' ', '🦄', 'é', 'É'), maxLength: 52 })
 		);
 		const anything = fc.oneof(fc.constant(undefined), fc.constant(null), fc.integer(), text);
+		const id = fc.oneof(
+			fc.constantFrom('', 'abcdefghij12345', 'x'.repeat(16), 'a'),
+			fc.integer(),
+			fc.constant(null)
+		);
 		const participant = fc.oneof(
 			{ weight: 8, arbitrary: fc.record({ name: text }) },
+			{ weight: 2, arbitrary: fc.record({ name: text, id }, { requiredKeys: ['name'] }) },
 			{ weight: 1, arbitrary: fc.record({ name: anything }, { requiredKeys: [] }) },
 			{ weight: 1, arbitrary: anything }
 		);
@@ -152,5 +174,44 @@ describe('parity with groupFormSchema', () => {
 			}),
 			{ numRuns: 2000 }
 		);
+	});
+});
+
+describe('validateUpdateGroup', () => {
+	it('keeps the id of participants that exist and drops `me`', () => {
+		const result = validateUpdateGroup({
+			...valid,
+			name: ' Trip ',
+			me: 5,
+			participants: [{ id: 'abcdefghij12345', name: ' Alice ' }, { name: 'Bob' }]
+		});
+		expect(result).toEqual({
+			value: {
+				name: 'Trip',
+				information: 'Flights booked',
+				currency: '€',
+				currencyCode: 'EUR',
+				participants: [{ id: 'abcdefghij12345', name: 'Alice' }, { name: 'Bob' }]
+			},
+			errors: null
+		});
+	});
+
+	it('reports a bad id at its path', () => {
+		expect(
+			validateUpdateGroup({ ...valid, participants: [{ id: 7, name: 'Alice' }] }).errors
+		).toEqual({ 'participants.0.id': 'invalid' });
+	});
+
+	it('reports the same errors as group creation for the shared fields', () => {
+		const bad = { ...valid, name: 'x', participants: [{ name: 'Al' }, { name: 'al' }] };
+		expect(validateUpdateGroup(bad).errors).toEqual(validateCreateGroup(bad).errors);
+	});
+
+	it('creation ignores ids', () => {
+		expect(
+			validateCreateGroup({ ...valid, participants: [{ id: 'abcdefghij12345', name: 'Alice' }] })
+				.value?.participants
+		).toEqual([{ name: 'Alice' }]);
 	});
 });

@@ -5,6 +5,7 @@ import {
 	GROUP_NAME,
 	GROUP_PARTICIPANTS,
 	PARTICIPANT_NAME,
+	RECORD_ID_MAX,
 	textLength
 } from '../rules.js';
 
@@ -23,6 +24,11 @@ export type CreateGroupInput = {
 	participants: { name: string }[];
 	/** Index of the creator's participant; null creates one from the user's name. */
 	me: number | null;
+};
+
+/** What a group edit sends: the form's output, with the id of each participant that already exists. */
+export type UpdateGroupInput = Omit<CreateGroupInput, 'me' | 'participants'> & {
+	participants: { id?: string; name: string }[];
 };
 
 export type Validated<T> = { value: T; errors: null } | { value: null; errors: FieldErrors };
@@ -48,13 +54,22 @@ function limitedText(
 	return text;
 }
 
+type GroupBody = Omit<UpdateGroupInput, 'participants'> & {
+	participants: { id?: string; name: string }[];
+	me: number | null;
+};
+
 /**
- * The server's copy of `groupFormSchema` (#lib/schemas.ts) plus `me`, without zod so it runs in
- * the PocketBase hooks. Same limits, keys and paths; a parity test keeps them in step.
+ * The server's copy of `groupFormSchema` (#lib/schemas.ts), without zod so it runs in the
+ * PocketBase hooks. Same limits, keys and paths; a parity test keeps them in step. `withMe` also
+ * checks the creator's index (`me`), which only group creation has.
  */
-export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> {
+function validateGroupBody(body: unknown, withMe: boolean): Validated<GroupBody> {
 	if (!isObject(body)) return { value: null, errors: { '': 'invalid' } };
 	const errors: FieldErrors = {};
+	// An id of the right type but the wrong length fails a check; zod still runs the duplicate
+	// refinement after that, unlike after a wrong type.
+	const lengthOnly = new Set<string>();
 
 	const name = limitedText(errors, 'name', body.name, GROUP_NAME, { min: 'min2', max: 'max50' });
 
@@ -77,7 +92,7 @@ export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> 
 		else currencyCode = body.currencyCode;
 	}
 
-	const participants: { name: string }[] = [];
+	const participants: { id?: string; name: string }[] = [];
 	let participantsChecked = false;
 	if (!Array.isArray(body.participants)) {
 		errors.participants = 'invalid';
@@ -99,14 +114,30 @@ export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> 
 				PARTICIPANT_NAME,
 				{ min: 'min2', max: 'max50' }
 			);
-			participants.push({ name: participantName });
+			const participant: { id?: string; name: string } = { name: participantName };
+			if (item.id !== undefined) {
+				const path = `participants.${i}.id`;
+				if (typeof item.id !== 'string') {
+					errors[path] = 'invalid';
+				} else {
+					if (item.id.length < 1 || item.id.length > RECORD_ID_MAX) {
+						errors[path] = 'invalid';
+						lengthOnly.add(path);
+					}
+					participant.id = item.id;
+				}
+			}
+			participants.push(participant);
 		});
 	}
 
 	// zod runs the schema's duplicate check only when nothing in the body has the wrong type; the
 	// length errors above don't stop it. Case-insensitive, like the participants (group, name)
 	// unique index, and an entry keeps its first error.
-	if (participantsChecked && !Object.values(errors).includes('invalid')) {
+	const wrongType = Object.entries(errors).some(
+		([path, key]) => key === 'invalid' && !lengthOnly.has(path)
+	);
+	if (participantsChecked && !wrongType) {
 		const seen = new Set<string>();
 		participants.forEach(({ name: participantName }, i) => {
 			const key = participantName.toLowerCase();
@@ -117,7 +148,7 @@ export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> 
 
 	// The range is only checked against a usable list; a bad list already has its own error.
 	let me: number | null = null;
-	if (body.me !== undefined && body.me !== null) {
+	if (withMe && body.me !== undefined && body.me !== null) {
 		const isIndex = typeof body.me === 'number' && Number.isInteger(body.me) && body.me >= 0;
 		if (!isIndex) errors.me = 'invalid';
 		else if (
@@ -130,4 +161,21 @@ export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> 
 
 	if (Object.keys(errors).length) return { value: null, errors };
 	return { value: { name, information, currency, currencyCode, participants, me }, errors: null };
+}
+
+export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> {
+	const { value, errors } = validateGroupBody(body, true);
+	if (errors) return { value: null, errors };
+	return {
+		value: { ...value, participants: value.participants.map(({ name }) => ({ name })) },
+		errors: null
+	};
+}
+
+/** The edit of an existing group: the same fields, and participants may carry their `id`. */
+export function validateUpdateGroup(body: unknown): Validated<UpdateGroupInput> {
+	const { value, errors } = validateGroupBody(body, false);
+	if (errors) return { value: null, errors };
+	const { me: _me, ...rest } = value;
+	return { value: rest, errors: null };
 }

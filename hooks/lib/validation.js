@@ -1,8 +1,37 @@
 // Generated from src/lib/validation/index.ts by `npm run build:hooks`. Do not edit.
 var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+var __objRest = (source, exclude) => {
+  var target = {};
+  for (var prop in source)
+    if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+      target[prop] = source[prop];
+  if (source != null && __getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(source)) {
+      if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+        target[prop] = source[prop];
+    }
+  return target;
+};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -26,7 +55,8 @@ __export(index_exports, {
   textLength: () => textLength,
   validateCreateGroup: () => validateCreateGroup,
   validateExpenseInput: () => validateExpenseInput,
-  validateJoinGroup: () => validateJoinGroup
+  validateJoinGroup: () => validateJoinGroup,
+  validateUpdateGroup: () => validateUpdateGroup
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -65,9 +95,10 @@ function limitedText(errors, path, value, { min, max }, keys) {
   else if (textLength(text) > max) errors[path] = keys.max;
   return text;
 }
-function validateCreateGroup(body) {
+function validateGroupBody(body, withMe) {
   if (!isObject(body)) return { value: null, errors: { "": "invalid" } };
   const errors = {};
+  const lengthOnly = /* @__PURE__ */ new Set();
   const name = limitedText(errors, "name", body.name, GROUP_NAME, { min: "min2", max: "max50" });
   let information = "";
   if (body.information !== void 0) {
@@ -107,10 +138,26 @@ function validateCreateGroup(body) {
         PARTICIPANT_NAME,
         { min: "min2", max: "max50" }
       );
-      participants.push({ name: participantName });
+      const participant = { name: participantName };
+      if (item.id !== void 0) {
+        const path = `participants.${i}.id`;
+        if (typeof item.id !== "string") {
+          errors[path] = "invalid";
+        } else {
+          if (item.id.length < 1 || item.id.length > RECORD_ID_MAX) {
+            errors[path] = "invalid";
+            lengthOnly.add(path);
+          }
+          participant.id = item.id;
+        }
+      }
+      participants.push(participant);
     });
   }
-  if (participantsChecked && !Object.values(errors).includes("invalid")) {
+  const wrongType = Object.entries(errors).some(
+    ([path, key]) => key === "invalid" && !lengthOnly.has(path)
+  );
+  if (participantsChecked && !wrongType) {
     const seen = /* @__PURE__ */ new Set();
     participants.forEach(({ name: participantName }, i) => {
       var _a, _b;
@@ -120,7 +167,7 @@ function validateCreateGroup(body) {
     });
   }
   let me = null;
-  if (body.me !== void 0 && body.me !== null) {
+  if (withMe && body.me !== void 0 && body.me !== null) {
     const isIndex = typeof body.me === "number" && Number.isInteger(body.me) && body.me >= 0;
     if (!isIndex) errors.me = "invalid";
     else if (participantsChecked && body.me >= body.participants.length) {
@@ -129,6 +176,20 @@ function validateCreateGroup(body) {
   }
   if (Object.keys(errors).length) return { value: null, errors };
   return { value: { name, information, currency, currencyCode, participants, me }, errors: null };
+}
+function validateCreateGroup(body) {
+  const { value, errors } = validateGroupBody(body, true);
+  if (errors) return { value: null, errors };
+  return {
+    value: __spreadProps(__spreadValues({}, value), { participants: value.participants.map(({ name }) => ({ name })) }),
+    errors: null
+  };
+}
+function validateUpdateGroup(body) {
+  const { value, errors } = validateGroupBody(body, false);
+  if (errors) return { value: null, errors };
+  const _a = value, { me: _me } = _a, rest = __objRest(_a, ["me"]);
+  return { value: rest, errors: null };
 }
 
 // src/lib/validation/invite-input.ts

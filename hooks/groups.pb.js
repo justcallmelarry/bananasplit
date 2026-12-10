@@ -87,3 +87,56 @@ routerAdd(
 	},
 	$apis.requireAuth('users')
 );
+
+// Edits a group and reconciles its participants in one transaction (bananasplit#26). Any member
+// may edit, as in Spliit. Body: the group form's output, `{ name, information?, currency,
+// currencyCode?, participants: [{ id?, name }] }`, where `participants` is the whole new list:
+// an entry with an `id` is renamed, one without is created, an existing one that is missing is
+// deleted. 409 when a participant to delete has expenses or is linked to an account, or when an id
+// no longer exists. Logs UPDATE_GROUP. Responds { id }.
+routerAdd(
+	'PUT',
+	'/api/bananasplit/groups/{groupId}',
+	(e) => {
+		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
+			`${__hooks}/lib/http.js`
+		);
+		const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { applyGroupEdit } = require(`${__hooks}/lib/group-settings.js`);
+		const { validateUpdateGroup } = require(`${__hooks}/lib/validation.js`);
+
+		requireVerified(e);
+		const group = memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const { value, errors } = validateUpdateGroup(jsonBody(e));
+		if (errors) throw fieldErrors(errors);
+
+		transaction(e.app, (txApp) => {
+			applyGroupEdit(txApp, txApp.findRecordById('groups', group.id), e.auth, value);
+		});
+		return e.json(200, { id: group.id });
+	},
+	$apis.requireAuth('users')
+);
+
+// Gives the group a new invite key, which ends the old link (bananasplit#26). Owner only: another
+// member gets 403, anyone else the usual 404. Responds { inviteKey }.
+routerAdd(
+	'POST',
+	'/api/bananasplit/groups/{groupId}/invite/regenerate',
+	(e) => {
+		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
+		const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { regenerateInviteKey } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const found = memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		if (found.getString('owner') !== e.auth.id) {
+			throw new ForbiddenError('Only the owner can create a new invite link.');
+		}
+		const inviteKey = transaction(e.app, (txApp) =>
+			regenerateInviteKey(txApp, txApp.findRecordById('groups', found.id))
+		);
+		return e.json(200, { inviteKey });
+	},
+	$apis.requireAuth('users')
+);

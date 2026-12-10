@@ -31,14 +31,26 @@
 	import { GROUP_PARTICIPANTS } from '#lib/rules.js';
 	import { groupFormSchema } from '#lib/schemas.js';
 	import CurrencySelect from './currency-select.svelte';
-	import ParticipantsEditor, { participantRow } from './participants-editor.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { TriangleAlert } from '@lucide/svelte';
+	import ParticipantsEditor, { participantRow, type RowNote } from './participants-editor.svelte';
 
 	/** Create and edit form for a group (bananasplit#18, reused by group settings). */
 	let {
 		initial,
 		submitLabel,
-		onsubmit
-	}: { initial: GroupFormInitial; submitLabel: string; onsubmit: GroupFormSubmit } = $props();
+		onsubmit,
+		noteFor,
+		currencyWarning
+	}: {
+		initial: GroupFormInitial;
+		submitLabel: string;
+		onsubmit: GroupFormSubmit;
+		/** Status chips under existing participants (group settings). */
+		noteFor?: (row: { id?: string; name: string }) => RowNote | undefined;
+		/** Shown while the currency differs from the one the form started with. */
+		currencyWarning?: string;
+	} = $props();
 
 	const t = {
 		name: 'Group name',
@@ -59,6 +71,12 @@
 			currencyCode: 'Pick a currency from the list.',
 			duplicateParticipantName: 'Another participant already has this name.',
 			meRequired: 'Choose which participant is you.',
+			participantInUse:
+				'A participant you removed has expenses, so it cannot be removed. Add them back and save again.',
+			participantLinked:
+				'A participant you removed is linked to an account, so it cannot be removed. Add them back and save again.',
+			participantGone:
+				'Someone else removed this participant. Reload the page to see the current list.',
 			invalid: 'Check this field.'
 		} as Record<string, string>,
 		// The same key means something different on some fields.
@@ -86,6 +104,11 @@
 		seed.me === undefined ? undefined : (seedRows[seed.me]?.key ?? seedRows[0]?.key)
 	);
 
+	const startCurrency = { currency: seed.currency, code: seed.currencyCode };
+	const currencyChanged = $derived(
+		currencyCode !== startCurrency.code || currency !== startCurrency.currency
+	);
+
 	let errors = $state<FieldErrors>({});
 	let submitting = $state(false);
 
@@ -94,7 +117,7 @@
 	function setErrors(raw: FieldErrors) {
 		const next: FieldErrors = {};
 		for (const [path, key] of Object.entries(raw)) {
-			const match = /^participants\.(\d+)(?:\.name)?$/.exec(path);
+			const match = /^participants\.(\d+)(?:\.(?:name|id))?$/.exec(path);
 			const row = match ? rows[Number(match[1])] : undefined;
 			next[row ? `row:${row.key}` : path] ??= key;
 		}
@@ -222,9 +245,17 @@
 		{/if}
 	</div>
 
+	{#if currencyWarning && currencyChanged}
+		<Alert.Root>
+			<TriangleAlert />
+			<Alert.Description>{currencyWarning}</Alert.Description>
+		</Alert.Root>
+	{/if}
+
 	<ParticipantsEditor
 		bind:rows
 		bind:meKey
+		{noteFor}
 		errorAt={(i) => message(`row:${rows[i]?.key}`)}
 		error={message('participants') ?? message('me')}
 	/>
