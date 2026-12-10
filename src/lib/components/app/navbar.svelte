@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Download, LogOut, User as UserIcon } from '@lucide/svelte';
+	import { Download, Info, LogOut, User as UserIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '#lib/auth.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -58,6 +58,9 @@
 						<DropdownMenu.DropdownMenuSeparator />
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
 							<UserIcon /> Account
+						</DropdownMenu.DropdownMenuItem>
+						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/landing')}>
+							<Info /> About bananasplit
 						</DropdownMenu.DropdownMenuItem>
 						{#if pwa.canInstall}
 							<DropdownMenu.DropdownMenuItem onSelect={() => pwa.install()}>

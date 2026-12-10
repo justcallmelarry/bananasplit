@@ -14,24 +14,31 @@ routerUse((e) => {
 	if (refusal)
 		return e.json(refusal.status, { status: refusal.status, message: refusal.message, data: {} });
 
+	// The pages are the .html files at the top of the public dir: the SPA shell, the offline page
+	// and the prerendered landing page, each with its own inline start-up script.
 	const scriptHashes = () => {
 		const root = publicDirFromArgs($os.args);
-		let version = 'none';
+		let pages = [];
 		try {
-			version = String($os.stat(`${root}/index.html`).modTime().unixNano());
+			pages = $os
+				.readDir(root)
+				.map((entry) => entry.name())
+				.filter((name) => name.endsWith('.html'))
+				.sort();
 		} catch (_) {
 			// No built app: nothing to allow.
 		}
+		const version = pages
+			.map((name) => `${name}:${$os.stat(`${root}/${name}`).modTime().unixNano()}`)
+			.join(',');
 		return cachedScriptHashes(version, () => {
 			const hashes = [];
-			for (const name of ['index.html', 'offline.html']) {
-				try {
-					const html = toString($os.readFile(`${root}/${name}`));
-					for (const hash of inlineScriptHashes(html, $security.sha256)) {
-						if (!hashes.includes(hash)) hashes.push(hash);
-					}
-				} catch (_) {
-					// A page that does not exist has no scripts to allow.
+			for (const name of pages) {
+				for (const hash of inlineScriptHashes(
+					toString($os.readFile(`${root}/${name}`)),
+					$security.sha256
+				)) {
+					if (!hashes.includes(hash)) hashes.push(hash);
 				}
 			}
 			return hashes;

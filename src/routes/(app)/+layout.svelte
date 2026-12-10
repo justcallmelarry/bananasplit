@@ -9,6 +9,8 @@
 	let { children }: LayoutProps = $props();
 </script>
 
+<svelte:head><meta name="robots" content="noindex" /></svelte:head>
+
 <AuthGuard>
 	<Navbar>
 		{#snippet status()}<ConnectivityStatus />{/snippet}

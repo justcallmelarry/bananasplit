@@ -1,9 +1,16 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import PublicHeader from '#lib/components/app/public-header.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 </script>
+
+<svelte:head>
+	{#if page.url.pathname !== '/landing'}
+		<meta name="robots" content="noindex" />
+	{/if}
+</svelte:head>
 
 <PublicHeader />
 <main class="mx-auto max-w-4xl px-4 py-6">

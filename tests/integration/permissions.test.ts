@@ -58,7 +58,7 @@ import { adminClient, createUser, pbUrl, uniqueEmail } from './harness.js';
  * no row here.
  */
 
-type Expectation = 'ok' | number | number[];
+type Expectation = 'ok' | number | (number | 'ok')[];
 
 /** What a rejected collection request may look like: a rule says no (400, 403 or 404). */
 const DENIED: number[] = [400, 401, 403, 404];
@@ -844,6 +844,19 @@ const ROUTES: RouteCase[] = [
 		expect: PUBLIC,
 		superuser: 'ok'
 	},
+	...['/landing', '/robots.txt', '/sitemap.xml'].map((path): RouteCase => {
+		// Open to everyone. The test server has no built app, so /landing is a 404 here.
+		const answer: Expectation = path === '/landing' ? ['ok', 404] : 'ok';
+		return {
+			route: `GET ${path}`,
+			call: (who) => send(who, path),
+			expect: Object.fromEntries(ACTORS.map((actor) => [actor, answer])) as Record<
+				Actor,
+				Expectation
+			>,
+			superuser: answer
+		};
+	}),
 	{
 		route: 'GET /api/bananasplit/groups/summary',
 		call: (who) => send(who, '/api/bananasplit/groups/summary'),

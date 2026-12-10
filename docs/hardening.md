@@ -121,7 +121,7 @@ capture; microphone, geolocation and payment off) and `X-Frame-Options: DENY`.
 The app's pages get a Content-Security-Policy (`hooks/lib/security-headers.js`): everything from
 this origin, images also from `blob:` and `data:`, no plugins, no framing, no base-tag or form
 hijacking. SvelteKit starts the app from an inline script whose text changes with each build; the
-hook hashes the inline scripts of `index.html` and `offline.html` and names the hashes, so
+hook hashes the inline scripts of every `.html` file at the top of the public directory (the shell, `offline.html`, the prerendered `landing.html`) and names the hashes, so
 `script-src` never needs `'unsafe-inline'`. Inline **styles** are allowed because the UI library
 positions popovers with style attributes. API responses get `default-src 'none'`. The admin UI
 under `/_/` keeps PocketBase's own policy, and uploaded files (`/api/files/`) get PocketBase's file policy (`default-src 'none'; ... sandbox`), so a receipt opened directly cannot run anything.

@@ -997,6 +997,29 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
 - `/` has no UI. Signed-in users (stored session) go straight to `/groups`; everyone else goes to
   the public, prerendered `/landing`.
 - `/landing` stays reachable for signed-in users too (bananasplit#53).
+- **The index decision** is `src/routes/+page.ts`: a `redirect(307)` in `load`, from the stored
+  token and user in `pb.authStore` only (no network, so it works offline), before anything is
+  painted. It does not read `?next=`; that is for sign-in.
+- **The landing page** (`src/routes/(public)/landing/`) is the only page with `prerender = true`
+  and `ssr = true`; the root layout stays `ssr = false`. Prerendering runs the root `load` and the
+  modules the page imports at build time, so they must not touch browser APIs at module scope:
+  `+layout.ts` returns early unless `browser`, and `#lib/pocketbase.js` falls back to an empty base
+  URL without `window`. The prerendered HTML is the signed-out page: anything that depends on the
+  visitor or the deployment (the call-to-action buttons, the receipt feature) is added after
+  `onMount`, so hydration matches the HTML it is given. Copy lives in `#lib/landing/content.ts`,
+  ready for the i18n ticket.
+- PocketBase maps a path to a file by exact name, so `hooks/seo.pb.js` serves `/landing` from
+  `landing.html` (falling back to the shell when there is no build). It also serves `/robots.txt`
+  and `/sitemap.xml` (`hooks/lib/seo.js`) because a sitemap needs absolute URLs and the address is
+  only known at run time (`APP_URL`). They replace a static `robots.txt`.
+- **Indexing**: only `/landing` is indexable (`<meta name="robots" content="index, follow">`).
+  The `(app)` layout and every other `(public)` page say `noindex`, and `robots.txt` also
+  disallows the API, the admin UI, the app routes and invite links. `description` is set by the
+  landing page only; `app.html` keeps the generic `og:*` tags so shared invite links get a preview.
+- `scripts/landing-browser-check.mjs` (`npm run test:browser-landing`, after `npm run build`)
+  drives the built SPA in Chromium against a throwaway PocketBase: index redirect for both
+  states without the landing page ever rendering, `/landing` for signed-in users, offline, no
+  hydration warnings, and the prerendered HTML and SEO files.
 
 ## UI requirements
 
