@@ -149,8 +149,8 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 			title: z
 				.string({ error: (issue) => (issue.input === undefined ? 'titleRequired' : undefined) })
 				.trim()
-				.min(EXPENSE_TITLE.min, 'min2')
-				.max(EXPENSE_TITLE.max, 'max200'),
+				.refine((s) => textLength(s) >= EXPENSE_TITLE.min, 'min2')
+				.refine((s) => textLength(s) <= EXPENSE_TITLE.max, 'max200'),
 			category: z.union([recordId, z.literal('')]).default(''),
 			amount: z
 				.union([z.number(), z.string()], {
@@ -186,7 +186,7 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 			paidBy: z
 				.string({ error: (issue) => (issue.input === undefined ? 'paidByRequired' : undefined) })
 				.min(1, 'paidByRequired')
-				.max(RECORD_ID_MAX),
+				.max(RECORD_ID_MAX, 'invalid'),
 			paidFor: z
 				.array(
 					z.object({
@@ -197,12 +197,25 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 					})
 				)
 				.min(EXPENSE_PAID_FOR.min, 'paidForMin1')
-				.max(EXPENSE_PAID_FOR.max)
+				.max(EXPENSE_PAID_FOR.max, 'max100')
 				.superRefine((paidFor, ctx) => {
+					const seen = new Set<string>();
+					paidFor.forEach(({ participant }, i) => {
+						if (seen.has(participant)) {
+							ctx.addIssue({
+								code: 'custom',
+								message: 'duplicateParticipant',
+								path: [i, 'participant']
+							});
+						}
+						seen.add(participant);
+					});
 					paidFor.forEach(({ shares }, i) => {
 						const value =
 							typeof shares === 'number'
-								? { ok: true as const, amount: shares }
+								? Number.isSafeInteger(shares)
+									? { ok: true as const, amount: shares }
+									: { ok: false as const }
 								: shares.trim() === ''
 									? { ok: true as const, amount: 0 }
 									: parseDecimalInput(shares, SHARE_SCALE_DIGITS, {
@@ -220,8 +233,11 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 			splitMode: z.enum(SPLIT_MODES).default('EVENLY'),
 			saveDefaultSplittingOptions: z.boolean().default(false),
 			isReimbursement: z.boolean().default(false),
-			documents: z.array(recordId).max(EXPENSE_DOCUMENTS_MAX).default([]),
-			notes: z.string().max(EXPENSE_NOTES_MAX, 'max5000').optional(),
+			documents: z.array(recordId).max(EXPENSE_DOCUMENTS_MAX, 'max100').default([]),
+			notes: z
+				.string()
+				.refine((s) => textLength(s) <= EXPENSE_NOTES_MAX, 'max5000')
+				.optional(),
 			recurrenceRule: z.enum(RECURRENCE_RULES).default('NONE')
 		})
 		.superRefine((expense, ctx) => {

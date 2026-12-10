@@ -4,14 +4,15 @@ import type * as z from 'zod';
 export type FieldErrors = Record<string, string>;
 
 /**
- * The first message key per field path. zod's own type errors ("Invalid input: ...") become
- * `invalid`, the key the server validators use for the same thing.
+ * The first message key per field path. zod's own type errors ("Invalid input: ...", and
+ * "Invalid option: ..." for enums) become `invalid`, the key the server validators use for the
+ * same thing.
  */
 export function fieldErrors(error: z.ZodError): FieldErrors {
 	const errors: FieldErrors = {};
 	for (const issue of error.issues) {
 		const path = issue.path.map(String).join('.');
-		errors[path] ??= issue.message.startsWith('Invalid input') ? 'invalid' : issue.message;
+		errors[path] ??= /^Invalid (input|option)/.test(issue.message) ? 'invalid' : issue.message;
 	}
 	return errors;
 }

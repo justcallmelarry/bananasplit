@@ -15,3 +15,8 @@ it('keys the first message by dotted path and calls type errors invalid', () => 
 		'items.2': 'invalid'
 	});
 });
+
+it('calls an enum mismatch invalid too', () => {
+	const result = z.object({ mode: z.enum(['A', 'B']) }).safeParse({ mode: 'C' });
+	expect(fieldErrors(result.error!)).toEqual({ mode: 'invalid' });
+});

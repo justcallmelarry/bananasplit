@@ -284,7 +284,10 @@ Feature flags and analytics vars reach the SPA through the runtime-config route 
   rate > 0, 1-100 `paidFor` rows with shares > 0, BY_AMOUNT shares summing to the amount,
   BY_PERCENTAGE summing to 10000, notes <= 5000, <= 100 documents. The server validator must
   apply the same rules and report the same i18n keys (`min2`, `max50`, `amountNotZero`,
-  `amountSum`, ...; see `#lib/schemas.ts`).
+  `amountSum`, ...; see `#lib/schemas.ts`). Every message is an i18n key: zod's own type and
+  enum errors become `invalid` in `fieldErrors()`, and array/record-id limits carry explicit keys
+  (`max100`, `invalid`). An expense's `paidFor` participants must be unique
+  (`duplicateParticipant`), and title and notes count characters like PocketBase.
 - Text limits that a PocketBase field also enforces count characters with `textLength()`
   (`#lib/rules.ts`), as PocketBase does, not UTF-16 units: "🦄" is 1 long.
 - **Server validators** live in `src/lib/validation/` without zod and are bundled into
@@ -293,6 +296,10 @@ Feature flags and analytics vars reach the SPA through the runtime-config route 
   parity test that includes generated input. Routes return them as PocketBase field errors
   (`new ValidationError(key, key)` per path in a `BadRequestError`), so the client reads them with
   `pbFieldCodes()` and maps zod's with `fieldErrors()` (`#lib/form-errors.ts`) into the same shape.
+  zod 4 skips cross-field refinements once a value has the wrong type, a transform failed or an
+  array is over its maximum (it checks that before the elements); the validators track this as
+  `aborted` so they report the same errors. `validateExpenseInput` takes the schema's output shape
+  (integers only) and is documented in [docs/api.md](docs/api.md).
 - `#lib/schemas.ts`: `groupFormSchema` and `expenseFormSchema({ currency, formatLocale })`. String
   inputs are what the user typed (parsed with the format locale); numbers are already minor units
   or weights. Output amounts are minor units, `paidFor[].shares` are stored weights. Enums
@@ -497,9 +504,23 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     links the participant; responds `{ groupId, participantId, alreadyMember }`. Joining again
     returns the existing participant, and a former member whose participant is still linked
     rejoins as it.
-  - Shared hook helpers: `hooks/lib/http.js` (`fieldErrors`, `requireVerified`, `jsonBody`) and
-    `hooks/lib/invite.js`. Inside `runInTransaction`, return failures and throw them after it: an
-    error thrown inside reaches the client as a generic 400.
+  - Shared hook helpers: `hooks/lib/http.js` (`fieldErrors`, `requireVerified`, `jsonBody`,
+    `transaction`) and `hooks/lib/invite.js`. An error thrown straight out of `runInTransaction`
+    reaches the client as a generic 400. Use `transaction(app, fn)`: anything `fn` throws rolls
+    back and is rethrown with its own status and data.
+- Expense write routes (bananasplit#22, `hooks/expenses.pb.js`): `POST
+/api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
+  Verified members only; anyone else, an unknown group and an expense of another group get the
+  same 404. The request/response contract is in [docs/api.md](docs/api.md).
+  - `hooks/lib/expenses.js` holds the logic shared with the batch route and Spliit import
+    (bananasplit#64, #45): `normalizeExpenseInput` (validation, no DB), `memberGroup`,
+    `loadAndLockExpense` (where #55 adds its `baseRev` check), and `createExpenseTx` /
+    `updateExpenseTx` / `deleteExpenseTx`, which check references (participants of this group,
+    existing category, the group's unattached documents), compute and store owed amounts, attach
+    or delete documents, call the `applyRecurrence` extension point (#39) and log activity
+    through `hooks/lib/activity.js#logActivity`.
+  - An unknown category id is rejected (`category: invalid`); only an empty one falls back to
+    `uncategorized.general`.
 - Integration API (external ids, idempotent create, lookup, batch, OpenAPI spec): bananasplit#64
   and #65.
 

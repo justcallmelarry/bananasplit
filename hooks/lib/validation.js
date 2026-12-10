@@ -21,9 +21,11 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var index_exports = {};
 __export(index_exports, {
   GROUP_PARTICIPANTS: () => GROUP_PARTICIPANTS,
+  MAX_AMOUNT_MINOR: () => MAX_AMOUNT_MINOR,
   PARTICIPANT_NAME: () => PARTICIPANT_NAME,
   textLength: () => textLength,
   validateCreateGroup: () => validateCreateGroup,
+  validateExpenseInput: () => validateExpenseInput,
   validateJoinGroup: () => validateJoinGroup
 });
 module.exports = __toCommonJS(index_exports);
@@ -35,6 +37,13 @@ var GROUP_CURRENCY = { min: 1, max: 5 };
 var CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 var PARTICIPANT_NAME = { min: 2, max: 50 };
 var GROUP_PARTICIPANTS = { min: 1, max: 100 };
+var EXPENSE_TITLE = { min: 2, max: 200 };
+var EXPENSE_NOTES_MAX = 5e3;
+var MAX_AMOUNT_MINOR = 1e9;
+var EXPENSE_PAID_FOR = { min: 1, max: 100 };
+var EXPENSE_DOCUMENTS_MAX = 100;
+var EVEN_SHARE = 100;
+var PERCENT_TOTAL = 1e4;
 var RECORD_ID_MAX = 15;
 function textLength(value) {
   let n = 0;
@@ -152,4 +161,215 @@ function validateJoinGroup(body) {
   }
   if (Object.keys(errors).length) return { value: null, errors };
   return participantId !== void 0 ? { value: { participantId, newParticipantName: null }, errors: null } : { value: { participantId: null, newParticipantName: name }, errors: null };
+}
+
+// src/lib/types.ts
+var SPLIT_MODES = ["EVENLY", "BY_SHARES", "BY_PERCENTAGE", "BY_AMOUNT"];
+var RECURRENCE_RULES = ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"];
+
+// src/lib/splits/engine.ts
+var MAX_TOTAL_WEIGHT = 9e6;
+var MAX_PARTICIPANTS = EXPENSE_PAID_FOR.max;
+
+// src/lib/validation/expense-input.ts
+var EXTERNAL_ID_MAX = 128;
+var EXTERNAL_SOURCE_MAX = 64;
+var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+function isObject2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var isRecordId = (value) => value.length >= 1 && value.length <= RECORD_ID_MAX;
+var absent = (value) => value === void 0 || value === null;
+function amountError(amount) {
+  if (!Number.isSafeInteger(amount)) return "invalidNumber";
+  if (amount === 0) return "amountNotZero";
+  if (Math.abs(amount) > MAX_AMOUNT_MINOR) return "amountTenMillion";
+  return null;
+}
+function validateExpenseInput(body, today) {
+  if (!isObject2(body)) return { value: null, errors: { "": "invalid" } };
+  const errors = {};
+  let aborted = false;
+  const fail = (path, key) => {
+    var _a;
+    (_a = errors[path]) != null ? _a : errors[path] = key;
+  };
+  const typeError = (path, key = "invalid") => {
+    fail(path, key);
+    aborted = true;
+  };
+  let expenseDate = today;
+  if (body.expenseDate !== void 0) {
+    if (typeof body.expenseDate !== "string") typeError("expenseDate");
+    else if (!DATE_PATTERN.test(body.expenseDate)) fail("expenseDate", "invalidDate");
+    else expenseDate = body.expenseDate;
+  }
+  let title = "";
+  if (body.title === void 0) typeError("title", "titleRequired");
+  else if (typeof body.title !== "string") typeError("title");
+  else {
+    title = body.title.trim();
+    if (textLength(title) < EXPENSE_TITLE.min) fail("title", "min2");
+    else if (textLength(title) > EXPENSE_TITLE.max) fail("title", "max200");
+  }
+  let category = "";
+  if (!absent(body.category)) {
+    if (typeof body.category !== "string") typeError("category");
+    else if (body.category !== "" && !isRecordId(body.category)) fail("category", "invalid");
+    else category = body.category;
+  }
+  let amount = 0;
+  if (body.amount === void 0) typeError("amount", "amountRequired");
+  else if (typeof body.amount !== "number") typeError("amount");
+  else {
+    const message = amountError(body.amount);
+    if (message) typeError("amount", message);
+    else amount = body.amount;
+  }
+  let originalAmount = null;
+  if (!absent(body.originalAmount)) {
+    if (typeof body.originalAmount !== "number") typeError("originalAmount");
+    else originalAmount = body.originalAmount;
+  }
+  let originalCurrency = "";
+  if (!absent(body.originalCurrency) && body.originalCurrency !== "") {
+    if (typeof body.originalCurrency !== "string") typeError("originalCurrency");
+    else if (!CURRENCY_CODE_PATTERN.test(body.originalCurrency)) {
+      fail("originalCurrency", "currencyCode");
+    } else originalCurrency = body.originalCurrency;
+  }
+  let conversionRate = null;
+  if (!absent(body.conversionRate)) {
+    if (typeof body.conversionRate !== "number") typeError("conversionRate");
+    else if (!(body.conversionRate > 0)) fail("conversionRate", "ratePositive");
+    else conversionRate = body.conversionRate;
+  }
+  let paidBy = "";
+  if (body.paidBy === void 0) typeError("paidBy", "paidByRequired");
+  else if (typeof body.paidBy !== "string") typeError("paidBy");
+  else if (body.paidBy === "") fail("paidBy", "paidByRequired");
+  else if (body.paidBy.length > RECORD_ID_MAX) fail("paidBy", "invalid");
+  else paidBy = body.paidBy;
+  const rows = [];
+  let rowsUsable = false;
+  if (!Array.isArray(body.paidFor)) typeError("paidFor");
+  else if (body.paidFor.length > EXPENSE_PAID_FOR.max) typeError("paidFor", "max100");
+  else {
+    const list = body.paidFor;
+    let rowTypeError = false;
+    list.forEach((item, i) => {
+      if (!isObject2(item)) {
+        typeError(`paidFor.${i}`);
+        rowTypeError = true;
+        return;
+      }
+      if (typeof item.participant !== "string") {
+        typeError(`paidFor.${i}.participant`);
+        rowTypeError = true;
+      } else if (!isRecordId(item.participant)) fail(`paidFor.${i}.participant`, "invalid");
+      if (typeof item.shares !== "number") {
+        typeError(`paidFor.${i}.shares`);
+        rowTypeError = true;
+      }
+      rows.push({ participant: String(item.participant), shares: item.shares });
+    });
+    if (list.length < EXPENSE_PAID_FOR.min) fail("paidFor", "paidForMin1");
+    if (!rowTypeError) {
+      rowsUsable = true;
+      const seen = /* @__PURE__ */ new Set();
+      rows.forEach(({ participant }, i) => {
+        if (seen.has(participant)) fail(`paidFor.${i}.participant`, "duplicateParticipant");
+        seen.add(participant);
+      });
+      rows.forEach(({ shares }, i) => {
+        if (!Number.isSafeInteger(shares)) fail(`paidFor.${i}.shares`, "invalidNumber");
+        else if (shares <= 0) fail("paidFor", "noZeroShares");
+      });
+    }
+  }
+  let splitMode = "EVENLY";
+  if (body.splitMode !== void 0) {
+    if (!SPLIT_MODES.includes(body.splitMode)) typeError("splitMode");
+    else splitMode = body.splitMode;
+  }
+  let isReimbursement = false;
+  if (body.isReimbursement !== void 0) {
+    if (typeof body.isReimbursement !== "boolean") typeError("isReimbursement");
+    else isReimbursement = body.isReimbursement;
+  }
+  const documents = [];
+  if (body.documents !== void 0) {
+    if (!Array.isArray(body.documents)) typeError("documents");
+    else if (body.documents.length > EXPENSE_DOCUMENTS_MAX) typeError("documents", "max100");
+    else {
+      body.documents.forEach((id, i) => {
+        if (typeof id !== "string") typeError(`documents.${i}`);
+        else if (!isRecordId(id)) fail(`documents.${i}`, "invalid");
+        else if (!documents.includes(id)) documents.push(id);
+      });
+    }
+  }
+  let notes = "";
+  if (!absent(body.notes)) {
+    if (typeof body.notes !== "string") typeError("notes");
+    else if (textLength(body.notes) > EXPENSE_NOTES_MAX) fail("notes", "max5000");
+    else notes = body.notes;
+  }
+  let recurrence = null;
+  if (!absent(body.recurrence)) {
+    if (!isObject2(body.recurrence)) typeError("recurrence");
+    else {
+      const rule = body.recurrence.rule;
+      if (!RECURRENCE_RULES.includes(rule)) typeError("recurrence.rule");
+      else if (rule !== "NONE") recurrence = { rule };
+    }
+  }
+  const externalText = (key, max) => {
+    const value = body[key];
+    if (absent(value)) return "";
+    if (typeof value !== "string") typeError(key);
+    else if (textLength(value) > max) fail(key, `max${max}`);
+    else return value;
+    return "";
+  };
+  const externalId = externalText("externalId", EXTERNAL_ID_MAX);
+  const externalSource = externalText("externalSource", EXTERNAL_SOURCE_MAX);
+  if (!aborted && rowsUsable) {
+    const weights = rows.map(
+      ({ shares }) => splitMode === "EVENLY" ? EVEN_SHARE : Number.isSafeInteger(shares) ? shares : 0
+    );
+    const sum = weights.reduce((acc, w) => acc + w, 0);
+    if (splitMode === "BY_AMOUNT" && sum !== Math.abs(amount)) fail("paidFor", "amountSum");
+    if (splitMode === "BY_SHARES" && sum > MAX_TOTAL_WEIGHT) fail("paidFor", "sharesTooLarge");
+    if (splitMode === "BY_PERCENTAGE" && sum !== PERCENT_TOTAL) fail("paidFor", "percentageSum");
+  }
+  if (!aborted && originalAmount !== null) {
+    const message = amountError(originalAmount);
+    if (message) fail("originalAmount", message);
+  }
+  if (Object.keys(errors).length) return { value: null, errors };
+  return {
+    value: {
+      expenseDate,
+      title,
+      category,
+      amount,
+      originalAmount,
+      originalCurrency,
+      conversionRate,
+      paidBy,
+      paidFor: rows.map(({ participant, shares }) => ({
+        participant,
+        shares: splitMode === "EVENLY" ? EVEN_SHARE : shares
+      })),
+      splitMode,
+      isReimbursement,
+      notes,
+      recurrence,
+      documents,
+      externalId,
+      externalSource
+    },
+    errors: null
+  };
 }

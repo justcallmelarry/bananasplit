@@ -20,4 +20,27 @@ function jsonBody(e) {
 	return JSON.parse(JSON.stringify(e.requestInfo().body || {}));
 }
 
-module.exports = { fieldErrors, jsonBody, requireVerified };
+/**
+ * Runs `fn(txApp)` in a transaction and returns its result. Anything `fn` throws rolls the whole
+ * transaction back and is rethrown as is: thrown straight out of `runInTransaction`, an
+ * `ApiError` reaches the client as a generic 400 instead of its own status and data.
+ */
+function transaction(app, fn) {
+	let failure = null;
+	let result;
+	try {
+		app.runInTransaction((txApp) => {
+			try {
+				result = fn(txApp);
+			} catch (err) {
+				failure = err;
+				throw err;
+			}
+		});
+	} catch (err) {
+		throw failure || err;
+	}
+	return result;
+}
+
+module.exports = { fieldErrors, jsonBody, requireVerified, transaction };
