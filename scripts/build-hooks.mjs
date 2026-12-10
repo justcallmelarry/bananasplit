@@ -9,7 +9,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 /** Bundle name -> entry point. Each becomes hooks/lib/<name>.js, loaded with require(). */
 export const bundles = {
 	splits: 'src/lib/splits/index.ts',
-	validation: 'src/lib/validation/index.ts'
+	validation: 'src/lib/validation/index.ts',
+	recurrence: 'src/lib/groups/recurrence.ts'
 };
 
 /** @param {string} name */

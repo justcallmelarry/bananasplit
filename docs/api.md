@@ -113,8 +113,10 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 - **Documents.** Each listed document must belong to the group and be unattached or already on
   this expense (`documents.N: invalid`). Listed documents are attached; on update, previously
   attached ones that are no longer listed are deleted with their files.
-- **Recurrence.** Stores `recurrence_rule`. Series and occurrences come with bananasplit#39
-  (`applyRecurrence` in `hooks/lib/expenses.js`).
+- **Recurrence.** Stores `recurrence_rule` and keeps the `recurring_series` behind it in step
+  (`applyRecurrence`, `hooks/lib/series.js`; see [Recurring expenses](#recurring-expenses-bananasplit39)).
+  A rule on an expense without a series starts one (`expenses.series` is set, activity
+  `RECURRING_CREATED`).
 - **External ids.** Stored on create (empty when absent); `externalId: duplicate` if the group
   already has an expense with the same `(externalSource, externalId)`. On update they may be
   omitted or repeated, but not changed or added later (`immutable`). Idempotent replay and lookup
@@ -247,6 +249,56 @@ participant in the group with `user` cleared, so expenses and balances do not ch
 | 409    | `owner: ownerMustTransfer`, `owner: soleOwner` (leave); `userId: ownerCannotBeRemoved` (remove)         |
 | 409    | `participant: participantTaken`, `userId: userHasParticipant` (link); `participant: notLinked` (unlink) |
 | 400    | `userId: invalid`, `notMember`, `alreadyOwner` (transfer, link)                                         |
+
+## Recurring expenses (bananasplit#39)
+
+`hooks/series.pb.js`, with the logic in `hooks/lib/series.js` (series changes), `hooks/lib/recurring.js`
+(the cron job) and `hooks/lib/recurrence.js` (date maths, bundled from `src/lib/groups/recurrence.ts`).
+
+A `recurring_series` row is the schedule behind a chain of expenses: `rule`, `anchor_day` (monthly
+and yearly: the day of month it keeps to, so 31 Jan -> 28 Feb -> 31 Mar), `next_date` (empty unless
+`active`), `status` (`active` | `paused` | `ended`), `last_expense` (the template future occurrences
+copy), `occurrences`. Members read series through the collection API; nothing writes them but these
+routes and the expense routes.
+
+**How the expense routes change a series.** Create or update with `recurrence: { rule }`:
+
+- an expense without a series gets one, with itself as the first occurrence;
+- the **latest** occurrence (`last_expense`) with `recurrence: null` ends the series
+  (`RECURRING_ENDED`); with a different rule or date it moves `next_date` and the anchor
+  (`RECURRING_UPDATED`). Any other edit to it just changes what future occurrences copy;
+- an **older** occurrence never changes the series;
+- an ended series is not revived: giving its latest occurrence a rule again starts a new series.
+
+Deleting an occurrence never deletes the series. When the latest one is deleted the newest remaining
+occurrence becomes the template; when none is left the series ends (`RECURRING_ENDED`).
+
+**Series routes.** Verified members of the group; anyone else, an unknown group and a series of
+another group get the same 404. Each answers 200 with the series record and runs in a transaction.
+Repeating a request that already holds changes nothing and logs nothing.
+
+| Method | Path                                                         | Effect                                                                             |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `POST` | `/api/bananasplit/groups/{groupId}/series/{seriesId}/pause`  | `active` -> `paused`, `next_date` cleared (`RECURRING_PAUSED`)                     |
+| `POST` | `/api/bananasplit/groups/{groupId}/series/{seriesId}/resume` | `paused` -> `active` (`RECURRING_RESUMED`); body `{ "skipMissed": true \| false }` |
+| `POST` | `/api/bananasplit/groups/{groupId}/series/{seriesId}/stop`   | any -> `ended`, permanent (`RECURRING_ENDED`)                                      |
+
+`resume` with `skipMissed` (the default) schedules the first occurrence on or after today and
+creates nothing for the time the series was paused; with `false` it schedules the period after the
+latest occurrence and the cron job back-fills every missed period. Errors: 409 `status: ended` for
+`pause` and `resume` of an ended series (`status: empty` when there is no template left to resume
+from), 400 `skipMissed: invalid`.
+
+**The cron job** `materializeRecurring` runs hourly (minute 7, server time). For every `active`
+series with `next_date <= today` it creates, in one transaction per series, one expense per missed
+period, oldest first, each copying the latest occurrence (title, amount, category, payer, split
+mode, notes, original currency, the paid-for participants and shares; **not** documents) with its
+own owed amounts from the split engine, and moves `last_expense`, `occurrences` and `next_date`
+on. The series is re-read inside the transaction, so overlapping runs and a series paused or
+stopped meanwhile are handled; paused and ended series and groups scheduled for deletion are
+skipped. At most 100 occurrences are made per series and run, the next run continues. Each
+occurrence logs `RECURRING_OCCURRENCE` with no user, the expense and the series. Occurrences are
+ordinary expenses and reach clients through the change feed.
 
 ## Sync (bananasplit#55)
 

@@ -1,0 +1,126 @@
+/// <reference path="../../pocketbase/pb_data/types.d.ts" />
+
+// The recurring-expense cron job (bananasplit#39): turns every due series into the expenses it
+// owes, one per missed period, each a plain independent expense.
+
+const { logActivity } = require(`${__hooks}/lib/activity.js`);
+const { today } = require(`${__hooks}/lib/dates.js`);
+const { writePaidFor } = require(`${__hooks}/lib/expenses.js`);
+const { nextRecurringDate } = require(`${__hooks}/lib/recurrence.js`);
+const { findOrNull } = require(`${__hooks}/lib/sync.js`);
+
+/** Per series and run, so a series that was due for years cannot hold the job for long. */
+const MAX_OCCURRENCES_PER_RUN = 100;
+
+const COPIED_FIELDS = [
+	'title',
+	'category',
+	'amount',
+	'original_amount',
+	'original_currency',
+	'conversion_rate',
+	'paid_by',
+	'is_reimbursement',
+	'split_mode',
+	'notes',
+	'created_by'
+];
+
+function sharesOf(app, template) {
+	return app
+		.findRecordsByFilter('expense_paid_for', 'expense = {:e}', '', 0, 0, { e: template.id })
+		.map((row) => ({ participant: row.getString('participant'), shares: row.getInt('shares') }));
+}
+
+/**
+ * Creates the occurrences of one series that are due on `day`. Runs in its own transaction and
+ * re-reads the series inside it, so a run that overlaps another, or a series paused, ended or
+ * edited in the meantime, is never acted on twice. Returns the number of expenses created.
+ */
+function materializeSeriesTx(app, seriesId, day) {
+	const series = findOrNull(app, 'recurring_series', seriesId);
+	if (!series || series.getString('status') !== 'active') return 0;
+	const due = series.getString('next_date');
+	if (!due || due > day) return 0;
+
+	const group = findOrNull(app, 'groups', series.getString('group'));
+	if (!group || !group.getDateTime('delete_at').isZero()) return 0;
+	const templateId = series.getString('last_expense');
+	const template = templateId ? findOrNull(app, 'expenses', templateId) : null;
+	if (!template) return 0;
+
+	const rule = series.getString('rule');
+	const anchor = series.getInt('anchor_day') || undefined;
+	const paidFor = sharesOf(app, template);
+	const collection = app.findCollectionByNameOrId('expenses');
+
+	let date = due;
+	let last = template;
+	let created = 0;
+	while (date && date <= day && created < MAX_OCCURRENCES_PER_RUN) {
+		const expense = new Record(collection);
+		expense.set('group', group.id);
+		expense.set('expense_date', date);
+		for (const field of COPIED_FIELDS) expense.set(field, template.get(field));
+		expense.set('recurrence_rule', rule);
+		expense.set('series', series.id);
+		expense.set('rev', 1);
+		app.save(expense);
+		writePaidFor(app, expense, {
+			amount: template.getInt('amount'),
+			splitMode: template.getString('split_mode'),
+			paidFor
+		});
+		logActivity(app, {
+			groupId: group.id,
+			userId: '',
+			type: 'RECURRING_OCCURRENCE',
+			expenseId: expense.id,
+			seriesId: series.id,
+			data: expense.getString('title')
+		});
+		last = expense;
+		created++;
+		date = nextRecurringDate(rule, date, anchor);
+	}
+
+	series.set('last_expense', last.id);
+	series.set('occurrences', series.getInt('occurrences') + created);
+	series.set('next_date', date);
+	app.save(series);
+	return created;
+}
+
+/** Runs every due series; one that fails is logged and left for the next run. */
+function materializeRecurring(app) {
+	const day = today();
+	const logger = app.logger();
+	const due = app.findRecordsByFilter(
+		'recurring_series',
+		"status = 'active' && next_date != '' && next_date <= {:day}",
+		'next_date,created',
+		0,
+		0,
+		{ day }
+	);
+	let created = 0;
+	for (const series of due) {
+		try {
+			app.runInTransaction((txApp) => {
+				created += materializeSeriesTx(txApp, series.id, day);
+			});
+		} catch (err) {
+			logger.error(
+				'Recurring expenses failed for a series',
+				'series',
+				series.id,
+				'error',
+				String(err)
+			);
+		}
+	}
+	if (due.length) logger.info('recurring expenses created', 'due', due.length, 'created', created);
+	return created;
+}
+
+module.exports = { materializeRecurring, materializeSeriesTx };

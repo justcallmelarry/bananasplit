@@ -6,15 +6,35 @@ function daysInMonth(year: number, month: number): number {
 	return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/**
- * The date after `date` (`YYYY-MM-DD`) on which a `rule` series next produces an expense. A
- * monthly or yearly series falls back to the last day of a shorter month (31 Jan -> 28 Feb).
- */
-export function nextOccurrence(date: string, rule: Exclude<RecurrenceRule, 'NONE'>): string | null {
+function parse(date: string): { year: number; month: number; day: number } | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
 	if (!match) return null;
 	const [year, month, day] = match.slice(1).map(Number);
 	if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+	return { year, month, day };
+}
+
+/** The day of month a monthly or yearly series keeps to, from the date of its first occurrence. */
+export function anchorDayOf(date: string): number | null {
+	return parse(date)?.day ?? null;
+}
+
+/**
+ * The date after `prior` (`YYYY-MM-DD`) on which a `rule` series next produces an expense.
+ * `anchorDay` is the day of month a monthly or yearly series keeps to: a shorter month falls back
+ * to its last day (31 Jan -> 28 Feb) and the series returns to the anchor afterwards (-> 31 Mar).
+ * A yearly 29 February falls back to 28 February in a common year. `NONE` returns `prior`, an
+ * unparseable date gives null. Pure UTC calendar arithmetic, so the server's timezone is moot.
+ */
+export function nextRecurringDate(
+	rule: RecurrenceRule,
+	prior: string,
+	anchorDay?: number
+): string | null {
+	if (rule === 'NONE') return prior;
+	const parsed = parse(prior);
+	if (!parsed) return null;
+	const { year, month, day } = parsed;
 
 	if (rule === 'DAILY' || rule === 'WEEKLY') {
 		const next = new Date(Date.UTC(year, month - 1, day + (rule === 'DAILY' ? 1 : 7)));
@@ -24,5 +44,26 @@ export function nextOccurrence(date: string, rule: Exclude<RecurrenceRule, 'NONE
 	const totalMonths = year * 12 + (month - 1) + (rule === 'MONTHLY' ? 1 : 12);
 	const nextYear = Math.floor(totalMonths / 12);
 	const nextMonth = (totalMonths % 12) + 1;
-	return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(day, daysInMonth(nextYear, nextMonth)))}`;
+	const anchor = anchorDay && anchorDay >= 1 && anchorDay <= 31 ? anchorDay : day;
+	return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(anchor, daysInMonth(nextYear, nextMonth)))}`;
+}
+
+/** `nextRecurringDate` for a series that has no stored anchor: the day of `date` is the anchor. */
+export function nextOccurrence(date: string, rule: Exclude<RecurrenceRule, 'NONE'>): string | null {
+	return nextRecurringDate(rule, date);
+}
+
+/**
+ * The first occurrence on or after `today` of the series that last produced `prior`: what resuming
+ * a paused series without back-filling schedules. Null for an unparseable date.
+ */
+export function nextRecurringOnOrAfter(
+	rule: Exclude<RecurrenceRule, 'NONE'>,
+	prior: string,
+	anchorDay: number | undefined,
+	today: string
+): string | null {
+	let next = nextRecurringDate(rule, prior, anchorDay);
+	while (next !== null && next < today) next = nextRecurringDate(rule, next, anchorDay);
+	return next;
 }

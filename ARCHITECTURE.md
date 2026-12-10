@@ -720,7 +720,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   to the participants that still exist.
 - Recurrence sits in a collapsed "Advanced" disclosure that opens for a recurring expense or a
   recurrence error and shows a dot when set and collapsed. The "next expense on" line is
-  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what bananasplit#39's cron will do.
+  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
   fields by `serverFieldErrors`. Marked slots remain for multi-currency (bananasplit#40),
   documents (#41) and "Suggest category" (#42). Saving queues the change in the outbox, so it
@@ -818,8 +818,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 - **`recurring_series`** (replaces Spliit's `RecurringExpenseLink`): `group` (cascade), `rule`
   (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),
   `next_date` (`YYYY-MM-DD`, empty when not active), `status` (`active` | `paused` | `ended`),
-  `last_expense` (rel expenses, cleared when that expense is deleted: the latest occurrence, the
-  template for future ones), `occurrences`, `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
+  `last_expense` (rel expenses: the latest occurrence, the template for future ones; when it is
+  deleted the newest remaining occurrence takes over, and a series with none left ends), `occurrences`, `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
   `created`, `updated`. Indexed on (group, status) and (status, next_date) for the cron.
 - **`activities`**: `group` (cascade), `user` (empty for system actions), `time` (autodate),
   `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
@@ -931,10 +931,25 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
     `updateWithBaseRev` / `deleteWithBaseRev` (the `baseRev` check and the replay handling) and
     `createExpenseTx`, which check references (participants of this group,
     existing category, the group's unattached documents), compute and store owed amounts, attach
-    or delete documents, call the `applyRecurrence` extension point (#39) and log activity
+    or delete documents, call `applyRecurrence` (`hooks/lib/series.js`, #39) and log activity
     through `hooks/lib/activity.js#logActivity`.
   - An unknown category id is rejected (`category: invalid`); only an empty one falls back to
     `uncategorized.general`.
+- **Recurring expenses** (bananasplit#39; contract in
+  [docs/api.md](docs/api.md#recurring-expenses-bananasplit39)):
+  - One `recurring_series` row per chain of expenses. `hooks/lib/series.js` keeps it in step with
+    the expense routes (`applyRecurrence` on create/update, `onExpenseDeleting` on delete) and holds
+    the pause / resume / stop operations behind `hooks/series.pb.js`. Only the **latest**
+    occurrence (`last_expense`) steers the series; editing an older one does not.
+  - The date maths is one TypeScript module, `src/lib/groups/recurrence.ts`
+    (`nextRecurringDate(rule, prior, anchorDay)`), used by the form preview and bundled into
+    `hooks/lib/recurrence.js` for the server, so the two cannot drift. Dates are plain
+    `YYYY-MM-DD` calendar arithmetic; "today" is the server's local date (`TZ`).
+  - The hourly cron job `materializeRecurring` (`hooks/lib/recurring.js`) makes the due
+    occurrences, one transaction per series, re-reading the series inside it so overlapping runs
+    cannot duplicate an occurrence. It is oldest-due first and capped at 100 occurrences per series
+    and run. Occurrences are ordinary independent expenses (no link to the template except
+    `series`), logged as `RECURRING_OCCURRENCE` without a user.
 - **Sync protocol** (bananasplit#55, `hooks/sync.pb.js`, `hooks/lib/sync.js`; contract in
   [docs/api.md](docs/api.md#sync-bananasplit55)):
   - `GET /api/bananasplit/groups/{groupId}/changes?cursor&limit` is the change feed. The cursor is

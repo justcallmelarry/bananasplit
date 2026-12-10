@@ -904,6 +904,13 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true
 	},
+	...['pause', 'resume', 'stop'].map((action): RouteCase => ({
+		route: `POST /api/bananasplit/groups/{groupId}/series/{seriesId}/${action}`,
+		call: (who, w) => send(who, `${base(w)}/series/${w.series.id}/${action}`, 'POST', {}),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	})),
 	{
 		route: 'POST /api/bananasplit/groups/{groupId}/leave',
 		call: (who, w) => send(who, `${base(w)}/leave`, 'POST'),
@@ -1031,6 +1038,17 @@ describe('routes: ids of another group', () => {
 		expect(await admin.collection('expenses').getOne(B.expense.id)).toBeTruthy();
 	});
 
+	it('a series id of another group in the URL is a 404', async () => {
+		for (const action of ['pause', 'resume', 'stop']) {
+			expect(
+				await outcome(send(asMember(), `${mine()}/series/${B.series.id}/${action}`, 'POST', {})),
+				action
+			).toBe(404);
+		}
+		const admin = await adminClient();
+		expect((await admin.collection('recurring_series').getOne(B.series.id)).status).toBe('active');
+	});
+
 	it('a group the caller is not in is a 404 whatever the id behind it', async () => {
 		const other = base(B);
 		const calls: [string, () => Promise<unknown>][] = [
@@ -1039,6 +1057,12 @@ describe('routes: ids of another group', () => {
 				() => send(asMember(), `${other}/expenses/${B.expense.id}`, 'PUT', expenseBody(A))
 			],
 			['DELETE expense', () => send(asMember(), `${other}/expenses/${B.expense.id}`, 'DELETE')],
+			['pause series', () => send(asMember(), `${other}/series/${B.series.id}/pause`, 'POST', {})],
+			[
+				'resume series',
+				() => send(asMember(), `${other}/series/${B.series.id}/resume`, 'POST', {})
+			],
+			['stop series', () => send(asMember(), `${other}/series/${B.series.id}/stop`, 'POST', {})],
 			['POST expense', () => send(asMember(), `${other}/expenses`, 'POST', expenseBody(A))],
 			['changes', () => send(asMember(), `${other}/changes`)],
 			['regenerate', () => send(asMember(), `${other}/invite/regenerate`, 'POST')],

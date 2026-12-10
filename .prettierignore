@@ -14,3 +14,4 @@ bun.lockb
 # Generated
 /hooks/lib/splits.js
 /hooks/lib/validation.js
+/hooks/lib/recurrence.js

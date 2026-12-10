@@ -6,8 +6,10 @@
 
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
+const { today } = require(`${__hooks}/lib/dates.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
 const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
+const { applyRecurrence, onExpenseDeleting } = require(`${__hooks}/lib/series.js`);
 const { computeOwed, SplitError } = require(`${__hooks}/lib/splits.js`);
 const { findOrNull, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
 const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/validation.js`);
@@ -15,13 +17,6 @@ const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/valid
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
 
 const CLIENT_ID_PATTERN = /^[a-z0-9]{15}$/;
-
-/** Today in the server's timezone (`TZ`): expense dates are shown as stored, never converted. */
-function today() {
-	const now = new Date();
-	const pad = (n) => String(n).padStart(2, '0');
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** The group, if `userId` is a member; otherwise the same 404 as for a group that doesn't exist. */
 function memberGroup(app, groupId, userId) {
@@ -159,12 +154,6 @@ function writeDocuments(app, expense, documents) {
 	}
 }
 
-/**
- * Extension point for recurring series (bananasplit#39): creating, changing or ending the series
- * behind an expense. Until then only `recurrence_rule` is stored and no occurrences are created.
- */
-function applyRecurrence(_app, _context) {}
-
 function participantIdOf(app, group, userId) {
 	const own = linkedParticipant(app, group, userId);
 	return own ? own.id : '';
@@ -290,7 +279,7 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 	}
 	if (Object.keys(externalErrors).length) throw fieldErrors(externalErrors);
 
-	const previous = { recurrenceRule: expense.getString('recurrence_rule') };
+	const previous = { expenseDate: expense.getString('expense_date') };
 	setExpenseFields(expense, input, categoryId);
 	expense.set('write_hash', writeHash(baseRev === null ? expense.getInt('rev') : baseRev, input));
 	expense.set('rev', expense.getInt('rev') + 1);
@@ -313,6 +302,7 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 /** Deletes an expense; paid-for rows and documents (and their files) go with it by cascade. */
 function deleteExpenseTx(app, group, user, expense) {
 	const title = expense.getString('title');
+	onExpenseDeleting(app, user, expense);
 	app.delete(expense);
 	logActivity(app, {
 		groupId: group.id,
@@ -399,5 +389,6 @@ module.exports = {
 	memberGroup,
 	normalizeExpenseInput,
 	parseBaseRev,
-	updateWithBaseRev
+	updateWithBaseRev,
+	writePaidFor
 };
