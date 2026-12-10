@@ -1,0 +1,140 @@
+import type { ActivityType, RecurrenceRule, SplitMode } from '../types.js';
+import type { SplittingOptions } from '../schemas.js';
+
+/** Rows keep PocketBase's field names so a record maps 1:1; `expand` and collection ids are dropped. */
+
+export type GroupRow = {
+	id: string;
+	name: string;
+	information: string;
+	currency: string;
+	currency_code: string;
+	owner: string;
+	members: string[];
+	invite_key: string;
+	delete_at: string;
+	rev: number;
+	created: string;
+	updated: string;
+};
+
+export type ParticipantRow = {
+	id: string;
+	group: string;
+	name: string;
+	user: string;
+	rev: number;
+	created: string;
+	updated: string;
+};
+
+export type CategoryRow = {
+	id: string;
+	key: string;
+	grouping: string;
+	name: string;
+	sort_order: number;
+	spliit_id: number;
+};
+
+export type PaidForRow = {
+	participant: string;
+	/** The stored input weight, see docs/splits.md. */
+	shares: number;
+	/** The stored owed amount in minor units. */
+	amount: number;
+};
+
+export type ExpenseRow = {
+	id: string;
+	group: string;
+	expense_date: string;
+	title: string;
+	category: string;
+	amount: number;
+	original_amount: number;
+	original_currency: string;
+	conversion_rate: number;
+	paid_by: string;
+	is_reimbursement: boolean;
+	split_mode: SplitMode;
+	notes: string;
+	recurrence_rule: RecurrenceRule;
+	series: string;
+	created_by: string;
+	rev: number;
+	external_source: string;
+	external_id: string;
+	created: string;
+	updated: string;
+	paid_for: PaidForRow[];
+};
+
+export type SeriesRow = {
+	id: string;
+	group: string;
+	rule: Exclude<RecurrenceRule, 'NONE'>;
+	anchor_day: number;
+	next_date: string;
+	status: 'active' | 'paused' | 'ended';
+	last_expense: string;
+	occurrences: number;
+	created_by: string;
+	ended_at: string;
+	rev: number;
+	created: string;
+	updated: string;
+};
+
+export type ActivityRow = {
+	id: string;
+	group: string;
+	user: string;
+	time: string;
+	activity_type: ActivityType;
+	participant: string;
+	expense: string;
+	series: string;
+	data: string;
+};
+
+export type PrefsRow = {
+	id: string;
+	user: string;
+	group: string;
+	favorite: boolean;
+	default_splitting: SplittingOptions | null;
+	created: string;
+	updated: string;
+};
+
+/** Metadata only; blobs belong to the offline documents ticket (bananasplit#60). */
+export type DocumentRow = {
+	id: string;
+	group: string;
+	expense: string;
+	file: string;
+	width: number;
+	height: number;
+	created: string;
+	updated: string;
+};
+
+export type MetaRow = { key: string; value: string | number | boolean };
+
+/** Everything not scoped to one group: the user's groups, their people, preferences, categories. */
+export type OverviewSnapshot = {
+	groups: GroupRow[];
+	participants: ParticipantRow[];
+	prefs: PrefsRow[];
+	categories: CategoryRow[];
+};
+
+export type GroupSnapshot = {
+	group: GroupRow;
+	participants: ParticipantRow[];
+	expenses: ExpenseRow[];
+	series: SeriesRow[];
+	activities: ActivityRow[];
+	documents: DocumentRow[];
+};

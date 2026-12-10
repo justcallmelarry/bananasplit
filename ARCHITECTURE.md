@@ -105,6 +105,8 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `vaul-svelte`                  | 1.0.0-next.7 | **prerelease**: drawer; npm `latest` (0.3.2) is Svelte 4 only |
 | `embla-carousel-svelte`        | 8.6.0        | carousel                                                      |
 | `@internationalized/date`      | 3.12.4       | calendar                                                      |
+| `dexie`                        | 4.4.7        | IndexedDB mirror and live queries (bananasplit#54)            |
+| `fake-indexeddb`               | 6.2.9        | IndexedDB in the unit tests                                   |
 
 Known blockers:
 
@@ -381,10 +383,52 @@ Scope (decision, can be widened later):
   account, recurring-series management (pause/resume/stop), AI features, fetching new exchange
   rates. These controls are disabled with an explanation when offline.
 
+### Mirror and repositories (bananasplit#54)
+
+- `src/lib/db/`: a Dexie database **per user** (`bananasplit:<userId>`) with `groups`,
+  `participants`, `categories`, `expenses` (paid-for rows embedded, with the stored owed amounts),
+  `recurring_series`, `activities` (newest 100 per group), `prefs`, `documents` (metadata only)
+  and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
+  `SCHEMA_VERSIONS` (never edit an earlier one) with an `upgrade` that migrates the rows; the
+  outbox table is added that way by bananasplit#58.
+- `src/lib/repo/`: `repo` (from `initRepo()` in the root `+layout.ts`) owns the signed-in user's
+  mirror and hands out `repo.groups` (groups, participants, prefs, categories),
+  `repo.group(id)` (one group: participants, expenses newest first, series, activities, documents,
+  prefs and `balances` computed on the mirror) and `repo.health`. Reads come from IndexedDB through
+  Dexie live queries (one transaction per store, so a screen never sees half a refresh); each
+  store then revalidates from the server and writes the result through, and the live query
+  updates the UI. Every store has `sync` (`status`: idle, syncing, offline, error;
+  `lastSyncedAt`) and `refresh()`.
+- Where data comes from is the small `RemoteSource` interface (`remote.ts`). `PocketBaseRemote`
+  refetches whole snapshots (`getFullList` with `expand`) and calls the expense routes directly,
+  so writes are online-only for now. The change feed (bananasplit#55) and the outbox
+  (bananasplit#58) replace it without touching the stores. A write goes to the server first; only
+  then is the response written to the mirror, followed by a refresh for what the server added
+  (activity, series). A failing mirror write never fails an action the server accepted.
+- Signing out, or another user signing in, deletes the previous mirror and any other
+  `bananasplit:*` database; the user switch follows `pb.authStore`.
+- Multi-tab: live queries see other tabs' writes. Each scope (the overview, one group) syncs in
+  one tab at a time through a Web Lock (`bananasplit:sync:<user>:<scope>`, `ifAvailable`): a tab
+  that does not get the lock skips and relies on the live query.
+- Storage health (`repo.health`): `navigator.storage.persist()` is requested after the first
+  successful sync, `estimate()` feeds `nearQuota` (80 % used), and a `QuotaExceededError` on a
+  mirror write sets `quotaExceeded` instead of failing the user's action.
+- **Eviction**: after the first sync a small flag per user is set in localStorage. A mirror with no
+  `initialized` marker next to that flag means the browser deleted IndexedDB; `repo.notice`
+  becomes `'evicted'` and a full resync starts. Safari removes site data after about seven days
+  without use unless the app is installed to the home screen, so installing is the real fix;
+  `persist()` only helps where the browser grants it.
+- **Privacy**: the mirror is plaintext IndexedDB on the device (like the auth token in
+  localStorage). It is deleted on sign-out and on a user switch, not when the session merely
+  expires offline.
+- `src/lib/repo-guard.test.ts` fails when anything outside `src/lib/repo/` and `src/lib/api/` calls
+  `.collection(...)` for a collection other than `users`, or the expense routes. It runs with the
+  unit tests in CI.
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call
-  `pb.collection(...)` directly.
+  `pb.collection(...)` directly (enforced by the guard test above).
 - Recurring occurrences are created by the server cron, so they appear on the next sync.
 
 ## Data model

@@ -1,0 +1,365 @@
+import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { deleteOtherMirrors } from '../db/database.js';
+import { syncedFlag, Repo } from './repo.svelte.js';
+import {
+	expenseRow,
+	FakeRemote,
+	formValues,
+	MemoryFlags,
+	networkError,
+	until
+} from './test-support.js';
+
+let remote: FakeRemote;
+let flags: MemoryFlags;
+const repos: Repo[] = [];
+
+function createRepo(extra: Partial<ConstructorParameters<typeof Repo>[0]> = {}) {
+	const repo = new Repo({ remote, flags, ...extra });
+	repos.push(repo);
+	return repo;
+}
+
+beforeEach(() => {
+	remote = new FakeRemote();
+	flags = new MemoryFlags();
+});
+
+afterEach(async () => {
+	for (const repo of repos.splice(0)) await repo.switchUser(null);
+	await deleteOtherMirrors(null);
+});
+
+async function signedIn(repo = createRepo(), userId = 'u1') {
+	const wiped = repo.switchUser(userId);
+	await until(() => repo.groups.sync.lastSyncedAt !== null, 'first overview sync');
+	await wiped;
+	return repo;
+}
+
+describe('hydrate', () => {
+	it('loads the overview into the mirror and exposes it reactively', async () => {
+		const repo = await signedIn();
+
+		expect(repo.groups.groups.map((g) => g.id)).toEqual(['g1']);
+		expect(repo.groups.participants).toHaveLength(2);
+		expect(repo.groups.categories.map((c) => c.key)).toEqual(['a.one', 'b.two']);
+		expect(repo.groups.ready).toBe(true);
+	});
+
+	it('loads a group with expenses, newest first, and balances from stored owed amounts', async () => {
+		remote.groups
+			.get('g1')!
+			.expenses.push(expenseRow('e2', 'g1', 'bob', 1000, ['alice', 'bob'], '2026-05-01'));
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 2, 'group sync');
+
+		expect(store.expenses.map((e) => e.id)).toEqual(['e2', 'e1']);
+		expect(store.participants.map((p) => p.name)).toEqual(['alice', 'bob']);
+		expect(store.group?.name).toBe('Group g1');
+		expect(store.balances.alice).toEqual({ paid: 3000, paidFor: 2000, total: 1000 });
+		expect(store.balances.bob).toEqual({ paid: 1000, paidFor: 2000, total: -1000 });
+	});
+});
+
+describe('read-through when offline', () => {
+	it('renders groups, expenses and balances from the mirror after a reload with no network', async () => {
+		const first = await signedIn();
+		const store = first.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+		first.close();
+
+		remote.online = false;
+		remote.calls = [];
+		const reloaded = createRepo();
+		void reloaded.switchUser('u1');
+		const reopened = reloaded.group('g1');
+		await until(() => reloaded.groups.ready && reopened.ready, 'mirror read');
+
+		expect(reloaded.groups.groups.map((g) => g.id)).toEqual(['g1']);
+		expect(reloaded.groups.categories).toHaveLength(2);
+		expect(reopened.expenses.map((e) => e.id)).toEqual(['e1']);
+		expect(reopened.balances.alice).toEqual({ paid: 3000, paidFor: 1500, total: 1500 });
+		await until(() => reopened.sync.status === 'offline', 'offline status');
+	});
+
+	it('keeps the data when a later refresh fails because the network is gone', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.online = false;
+		expect(await store.refresh()).toBe('offline');
+		expect(store.sync.status).toBe('offline');
+		expect(store.expenses).toHaveLength(1);
+		expect(await repo.groups.refresh()).toBe('offline');
+		expect(repo.groups.groups).toHaveLength(1);
+
+		remote.online = true;
+		expect(await store.refresh()).toBe('synced');
+		expect(store.sync.status).toBe('idle');
+	});
+
+	it('reflects changes made through another store on the same mirror', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.groups
+			.get('g1')!
+			.expenses.push(expenseRow('e9', 'g1', 'bob', 400, ['alice'], '2026-06-01'));
+		await repo.refreshAll();
+		await until(() => store.expenses[0]?.id === 'e9', 'live update');
+	});
+});
+
+describe('write-through', () => {
+	it('creates, updates and deletes expenses in the mirror and on the server', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		const created = await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
+		await until(() => store.expenses.some((e) => e.id === created.id), 'created row');
+		expect(store.balances.alice.total).toBe(1500 - 1000);
+		expect(remote.groups.get('g1')!.expenses.map((e) => e.title)).toContain('Taxi');
+
+		await store.updateExpense(created.id, formValues('Taxi 2', 'bob', 4000, ['alice', 'bob']));
+		await until(
+			() => store.expenses.find((e) => e.id === created.id)?.title === 'Taxi 2',
+			'update'
+		);
+		expect(store.balances.bob.paid).toBe(4000);
+
+		await store.deleteExpense(created.id);
+		await until(() => store.expenses.length === 1, 'delete');
+		expect(store.balances.bob.paid).toBe(0);
+	});
+
+	it('does not touch the mirror when the server rejects the write', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.online = false;
+		await expect(store.createExpense(formValues('Nope', 'bob', 100, ['alice']))).rejects.toThrow();
+		expect(store.expenses).toHaveLength(1);
+	});
+
+	it('picks up server-side extras (activity) with a refresh after a write', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.groups.get('g1')!.activities.push({
+			id: 'a1',
+			group: 'g1',
+			user: 'u1',
+			time: '2026-04-01 10:00:00.000Z',
+			activity_type: 'CREATE_EXPENSE',
+			participant: 'alice',
+			expense: 'x',
+			series: '',
+			data: 'Taxi'
+		});
+		await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
+		await until(() => store.activities.length === 1, 'activity after refresh');
+	});
+
+	it('saves a favourite through the server and the mirror', async () => {
+		const repo = await signedIn();
+		await repo.groups.setFavorite('g1', true);
+		await until(() => repo.groups.favoriteIds.has('g1'), 'favourite');
+		expect(remote.prefs[0].favorite).toBe(true);
+		await repo.groups.setFavorite('g1', false);
+		await until(() => !repo.groups.favoriteIds.has('g1'), 'unfavourite');
+		expect(remote.prefs).toHaveLength(1);
+	});
+
+	it('reports a full disk without failing the action the server accepted', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		const db = (repo as unknown as { db: { expenses: { put: () => Promise<never> } } }).db;
+		db.expenses.put = () =>
+			Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' }));
+
+		const row = await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
+		expect(row.title).toBe('Taxi');
+		expect(repo.health.quotaExceeded).toBe(true);
+		expect(repo.health.nearQuota).toBe(true);
+	});
+});
+
+describe('revalidation', () => {
+	it('removes a group the server no longer shows', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		remote.groups.delete('g1');
+		await store.refresh();
+		await until(() => store.group === undefined && store.expenses.length === 0, 'removal');
+	});
+
+	it('runs once more when a refresh is requested while one is running', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.sync.lastSyncedAt !== null, 'group sync');
+		remote.calls = [];
+
+		let release = () => {};
+		remote.gate = new Promise((resolve) => (release = resolve));
+		const first = store.refresh();
+		await until(() => remote.calls.length === 1, 'first call');
+		const second = store.refresh();
+		const third = store.refresh();
+		release();
+		remote.gate = null;
+		await Promise.all([first, second, third]);
+
+		expect(remote.calls.filter((c) => c === 'loadGroup:g1')).toHaveLength(2);
+	});
+
+	it('skips when another tab holds the sync lock', async () => {
+		const locks = {
+			request: async (_n: string, _o: unknown, cb: (l: null) => unknown) => cb(null)
+		};
+		const repo = createRepo({ locks: locks as never });
+		void repo.switchUser('u1');
+		await until(() => repo.groups.sync.status === 'idle' && repo.groups.ready, 'start');
+
+		expect(await repo.groups.refresh()).toBe('skipped');
+		expect(remote.calls).toEqual([]);
+	});
+});
+
+describe('user switch and sign-out', () => {
+	it('wipes the previous user mirror and starts the next one empty', async () => {
+		const repo = await signedIn();
+		expect(await Dexie.getDatabaseNames()).toEqual(['bananasplit:u1']);
+		expect(flags.getItem(syncedFlag('u1'))).toBe('1');
+
+		remote.groups.clear();
+		await repo.switchUser('u2');
+
+		expect(await Dexie.getDatabaseNames()).not.toContain('bananasplit:u1');
+		expect(flags.getItem(syncedFlag('u1'))).toBeNull();
+		await until(() => repo.groups.sync.lastSyncedAt !== null, 'u2 sync');
+		expect(repo.groups.groups).toEqual([]);
+		expect(repo.currentUserId).toBe('u2');
+	});
+
+	it('deletes everything on sign-out', async () => {
+		const repo = await signedIn();
+		await repo.switchUser(null);
+		expect(await Dexie.getDatabaseNames()).toEqual([]);
+		expect(() => repo.groups).toThrow(/not open/);
+	});
+
+	it('removes leftover mirrors of other users on start', async () => {
+		const stale = new Dexie('bananasplit:ghost');
+		stale.version(1).stores({ t: 'id' });
+		await stale.open();
+		stale.close();
+
+		await signedIn();
+		expect(await Dexie.getDatabaseNames()).toEqual(['bananasplit:u1']);
+	});
+});
+
+describe('storage health', () => {
+	it('asks for persistent storage after the first successful sync', async () => {
+		let asked = 0;
+		const storage = {
+			persisted: async () => false,
+			persist: async () => (asked++, true),
+			estimate: async () => ({ usage: 100, quota: 1000 })
+		};
+		const repo = await signedIn(createRepo({ storage }));
+		await until(() => repo.health.persisted === true && repo.health.quota === 1000, 'health');
+
+		expect(asked).toBe(1);
+		expect(repo.health.nearQuota).toBe(false);
+	});
+
+	it('warns when most of the quota is used', async () => {
+		const storage = {
+			persisted: async () => true,
+			persist: async () => true,
+			estimate: async () => ({ usage: 850, quota: 1000 })
+		};
+		const repo = await signedIn(createRepo({ storage }));
+		await until(() => repo.health.usage === 850, 'estimate');
+		expect(repo.health.nearQuota).toBe(true);
+	});
+
+	it('detects an evicted mirror and starts a full resync', async () => {
+		const first = await signedIn();
+		await first.switchUser(null);
+		flags.setItem(syncedFlag('u1'), '1');
+		await deleteOtherMirrors(null);
+		remote.calls = [];
+
+		const repo = createRepo();
+		void repo.switchUser('u1');
+		await until(() => repo.notice === 'evicted', 'eviction notice');
+		await until(() => repo.groups.groups.length === 1, 'resync');
+
+		expect(remote.calls).toContain('loadOverview');
+		expect(flags.getItem(syncedFlag('u1'))).toBe('1');
+	});
+
+	it('does not claim eviction on a first run', async () => {
+		const repo = await signedIn();
+		expect(repo.notice).toBeNull();
+	});
+});
+
+describe('errors', () => {
+	it('reports other failures as error and keeps the mirror', async () => {
+		const repo = await signedIn();
+		remote.loadOverview = async () => {
+			throw new Error('boom');
+		};
+		expect(await repo.groups.refresh()).toBe('error');
+		expect(repo.groups.sync.status).toBe('error');
+		expect(repo.groups.groups).toHaveLength(1);
+	});
+
+	it('treats a network error as offline', async () => {
+		const repo = await signedIn();
+		remote.loadOverview = async () => {
+			throw networkError();
+		};
+		expect(await repo.groups.refresh()).toBe('offline');
+	});
+});
+
+describe('sync locks', () => {
+	it('lets different scopes of one tab sync at the same time', async () => {
+		const held = new Set<string>();
+		const locks = {
+			request: async (name: string, _o: unknown, cb: (l: object | null) => unknown) => {
+				if (held.has(name)) return cb(null);
+				held.add(name);
+				try {
+					return await cb({});
+				} finally {
+					held.delete(name);
+				}
+			}
+		};
+		const repo = createRepo({ locks: locks as never });
+		void repo.switchUser('u1');
+		await until(() => repo.groups.sync.lastSyncedAt !== null, 'overview');
+
+		const store = repo.group('g1');
+		const outcomes = await Promise.all([repo.groups.refresh(), store.refresh()]);
+		expect(outcomes).toEqual(['synced', 'synced']);
+	});
+});

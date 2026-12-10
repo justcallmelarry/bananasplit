@@ -1,0 +1,160 @@
+import {
+	deleteMirror,
+	deleteOtherMirrors,
+	MirrorDb,
+	SCHEMA_VERSIONS,
+	type SchemaVersion
+} from '../db/database.js';
+import type { LockApi } from '../db/locks.js';
+import { StorageHealth, type StorageApi } from '../db/storage-health.svelte.js';
+import { setMeta } from '../db/write.js';
+import type { StoreContext } from './context.js';
+import { GroupStore } from './group-store.svelte.js';
+import { GroupsStore } from './groups-store.svelte.js';
+import type { RemoteSource } from './remote.js';
+
+type Flags = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export type RepoDeps = {
+	remote: RemoteSource;
+	/** Small marker per user that a first sync completed; survives the browser evicting IndexedDB. */
+	flags?: Flags | null;
+	storage?: StorageApi;
+	locks?: LockApi;
+	now?: () => number;
+	versions?: SchemaVersion[];
+};
+
+export const syncedFlag = (userId: string) => `bananasplit:synced:${userId}`;
+
+/**
+ * The only door to synced data. Owns the signed-in user's IndexedDB mirror and hands out the
+ * stores the UI reads and writes through. Signing out or switching user deletes the mirror.
+ */
+export class Repo {
+	/** Set when the browser evicted the mirror and a full resync was started. */
+	notice = $state<'evicted' | null>(null);
+	readonly health: StorageHealth;
+
+	private userId: string | null = null;
+	private db: MirrorDb | null = null;
+	private overview: GroupsStore | null = null;
+	private readonly groupStores = new Map<string, GroupStore>();
+	private readonly flags: Flags | null;
+
+	constructor(private readonly deps: RepoDeps) {
+		this.flags = deps.flags ?? null;
+		this.health = new StorageHealth(deps.storage);
+	}
+
+	get currentUserId() {
+		return this.userId;
+	}
+
+	/** The user's groups, preferences and the categories. */
+	get groups(): GroupsStore {
+		if (!this.overview) throw new Error('Repo is not open: nobody is signed in');
+		return this.overview;
+	}
+
+	/** One group's store; created (and revalidated from the server) on first use. */
+	group(groupId: string): GroupStore {
+		const ctx = this.context();
+		let store = this.groupStores.get(groupId);
+		if (!store) {
+			store = new GroupStore(groupId, ctx);
+			this.groupStores.set(groupId, store);
+			void store.refresh();
+		}
+		return store;
+	}
+
+	/** Revalidates the overview and every open group, for example when the connection returns. */
+	async refreshAll(): Promise<void> {
+		await Promise.all([
+			this.groups.refresh(),
+			...[...this.groupStores.values()].map((s) => s.refresh())
+		]);
+	}
+
+	/** Releases the mirror without deleting it, like a page being closed. */
+	close(): void {
+		this.teardown();
+		this.userId = null;
+	}
+
+	/**
+	 * Binds the repo to `userId` (null = signed out). The previous user's mirror is deleted, as is
+	 * any other leftover mirror on this origin. The new mirror is usable immediately; the
+	 * returned promise settles when the old data is gone.
+	 */
+	switchUser(userId: string | null): Promise<void> {
+		if (userId === this.userId) return Promise.resolve();
+		const previous = this.userId;
+		this.teardown();
+		this.userId = userId;
+		this.notice = null;
+
+		if (userId) {
+			const db = new MirrorDb(userId, this.deps.versions ?? SCHEMA_VERSIONS);
+			this.db = db;
+			this.overview = new GroupsStore(this.context());
+			void this.checkEviction(db, userId).then(() => {
+				if (this.db === db) void this.overview?.refresh();
+			});
+		}
+		return this.wipe(previous, userId);
+	}
+
+	private context(): StoreContext {
+		const { db, userId } = this;
+		if (!db || !userId) throw new Error('Repo is not open: nobody is signed in');
+		return {
+			db,
+			userId,
+			remote: this.deps.remote,
+			health: this.health,
+			locks: this.deps.locks,
+			now: this.deps.now ?? Date.now,
+			onOverviewSynced: () => this.markSynced(db, userId)
+		};
+	}
+
+	private teardown() {
+		this.overview?.dispose();
+		for (const store of this.groupStores.values()) store.dispose();
+		this.groupStores.clear();
+		this.overview = null;
+		this.db?.close();
+		this.db = null;
+	}
+
+	private async wipe(previous: string | null, current: string | null) {
+		if (previous) this.flags?.removeItem(syncedFlag(previous));
+		if (previous) await deleteMirror(previous);
+		await deleteOtherMirrors(current);
+	}
+
+	/**
+	 * The flag says a sync once completed; an empty mirror next to it means the browser evicted
+	 * the data (Safari does after about a week without use unless the app is installed).
+	 */
+	private async checkEviction(db: MirrorDb, userId: string) {
+		try {
+			const initialized = await db.meta.get('initialized');
+			if (initialized || this.flags?.getItem(syncedFlag(userId)) !== '1') return;
+			if (this.db !== db) return;
+			this.flags?.removeItem(syncedFlag(userId));
+			this.notice = 'evicted';
+		} catch {
+			// an unreadable mirror is repaired by the sync that follows
+		}
+	}
+
+	private async markSynced(db: MirrorDb, userId: string) {
+		await setMeta(db, 'initialized', true);
+		this.flags?.setItem(syncedFlag(userId), '1');
+		if (this.health.persisted !== true) await this.health.requestPersistence();
+		await this.health.refreshEstimate();
+	}
+}

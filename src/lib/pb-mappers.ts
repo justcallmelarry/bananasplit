@@ -26,3 +26,18 @@ export function expenseToLedger(record: ExpenseRecord): LedgerExpense {
 export function expensesToLedger(records: readonly ExpenseRecord[]): LedgerExpense[] {
 	return records.map(expenseToLedger);
 }
+
+/** An expense row from the local mirror, with its paid-for rows embedded. */
+export function expenseRowToLedger(row: {
+	id: string;
+	amount: number;
+	paid_by: string;
+	paid_for: { participant: string; amount: number }[];
+}): LedgerExpense {
+	return {
+		id: row.id,
+		amount: row.amount,
+		paidBy: row.paid_by,
+		owed: row.paid_for.map(({ participant, amount }) => ({ participantId: participant, amount }))
+	};
+}
