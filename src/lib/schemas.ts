@@ -24,7 +24,7 @@ import { RECURRENCE_RULES, SPLIT_MODES, type SplitMode } from './types.js';
 
 // Issue messages are i18n keys (Spliit's, plus tooManyDecimals, invalidDate, currencyCode).
 
-const recordId = z.string().min(1).max(RECORD_ID_MAX);
+const recordId = z.string().min(1, 'invalid').max(RECORD_ID_MAX, 'invalid');
 
 /** Trimmed text within PocketBase's character limits; `keys` are the i18n messages. */
 function limitedText(
@@ -76,6 +76,21 @@ export const groupFormSchema = z
 	});
 
 export type GroupFormValues = z.output<typeof groupFormSchema>;
+
+/**
+ * Joining a group through an invite: claim an unlinked participant or add a new one, exactly one
+ * of the two. Duplicate names and taken participants are only known to the server.
+ */
+export const joinGroupSchema = z
+	.object({
+		participantId: recordId.optional(),
+		newParticipantName: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' }).optional()
+	})
+	.refine((v) => (v.participantId === undefined) !== (v.newParticipantName === undefined), {
+		message: 'chooseParticipant'
+	});
+
+export type JoinGroupValues = z.output<typeof joinGroupSchema>;
 
 export type ExpenseSchemaContext = {
 	/** The group currency: `amount` and BY_AMOUNT shares are in its minor units. */

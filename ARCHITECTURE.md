@@ -59,6 +59,9 @@ Verified facts about 0.43.1 (add to this list as you learn more):
   `*:confirmPasswordReset`, `*:requestEmailChange`, `*:confirmEmailChange`, `*:requestOTP`,
   `*:list|view|create|update|delete|file`, `<collection>:<tag>`, paths (`/api/`, `POST /a/b`).
   Limits are per IP; audience `''`, `@guest` or `@auth`; superusers are never limited.
+- Path rate-limit labels match by prefix, and **the first matching rule in the list applies**, not
+  the most specific: a `/api/bananasplit/invite/` rule placed after `/api/` never fires (checked by
+  `tests/integration/invite.test.ts`). Insert specific path rules before `/api/`.
 
 ### Resolved versions (2026-12-09)
 
@@ -482,6 +485,20 @@ participants: [{ name }], me? }`; `me` is the index of the caller's own particip
   only member) and the participants; responds `{ id }`. `owner`, `members`, `invite_key`,
   `delete_at` and participant `user` in the body are ignored. Online-only, so the UI calls it via
   `#lib/api/groups.ts` rather than `#lib/repo`.
+- Invite routes (bananasplit#19, `hooks/invite.pb.js`), verified users only, 30 requests a minute
+  per IP. Malformed and unknown codes give the same 404, a group scheduled for deletion 410.
+  - `GET /api/bananasplit/invite/{code}`: members get `{ groupName, alreadyMember: true,
+groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedParticipants:
+[{ id, name }], canAddParticipant }`.
+  - `POST /api/bananasplit/invite/{code}/join` with `{ participantId }` (claim an unlinked
+    participant; 409 if taken, 404 if not in this group) or `{ newParticipantName }` (400
+    `duplicateParticipantName` or `groupFull`). One transaction adds the user to `members` and
+    links the participant; responds `{ groupId, participantId, alreadyMember }`. Joining again
+    returns the existing participant, and a former member whose participant is still linked
+    rejoins as it.
+  - Shared hook helpers: `hooks/lib/http.js` (`fieldErrors`, `requireVerified`, `jsonBody`) and
+    `hooks/lib/invite.js`. Inside `runInTransaction`, return failures and throw them after it: an
+    error thrown inside reaches the client as a generic 400.
 - Integration API (external ids, idempotent create, lookup, batch, OpenAPI spec): bananasplit#64
   and #65.
 

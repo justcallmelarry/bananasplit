@@ -20,17 +20,10 @@ routerAdd(
 			`${__hooks}/lib/validation.js`
 		);
 
-		if (!e.auth.verified()) throw new ForbiddenError('Verify your email address first.');
+		const { fieldErrors, jsonBody, requireVerified } = require(`${__hooks}/lib/http.js`);
 
-		const fieldErrors = (errors) => {
-			const data = {};
-			for (const path in errors) data[path] = new ValidationError(errors[path], errors[path]);
-			return new BadRequestError('Check the highlighted fields.', data);
-		};
-
-		// Round-trip so the validator sees plain JS values rather than wrapped Go maps and slices.
-		const body = JSON.parse(JSON.stringify(e.requestInfo().body || {}));
-		const { value, errors } = validateCreateGroup(body);
+		requireVerified(e);
+		const { value, errors } = validateCreateGroup(jsonBody(e));
 		if (errors) throw fieldErrors(errors);
 
 		const participants = value.participants.map((p) => ({ name: p.name, user: '' }));

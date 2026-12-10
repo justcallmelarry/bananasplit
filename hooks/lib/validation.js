@@ -23,7 +23,8 @@ __export(index_exports, {
   GROUP_PARTICIPANTS: () => GROUP_PARTICIPANTS,
   PARTICIPANT_NAME: () => PARTICIPANT_NAME,
   textLength: () => textLength,
-  validateCreateGroup: () => validateCreateGroup
+  validateCreateGroup: () => validateCreateGroup,
+  validateJoinGroup: () => validateJoinGroup
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -34,6 +35,7 @@ var GROUP_CURRENCY = { min: 1, max: 5 };
 var CURRENCY_CODE_PATTERN = /^[A-Z]{3}$/;
 var PARTICIPANT_NAME = { min: 2, max: 50 };
 var GROUP_PARTICIPANTS = { min: 1, max: 100 };
+var RECORD_ID_MAX = 15;
 function textLength(value) {
   let n = 0;
   for (const _ of value) n++;
@@ -118,4 +120,36 @@ function validateCreateGroup(body) {
   }
   if (Object.keys(errors).length) return { value: null, errors };
   return { value: { name, information, currency, currencyCode, participants, me }, errors: null };
+}
+
+// src/lib/validation/invite-input.ts
+function validateJoinGroup(body) {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { value: null, errors: { "": "invalid" } };
+  }
+  const { participantId, newParticipantName } = body;
+  const errors = {};
+  let typeError = false;
+  if (participantId !== void 0) {
+    if (typeof participantId !== "string") typeError = true;
+    if (typeof participantId !== "string" || participantId.length < 1 || participantId.length > RECORD_ID_MAX) {
+      errors.participantId = "invalid";
+    }
+  }
+  let name = "";
+  if (newParticipantName !== void 0) {
+    if (typeof newParticipantName !== "string") {
+      typeError = true;
+      errors.newParticipantName = "invalid";
+    } else {
+      name = newParticipantName.trim();
+      if (textLength(name) < PARTICIPANT_NAME.min) errors.newParticipantName = "min2";
+      else if (textLength(name) > PARTICIPANT_NAME.max) errors.newParticipantName = "max50";
+    }
+  }
+  if (!typeError && participantId === void 0 === (newParticipantName === void 0)) {
+    errors[""] = "chooseParticipant";
+  }
+  if (Object.keys(errors).length) return { value: null, errors };
+  return participantId !== void 0 ? { value: { participantId, newParticipantName: null }, errors: null } : { value: { participantId: null, newParticipantName: name }, errors: null };
 }
