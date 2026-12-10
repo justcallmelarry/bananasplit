@@ -24,3 +24,8 @@ export function isRateLimited(err: unknown): boolean {
 export function isBadRequest(err: unknown): boolean {
 	return err instanceof ClientResponseError && err.status === 400;
 }
+
+/** The HTTP status of a failed PocketBase request (0 when there was no response), else null. */
+export function errorStatus(err: unknown): number | null {
+	return err instanceof ClientResponseError ? err.status : null;
+}

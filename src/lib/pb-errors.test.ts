@@ -1,6 +1,12 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
-import { isBadRequest, isNetworkError, isRateLimited, pbFieldCodes } from './pb-errors.js';
+import {
+	errorStatus,
+	isBadRequest,
+	isNetworkError,
+	isRateLimited,
+	pbFieldCodes
+} from './pb-errors.js';
 
 const pbError = (status: number, data: unknown = {}) =>
 	new ClientResponseError({ status, response: { status, message: 'x', data } });
@@ -22,5 +28,7 @@ describe('pb-errors', () => {
 		expect(isBadRequest(pbError(400))).toBe(true);
 		expect(isBadRequest(pbError(401))).toBe(false);
 		expect(isBadRequest(new Error('x'))).toBe(false);
+		expect(errorStatus(pbError(410))).toBe(410);
+		expect(errorStatus(new Error('x'))).toBeNull();
 	});
 });
