@@ -1,0 +1,156 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { fieldErrors } from '../form-errors.js';
+import { groupFormSchema } from '../schemas.js';
+import { validateCreateGroup, type FieldErrors } from './group-input.js';
+
+function zodErrors(body: unknown): FieldErrors | null {
+	const result = groupFormSchema.safeParse(body);
+	return result.success ? null : fieldErrors(result.error);
+}
+
+const serverErrors = (body: unknown) => validateCreateGroup(body).errors;
+
+const valid = {
+	name: 'Lisbon trip',
+	information: 'Flights booked',
+	currency: '€',
+	currencyCode: 'EUR',
+	participants: [{ name: 'Alice' }, { name: 'Bob' }]
+};
+
+describe('validateCreateGroup', () => {
+	it('accepts a valid group, trimming names and defaulting optional fields', () => {
+		expect(
+			validateCreateGroup({
+				name: '  Trip ',
+				currency: ' kr ',
+				participants: [{ name: ' Alice ' }],
+				me: 0
+			})
+		).toEqual({
+			value: {
+				name: 'Trip',
+				information: '',
+				currency: 'kr',
+				currencyCode: '',
+				participants: [{ name: 'Alice' }],
+				me: 0
+			},
+			errors: null
+		});
+	});
+
+	it.each([
+		[{ me: -1 }, 'invalid'],
+		[{ me: 2 }, 'invalid'],
+		[{ me: 0.5 }, 'invalid'],
+		[{ me: '0' }, 'invalid']
+	])('rejects me %j', (overrides, key) => {
+		expect(serverErrors({ ...valid, ...overrides })).toEqual({ me: key });
+	});
+
+	it('treats a missing or null me as "create one from my name"', () => {
+		expect(validateCreateGroup({ ...valid }).value?.me).toBeNull();
+		expect(validateCreateGroup({ ...valid, me: null }).value?.me).toBeNull();
+	});
+
+	it('leaves me alone when the participant list itself is wrong', () => {
+		expect(serverErrors({ ...valid, participants: [], me: 0 })).toEqual({ participants: 'min1' });
+		expect(serverErrors({ ...valid, participants: 'x', me: 3 })).toEqual({
+			participants: 'invalid'
+		});
+		expect(serverErrors({ ...valid, participants: [null, { name: 'Al' }], me: 1 })).toEqual({
+			'participants.0': 'invalid'
+		});
+	});
+
+	it('rejects a non-object body', () => {
+		for (const body of [null, 'x', 3, []]) expect(serverErrors(body)).toEqual({ '': 'invalid' });
+	});
+});
+
+describe('parity with groupFormSchema', () => {
+	const many = (n: number, prefix = 'P') =>
+		Array.from({ length: n }, (_, i) => ({ name: `${prefix}${i}` }));
+
+	it.each([
+		['valid', valid],
+		['short name', { ...valid, name: 'x' }],
+		['long name', { ...valid, name: 'x'.repeat(51) }],
+		['emoji name at the limit', { ...valid, name: '🦄'.repeat(50) }],
+		['emoji name too long', { ...valid, name: '🦄'.repeat(51) }],
+		['one-emoji participant', { ...valid, participants: [{ name: '🦄' }] }],
+		['blank currency', { ...valid, currency: '   ' }],
+		['long currency', { ...valid, currency: 'kronor' }],
+		['lowercase code', { ...valid, currencyCode: 'eur' }],
+		['empty code', { ...valid, currencyCode: '' }],
+		['null code', { ...valid, currencyCode: null }],
+		['numeric code', { ...valid, currencyCode: 7 }],
+		['long information', { ...valid, information: 'x'.repeat(10_001) }],
+		['null information', { ...valid, information: null }],
+		['no participants', { ...valid, participants: [] }],
+		['100 participants', { ...valid, participants: many(100) }],
+		['101 participants', { ...valid, participants: many(101) }],
+		['101 with a duplicate', { ...valid, participants: [...many(100), { name: 'p1' }] }],
+		[
+			'duplicates',
+			{ ...valid, participants: [{ name: 'Bob' }, { name: ' bob' }, { name: 'BOB' }] }
+		],
+		['duplicate and short', { ...valid, participants: [{ name: 'A' }, { name: 'a' }] }],
+		['bad element types', { ...valid, participants: [null, { name: 3 }, {}, { name: 'Al' }] }],
+		['type garbage', { name: null, currency: 5, currencyCode: 7, participants: 'x' }],
+		['empty object', {}]
+	])('%s', (_, body) => {
+		expect(serverErrors(body)).toEqual(zodErrors(body));
+	});
+
+	it('agrees on generated input', () => {
+		const text = fc.oneof(
+			fc.string({ maxLength: 60 }),
+			fc.constantFrom(
+				'',
+				' ',
+				'A',
+				'Al',
+				'al',
+				' AL ',
+				'🦄',
+				'🦄🦄',
+				'x'.repeat(50),
+				'x'.repeat(51)
+			),
+			fc.string({ unit: fc.constantFrom('a', 'A', ' ', '🦄', 'é', 'É'), maxLength: 52 })
+		);
+		const anything = fc.oneof(fc.constant(undefined), fc.constant(null), fc.integer(), text);
+		const participant = fc.oneof(
+			{ weight: 8, arbitrary: fc.record({ name: text }) },
+			{ weight: 1, arbitrary: fc.record({ name: anything }, { requiredKeys: [] }) },
+			{ weight: 1, arbitrary: anything }
+		);
+		const body = fc.record(
+			{
+				name: fc.oneof({ weight: 4, arbitrary: text }, { weight: 1, arbitrary: anything }),
+				information: fc.oneof(text, anything),
+				currency: fc.oneof({ weight: 4, arbitrary: text }, { weight: 1, arbitrary: anything }),
+				currencyCode: fc.oneof(
+					fc.constantFrom('', 'EUR', 'eur', 'EU', 'EURO', 'ÉUR'),
+					fc.stringMatching(/^[A-Z]{3}$/),
+					anything
+				),
+				participants: fc.oneof(
+					{ weight: 6, arbitrary: fc.array(participant, { maxLength: 6 }) },
+					{ weight: 1, arbitrary: fc.array(participant, { minLength: 99, maxLength: 102 }) },
+					{ weight: 1, arbitrary: anything }
+				)
+			},
+			{ requiredKeys: [] }
+		);
+		fc.assert(
+			fc.property(body, (b) => {
+				expect(serverErrors(b)).toEqual(zodErrors(b));
+			}),
+			{ numRuns: 2000 }
+		);
+	});
+});

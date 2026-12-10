@@ -63,10 +63,13 @@ export async function startPocketBase(env: Record<string, string> = {}): Promise
 	if (instance) throw new Error('PocketBase already started for this test file');
 	const bin = inject('pocketbaseBin');
 	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-it-'));
+	// Without --automigrate=false, a test that edits a collection through the admin API would
+	// write a migration file into the repo's migrations/, and every later run would apply it.
 	const common = [
 		`--dir=${dir}`,
 		`--hooksDir=${join(root, 'hooks')}`,
-		`--migrationsDir=${join(root, 'migrations')}`
+		`--migrationsDir=${join(root, 'migrations')}`,
+		'--automigrate=false'
 	];
 
 	// Runs the migrations and creates the superuser before the server holds the DB.

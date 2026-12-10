@@ -1,0 +1,105 @@
+<script lang="ts">
+	import { ChevronsUpDown } from '@lucide/svelte';
+	import { tick } from 'svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { defaultCurrencyList, type Currency } from '#lib/currency.js';
+	import { cn } from '#lib/utils.js';
+
+	/**
+	 * Picks one of the supported currencies, or "Custom" (code ''), where the group sets its own
+	 * symbol. `onchange` gets the chosen currency so the form can take over its symbol.
+	 */
+	let {
+		id,
+		code = $bindable(''),
+		onchange,
+		invalid = false,
+		describedBy,
+		class: className
+	}: {
+		id: string;
+		code?: string;
+		onchange?: (currency: Currency) => void;
+		invalid?: boolean;
+		describedBy?: string;
+		class?: string;
+	} = $props();
+
+	const t = {
+		custom: 'Custom',
+		customHint: 'your own symbol',
+		search: 'Search by name, code or symbol',
+		empty: 'No currency found.'
+	};
+
+	const currencies = defaultCurrencyList(undefined, t.custom);
+	const selected = $derived(currencies.find((c) => c.code === code) ?? currencies[0]);
+
+	let open = $state(false);
+	let trigger = $state<HTMLButtonElement | null>(null);
+
+	async function choose(currency: Currency) {
+		code = currency.code;
+		onchange?.(currency);
+		open = false;
+		await tick();
+		trigger?.focus();
+	}
+</script>
+
+<Popover.Root bind:open>
+	<Popover.Trigger bind:ref={trigger}>
+		{#snippet child({ props })}
+			<Button
+				{...props}
+				{id}
+				variant="outline"
+				role="combobox"
+				aria-expanded={open}
+				aria-invalid={invalid}
+				aria-describedby={describedBy}
+				class={cn('w-full justify-between font-normal', className)}
+			>
+				<span class="truncate">
+					{#if selected.code}
+						<span class="font-medium">{selected.code}</span>
+						<span class="text-muted-foreground">· {selected.name} ({selected.symbol})</span>
+					{:else}
+						<span class="font-medium">{t.custom}</span>
+						<span class="text-muted-foreground">· {t.customHint}</span>
+					{/if}
+				</span>
+				<ChevronsUpDown class="opacity-50" />
+			</Button>
+		{/snippet}
+	</Popover.Trigger>
+	<Popover.Content class="w-(--bits-popover-anchor-width) min-w-72 p-0" align="start">
+		<Command.Root>
+			<Command.Input placeholder={t.search} />
+			<Command.List class="max-h-72">
+				<Command.Empty>{t.empty}</Command.Empty>
+				<Command.Group>
+					{#each currencies as currency (currency.code)}
+						<Command.Item
+							value={currency.code || 'custom'}
+							keywords={[currency.name, currency.symbol, currency.code]}
+							data-checked={currency.code === code}
+							onSelect={() => choose(currency)}
+						>
+							{#if currency.code}
+								<span class="w-10 font-medium">{currency.code}</span>
+								<span class="truncate">{currency.name}</span>
+								<span class="text-muted-foreground">{currency.symbol}</span>
+							{:else}
+								<span class="font-medium">{t.custom}</span>
+								<span class="text-muted-foreground">{t.customHint}</span>
+							{/if}
+						</Command.Item>
+					{/each}
+				</Command.Group>
+			</Command.List>
+		</Command.Root>
+	</Popover.Content>
+</Popover.Root>

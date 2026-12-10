@@ -44,8 +44,10 @@ current when your task changes any of them.
   on :8090 with `hooks/`, `migrations/` and data in `pocketbase/pb_data`, plus `npm run dev` on
   :5173 (proxies `/api` and `/_` to PocketBase). `scripts/dev.sh --pb-only` runs just PocketBase.
 - `npm run build`: static SPA into `build/`.
-- `npm run build:splits`: rebuild `hooks/lib/splits.js` from `src/lib/splits/` after changing the
-  split engine (a unit test fails when it is stale). Read `docs/splits.md` first.
+- `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
+  (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from
+  `src/lib/validation/`) after changing them or `src/lib/rules.ts`; a unit test fails when one is
+  stale. Read `docs/splits.md` before touching the split engine.
 - `npm run check`: svelte-check (types).
 - `npm run check:contrast`: WCAG AA for every colour token pair plus colour-blind-safe charts.
 - `npm run prettier`: check formatting; `npm run format` fixes it.

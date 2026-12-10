@@ -86,7 +86,7 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `zod`                          | 4.6.7        |                                                               |
 | `vitest`                       | 5.1.2        |                                                               |
 | `fast-check`                   | 4.11.0       | property tests of the split engine                            |
-| `esbuild`                      | 0.28.2       | builds `hooks/lib/splits.js` (`npm run build:splits`)         |
+| `esbuild`                      | 0.28.2       | builds the `hooks/lib/` bundles (`npm run build:hooks`)       |
 | `@playwright/test`             | 1.65.2       |                                                               |
 | `prettier`                     | 3.10.2       |                                                               |
 | `prettier-plugin-svelte`       | 4.2.0        |                                                               |
@@ -178,6 +178,9 @@ Update this table when a ticket installs a package or bumps a version.
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
   placeholder (bananasplit#9). Use shadcn's `spinner`, `empty`, `field` and `skeleton` from
   `#lib/components/ui/` rather than adding parallel components.
+- Feature components live next to each other by area, e.g. `#lib/components/groups/`:
+  `group-form` (create and edit), `participants-editor` (rows keep a stable key, so errors and
+  "this is me" follow reordering) and `currency-select` (searchable, with a "Custom" symbol).
 - shadcn-svelte components are generated with `npx shadcn-svelte@<version> add -y -o <names>`.
   Installed: alert, alert-dialog, avatar, badge, button, calendar, card, carousel, checkbox,
   collapsible, command, dialog, drawer, dropdown-menu, empty, field, input, input-group, label,
@@ -273,6 +276,14 @@ Feature flags and analytics vars reach the SPA through the runtime-config route 
   BY_PERCENTAGE summing to 10000, notes <= 5000, <= 100 documents. The server validator must
   apply the same rules and report the same i18n keys (`min2`, `max50`, `amountNotZero`,
   `amountSum`, ...; see `#lib/schemas.ts`).
+- Text limits that a PocketBase field also enforces count characters with `textLength()`
+  (`#lib/rules.ts`), as PocketBase does, not UTF-16 units: "🦄" is 1 long.
+- **Server validators** live in `src/lib/validation/` without zod and are bundled into
+  `hooks/lib/validation.js` (`npm run build:hooks`). Each mirrors its zod schema exactly (same
+  keys, same dotted paths such as `participants.2.name`, type errors as `invalid`), enforced by a
+  parity test that includes generated input. Routes return them as PocketBase field errors
+  (`new ValidationError(key, key)` per path in a `BadRequestError`), so the client reads them with
+  `pbFieldCodes()` and maps zod's with `fieldErrors()` (`#lib/form-errors.ts`) into the same shape.
 - `#lib/schemas.ts`: `groupFormSchema` and `expenseFormSchema({ currency, formatLocale })`. String
   inputs are what the user typed (parsed with the format locale); numbers are already minor units
   or weights. Output amounts are minor units, `paidFor[].shares` are stored weights. Enums
@@ -318,7 +329,7 @@ Decisions:
   expenses; BY_AMOUNT shares are positive magnitudes taken as stated (Σ must equal |amount|);
   |amount| <= 1,000,000,000, Σ weight <= 9,000,000, <= 100 participants; out-of-bounds input throws
   `SplitError`.
-- Source `src/lib/splits/` (no deps, no `Intl`), imported by the frontend; `npm run build:splits`
+- Source `src/lib/splits/` (no deps, no `Intl`), imported by the frontend; `npm run build:hooks`
   bundles it into the committed `hooks/lib/splits.js` (a unit test fails when it is stale). goja
   in 0.43.1 runs it unchanged (and has BigInt, which the engine does not use).
 - Testing (bananasplit#12, #52, #59): exhaustive small cases, property tests for n = 2..20, oracle
@@ -458,6 +469,14 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 - Never expose other users' emails. Participants carry their own display name.
 - Every custom route and every collection has a row in the permission matrix in
   `tests/integration/permissions.test.ts` (bananasplit#35); its meta-test fails otherwise.
+- `POST /api/bananasplit/groups` (bananasplit#18, `hooks/groups.pb.js`): verified users only
+  (401 anonymous, 403 unverified). Body `{ name, information?, currency, currencyCode?,
+participants: [{ name }], me? }`; `me` is the index of the caller's own participant. Without
+  `me`, a participant is created from the user's name, or the route answers `me: meRequired` when
+  that name is unusable (length, clash). One transaction creates the group (caller as owner and
+  only member) and the participants; responds `{ id }`. `owner`, `members`, `invite_key`,
+  `delete_at` and participant `user` in the body are ignored. Online-only, so the UI calls it via
+  `#lib/api/groups.ts` rather than `#lib/repo`.
 - Integration API (external ids, idempotent create, lookup, batch, OpenAPI spec): bananasplit#64
   and #65.
 
@@ -508,7 +527,8 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   are created through the API (users pre-verified). Each instance sends mail to an in-process SMTP
   catcher (`tests/integration/smtp.ts`) through the `SMTP_*` env vars, so tests can read mailed
   links and tokens, and 127.0.0.1 is excluded from rate limiting (tests turn this off to test
-  limits).
+  limits). PocketBase runs with `--automigrate=false`, so a test that changes a collection
+  through the admin API (e.g. fault injection) cannot write a migration into `migrations/`.
 - **Playwright** e2e suites (bananasplit#46, #47, #61).
 
 ### CI (`.github/`)

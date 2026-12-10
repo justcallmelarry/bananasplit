@@ -1,8 +1,8 @@
 // Measures the tie-break candidates for docs/splits.md. Deterministic: `node scripts/splits-measure.mjs`.
-import { buildSplits } from './build-splits.mjs';
+import { buildBundle } from './build-hooks.mjs';
 
 const bundle = { exports: {} };
-new Function('module', 'exports', await buildSplits())(bundle, bundle.exports);
+new Function('module', 'exports', await buildBundle('splits'))(bundle, bundle.exports);
 const engine = bundle.exports;
 
 function mulberry32(seed) {

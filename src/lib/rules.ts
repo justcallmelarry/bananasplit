@@ -27,3 +27,13 @@ export const EVEN_SHARE = 100;
 export const PERCENT_TOTAL = 10_000;
 
 export const RECORD_ID_MAX = 15;
+
+/**
+ * Text length as PocketBase's text fields count it: characters (code points), not UTF-16 units,
+ * so "🦄" is 1 long. Use it for any limit a PocketBase field also enforces.
+ */
+export function textLength(value: string): number {
+	let n = 0;
+	for (const _ of value) n++;
+	return n;
+}

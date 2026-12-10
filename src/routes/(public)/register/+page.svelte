@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { auth } from '#lib/auth.svelte.js';
-	import { fieldErrors, registerSchema } from '#lib/auth-schemas.js';
+	import { registerSchema } from '#lib/auth-schemas.js';
+	import { fieldErrors } from '#lib/form-errors.js';
 	import AuthCard from '#lib/components/app/auth-card.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';

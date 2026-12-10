@@ -1,4 +1,4 @@
-// Generated from src/lib/splits by `npm run build:splits`. Do not edit.
+// Generated from src/lib/splits/index.ts by `npm run build:hooks`. Do not edit.
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;

@@ -238,10 +238,18 @@ describe('groupFormSchema', () => {
 		[{ currency: 'toolong' }, 'max5'],
 		[{ currencyCode: 'eu' }, 'currencyCode'],
 		[{ participants: [] }, 'min1'],
-		[{ participants: [{ name: 'A' }] }, 'min2']
+		[{ participants: [{ name: 'A' }] }, 'min2'],
+		// PocketBase counts characters, so one emoji is too short and 50 are not too long.
+		[{ participants: [{ name: '🦄' }] }, 'min2'],
+		[{ name: '🦄'.repeat(51) }, 'max50']
 	])('%j -> %s', (overrides, message) => {
 		const result = groupFormSchema.safeParse({ ...group, ...overrides });
 		expect(result.success ? [] : result.error.issues.map((i) => i.message)).toEqual([message]);
+	});
+
+	it('counts characters, not UTF-16 units', () => {
+		expect(groupFormSchema.safeParse({ ...group, name: '🦄'.repeat(50) }).success).toBe(true);
+		expect(groupFormSchema.safeParse({ ...group, currency: '💰💰💰💰💰' }).success).toBe(true);
 	});
 
 	it('accepts an empty or missing currency code (custom currency)', () => {

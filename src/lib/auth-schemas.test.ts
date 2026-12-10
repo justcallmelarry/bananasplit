@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fieldErrors, registerSchema, signInSchema } from './auth-schemas.js';
+import { registerSchema, signInSchema } from './auth-schemas.js';
+import { fieldErrors } from './form-errors.js';
 
 const valid = {
 	name: 'Alice',

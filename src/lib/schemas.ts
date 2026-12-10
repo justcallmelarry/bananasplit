@@ -15,7 +15,8 @@ import {
 	PARTICIPANT_NAME,
 	PERCENT_TOTAL,
 	RECORD_ID_MAX,
-	SHARE_SCALE_DIGITS
+	SHARE_SCALE_DIGITS,
+	textLength
 } from './rules.js';
 import { normalizeShare } from './shares.js';
 import { MAX_TOTAL_WEIGHT } from './splits/index.js';
@@ -25,11 +26,26 @@ import { RECURRENCE_RULES, SPLIT_MODES, type SplitMode } from './types.js';
 
 const recordId = z.string().min(1).max(RECORD_ID_MAX);
 
+/** Trimmed text within PocketBase's character limits; `keys` are the i18n messages. */
+function limitedText(
+	{ min, max }: { min: number; max: number },
+	keys: { min: string; max: string }
+) {
+	return z
+		.string()
+		.trim()
+		.refine((s) => textLength(s) >= min, keys.min)
+		.refine((s) => textLength(s) <= max, keys.max);
+}
+
 export const groupFormSchema = z
 	.object({
-		name: z.string().trim().min(GROUP_NAME.min, 'min2').max(GROUP_NAME.max, 'max50'),
-		information: z.string().max(GROUP_INFORMATION_MAX, 'max10000').optional(),
-		currency: z.string().trim().min(GROUP_CURRENCY.min, 'min1').max(GROUP_CURRENCY.max, 'max5'),
+		name: limitedText(GROUP_NAME, { min: 'min2', max: 'max50' }),
+		information: z
+			.string()
+			.refine((s) => textLength(s) <= GROUP_INFORMATION_MAX, 'max10000')
+			.optional(),
+		currency: limitedText(GROUP_CURRENCY, { min: 'min1', max: 'max5' }),
 		currencyCode: z
 			.union([z.string().regex(CURRENCY_CODE_PATTERN, 'currencyCode'), z.literal('')])
 			.nullish(),
@@ -37,11 +53,7 @@ export const groupFormSchema = z
 			.array(
 				z.object({
 					id: recordId.optional(),
-					name: z
-						.string()
-						.trim()
-						.min(PARTICIPANT_NAME.min, 'min2')
-						.max(PARTICIPANT_NAME.max, 'max50')
+					name: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' })
 				})
 			)
 			.min(GROUP_PARTICIPANTS.min, 'min1')

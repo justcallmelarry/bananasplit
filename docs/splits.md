@@ -196,9 +196,9 @@ It differs from Spliit in four ways:
 
 ## One source, two runtimes
 
-- `npm run build:splits` bundles `src/lib/splits/index.ts` with esbuild into
+- `npm run build:hooks` bundles `src/lib/splits/index.ts` with esbuild into
   `hooks/lib/splits.js`: CommonJS, ES2017, no dependencies.
-- The built file is committed. `test/build.test.ts` fails if it is stale.
+- The built file is committed. `src/lib/hooks-bundles.test.ts` fails if it is stale.
 - The frontend imports the TypeScript source.
 - In the hooks, load it inside a handler with ``require(`${__hooks}/lib/splits.js`)``.
 - On PocketBase 0.43.1 (goja), the bundle has been checked to load and to give the same results as Node on sample inputs.
