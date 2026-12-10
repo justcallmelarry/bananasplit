@@ -150,8 +150,9 @@ Update this table when a ticket installs a package or bumps a version.
 ### Frontend structure (bananasplit#8)
 
 - `src/routes/(app)/` holds pages that need a verified session; its layout wraps them in
-  `AuthGuard` and the `Navbar`. `src/routes/(public)/` holds sign-in, register, invite, landing and
-  404 with a minimal header. `/` is redirect-only (`+page.ts`): stored session to `/groups`, else
+  `AuthGuard` and the `Navbar`. `/invite/[inviteCode]` is one of them, so the guard sends visitors
+  through sign-in or verification and back with `next`. `src/routes/(public)/` holds sign-in,
+  register, the email flows, landing and 404 with a minimal header. `/` is redirect-only (`+page.ts`): stored session to `/groups`, else
   `/landing`. `+error.svelte` renders not-found and error states.
 - Auth state is a runes singleton, `auth` in `#lib/auth.svelte.js` (`user`, `token`,
   `hasSession`, `verified`, `refresh()`, `signOut()`), kept in sync with `pb.authStore`. It
