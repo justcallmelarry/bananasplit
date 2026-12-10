@@ -19,6 +19,12 @@ export function dateOnlyToLocalDate(date: Date | string): Date {
 	return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
+/** Today's date in the local timezone as `YYYY-MM-DD`. */
+export function todayDateOnly(now = new Date()): string {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** Formats a date-only value (see `dateOnlyToLocalDate`) for display. */
 export function formatDateOnly(
 	date: Date | string,

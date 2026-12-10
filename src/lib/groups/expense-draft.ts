@@ -98,6 +98,40 @@ export function newDraft(input: {
 	};
 }
 
+/** A payment from `from` to `to`: a reimbursement expense for exactly that one participant. */
+export function reimbursementDraft(input: {
+	from: string;
+	to: string;
+	/** Minor units, positive. */
+	amount: number;
+	participants: readonly { id: string }[];
+	today: string;
+	title: string;
+	context: DraftContext;
+}): ExpenseDraft {
+	const { participants, context } = input;
+	return {
+		expenseDate: input.today,
+		title: input.title,
+		category: '',
+		amount: formatDecimalInput(input.amount, context.currency.decimal_digits, {
+			formatLocale: context.formatLocale
+		}),
+		paidBy: input.from,
+		splitMode: 'EVENLY',
+		rows: participants.map(({ id }) => ({
+			participant: id,
+			included: id === input.to,
+			shares: ''
+		})),
+		isReimbursement: true,
+		notes: '',
+		recurrenceRule: 'NONE',
+		saveDefaultSplittingOptions: false,
+		carried: { ...NO_CARRIED, documents: [] }
+	};
+}
+
 /**
  * The form for an existing expense. A duplicate keeps everything but what belongs to the original
  * record: its documents and its external reference are not copied.

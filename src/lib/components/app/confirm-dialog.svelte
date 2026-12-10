@@ -12,12 +12,15 @@
 		title,
 		description,
 		confirmLabel = 'Delete',
+		variant = 'destructive',
 		onConfirm
 	}: {
 		open?: boolean;
 		title: string;
 		description: string;
 		confirmLabel?: string;
+		/** `default` for a confirmation that does not destroy anything. */
+		variant?: 'destructive' | 'default';
 		onConfirm: () => unknown | Promise<unknown>;
 	} = $props();
 
@@ -48,11 +51,7 @@
 		{#if error}<InlineError message={error} />{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={busy}>Cancel</AlertDialog.Cancel>
-			<AlertDialog.Action
-				class={buttonVariants({ variant: 'destructive' })}
-				disabled={busy}
-				onclick={confirm}
-			>
+			<AlertDialog.Action class={buttonVariants({ variant })} disabled={busy} onclick={confirm}>
 				{confirmLabel}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>

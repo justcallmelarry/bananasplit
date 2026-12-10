@@ -551,6 +551,21 @@ Scope (decision, can be widened later):
   documents (#41) and "Suggest category" (#42); the outbox (#58) will replace the
   online-only save with a queued one.
 
+### Balances page (bananasplit#32)
+
+- `/groups/[groupId]/balances` reads `store.balances` (computed on the mirror from the stored owed
+  amounts, so it works offline) and `getSuggestedReimbursements`. `#lib/groups/balances-view.ts`
+  builds the rows (participant order, bar length relative to the largest balance) and the
+  reimbursement query. `getBalances` already asserts in dev builds that balances sum to 0, which
+  is the "positives equal negatives" check.
+- **Review** opens the create form with `?reimbursement=yes&from=<id>&to=<id>&amount=<minor units>`;
+  `reimbursementFromQuery` ignores anything that is not a positive whole amount between two
+  members, and `reimbursementDraft` builds the form (title "Reimbursement", EVENLY, one payee).
+- **Settle up** confirms, then creates that same reimbursement through
+  `GroupStore.createExpense` (after parsing with `expenseFormSchema`). It is online-only until the
+  outbox (bananasplit#58) exists, and says so when offline. The "includes N unsynced changes" note
+  also waits for the outbox.
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call

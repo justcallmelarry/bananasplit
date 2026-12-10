@@ -5,8 +5,15 @@
 	import ExpenseForm from '#lib/components/expenses/expense-form.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
+	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
-	import { draftFromExpense, newDraft, splittingOptionsOf } from '#lib/groups/expense-draft.js';
+	import { reimbursementFromQuery } from '#lib/groups/balances-view.js';
+	import {
+		draftFromExpense,
+		newDraft,
+		reimbursementDraft,
+		splittingOptionsOf
+	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { isAlreadySaved, serverFieldErrors } from '#lib/groups/expense-save.js';
 	import { newRecordId } from '#lib/records.js';
@@ -17,6 +24,7 @@
 		title: 'Add expense',
 		save: 'Add expense',
 		saved: 'Expense added',
+		reimbursement: 'Reimbursement',
 		defaultNotSaved: 'The expense was added, but your default split could not be saved.'
 	};
 
@@ -29,12 +37,6 @@
 	// The preview is seeded with this id and the server stores the expense under it.
 	const expenseId = newRecordId();
 
-	function today(): string {
-		const now = new Date();
-		const pad = (n: number) => String(n).padStart(2, '0');
-		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-	}
-
 	const initial = $derived.by(() => {
 		if (!currency) return null;
 		const draftContext = { currency, formatLocale: formatPrefs.formatLocale };
@@ -42,10 +44,23 @@
 		if (source) {
 			return draftFromExpense(source, store.participants, draftContext, { duplicate: true });
 		}
+		const payment = reimbursementFromQuery(
+			page.url.searchParams,
+			store.participants.map((p) => p.id)
+		);
+		if (payment) {
+			return reimbursementDraft({
+				...payment,
+				participants: store.participants,
+				today: todayDateOnly(),
+				title: t.reimbursement,
+				context: draftContext
+			});
+		}
 		return newDraft({
 			participants: store.participants,
 			activeParticipantId: context.activeParticipant?.id,
-			today: today(),
+			today: todayDateOnly(),
 			defaults: store.prefs?.default_splitting,
 			context: draftContext
 		});

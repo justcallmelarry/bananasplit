@@ -130,7 +130,7 @@ When you add a token, add its pairs to the script.
 | `<Shimmer rows>`                                              | Loading lists (`role="status"`)                                                                 |
 | `<InlineError message>`                                       | A failure next to what failed (`role="alert"`)                                                  |
 | `<FormField id label description error>`                      | Label, control, help and error, with the `aria-*` wiring                                        |
-| `<ConfirmDialog title description onConfirm>`                 | Destructive confirmation. Async-aware, shows errors                                             |
+| `<ConfirmDialog title description onConfirm>`                 | Confirmation (destructive by default). Async-aware, shows errors                                |
 | `<MoneyInput id bind:value currency>`                         | Amount field with the currency adornment where the user's locale puts it; `inputmode="decimal"` |
 | `<Logo>`, `<BananaMark>`                                      | Brand                                                                                           |
 | `<AuthCard title description footer>`                         | Centred card for sign-in, register and email flows                                              |
