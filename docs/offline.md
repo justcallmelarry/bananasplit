@@ -17,6 +17,7 @@ this page is what a user or an operator needs to know.
 - Exchange rates: a rate you looked up before is saved on the device and used again offline, and
   you can always type the rate yourself. An expense that uses a saved or typed rate says so in the
   sync status until the server has it.
+- Exporting a group to CSV or JSON, including changes that are still waiting to sync.
 - Switching language and the regional format.
 
 ## What needs a connection

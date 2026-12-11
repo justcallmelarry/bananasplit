@@ -438,6 +438,12 @@
 			"save": "Save changes"
 		}
 	},
+	"ExportMenu": {
+		"label": "Export",
+		"csv": "Spreadsheet (CSV)",
+		"json": "Data (JSON)",
+		"failed": "Couldn't create the file."
+	},
 	"ExpenseSearch": {
 		"placeholder": "Search expenses",
 		"label": "Search expenses by title",

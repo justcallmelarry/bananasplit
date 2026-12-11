@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
 	import ActiveUserBalance from '#lib/components/expenses/active-user-balance.svelte';
+	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
@@ -29,6 +30,18 @@
 					m('ExpensesPage.unknown'))
 			: m('ExpensesPage.unknown')
 	);
+	const exportData = $derived(
+		group
+			? {
+					group,
+					participants: store.participants,
+					categories: repo.groups.categories,
+					expenses: store.expenses,
+					series: store.series,
+					activities: store.activities
+				}
+			: null
+	);
 	const activeSeries = $derived(store.series.filter((s) => s.status === 'active').length);
 </script>
 
@@ -36,7 +49,10 @@
 
 {#if group && currency}
 	<div class="flex flex-col gap-4">
-		<ExpensesSwitch groupId={store.groupId} active="expenses" {activeSeries} />
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<ExpensesSwitch groupId={store.groupId} active="expenses" {activeSeries} />
+			{#if exportData}<ExportMenu data={exportData} />{/if}
+		</div>
 		{#if seriesId}
 			<div
 				class="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2.5"

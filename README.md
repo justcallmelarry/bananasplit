@@ -20,6 +20,7 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded.
 - **Balances** and suggested reimbursements, **statistics** (totals, categories, spending over time)
   and an **activity log**.
+- **Export** to CSV or JSON from the expenses page, offline too: [docs/export.md](docs/export.md).
 - **Offline first**: read everything and add, edit and delete expenses without a connection;
   changes sync when you are back, with conflict resolution. See [docs/offline.md](docs/offline.md).
 - **38 languages** ported from Spliit, right-to-left layouts, and a regional format (dates,
@@ -29,7 +30,7 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
   [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
-Planned and not built yet: CSV and JSON export, import from Spliit, receipt and category
+Planned and not built yet: import from Spliit, receipt and category
 suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
 
 ## Quick start
@@ -71,6 +72,7 @@ docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/
 | [docs/hardening.md](docs/hardening.md)                           | Rate limits, headers, the admin UI, backups and restore, the container              |
 | [docs/offline.md](docs/offline.md)                               | What works offline, installing, conflicts, storage                                  |
 | [docs/api.md](docs/api.md)                                       | The routes under `/api/bananasplit/`, including external ids                        |
+| [docs/export.md](docs/export.md)                                 | The CSV and JSON export: columns, shape, how spreadsheets are protected             |
 | [docs/openapi.yaml](docs/openapi.yaml)                           | The integration routes as an OpenAPI 3.1 document, tested against the server        |
 | [examples/](examples/README.md)                                  | Scripts that add expenses and import a CSV through the API                          |
 | [docs/splits.md](docs/splits.md)                                 | How an expense is split, and why the cents always add up                            |

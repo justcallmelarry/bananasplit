@@ -1038,6 +1038,25 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   wherever a language puts them, and a title can never be read as markup. `data` is the title (or
   group name, or the other person's name in a member event) as it was at the time.
 
+### Export (bananasplit#37)
+
+- The Export menu on the expenses page (`components/expenses/export-menu.svelte`) builds CSV and
+  JSON in the browser from the store (`store.expenses`, `participants`, `series`,
+  `activities`, `repo.groups.categories`), so it works offline and includes queued changes, and
+  no route or server load is added. The decision against a server route: the store already holds
+  the whole group (it is what the balances sum), so there is no group too large to hold. Format
+  reference: `docs/export.md`.
+- `src/lib/export/`: `expense-export.ts` (`buildCsv`, `buildJson`), `csv.ts` (RFC 4180 writer
+  with CRLF and a byte order mark, and the formula guard), `filename.ts`, `download.ts`. The ticket
+  suggested `@json2csv/plainjs`; the writer is thirty lines and covered by tests, so no dependency
+  is added (and none to keep current).
+- Amounts in the CSV come from `formatAmountAsDecimal`, the plain decimal of the money module,
+  never the regional format; the per-participant columns are the stored `paid_for.amount` and add
+  up to the expense amount on every row (unit-tested). The JSON keeps minor units. Text cells
+  starting with `= + - @ tab CR` get a leading `'`; numeric cells are written unguarded
+  (`NumericCell`), since a negative amount legitimately starts with `-`.
+- Activities in the JSON are what the device holds (newest 100 plus any older pages opened).
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call
@@ -1473,7 +1492,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     expenses (create, edit, delete, validation, search, copy, reimbursement), split modes (all four
     modes with 1.00 over 3 and 2 to 20 participants, comparing the UI preview, the stored owed
     amounts and the balances page to the cent), balances and settling up (suggestions, the confirm
-    dialog, partial payments), multi-currency (rates stubbed with `page.route`), documents, stats,
+    dialog, partial payments), multi-currency (rates stubbed with `page.route`), documents, export (CSV and JSON), stats,
     recurring expenses (Advanced section, list statuses, pause, resume, stop) and the landing page,
     the `/` redirect, the manifest and the service worker registration.
   - **Cron project** (`e2e/cron/`, bananasplit#47): `POST /api/crons/materializeRecurring` runs the
