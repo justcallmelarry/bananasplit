@@ -278,6 +278,32 @@
 		"notInvolved": "Not involved",
 		"documents": "{count, plural, one {# document} other {# documents}}"
 	},
+	"ExpenseDocuments": {
+		"title": "Documents",
+		"hint": "Photos of receipts. Big photos are scaled down before they upload.",
+		"add": "Add photos",
+		"camera": "Take a photo",
+		"drop": "or drop images here",
+		"offline": "Photos can only be added while you are online.",
+		"uploading": "Uploading {name}",
+		"remove": "Remove document {index}",
+		"open": "View document {index}",
+		"unavailable": "Not available right now",
+		"full": "An expense can have up to {max} documents.",
+		"list": "Attached documents",
+		"viewer": {
+			"title": "Document {index} of {total}",
+			"previous": "Previous document",
+			"next": "Next document"
+		},
+		"errors": {
+			"notImage": "{name} is not an image. Use JPEG, PNG, WebP, GIF or HEIC.",
+			"tooLarge": "{name} is too large. The limit is 10 MB.",
+			"uploadFailed": "{name} could not be uploaded. Try again.",
+			"groupLimit": "This group has reached its limit of documents.",
+			"disabled": "Documents are turned off on this server."
+		}
+	},
 	"ExpenseForm": {
 		"title": "Title",
 		"titlePlaceholder": "e.g. Dinner at the harbour",

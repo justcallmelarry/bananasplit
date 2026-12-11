@@ -18,6 +18,7 @@ const DEFAULTS = {
 
 describe('GET /api/bananasplit/config', () => {
 	it('is public and returns safe defaults without env vars', async () => {
+		await restartPocketBase({ ENABLE_EXPENSE_DOCUMENTS: '' });
 		expect((await getConfig()).body).toEqual(DEFAULTS);
 	});
 
@@ -59,6 +60,7 @@ describe('GET /api/bananasplit/config', () => {
 	describe('with invalid values', () => {
 		beforeAll(async () => {
 			await restartPocketBase({
+				ENABLE_EXPENSE_DOCUMENTS: '   ',
 				ENABLE_GROUP_DELETION: '   ',
 				DEFAULT_CURRENCY_CODE: 'euros'
 			});

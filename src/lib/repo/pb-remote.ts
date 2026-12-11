@@ -14,6 +14,7 @@ import {
 import { expensePayload } from './pb-payload.js';
 import {
 	RemoteConflictError,
+	type ExpenseWrite,
 	type GroupChanges,
 	type PrefsInput,
 	type RemoteSource
@@ -24,6 +25,13 @@ export const ACTIVITY_LIMIT = 100;
 
 /** Rows per feed page. */
 export const FEED_PAGE_SIZE = 200;
+
+function written(record: Parameters<typeof expenseRow>[0]): ExpenseWrite {
+	return {
+		expense: expenseRow(record),
+		documents: (record.expand?.expense_documents_via_expense ?? []).map(documentRow)
+	};
+}
 
 /** Parallel requests to one collection must not cancel each other. */
 const independent = { requestKey: null } as const;
@@ -122,14 +130,18 @@ export class PocketBaseRemote implements RemoteSource {
 		return activities.items.map(activityRow);
 	}
 
-	async createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow> {
+	async createExpense(
+		groupId: string,
+		values: ExpenseFormValues,
+		id: string
+	): Promise<ExpenseWrite> {
 		try {
 			const record = await this.pb.send(expensesPath(groupId), {
 				method: 'POST',
 				body: expensePayload(values, id),
 				...independent
 			});
-			return expenseRow(record);
+			return written(record);
 		} catch (err) {
 			throw asConflict(err);
 		}
@@ -140,14 +152,14 @@ export class PocketBaseRemote implements RemoteSource {
 		expenseId: string,
 		values: ExpenseFormValues,
 		baseRev?: number
-	): Promise<ExpenseRow> {
+	): Promise<ExpenseWrite> {
 		try {
 			const record = await this.pb.send(`${expensesPath(groupId)}/${expenseId}`, {
 				method: 'PUT',
 				body: expensePayload(values, undefined, baseRev),
 				...independent
 			});
-			return expenseRow(record);
+			return written(record);
 		} catch (err) {
 			throw asConflict(err);
 		}

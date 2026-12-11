@@ -242,3 +242,14 @@ export async function deleteExpense(user: TestUser, group: TestGroup, expenseId:
 		token: user.token
 	});
 }
+
+export type ServerDocument = { id: string; expense: string; width: number; height: number };
+
+/** The documents of a group as the server holds them, attached or not. */
+export async function serverDocuments(user: TestUser, groupId: string): Promise<ServerDocument[]> {
+	const list = await request<{ items: ServerDocument[] }>(
+		`/api/collections/expense_documents/records?perPage=200&filter=${encodeURIComponent(`group="${groupId}"`)}`,
+		{ token: user.token }
+	);
+	return list.items;
+}

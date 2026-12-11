@@ -170,7 +170,7 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 
 ### Response
 
-`POST` and `PUT` return the expense record with its rows expanded:
+`POST` and `PUT` return the expense record with its owed rows and documents expanded:
 
 ```json
 {
@@ -196,7 +196,8 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 	"expand": {
 		"expense_paid_for_via_expense": [
 			{ "id": "…", "expense": "k3o9…", "participant": "…", "shares": 100, "amount": 334 }
-		]
+		],
+		"expense_documents_via_expense": [{ "id": "…", "file": "…", "width": 1, "height": 1 }]
 	}
 }
 ```
@@ -333,6 +334,24 @@ and caches the answer (`rate_cache`).
 | ------ | ----------------------------------------------------------------------------------------- |
 | 400    | `date: invalidDate`; `base` or `quote: currencyCode`; `quote: sameCurrency` (equal codes) |
 | 502    | the provider is down, times out or answers something else: `rates: ratesUnavailable`      |
+
+## Documents (bananasplit#41)
+
+Receipt photos are `expense_documents` records, written through the collection API (not a custom
+route). A member uploads one with a multipart `POST /api/collections/expense_documents/records`
+(`group`, `file`, optional `width` and `height`); it stays unattached until an expense write lists
+its id in `documents` (see [Expenses](#expenses-bananasplit22)). Only unattached documents can be
+deleted through the collection.
+
+| Status | When                                                                                            |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| 403    | `ENABLE_EXPENSE_DOCUMENTS` is off (superusers are exempt)                                       |
+| 400    | `file: groupLimit` once the group holds `MAX_DOCUMENTS_PER_GROUP`; PocketBase's own file errors |
+
+Files are protected: fetch `/api/files/expense_documents/{id}/{file}?token=…` with the token from
+`GET /api/files/token`, which PocketBase issues for a couple of minutes (`pb.files.getToken()`).
+`?thumb=100x100` gives the thumbnail. An hourly job (`pruneOrphanDocuments`) deletes uploads that
+were never attached after 24 hours.
 
 ## Groups list (bananasplit#20)
 

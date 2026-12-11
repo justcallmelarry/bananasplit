@@ -419,7 +419,8 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `SMTP_TLS`                                | `true` for implicit TLS                                                                   |
 | `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                           |
 | `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                                          |
-| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41)                                           |
+| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off       |
+| `MAX_DOCUMENTS_PER_GROUP`                 | optional cap on documents per group, 0 or blank for none (bananasplit#41)                 |
 | `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                                               |
 | `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                                           |
 | `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
@@ -838,7 +839,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   recurrence error and shows a dot when set and collapsed. The "next expense on" line is
   `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
-  fields by `serverFieldErrors`. Marked slots remain for documents (#41) and "Suggest category" (#42). Saving queues the change in the outbox, so it
+  fields by `serverFieldErrors`. The documents section (#41, below) sits above Advanced; a marked slot remains for "Suggest category" (#42). Saving queues the change in the outbox, so it
   works offline and the form never sees a network error.
 
 ### Multi-currency (bananasplit#40)
@@ -876,6 +877,30 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   (`parseRateInput`, 8 decimals); a rate is shown as an amount of the group currency with up to
   six significant digits (`formatRate`), so "1,00 kr = 0,0912 €" is placed by `Intl`, never by
   hand.
+
+### Documents (bananasplit#41)
+
+- Switch and cap: `ENABLE_EXPENSE_DOCUMENTS` (the `enableExpenseDocuments` config flag hides the
+  form section) and `MAX_DOCUMENTS_PER_GROUP`. The collection rules cannot see the environment, so
+  `onRecordCreateRequest('expense_documents')` in `hooks/documents.pb.js` refuses uploads (403
+  when off, `file: groupLimit` over the cap); superusers are exempt, which keeps administration and
+  the permission tests independent of the flag. The integration harness turns the flag on.
+- Pictures upload as soon as they are picked, unattached, through the collection API
+  (`#lib/api/documents.ts`); the expense write lists their ids. Removing one the expense already has
+  only drops it from the list (the server deletes it on save); one uploaded in this visit is deleted
+  at once. `pruneOrphanDocuments` (hourly) removes unattached uploads older than a day.
+- `#lib/documents/prepare.ts` checks the file and scales a photo over 2000 px or 2 MB down to a
+  JPEG with the EXIF orientation applied and no EXIF left (no location leaks). Small files and GIFs
+  go up as they are; formats the browser cannot decode (HEIC outside Safari) go up unscaled, without
+  width and height. Uploads are online only (`OnlineOnly`); nothing is queued.
+- Viewing: files are protected, so an image needs a file token (`#lib/documents/file-token.ts`
+  keeps one and renews it shortly before it expires); `DocumentImage` retries once with a fresh
+  token when an image fails. Thumbnails use PocketBase's `100x100`; the viewer shows the original.
+  Blobs are not mirrored offline (that is bananasplit#60); offline the thumbnail shows a placeholder.
+- Expense writes answer with the documents expanded, and the outbox stores them in the mirror with
+  the expense. While a change is still queued, `overlayDocuments` shows the documents it lists (a
+  file the mirror has not seen has no `file`), so editing again never drops one.
+- Duplicating an expense and recurrence occurrences do not copy documents.
 
 ### Balances page (bananasplit#32)
 

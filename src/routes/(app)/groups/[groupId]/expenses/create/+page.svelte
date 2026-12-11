@@ -82,6 +82,7 @@
 	<ExpenseForm
 		{initial}
 		{expenseId}
+		groupId={store.groupId}
 		{currency}
 		participants={store.participants}
 		categories={repo.groups.categories}

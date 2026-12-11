@@ -15,6 +15,9 @@ const { findOrNull, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
 const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/validation.js`);
 
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
+const DOCUMENTS_EXPAND = 'expense_documents_via_expense';
+/** What a write answers with: the expense, its owed rows and its documents. */
+const RESPONSE_EXPANDS = [PAID_FOR_EXPAND, DOCUMENTS_EXPAND];
 
 const CLIENT_ID_PATTERN = /^[a-z0-9]{15}$/;
 
@@ -391,14 +394,16 @@ function conflictResponse(e, key, code, current) {
 	};
 	if (current) {
 		const record = e.app.findRecordById('expenses', current.id);
-		$apis.enrichRecord(e, record, PAID_FOR_EXPAND);
+		$apis.enrichRecord(e, record, ...RESPONSE_EXPANDS);
 		body.current = record;
 	}
 	return e.json(409, body);
 }
 
 module.exports = {
+	DOCUMENTS_EXPAND,
 	PAID_FOR_EXPAND,
+	RESPONSE_EXPANDS,
 	clientRecordId,
 	conflictResponse,
 	createExpenseTx,

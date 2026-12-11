@@ -9,7 +9,12 @@ import type {
 	PrefsRow,
 	SeriesRow
 } from '../db/types.js';
-import { buildExpenseRow, overlayExpenses, type PendingMark } from '../outbox/optimistic.js';
+import {
+	buildExpenseRow,
+	overlayDocuments,
+	overlayExpenses,
+	type PendingMark
+} from '../outbox/optimistic.js';
 import type { OutboxOp } from '../outbox/types.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
 import { newRecordId } from '../records.js';
@@ -103,7 +108,7 @@ export class GroupStore {
 							expenses: expenses.sort(compareExpenses),
 							series,
 							activities: activities.sort((a, b) => (a.time < b.time ? 1 : -1)),
-							documents,
+							documents: overlayDocuments(documents, ops),
 							prefs,
 							ops,
 							pending

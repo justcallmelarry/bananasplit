@@ -1,7 +1,7 @@
 import type { MirrorDb } from '../db/database.js';
 import { withSyncLock, type LockApi } from '../db/locks.js';
 import { listOps, patchOp } from '../db/outbox.js';
-import type { RemoteSource } from '../repo/remote.js';
+import type { ExpenseWrite, RemoteSource } from '../repo/remote.js';
 import type { SyncSignals } from '../repo/sync-signals.js';
 import { classifyAttemptError, type AttemptOutcome } from './errors.js';
 import { retryDelay } from './retry.js';
@@ -208,12 +208,20 @@ export class OutboxRunner {
 			await remote.deleteExpense(op.group, op.expense, baseRev);
 			await this.finish(seq, () => db.expenses.delete(op.expense));
 		} else if (op.type === 'create') {
-			const row = await remote.createExpense(op.group, op.payload!, op.expense);
-			await this.finish(seq, () => db.expenses.put(row));
+			const written = await remote.createExpense(op.group, op.payload!, op.expense);
+			await this.finish(seq, () => this.store(written));
 		} else {
-			const row = await remote.updateExpense(op.group, op.expense, op.payload!, baseRev);
-			await this.finish(seq, () => db.expenses.put(row));
+			const written = await remote.updateExpense(op.group, op.expense, op.payload!, baseRev);
+			await this.finish(seq, () => this.store(written));
 		}
+	}
+
+	/** The expense the server stored, with the documents it now has, replacing what was there. */
+	private async store({ expense, documents }: ExpenseWrite): Promise<void> {
+		const { db } = this.deps;
+		await db.expenses.put(expense);
+		await db.documents.where('expense').equals(expense.id).delete();
+		await db.documents.bulkPut(documents);
 	}
 
 	/** The server's answer into the mirror and the op out of the queue, in one transaction. */

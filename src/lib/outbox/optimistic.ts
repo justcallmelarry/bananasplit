@@ -1,4 +1,4 @@
-import type { ExpenseRow } from '../db/types.js';
+import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
 import type { OpConflict, OpFailure, OpStatus, OpType, OutboxOp } from './types.js';
@@ -63,6 +63,46 @@ export function buildExpenseRow(input: {
 			amount: owed?.get(participant) ?? 0
 		}))
 	};
+}
+
+/**
+ * The mirror's documents with the queued changes applied: an expense with a create or edit waiting
+ * has the documents that change lists. One the mirror has never seen (uploaded just now, the
+ * server not yet heard) is a row with no `file`, so the expense keeps it when it is edited again.
+ */
+export function overlayDocuments(
+	mirrored: readonly DocumentRow[],
+	ops: readonly OutboxOp[]
+): DocumentRow[] {
+	const byId = new Map(mirrored.map((row) => [row.id, row]));
+	const attached = new Map<string, DocumentRow[]>();
+	for (const row of mirrored)
+		attached.set(row.expense, [...(attached.get(row.expense) ?? []), row]);
+
+	for (const op of [...ops].sort((a, b) => (a.seq as number) - (b.seq as number))) {
+		if (op.type === 'delete') attached.delete(op.expense);
+		else if (op.payload) {
+			attached.set(
+				op.expense,
+				op.payload.documents.map(
+					(id) =>
+						({
+							...(byId.get(id) ?? {
+								id,
+								group: op.group,
+								file: '',
+								width: 0,
+								height: 0,
+								created: '',
+								updated: ''
+							}),
+							expense: op.expense
+						}) satisfies DocumentRow
+				)
+			);
+		}
+	}
+	return [...attached.values()].flat();
 }
 
 /** What the UI needs to know about an expense with a change waiting. */

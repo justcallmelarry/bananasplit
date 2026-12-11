@@ -26,6 +26,9 @@ export class RemoteConflictError extends Error {
 	}
 }
 
+/** What a write answers with: the stored expense and the documents attached to it. */
+export type ExpenseWrite = { expense: ExpenseRow; documents: DocumentRow[] };
+
 /** What changed in a group: the rows to put and the ids to drop. */
 export type GroupDelta = {
 	group: GroupRow | null;
@@ -66,14 +69,14 @@ export interface RemoteSource {
 	/** The newest activity entries; not part of the feed. */
 	loadActivities(groupId: string): Promise<ActivityRow[]>;
 	/** `id` is the record id the client minted, so its preview of the split is the stored one. */
-	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseRow>;
+	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseWrite>;
 	/** With `baseRev` the server refuses (409) when the expense changed since that revision. */
 	updateExpense(
 		groupId: string,
 		expenseId: string,
 		values: ExpenseFormValues,
 		baseRev?: number
-	): Promise<ExpenseRow>;
+	): Promise<ExpenseWrite>;
 	deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void>;
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;
 }

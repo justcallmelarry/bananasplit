@@ -206,10 +206,10 @@ function keyedCreate(app, group, user, input, id, options) {
 	throw lastError;
 }
 
-/** The stored expense with its paid-for rows, as the expense routes return it. */
+/** The stored expense with its paid-for rows and documents, as the expense routes return it. */
 function enriched(e, expense) {
 	const record = e.app.findRecordById('expenses', expense.id);
-	$apis.enrichRecord(e, record, expenses.PAID_FOR_EXPAND);
+	$apis.enrichRecord(e, record, ...expenses.RESPONSE_EXPANDS);
 	return record;
 }
 

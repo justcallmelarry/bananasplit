@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpenseRow } from '../db/types.js';
+import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
-import { buildExpenseRow, overlayExpenses } from './optimistic.js';
+import { buildExpenseRow, overlayDocuments, overlayExpenses } from './optimistic.js';
 import type { OutboxOp } from './types.js';
 
 const values = (overrides: Partial<ExpenseFormValues> = {}): ExpenseFormValues =>
@@ -149,5 +149,70 @@ describe('overlayExpenses', () => {
 		const rows = [stored('e1')];
 		overlayExpenses(rows, [op({ seq: 1, type: 'delete', expense: 'e1' })], 'u1');
 		expect(rows).toHaveLength(1);
+	});
+});
+
+describe('overlayDocuments', () => {
+	const doc = (id: string, expense: string, file = `${id}.jpg`): DocumentRow => ({
+		id,
+		group: 'g1',
+		expense,
+		file,
+		width: 10,
+		height: 10,
+		created: '',
+		updated: ''
+	});
+	const mirrored = [doc('d1', 'e1'), doc('d2', 'e1'), doc('d3', 'e2')];
+
+	it('is the mirror when nothing is waiting', () => {
+		expect(overlayDocuments(mirrored, [])).toEqual(mirrored);
+	});
+
+	it('lists what a waiting create or edit attaches', () => {
+		const edit = op({
+			type: 'update',
+			expense: 'e1',
+			seq: 1,
+			payload: values({ documents: ['d2'] })
+		});
+		expect(overlayDocuments(mirrored, [edit]).map((d) => [d.id, d.expense])).toEqual([
+			['d2', 'e1'],
+			['d3', 'e2']
+		]);
+	});
+
+	it('keeps a document the mirror has not seen, without a file, so an edit does not drop it', () => {
+		const create = op({
+			type: 'create',
+			expense: 'e9',
+			seq: 1,
+			payload: values({ documents: ['new1'] })
+		});
+		const row = overlayDocuments(mirrored, [create]).find((d) => d.id === 'new1');
+		expect(row).toMatchObject({ expense: 'e9', group: 'g1', file: '' });
+	});
+
+	it('drops the documents of an expense waiting to be deleted', () => {
+		const remove = op({ type: 'delete', expense: 'e1', seq: 1 });
+		expect(overlayDocuments(mirrored, [remove]).map((d) => d.id)).toEqual(['d3']);
+	});
+
+	it('applies waiting changes in the order they were made', () => {
+		const first = op({
+			type: 'update',
+			expense: 'e1',
+			seq: 1,
+			payload: values({ documents: ['d1'] })
+		});
+		const second = op({
+			type: 'update',
+			expense: 'e1',
+			seq: 2,
+			payload: values({ documents: [] })
+		});
+		expect(overlayDocuments(mirrored, [second, first]).filter((d) => d.expense === 'e1')).toEqual(
+			[]
+		);
 	});
 });

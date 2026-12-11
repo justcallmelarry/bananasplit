@@ -95,6 +95,8 @@
 			<ExpenseForm
 				{initial}
 				expenseId={expense.id}
+				groupId={store.groupId}
+				documents={store.documents.filter((d) => d.expense === expense.id)}
 				{currency}
 				participants={store.participants}
 				categories={repo.groups.categories}

@@ -26,7 +26,15 @@ const codes = (failure: Failure) =>
 	Object.fromEntries(Object.entries(failure.data).map(([path, e]) => [path, e.code]));
 
 type PaidForRow = RecordModel & { participant: string; shares: number; amount: number };
-type ExpenseResponse = RecordModel & { expand: { expense_paid_for_via_expense: PaidForRow[] } };
+type ExpenseResponse = RecordModel & {
+	expand: {
+		expense_paid_for_via_expense: PaidForRow[];
+		expense_documents_via_expense?: RecordModel[];
+	};
+};
+
+const documentsOf = (expense: ExpenseResponse) =>
+	(expense.expand.expense_documents_via_expense ?? []).map((d) => d.id).sort();
 
 function create(user: TestUser, groupId: string, body: Record<string, unknown>) {
 	return user.pb.send<ExpenseResponse>(collectionUrl(groupId), { method: 'POST', body });
@@ -198,6 +206,7 @@ describe('POST /api/bananasplit/groups/{groupId}/expenses', () => {
 		const d1 = await uploadDocument(s.alice, s.group.id);
 		const d2 = await uploadDocument(s.bob, s.group.id);
 		const expense = await create(s.alice, s.group.id, s.body({ documents: [d1.id, d2.id] }));
+		expect(documentsOf(expense)).toEqual([d1.id, d2.id].sort());
 		const admin = await adminClient();
 		for (const doc of [d1, d2]) {
 			expect((await admin.collection('expense_documents').getOne(doc.id)).expense).toBe(expense.id);
@@ -550,7 +559,13 @@ describe('PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => {
 		const add = await uploadDocument(s.bob, s.group.id);
 		const expense = await create(s.alice, s.group.id, s.body({ documents: [keep.id, drop.id] }));
 
-		await update(s.alice, s.group.id, expense.id, s.body({ documents: [keep.id, add.id] }));
+		const updated = await update(
+			s.alice,
+			s.group.id,
+			expense.id,
+			s.body({ documents: [keep.id, add.id] })
+		);
+		expect(documentsOf(updated)).toEqual([keep.id, add.id].sort());
 		const admin = await adminClient();
 		const docs = await admin
 			.collection('expense_documents')

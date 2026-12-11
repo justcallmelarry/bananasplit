@@ -12,6 +12,7 @@
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
+	import ExpenseDocumentsInput from '#lib/components/documents/expense-documents-input.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import MoneyInput from '#lib/components/app/money-input.svelte';
@@ -23,8 +24,9 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { config } from '#lib/config.svelte.js';
 	import type { Currency } from '#lib/currency.js';
-	import type { CategoryRow } from '#lib/db/types.js';
+	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -39,6 +41,8 @@
 	let {
 		initial,
 		expenseId,
+		groupId,
+		documents = [],
 		currency,
 		participants,
 		categories,
@@ -51,6 +55,9 @@
 		initial: ExpenseDraft;
 		/** The id the expense is saved under: the split preview is seeded with it. */
 		expenseId: string;
+		groupId: string;
+		/** The documents the expense already has. */
+		documents?: readonly DocumentRow[];
 		currency: Currency;
 		participants: readonly { id: string; name: string }[];
 		categories: readonly CategoryRow[];
@@ -78,6 +85,7 @@
 	let errors = $state<FieldErrors>({});
 	let submitFailed = $state(false);
 	let submitting = $state(false);
+	let documentsBusy = $state(false);
 	let confirmDelete = $state(false);
 	let form = $state<HTMLFormElement | null>(null);
 
@@ -307,7 +315,14 @@
 		{/snippet}
 	</FormField>
 
-	<!-- Slot: documents (bananasplit#41). -->
+	{#if config.current.enableExpenseDocuments}
+		<ExpenseDocumentsInput
+			{groupId}
+			bind:ids={draft.carried.documents}
+			known={documents}
+			bind:busy={documentsBusy}
+		/>
+	{/if}
 
 	<Collapsible.Root bind:open={advancedOpen} class="rounded-md border">
 		<Collapsible.Trigger
@@ -385,7 +400,7 @@
 	<div
 		class="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"
 	>
-		<Button type="submit" size="lg" disabled={submitting}>
+		<Button type="submit" size="lg" disabled={submitting || documentsBusy}>
 			{#if submitting}<Spinner />{/if}
 			{submitLabel}
 		</Button>

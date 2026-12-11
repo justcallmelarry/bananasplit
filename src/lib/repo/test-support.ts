@@ -12,6 +12,7 @@ import type {
 import type { ExpenseFormValues } from '../schemas.js';
 import {
 	RemoteConflictError,
+	type ExpenseWrite,
 	type GroupChanges,
 	type PrefsInput,
 	type RemoteSource
@@ -236,14 +237,14 @@ export class FakeRemote implements RemoteSource {
 		groupId: string,
 		values: ExpenseFormValues,
 		clientId?: string
-	): Promise<ExpenseRow> {
+	): Promise<ExpenseWrite> {
 		const id = clientId ?? `new${this.nextId++}`;
 		this.check(`createExpense:${id}`);
 		this.delivered.set(id, (this.delivered.get(id) ?? 0) + 1);
 		const snapshot = this.groups.get(groupId);
 		if (!snapshot) throw new ClientResponseError({ status: 404, response: {} });
 		const existing = snapshot.expenses.find((e) => e.id === id);
-		if (existing) return structuredClone(existing);
+		if (existing) return { expense: structuredClone(existing), documents: [] };
 		if (this.deletedIds.has(id)) throw new RemoteConflictError('deleted', null);
 		const row = {
 			...expenseRow(
@@ -258,7 +259,7 @@ export class FakeRemote implements RemoteSource {
 			notes: values.notes ?? ''
 		};
 		snapshot.expenses.push(row);
-		return structuredClone(row);
+		return { expense: structuredClone(row), documents: [] };
 	}
 
 	async updateExpense(
@@ -266,7 +267,7 @@ export class FakeRemote implements RemoteSource {
 		expenseId: string,
 		values: ExpenseFormValues,
 		baseRev?: number
-	): Promise<ExpenseRow> {
+	): Promise<ExpenseWrite> {
 		this.check(`updateExpense:${expenseId}`);
 		const snapshot = this.groups.get(groupId);
 		if (!snapshot) throw new ClientResponseError({ status: 404, response: {} });
@@ -294,7 +295,7 @@ export class FakeRemote implements RemoteSource {
 			rev: current.rev + 1
 		};
 		snapshot.expenses = snapshot.expenses.map((e) => (e.id === expenseId ? row : e));
-		return structuredClone(row);
+		return { expense: structuredClone(row), documents: [] };
 	}
 
 	async deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void> {

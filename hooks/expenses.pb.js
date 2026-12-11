@@ -34,7 +34,7 @@ routerAdd(
 		});
 
 		const record = e.app.findRecordById('expenses', expense.id);
-		$apis.enrichRecord(e, record, expenses.PAID_FOR_EXPAND);
+		$apis.enrichRecord(e, record, ...expenses.RESPONSE_EXPANDS);
 		return e.json(200, record);
 	},
 	$apis.requireAuth('users')
@@ -69,7 +69,7 @@ routerAdd(
 		if (outcome.status === 'deleted')
 			return expenses.conflictResponse(e, 'expense', 'deleted', null);
 		const record = e.app.findRecordById('expenses', outcome.expense.id);
-		$apis.enrichRecord(e, record, expenses.PAID_FOR_EXPAND);
+		$apis.enrichRecord(e, record, ...expenses.RESPONSE_EXPANDS);
 		return e.json(200, record);
 	},
 	$apis.requireAuth('users')

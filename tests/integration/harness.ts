@@ -120,6 +120,7 @@ export async function startPocketBase(
 					SMTP_HOST: '127.0.0.1',
 					SMTP_PORT: String(smtpPort),
 					MAIL_SENDER_ADDRESS: 'noreply@test.local',
+					ENABLE_EXPENSE_DOCUMENTS: 'true',
 					...env
 				}
 			}
