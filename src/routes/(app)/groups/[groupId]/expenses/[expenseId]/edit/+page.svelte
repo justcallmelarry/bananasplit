@@ -85,22 +85,29 @@
 			</a>
 		</p>
 	{/if}
-	{#key expense.id}
-		<ExpenseForm
-			{initial}
-			expenseId={expense.id}
-			{currency}
-			participants={store.participants}
-			categories={repo.groups.categories}
-			submitLabel={m('Expenses.ActiveUserModal.save')}
-			cancelHref={listHref}
-			externalReference={expense.external_id
-				? { source: expense.external_source, id: expense.external_id }
-				: null}
-			onsubmit={submit}
-			ondelete={remove}
-		/>
-	{/key}
+	{#if context.readOnly}
+		<p class="mb-4 rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="read-only-note">
+			{m('GroupDeletion.editLocked')}
+		</p>
+	{/if}
+	<fieldset disabled={context.readOnly} class="contents">
+		{#key expense.id}
+			<ExpenseForm
+				{initial}
+				expenseId={expense.id}
+				{currency}
+				participants={store.participants}
+				categories={repo.groups.categories}
+				submitLabel={m('Expenses.ActiveUserModal.save')}
+				cancelHref={listHref}
+				externalReference={expense.external_id
+					? { source: expense.external_source, id: expense.external_id }
+					: null}
+				onsubmit={submit}
+				ondelete={remove}
+			/>
+		{/key}
+	</fieldset>
 {:else if !store.ready}
 	<Shimmer rows={4} class="h-14" />
 {:else}

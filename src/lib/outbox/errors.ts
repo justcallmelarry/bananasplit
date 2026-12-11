@@ -51,6 +51,9 @@ export function classifyAttemptError(err: unknown, type: OpType): AttemptOutcome
 		}
 		return { kind: 'failed', failure: 'access', message: m('Errors.access') };
 	}
+	if (status === 423) {
+		return { kind: 'retry', message: m('Errors.scheduledForDeletion'), unreachable: false };
+	}
 	if (status === 400) {
 		const detail = Object.entries(pbFieldCodes(err))
 			.map(([field, code]) => `${field}: ${code}`)

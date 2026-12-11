@@ -73,6 +73,7 @@
 			activeParticipantId={active?.id}
 			marks={store.marks}
 			ready={store.ready}
+			readOnly={context.readOnly}
 		/>
 	</div>
 {/if}

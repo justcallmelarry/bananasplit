@@ -26,6 +26,11 @@ export class GroupContext {
 		return this.store.participants;
 	}
 
+	/** The group is scheduled for deletion: it can be read but nothing in it can change. */
+	get readOnly() {
+		return Boolean(this.group?.delete_at);
+	}
+
 	/** The participant linked to the signed-in user; undefined only if the link is missing. */
 	get activeParticipant() {
 		return findActiveParticipant(this.store.participants, this.getUserId());

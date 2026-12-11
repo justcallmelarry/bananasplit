@@ -9,9 +9,11 @@
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import ChooseParticipantDialog from '#lib/components/groups/choose-participant-dialog.svelte';
 	import GroupTabs from '#lib/components/groups/group-tabs.svelte';
+	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateOnly } from '#lib/format.js';
+	import { canRestore } from '#lib/groups/deletion.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { activeTab, shellState } from '#lib/groups/shell.js';
@@ -69,6 +71,10 @@
 				})
 			: null
 	);
+	const restorable = $derived(
+		group !== undefined && group.owner === auth.user?.id && canRestore(group.delete_at)
+	);
+	const creating = $derived(page.url.pathname.endsWith('/expenses/create'));
 	const unlinked = $derived(store.participants.filter((p) => p.user === ''));
 	const needsParticipant = $derived(
 		state === 'ready' &&
@@ -88,13 +94,34 @@
 	{#if deletionDate}
 		<Alert.Root variant="destructive" class="mb-4">
 			<TriangleAlert />
-			<Alert.Description>{m('GroupsLayout.deleting', { date: deletionDate })}</Alert.Description>
+			<Alert.Description class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<span>{m('GroupsLayout.deleting', { date: deletionDate })}</span>
+				{#if restorable}
+					<RestoreGroupButton
+						groupId={group.id}
+						groupName={group.name}
+						onRestored={() => store.refresh()}
+					/>
+				{/if}
+			</Alert.Description>
 		</Alert.Root>
 	{/if}
 
 	<GroupTabs {groupId} active={activeTab(page.url.pathname, groupId)} />
 
-	{@render children()}
+	{#if context.readOnly && creating}
+		<EmptyState
+			title={m('GroupDeletion.readOnlyTitle')}
+			description={m('GroupDeletion.readOnlyDescription')}
+			icon={TriangleAlert}
+		>
+			<Button variant="outline" href={`/groups/${group.id}/expenses`}>
+				{m('GroupDeletion.backToExpenses')}
+			</Button>
+		</EmptyState>
+	{:else}
+		{@render children()}
+	{/if}
 
 	{#if needsParticipant}
 		<ChooseParticipantDialog

@@ -14,7 +14,7 @@ import {
 	type Who,
 	type World
 } from './permissions-world.js';
-import { adminClient, createUser, pbUrl, uniqueEmail } from './harness.js';
+import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from './harness.js';
 
 /*
  * PERMISSION MATRIX
@@ -85,6 +85,7 @@ let B: World;
 let categoryIds: string[];
 
 beforeAll(async () => {
+	await restartPocketBase({ ENABLE_GROUP_DELETION: '1' });
 	cast = await createCast();
 	[A, B] = await Promise.all([buildAlpha(cast), buildBeta(cast)]);
 	const admin = await adminClient();
@@ -907,6 +908,20 @@ const ROUTES: RouteCase[] = [
 	{
 		route: 'POST /api/bananasplit/groups/{groupId}/invite/regenerate',
 		call: (who, w) => send(who, `${base(w)}/invite/regenerate`, 'POST'),
+		expect: GROUP_OWNER,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'POST /api/bananasplit/groups/{groupId}/delete',
+		call: (who, w) => send(who, `${base(w)}/delete`, 'POST'),
+		expect: GROUP_OWNER,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'POST /api/bananasplit/groups/{groupId}/restore',
+		call: (who, w) => send(who, `${base(w)}/restore`, 'POST'),
 		expect: GROUP_OWNER,
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true

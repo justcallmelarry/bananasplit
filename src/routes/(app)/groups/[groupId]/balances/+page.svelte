@@ -128,16 +128,18 @@
 									class="text-sm text-muted-foreground"
 								/>
 							</div>
-							<Button variant="secondary" size="sm" onclick={() => settleUp(suggestion)}>
-								{m('BalancesPage.settleUp')}
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								href={`${expensesHref}/create?${reimbursementQuery(suggestion)}`}
-							>
-								{m('BalancesPage.review')}
-							</Button>
+							{#if !context.readOnly}
+								<Button variant="secondary" size="sm" onclick={() => settleUp(suggestion)}>
+									{m('BalancesPage.settleUp')}
+								</Button>
+								<Button
+									variant="outline"
+									size="sm"
+									href={`${expensesHref}/create?${reimbursementQuery(suggestion)}`}
+								>
+									{m('BalancesPage.review')}
+								</Button>
+							{/if}
 						</li>
 					{/each}
 				</ul>

@@ -52,11 +52,7 @@ function leaveGroup(app, group, userId) {
 		if (members.length > 1) {
 			throw conflict('Make someone else the owner before you leave.', 'owner', 'ownerMustTransfer');
 		}
-		throw conflict(
-			'You are the only member. Group deletion is not available yet.',
-			'owner',
-			'soleOwner'
-		);
+		throw conflict('You are the only member. Delete the group instead.', 'owner', 'soleOwner');
 	}
 	removeMember(app, group, userId);
 }

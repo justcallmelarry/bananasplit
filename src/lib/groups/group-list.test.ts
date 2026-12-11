@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { group, participant } from '../repo/test-support.js';
-import { buildGroupCards, inviteUrl, type GroupListInput } from './group-list.js';
+import {
+	buildGroupCards,
+	buildScheduledGroups,
+	inviteUrl,
+	type GroupListInput
+} from './group-list.js';
 
 const created = (id: string, createdAt: string, extra: Partial<ReturnType<typeof group>> = {}) => ({
 	...group(id),
@@ -119,5 +124,23 @@ describe('buildGroupCards', () => {
 describe('inviteUrl', () => {
 	it('points at the invite page', () => {
 		expect(inviteUrl('https://split.example', 'abc')).toBe('https://split.example/invite/abc');
+	});
+});
+
+describe('buildScheduledGroups', () => {
+	it('lists only the scheduled groups, soonest first, and says which the user owns', () => {
+		const groups = [
+			created('kept', '2026-01-01'),
+			created('later', '2026-01-02', { delete_at: '2026-12-31 00:00:00.000Z', owner: 'u2' }),
+			created('sooner', '2026-01-03', { delete_at: '2026-06-01 00:00:00.000Z' })
+		];
+		expect(buildScheduledGroups(groups, 'u1')).toEqual([
+			{ id: 'sooner', name: 'sooner', deleteAt: '2026-06-01 00:00:00.000Z', isOwner: true },
+			{ id: 'later', name: 'later', deleteAt: '2026-12-31 00:00:00.000Z', isOwner: false }
+		]);
+	});
+
+	it('is empty when nothing is scheduled', () => {
+		expect(buildScheduledGroups([created('a', '2026-01-01')], 'u1')).toEqual([]);
 	});
 });

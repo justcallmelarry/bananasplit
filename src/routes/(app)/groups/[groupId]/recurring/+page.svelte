@@ -222,6 +222,7 @@
 						{currency}
 						categoryKey={categoryKeys.get(row.categoryId)}
 						{offline}
+						readOnly={context.readOnly}
 						highlighted={row.series.id === highlightedId}
 						onAction={handle}
 					/>

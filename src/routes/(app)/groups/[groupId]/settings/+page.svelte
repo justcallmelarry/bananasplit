@@ -11,9 +11,11 @@
 		type GroupFormInitial,
 		type GroupFormSubmit
 	} from '#lib/components/groups/group-form.svelte';
+	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { config } from '#lib/config.svelte.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
@@ -80,24 +82,32 @@
 {#if group}
 	{@const initial = initialValues()}
 	<div class="flex flex-col gap-6">
-		<SectionCard title={m('SettingsPage.formTitle')}>
-			{#key formVersion}
-				{#if initial}
-					<GroupForm
-						{initial}
-						submitLabel={m('Expenses.ActiveUserModal.save')}
-						onsubmit={submit}
-						currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
-						noteFor={(row) =>
-							participantNote(
-								row.id ? participants.find((p) => p.id === row.id) : undefined,
-								userId,
-								withExpenses
-							)}
-					/>
-				{/if}
-			{/key}
-		</SectionCard>
+		{#if context.readOnly}
+			<SectionCard title={m('SettingsPage.formTitle')}>
+				<p class="text-sm text-muted-foreground" data-testid="settings-locked">
+					{m('GroupDeletion.settingsLocked')}
+				</p>
+			</SectionCard>
+		{:else}
+			<SectionCard title={m('SettingsPage.formTitle')}>
+				{#key formVersion}
+					{#if initial}
+						<GroupForm
+							{initial}
+							submitLabel={m('Expenses.ActiveUserModal.save')}
+							onsubmit={submit}
+							currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
+							noteFor={(row) =>
+								participantNote(
+									row.id ? participants.find((p) => p.id === row.id) : undefined,
+									userId,
+									withExpenses
+								)}
+						/>
+					{/if}
+				{/key}
+			</SectionCard>
+		{/if}
 
 		<MembersSection
 			group={{ id: group.id, members: group.members, owner: group.owner }}
@@ -106,13 +116,15 @@
 			onChanged={() => store.refresh()}
 		/>
 
-		<InviteLink
-			groupId={group.id}
-			groupName={group.name}
-			inviteKey={group.invite_key}
-			isOwner={group.owner === userId}
-			onRegenerated={() => store.refresh()}
-		/>
+		{#if !context.readOnly}
+			<InviteLink
+				groupId={group.id}
+				groupName={group.name}
+				inviteKey={group.invite_key}
+				isOwner={group.owner === userId}
+				onRegenerated={() => store.refresh()}
+			/>
+		{/if}
 
 		<SectionCard
 			title={m('SettingsPage.leave.title')}
@@ -132,6 +144,10 @@
 				{/snippet}
 			</OnlineOnly>
 		</SectionCard>
+
+		{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
+			<DeleteGroupSection groupId={group.id} groupName={group.name} />
+		{/if}
 	</div>
 
 	<ConfirmDialog

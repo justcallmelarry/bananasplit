@@ -22,6 +22,14 @@ describe('classifyAttemptError', () => {
 		expect(classifyAttemptError(http(429), 'update').kind).toBe('retry');
 	});
 
+	it('keeps retrying a change for a group scheduled for deletion, saying why', () => {
+		expect(classifyAttemptError(http(423), 'update')).toMatchObject({
+			kind: 'retry',
+			message: expect.stringContaining('scheduled for deletion'),
+			unreachable: false
+		});
+	});
+
 	it('hands a 401 to the session flow', () => {
 		expect(classifyAttemptError(http(401), 'create')).toEqual({ kind: 'auth' });
 	});

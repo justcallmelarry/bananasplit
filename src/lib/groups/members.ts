@@ -1,3 +1,4 @@
+import { config } from '../config.svelte.js';
 import { m, mTry } from '../i18n/index.svelte.js';
 import { errorStatus, isNetworkError, isRateLimited, pbFieldCodes } from '../pb-errors.js';
 import type { GroupRow, ParticipantRow } from '../db/types.js';
@@ -77,6 +78,9 @@ export function memberErrorMessage(err: unknown, fallback: string): string {
 	if (isNetworkError(err)) return m('MemberErrors.offline');
 	if (isRateLimited(err)) return m('MemberErrors.rateLimited');
 	for (const code of Object.values(pbFieldCodes(err))) {
+		if (code === 'soleOwner' && !config.current.enableGroupDeletion) {
+			return m('MemberErrors.soleOwnerNoDeletion');
+		}
 		const message = MEMBER_CODES.has(code) ? mTry(`MemberErrors.${code}`) : undefined;
 		if (message) return message;
 	}

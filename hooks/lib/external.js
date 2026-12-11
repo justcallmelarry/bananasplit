@@ -190,7 +190,7 @@ function keyedCreate(app, group, user, input, id, options) {
 	for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
 		try {
 			return transaction(app, (txApp) => {
-				const fresh = expenses.memberGroup(txApp, group.id, user.id);
+				const fresh = expenses.writableGroup(txApp, group.id, user.id);
 				return keyedCreateTx(txApp, fresh, user, input, id, options);
 			});
 		} catch (err) {

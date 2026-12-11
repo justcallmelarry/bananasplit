@@ -272,13 +272,41 @@ Update this table when a ticket installs a package or bumps a version.
   good (confirm; expenses stay; there is no separate "delete series"). Pause/Resume/Stop call
   `#lib/api/series.ts`, are online-only (disabled with a reason offline) and `store.refresh()`
   afterwards; the list itself reads the mirror and works offline.
+- Group deletion (bananasplit#29). Deleting a group only schedules it: `delete_at` is set a grace
+  period away (`GROUP_DELETION_GRACE_DAYS`, default 30, told to the app as
+  `groupDeletionGraceDays`), and the daily cron `purgeDeletedGroups` (03:17) removes groups whose
+  date has passed. Logic in `hooks/lib/group-deletion.js`, routes in `hooks/group-deletion.pb.js`.
+  - `POST /groups/{groupId}/delete`: owner only (403 otherwise), 403 when `ENABLE_GROUP_DELETION`
+    is off. Sets `delete_at`, logs `SCHEDULE_GROUP_DELETION`, answers `{ deleteAt }`. Scheduling
+    twice changes nothing. `scheduleGroupDeletion(app, group, user)` is the reusable helper.
+  - `POST /groups/{groupId}/restore`: owner only. Clears `delete_at` and logs `RESTORE_GROUP`.
+    409 `group: expired` once the date has passed, **even if the purge has not run yet**. It
+    works with the feature turned off, so a deletion scheduled earlier is never stuck. Restoring
+    a group that is not scheduled changes nothing.
+  - **Read-only while scheduled**: the expense, series, group-edit and invite-regenerate routes
+    answer 423 `group: scheduledForDeletion` (`writableGroup` in `hooks/lib/expenses.js`), the
+    `groups` update rule needs `delete_at = ''`, invites answer 410 and the recurring cron skips
+    the group. Reading, member changes (leave, remove, transfer, link) and favourites still work.
+    The outbox treats a 423 as "retry later" with the reason shown, so a change made offline goes
+    through if the owner restores in time and fails with a 404 once the group is gone.
+  - **Purge**: each expired group is deleted in its own transaction (a failure is logged and the
+    group stays for the next run, so one bad group never blocks the rest). The relations cascade
+    and PocketBase removes the files of deleted records; the tombstones of the group's expenses,
+    participants and series are removed, while the `members` ones stay so every member's device
+    learns the group is gone (it then drops it from the mirror).
+  - UI: the group shell shows a banner with the date and, for the owner, Restore; the groups list
+    shows scheduled groups in their own "Scheduled for deletion" section with Restore for owners;
+    settings offer Delete group (owner, only when the server has it on; the confirmation names the
+    date) and lock the settings form and invite link while scheduled; the expense form is disabled,
+    new expenses, settling up and the series actions are hidden. Everything that changes a group's
+    deletion state is online-only.
 - Groups list (bananasplit#20): `/groups` reads `repo.groups.cards`, built by `buildGroupCards`
   (`#lib/groups/group-list.ts`) from the mirror, so it works offline. Order: favourites first, then
   the day of the latest expense, falling back to the day the group was created (ties by name, then
   id, so the list never jumps). The last expense date is the newer of the server's figure and the
   newest expense the mirror holds, so an expense queued offline moves its group up at once.
-  Groups with `delete_at` set are left out until the deletion ticket (bananasplit#29) adds the
-  restore list. The server's figure comes from `GET /api/bananasplit/groups/summary`, fetched with
+  Groups with `delete_at` set are left out of the list and shown in the "Scheduled for deletion"
+  section below it (`buildScheduledGroups`). The server's figure comes from `GET /api/bananasplit/groups/summary`, fetched with
   the overview refresh and kept in the mirror's `summaries` table (schema version 3), so the whole
   list costs a fixed number of requests (five) whatever the group count. The participant count is
   counted from the mirrored participants. **Favourites are offline-capable**: `setFavorite` writes
@@ -366,7 +394,7 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 A static build cannot contain feature flags or the default currency, so `hooks/config.pb.js`
 serves them at the public `GET /api/bananasplit/config` (never secrets):
 `{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
-defaultCurrencyCode }`.
+groupDeletionGraceDays, defaultCurrencyCode }`.
 
 - Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset) and `parseBool`
   (Spliit's `true|yes|1|on`, case-insensitive). JSVM handlers run in separate runtimes, so `require()` helpers inside the handler.
@@ -395,6 +423,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                                               |
 | `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                                           |
 | `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
+| `GROUP_DELETION_GRACE_DAYS`               | days between scheduling and the purge (default 30; a whole number 1 to 3650)              |
 | `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
 | `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
 | `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
@@ -853,9 +882,9 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   autogenerated `[a-z0-9]{32}`, unique), `delete_at` (date, empty = not scheduled), `rev` (int,
   starts at 0), `created`, `updated`.
   - Rules: list/view for verified members. Create: verified user, `owner` = self and `members` =
-    exactly [self], no `invite_key`/`delete_at`/`rev`. Update: the owner, without touching
-    `members`, `owner`, `invite_key`, `delete_at` or `rev` (that includes the `members+`/
-    `members-` modifiers). Delete: nobody (scheduled-deletion flow, bananasplit#29).
+    exactly [self], no `invite_key`/`delete_at`/`rev`. Update: the owner while `delete_at` is empty,
+    without touching `members`, `owner`, `invite_key`, `delete_at` or `rev` (that includes the
+    `members+`/`members-` modifiers). Delete: nobody (scheduled-deletion flow, "Group deletion").
 - **`participants`** (bananasplit#6): `group` (rel, cascade delete), `name` (2-50, unique per
   group case-insensitively), `user` (rel users, optional; unique per (group, user) when set),
   `rev`, `created`, `updated`. A participant is either linked to a user (a member) or a
@@ -1005,8 +1034,8 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
   - `POST /groups/{groupId}/leave`: removes the caller from `members`. **Their participant stays
     with `user` cleared**, so it becomes a guest and every expense and balance is unchanged; the
     groups hook writes the `members` tombstone. The owner cannot leave: 409 `ownerMustTransfer`
-    when others are in the group, 409 `soleOwner` when alone (group deletion, bananasplit#29, will
-    turn that into scheduling the deletion).
+    when others are in the group, 409 `soleOwner` when alone (the app then says to delete the
+    group instead, or that deletion is turned off, see "Group deletion").
   - `POST /groups/{groupId}/members/{userId}/remove`: owner only (403), same effect on another
     member; 409 `ownerCannotBeRemoved` for the owner, 404 for a non-member.
   - `POST /groups/{groupId}/transfer-ownership` `{ userId }`: owner only; the target must be

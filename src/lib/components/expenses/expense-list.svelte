@@ -23,7 +23,8 @@
 		currency,
 		activeParticipantId,
 		marks,
-		ready
+		ready,
+		readOnly = false
 	}: {
 		groupId: string;
 		expenses: readonly ExpenseRow[];
@@ -36,6 +37,8 @@
 		marks?: ReadonlyMap<string, PendingMark>;
 		/** The mirror has been read; before that the list shows placeholders, not "no expenses". */
 		ready: boolean;
+		/** The group is scheduled for deletion: nothing can be added. */
+		readOnly?: boolean;
 	} = $props();
 
 	const SEARCH_DELAY_MS = 300;
@@ -104,13 +107,17 @@
 	<Shimmer rows={6} class="h-16" />
 {:else if expenses.length === 0}
 	<EmptyState title={m('ExpenseList.noExpenses')} description={m('ExpenseList.noExpensesHint')}>
-		<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
+		{#if !readOnly}
+			<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
+		{/if}
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-4">
 		<div class="flex items-center gap-2">
 			<ExpenseSearch bind:value={query} />
-			<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
+			{#if !readOnly}
+				<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
+			{/if}
 		</div>
 
 		{#if matches.length === 0}

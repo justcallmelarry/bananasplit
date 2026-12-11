@@ -8,7 +8,12 @@ import type {
 	PrefsRow,
 	SummaryRow
 } from '../db/types.js';
-import { buildGroupCards, type GroupCard } from '../groups/group-list.js';
+import {
+	buildGroupCards,
+	buildScheduledGroups,
+	type GroupCard,
+	type ScheduledGroup
+} from '../groups/group-list.js';
 import { errorStatus } from '../pb-errors.js';
 import type { PrefsInput } from './remote.js';
 import type { StoreContext } from './context.js';
@@ -49,6 +54,8 @@ export class GroupsStore {
 	readonly favoriteIds: Set<string>;
 	/** The groups list: favourites first, then the most recently active. */
 	readonly cards: GroupCard[];
+	/** The groups waiting for their deletion date. */
+	readonly scheduled: ScheduledGroup[];
 	private readonly prefsSync: SyncState;
 	private readonly view: Live<OverviewView>;
 
@@ -111,6 +118,7 @@ export class GroupsStore {
 			}
 			return ids;
 		});
+		this.scheduled = $derived(buildScheduledGroups(this.view.value.groups, ctx.userId));
 		this.cards = $derived(
 			buildGroupCards({
 				userId: ctx.userId,

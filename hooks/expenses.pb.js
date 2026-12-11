@@ -12,7 +12,7 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		const group = expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const group = expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const body = jsonBody(e);
 		const input = expenses.normalizeExpenseInput(body);
 		const id = expenses.clientRecordId(body);
@@ -29,7 +29,7 @@ routerAdd(
 		}
 
 		const expense = transaction(e.app, (txApp) => {
-			const fresh = expenses.memberGroup(txApp, group.id, e.auth.id);
+			const fresh = expenses.writableGroup(txApp, group.id, e.auth.id);
 			return expenses.createExpenseTx(txApp, fresh, e.auth, input, id);
 		});
 
@@ -48,12 +48,12 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const body = jsonBody(e);
 		const input = expenses.normalizeExpenseInput(body);
 		const baseRev = expenses.parseBaseRev(body.baseRev);
 		const outcome = transaction(e.app, (txApp) => {
-			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
+			const group = expenses.writableGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
 			return expenses.updateWithBaseRev(
 				txApp,
 				group,
@@ -83,10 +83,10 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const baseRev = expenses.parseBaseRev(e.request.url.query().get('baseRev'));
 		const outcome = transaction(e.app, (txApp) => {
-			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
+			const group = expenses.writableGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
 			return expenses.deleteWithBaseRev(
 				txApp,
 				group,

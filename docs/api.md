@@ -305,6 +305,27 @@ many groups there are (groups, participant counts, latest expense dates, favouri
 expenses. `favorite` is the caller's own `user_group_prefs.favorite`. The order is not specified:
 the client sorts. Only groups the caller is a member of are listed.
 
+### Group deletion (bananasplit#29)
+
+`hooks/group-deletion.pb.js`, logic in `hooks/lib/group-deletion.js`. Verified members; a stranger
+gets 404.
+
+| Method | Path                                        | Who   | Answer                                               |
+| ------ | ------------------------------------------- | ----- | ---------------------------------------------------- |
+| `POST` | `/api/bananasplit/groups/{groupId}/delete`  | owner | 200 `{ "deleteAt": "2026-12-31 08:30:00.000Z" }`     |
+| `POST` | `/api/bananasplit/groups/{groupId}/restore` | owner | 204; nothing changes when the group is not scheduled |
+
+`delete` sets the date `GROUP_DELETION_GRACE_DAYS` (default 30) from now and logs
+`SCHEDULE_GROUP_DELETION`; repeating it keeps the first date. It needs `ENABLE_GROUP_DELETION`
+(403 otherwise). `restore` logs `RESTORE_GROUP` and still works with the feature off. Errors: 403
+for a member who is not the owner, 409 `group: expired` for `restore` after the date (also
+before the purge job has run).
+
+While a group is scheduled, the routes that change its content (create, edit and delete
+expenses, pause/resume/stop a series, `PUT` the group, regenerate the invite) answer **423**
+`group: scheduledForDeletion`; the invite lookup answers 410. A daily job (`purgeDeletedGroups`,
+03:17) deletes groups whose date has passed together with everything in them.
+
 ### `PUT /api/bananasplit/groups/{groupId}`
 
 Edits a group and its participants (bananasplit#26). Any member may call it; a stranger gets 404.

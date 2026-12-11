@@ -11,6 +11,9 @@ export type GroupCard = {
 	inviteKey: string;
 };
 
+/** A group waiting for its deletion date; the owner can still restore it. */
+export type ScheduledGroup = { id: string; name: string; deleteAt: string; isOwner: boolean };
+
 export type GroupListInput = {
 	userId: string;
 	groups: readonly GroupRow[];
@@ -28,7 +31,7 @@ const activityDate = (card: GroupCard, created: string) =>
 
 /**
  * The cards of the groups list: favourites first, then the most recently active. Groups scheduled
- * for deletion are left out. Dates are compared as `YYYY-MM-DD` text, which orders correctly.
+ * for deletion are left out (see `buildScheduledGroups`). Dates are compared as `YYYY-MM-DD` text, which orders correctly.
  */
 export function buildGroupCards(input: GroupListInput): GroupCard[] {
 	const counts = new Map<string, number>();
@@ -65,3 +68,24 @@ function latest(...dates: (string | undefined)[]): string {
 }
 
 export const inviteUrl = (origin: string, inviteKey: string) => `${origin}/invite/${inviteKey}`;
+
+/** The groups scheduled for deletion, soonest first. */
+export function buildScheduledGroups(
+	groups: readonly GroupRow[],
+	userId: string
+): ScheduledGroup[] {
+	return groups
+		.filter((group) => group.delete_at)
+		.map((group) => ({
+			id: group.id,
+			name: group.name,
+			deleteAt: group.delete_at,
+			isOwner: group.owner === userId
+		}))
+		.sort(
+			(a, b) =>
+				a.deleteAt.localeCompare(b.deleteAt) ||
+				a.name.localeCompare(b.name) ||
+				a.id.localeCompare(b.id)
+		);
+}

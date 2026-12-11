@@ -235,7 +235,8 @@
 		"taken": "An expense with this id already exists with different content.",
 		"stale": "Someone else changed this expense first.",
 		"deleted": "Someone deleted this expense.",
-		"retry": "Try again"
+		"retry": "Try again",
+		"scheduledForDeletion": "This group is scheduled for deletion. Restore it to sync your changes."
 	},
 	"ExpenseCard": {
 		"paidBy": "Paid by {payer} for {paidFor}",
@@ -401,6 +402,36 @@
 		"codeHint": "Always the ISO code, such as EUR. Clearer in groups with several currencies.",
 		"preview": "Preview",
 		"unsynced": "Saved on this device. It reaches your account when you are online."
+	},
+	"GroupDeletion": {
+		"title": "Delete group",
+		"description": "The group becomes read-only and is deleted for good on {date}, with its expenses, participants and history. Until then you can restore it.",
+		"button": "Delete group",
+		"scheduleOffline": "Deleting a group needs a connection.",
+		"confirmTitle": "Delete {name}?",
+		"confirmDescription": "It becomes read-only now and is deleted for good on {date}, with everything in it. Until then you can restore it from the groups list or from the group itself.",
+		"confirm": "Delete group",
+		"scheduled": "{name} will be deleted on {date}",
+		"scheduleFailed": "Couldn't schedule the deletion. Try again.",
+		"restore": "Restore group",
+		"restoreOffline": "Restoring a group needs a connection.",
+		"restored": "{name} was restored",
+		"restoreFailed": "Couldn't restore the group. Try again.",
+		"errors": {
+			"offline": "You're offline. This needs a connection.",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"expired": "This group is past its deletion date and can no longer be restored.",
+			"forbidden": "Only the owner can do this, and only when group deletion is turned on.",
+			"notFound": "This group no longer exists."
+		},
+		"pendingTitle": "Scheduled for deletion",
+		"pendingRow": "Deleted on {date}",
+		"pastRow": "Being deleted",
+		"readOnlyTitle": "This group is read-only",
+		"readOnlyDescription": "It is scheduled for deletion. Restore it to add anything.",
+		"backToExpenses": "Back to the expenses",
+		"settingsLocked": "Settings can't be changed while the group is scheduled for deletion. The owner can restore it.",
+		"editLocked": "This group is scheduled for deletion, so this expense can't be changed."
 	},
 	"GroupForm": {
 		"Settings": {
@@ -648,7 +679,7 @@
 	},
 	"MemberErrors": {
 		"ownerMustTransfer": "Make someone else the owner before you leave.",
-		"soleOwner": "You're the only member. Deleting the group isn't available yet.",
+		"soleOwner": "You're the only member, so you can't leave. Delete the group instead.",
 		"ownerCannotBeRemoved": "The owner can't be removed.",
 		"participantTaken": "Someone is already linked to that participant.",
 		"userHasParticipant": "This member already has a participant.",
@@ -658,7 +689,8 @@
 		"offline": "You're offline. Changing members needs a connection.",
 		"rateLimited": "Too many requests. Wait a moment and try again.",
 		"forbidden": "Only the owner can do this.",
-		"notFound": "That member or participant is no longer in the group. Reload and try again."
+		"notFound": "That member or participant is no longer in the group. Reload and try again.",
+		"soleOwnerNoDeletion": "You're the only member, so you can't leave, and group deletion is turned off on this server."
 	},
 	"MembersSection": {
 		"title": "Members",

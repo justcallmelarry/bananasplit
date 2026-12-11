@@ -27,6 +27,20 @@ function memberGroup(app, groupId, userId) {
 	return group;
 }
 
+/**
+ * Like `memberGroup`, for routes that change the group's content: a group scheduled for deletion
+ * is read-only until it is restored (423 `group: scheduledForDeletion`).
+ */
+function writableGroup(app, groupId, userId) {
+	const group = memberGroup(app, groupId, userId);
+	if (!group.getDateTime('delete_at').isZero()) {
+		throw new ApiError(423, 'This group is scheduled for deletion. Restore it to change it.', {
+			group: new ValidationError('scheduledForDeletion', 'scheduledForDeletion')
+		});
+	}
+	return group;
+}
+
 /** Validates a request body into an expense payload (see validateExpenseInput) or throws a 400. */
 function normalizeExpenseInput(body) {
 	const { value, errors } = validateExpenseInput(body, today());
@@ -388,6 +402,7 @@ module.exports = {
 	deleteWithBaseRev,
 	findExpense,
 	memberGroup,
+	writableGroup,
 	normalizeExpenseInput,
 	parseBaseRev,
 	updateExpenseTx,

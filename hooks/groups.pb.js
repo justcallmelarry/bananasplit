@@ -101,12 +101,12 @@ routerAdd(
 		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
 			`${__hooks}/lib/http.js`
 		);
-		const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
 		const { applyGroupEdit } = require(`${__hooks}/lib/group-settings.js`);
 		const { validateUpdateGroup } = require(`${__hooks}/lib/validation.js`);
 
 		requireVerified(e);
-		const group = memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const { value, errors } = validateUpdateGroup(jsonBody(e));
 		if (errors) throw fieldErrors(errors);
 
@@ -125,11 +125,11 @@ routerAdd(
 	'/api/bananasplit/groups/{groupId}/invite/regenerate',
 	(e) => {
 		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
-		const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
 		const { regenerateInviteKey } = require(`${__hooks}/lib/group-settings.js`);
 
 		requireVerified(e);
-		const found = memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const found = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		if (found.getString('owner') !== e.auth.id) {
 			throw new ForbiddenError('Only the owner can create a new invite link.');
 		}

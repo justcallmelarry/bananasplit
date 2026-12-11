@@ -201,3 +201,11 @@ export async function groupExists(groupId: string) {
 		return false;
 	}
 }
+
+/** Schedules the group's deletion as its owner. */
+export async function scheduleDeletion(owner: TestUser, groupId: string) {
+	return request<{ deleteAt: string }>(`/api/bananasplit/groups/${groupId}/delete`, {
+		method: 'POST',
+		token: owner.token
+	});
+}

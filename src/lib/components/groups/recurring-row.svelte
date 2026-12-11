@@ -26,6 +26,7 @@
 		currency,
 		categoryKey,
 		offline,
+		readOnly = false,
 		highlighted = false,
 		onAction
 	}: {
@@ -33,6 +34,8 @@
 		currency: Currency;
 		categoryKey?: string;
 		offline: boolean;
+		/** The group is scheduled for deletion: only the actions that change nothing remain. */
+		readOnly?: boolean;
 		/** The row a link from an expense points at. */
 		highlighted?: boolean;
 		onAction: (action: SeriesAction, row: RecurringRow) => void;
@@ -41,7 +44,9 @@
 	const locale = $derived(formatPrefs.formatLocale ?? 'en');
 	const date = (value: string) => formatDateOnly(value, locale, { dateStyle: 'medium' });
 	const cadence = $derived(cadenceText(cadenceOf(row.series, row.lastDate), locale));
-	const actions = $derived(seriesActions(row));
+	const actions = $derived(
+		seriesActions(row).filter((action) => !readOnly || !isOnlineOnly(action))
+	);
 	const paidFor = $derived.by(() => {
 		if (!row.paidFor) return '';
 		const people =

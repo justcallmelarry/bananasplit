@@ -16,6 +16,7 @@ const SERVER = {
 	enableReceiptExtract: false,
 	enableCategoryExtract: true,
 	enableGroupDeletion: true,
+	groupDeletionGraceDays: 14,
 	defaultCurrencyCode: 'EUR'
 };
 
@@ -48,6 +49,17 @@ describe('ConfigStore', () => {
 		expect(second.source).toBe('cache');
 	});
 
+	it('falls back to 30 days for an unusable grace period', async () => {
+		for (const value of [0, -1, 1.5, '7', 5000, null]) {
+			const store = new ConfigStore(
+				online({ ...SERVER, groupDeletionGraceDays: value }),
+				new MemoryStorage()
+			);
+			await store.load();
+			expect(store.current.groupDeletionGraceDays, String(value)).toBe(30);
+		}
+	});
+
 	it('keeps the cached config on a server error', async () => {
 		const storage = new MemoryStorage();
 		await new ConfigStore(online(), storage).load();
@@ -65,6 +77,7 @@ describe('ConfigStore', () => {
 		await store.load();
 		expect(store.current.enableGroupDeletion).toBe(false);
 		expect(store.current.defaultCurrencyCode).toBe('USD');
+		expect(store.current.groupDeletionGraceDays).toBe(14);
 		expect(store.current).not.toHaveProperty('extra');
 
 		const corrupt = new MemoryStorage();

@@ -10,7 +10,11 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import GroupRow from '#lib/components/groups/group-row.svelte';
+	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatDateOnly } from '#lib/format.js';
+	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { canRestore, deletionDay } from '#lib/groups/deletion.js';
 	import { inviteUrl, type GroupCard } from '#lib/groups/group-list.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
@@ -84,7 +88,7 @@
 		error={m('GroupsPage.unavailableHint')}
 		retry={() => void groups.refresh()}
 	/>
-{:else if groups.cards.length === 0}
+{:else if groups.cards.length === 0 && groups.scheduled.length === 0}
 	<EmptyState
 		title={m('GroupsPage.emptyTitle')}
 		description={m('GroupsPage.emptyHint')}
@@ -97,16 +101,54 @@
 		</OnlineOnly>
 	</EmptyState>
 {:else}
-	<ul class="divide-y rounded-xl border bg-card" aria-label={m('Header.groups')}>
-		{#each groups.cards as card (card.id)}
-			<GroupRow
-				{card}
-				onToggleFavorite={() => toggleFavorite(card)}
-				onCopyInvite={() => copyInvite(card)}
-				onLeave={() => askToLeave(card)}
-			/>
-		{/each}
-	</ul>
+	{#if groups.cards.length > 0}
+		<ul class="divide-y rounded-xl border bg-card" aria-label={m('Header.groups')}>
+			{#each groups.cards as card (card.id)}
+				<GroupRow
+					{card}
+					onToggleFavorite={() => toggleFavorite(card)}
+					onCopyInvite={() => copyInvite(card)}
+					onLeave={() => askToLeave(card)}
+				/>
+			{/each}
+		</ul>
+	{/if}
+	{#if groups.scheduled.length > 0}
+		<section class="mt-8" aria-labelledby="scheduled-title" data-testid="scheduled-groups">
+			<h2 id="scheduled-title" class="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">
+				{m('GroupDeletion.pendingTitle')}
+			</h2>
+			<ul class="divide-y rounded-xl border bg-card">
+				{#each groups.scheduled as item (item.id)}
+					<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
+						<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
+							<span class="block truncate font-medium">{item.name}</span>
+							<span class="block text-sm text-muted-foreground">
+								{canRestore(item.deleteAt)
+									? m('GroupDeletion.pendingRow', {
+											date: formatDateOnly(
+												deletionDay(item.deleteAt),
+												formatPrefs.formatLocale ?? 'en',
+												{
+													dateStyle: 'medium'
+												}
+											)
+										})
+									: m('GroupDeletion.pastRow')}
+							</span>
+						</a>
+						{#if item.isOwner && canRestore(item.deleteAt)}
+							<RestoreGroupButton
+								groupId={item.id}
+								groupName={item.name}
+								onRestored={() => groups.refresh()}
+							/>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 {/if}
 
 <ConfirmDialog

@@ -6,6 +6,7 @@ const configSchema = z.object({
 	enableReceiptExtract: z.boolean().catch(false),
 	enableCategoryExtract: z.boolean().catch(false),
 	enableGroupDeletion: z.boolean().catch(false),
+	groupDeletionGraceDays: z.number().int().min(1).max(3650).catch(30),
 	defaultCurrencyCode: z
 		.string()
 		.regex(/^[A-Z]{3}$/)

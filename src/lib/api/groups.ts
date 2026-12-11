@@ -63,3 +63,23 @@ export async function regenerateInvite(groupId: string): Promise<string> {
 	);
 	return inviteKey;
 }
+
+/**
+ * Schedules the group for deletion (owner only, and only when the server has it turned on). The
+ * group turns read-only until the returned date, `YYYY-MM-DD HH:MM:SS.mmmZ`, and can be restored
+ * until then.
+ */
+export async function scheduleGroupDeletion(groupId: string): Promise<string> {
+	const { deleteAt } = await pb.send<{ deleteAt: string }>(
+		`/api/bananasplit/groups/${encodeURIComponent(groupId)}/delete`,
+		{ method: 'POST' }
+	);
+	return deleteAt;
+}
+
+/** Takes a group back from a scheduled deletion (owner only). 409 `expired` after the date. */
+export async function restoreGroup(groupId: string): Promise<void> {
+	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}/restore`, {
+		method: 'POST'
+	});
+}
