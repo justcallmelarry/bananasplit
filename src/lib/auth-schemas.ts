@@ -41,3 +41,26 @@ export const resetPasswordSchema = z
 		message: 'passwordMismatch',
 		path: ['passwordConfirm']
 	});
+
+export const profileSchema = z.object({
+	name: z.string().trim().min(USER_NAME.min, 'nameRequired').max(USER_NAME.max, 'nameTooLong'),
+	locale: z.string()
+});
+
+export const emailChangeSchema = z.object({ newEmail: emailSchema });
+
+export const changePasswordSchema = z
+	.object({
+		currentPassword: z.string().min(1, 'passwordRequired'),
+		password: newPasswordSchema,
+		passwordConfirm: z.string()
+	})
+	.refine((v) => v.password === v.passwordConfirm, {
+		message: 'passwordMismatch',
+		path: ['passwordConfirm']
+	});
+
+/** An action that asks for the password again: only its presence is checked here. */
+export const confirmPasswordSchema = z.object({
+	password: z.string().min(1, 'passwordRequired')
+});

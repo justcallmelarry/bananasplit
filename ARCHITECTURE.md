@@ -196,6 +196,19 @@ Update this table when a ticket installs a package or bumps a version.
   device it offers sign-in). Re-confirming an already verified account succeeds (PocketBase is
   idempotent). Form validation uses the zod schemas in `#lib/auth-schemas.js` with limits from
   `#lib/rules.js`; PocketBase errors are classified by `#lib/pb-errors.js`.
+- Account page (bananasplit#17): `/account` has Profile (name, language in `users.locale`;
+  `#lib/languages.ts` lists the choices and the i18n work extends it), the regional format (#63),
+  Email, Password, Sessions and Delete account, as components in `#lib/components/account/`. All of
+  it needs a connection (`OnlineOnly`). Changing the **password** or confirming an **email
+  change** makes PocketBase end every session including the caller's, so the client signs in
+  again at once with `auth.reauthenticate(password, email?)`, which keeps the mirror and the
+  outbox. For the same reason `confirmEmailChange` posts by hand: the SDK's own method clears the
+  stored session when the token is the signed-in user's, and with it the local data. The mailed
+  `/confirm-email-change/{TOKEN}` asks for the password (PocketBase requires it), works signed in
+  or out, and shows "Sign in with your new address" where no session of that account is stored.
+  "Sign out everywhere" and "Delete account" ask for the password in `PasswordConfirmDialog`;
+  deleting names the groups that go with the account (those with one member) and ends on
+  `/landing` with the local data wiped.
 - Password reset (bananasplit#16): `/forgot-password` (linked from sign-in, which passes the typed
   address) asks for the link and always shows the same "if there is an account" message, so
   it does not reveal which addresses are registered (PocketBase answers 204 either way); resend
@@ -818,7 +831,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   password 8-71 chars, auth token 30 days (`AUTH_TOKEN_DAYS`). Extra fields: `name` (required,
   max 50, defaults to the email local part on create), `locale`, `format_locale` (BCP-47-ish
   pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), plus
-  PocketBase's default `avatar`. Rules: public create, self-only list/view/update/delete;
+  PocketBase's default `avatar`. Rules: public create, self-only list/view/update; **delete is
+  superuser only**, an account is deleted by `DELETE /api/bananasplit/account` (below);
   `emailVisibility` is forced off. Verification, password-reset and email-change mails link to
   the SPA routes `/confirm-verification/{TOKEN}`, `/confirm-password-reset/{TOKEN}` and
   `/confirm-email-change/{TOKEN}`. Email verification is required before using the app. Rate
@@ -966,6 +980,16 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
   - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
     member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
     once. Responds `{ inviteKey }`.
+- Account routes (bananasplit#17, `hooks/account.pb.js`, logic in `hooks/lib/account.js`), any
+  signed-in user, a wrong password is 400 `password: wrongPassword`, per-IP limit of 10 a minute
+  (migration `1797000000_account.js`, which also nulls the users delete rule). Contract and the
+  deletion semantics: docs/api.md.
+  - `POST /api/bananasplit/account/sign-out-everywhere` `{ password }`: `refreshTokenKey()` on the
+    user, which invalidates every token (they are stateless JWTs); answers `{ token }`, a fresh one
+    for the calling device, so it stays signed in and keeps its mirror.
+  - `DELETE /api/bananasplit/account` `{ password }`: one transaction; a group with nobody else is
+    deleted, an owned group goes to the earliest-joined other member, the user leaves every group
+    (their participant stays as a guest), then the user is deleted. 204.
 - Member routes (bananasplit#27, `hooks/members.pb.js`, logic in `hooks/lib/members.js`),
   verified members only (a stranger gets 404), all answering 204:
   - `POST /groups/{groupId}/leave`: removes the caller from `members`. **Their participant stays

@@ -135,6 +135,7 @@ function unlinkParticipant(app, group, callerId, participantId) {
 
 module.exports = {
 	inGroup,
+	removeMember,
 	leaveGroup,
 	linkParticipant,
 	removeOtherMember,

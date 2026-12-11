@@ -10,3 +10,54 @@ export const saveFormatChoice = (userId: string, choice: FormatChoice) =>
 			{ format_locale: choice.formatLocale, currency_display: choice.display },
 			{ requestKey: null }
 		);
+
+/** Saves the profile; the SDK stores the returned record, so `auth.user` follows. */
+export const saveProfile = (userId: string, profile: { name: string; locale: string }) =>
+	pb.collection('users').update(userId, profile, { requestKey: null });
+
+/** Mails a confirmation link to the new address; the address changes when it is opened. */
+export const requestEmailChange = (newEmail: string) =>
+	pb.collection('users').requestEmailChange(newEmail, { requestKey: null });
+
+/**
+ * Applies a mailed email change. Every session of the account ends, so sign in again after. Sent
+ * by hand rather than with the SDK's `confirmEmailChange`, which also clears the stored session
+ * when the token is this user's, and with it the mirror and the outbox on this device.
+ */
+export const confirmEmailChange = (token: string, password: string) =>
+	pb.send('/api/collections/users/confirm-email-change', {
+		method: 'POST',
+		body: { token, password },
+		requestKey: null
+	});
+
+/**
+ * Sets a new password. The server ends every session of the account, this one included, so the
+ * caller signs in again with the new password.
+ */
+export const changePassword = (
+	userId: string,
+	values: { currentPassword: string; password: string; passwordConfirm: string }
+) =>
+	pb.collection('users').update(
+		userId,
+		{
+			oldPassword: values.currentPassword,
+			password: values.password,
+			passwordConfirm: values.passwordConfirm
+		},
+		{ requestKey: null }
+	);
+
+/** Ends every session of the account but this one, which gets a fresh token and stays signed in. */
+export async function signOutEverywhere(password: string) {
+	const { token } = await pb.send<{ token: string }>(
+		'/api/bananasplit/account/sign-out-everywhere',
+		{ method: 'POST', body: { password }, requestKey: null }
+	);
+	pb.authStore.save(token, pb.authStore.record);
+}
+
+/** Deletes the account for good (docs/api.md: what happens to its groups). */
+export const deleteAccount = (password: string) =>
+	pb.send('/api/bananasplit/account', { method: 'DELETE', body: { password }, requestKey: null });

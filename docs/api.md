@@ -364,6 +364,46 @@ participant in the group with `user` cleared, so expenses and balances do not ch
 | 409    | `participant: participantTaken`, `userId: userHasParticipant` (link); `participant: notLinked` (unlink) |
 | 400    | `userId: invalid`, `notMember`, `alreadyOwner` (transfer, link)                                         |
 
+## Account (bananasplit#17)
+
+`hooks/account.pb.js` with the logic in `hooks/lib/account.js`. Any signed-in user, verified or
+not (an unverified account must be able to remove itself). Both routes take the account password
+in the body and answer a wrong, empty or missing one with **400** `{ password: wrongPassword }`
+before changing anything. They share a per-IP rate limit (10 a minute), since a password is
+guessable here. Everything else about an account goes through the `users` collection:
+
+- name, locale, regional format: `PATCH /api/collections/users/records/{id}`;
+- password: the same call with `oldPassword`, `password`, `passwordConfirm`. PocketBase ends every
+  session of the account, the caller's included, so sign in again with the new password;
+- email: `requestEmailChange` mails the new address (`/confirm-email-change/{token}`), and
+  `confirm-email-change` with the token and the password applies it and ends every session. A
+  direct `email` update is refused;
+- deleting the account through the collection API is refused (the rule is null), so it cannot
+  skip the rules below.
+
+| Method   | Path                                           | Answers                |
+| -------- | ---------------------------------------------- | ---------------------- |
+| `POST`   | `/api/bananasplit/account/sign-out-everywhere` | 200 `{ "token": "…" }` |
+| `DELETE` | `/api/bananasplit/account`                     | 204                    |
+
+**Sign out everywhere** gives the account a new `tokenKey`, which makes every token issued before
+fail verification (they are stateless JWTs): other devices get a 401 on their next refresh and
+show "Sign in again". The caller gets a fresh token in the response and stays signed in, so
+nothing on the device is lost; the client stores it with `authStore.save`.
+
+**Delete account** runs in one transaction. In every group of the user:
+
+- they are the only member: the group is deleted with everything in it (participants, expenses,
+  documents), since nobody could restore it;
+- they own it and others remain: the earliest-joined other member (the first of `members`
+  after them) becomes the owner;
+- then they leave. Their participant stays as a guest (`user` cleared), so expenses and balances
+  do not change; the other members' clients hear it as a normal member change, and a deleted group
+  as a `members` tombstone for the user.
+
+Then the user record goes: their `user_group_prefs` with it, and `created_by` / activity `user`
+references are cleared.
+
 ## Recurring expenses (bananasplit#39)
 
 `hooks/series.pb.js`, with the logic in `hooks/lib/series.js` (series changes), `hooks/lib/recurring.js`

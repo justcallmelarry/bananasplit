@@ -168,3 +168,31 @@ export async function serverExpenses(user: TestUser, groupId: string): Promise<S
 		paidFor: expand?.expense_paid_for_via_expense ?? []
 	}));
 }
+
+/** Joins `group` through its invite as a new participant called `name`. */
+export async function joinGroup(user: TestUser, group: TestGroup, name: string) {
+	return request<{ groupId: string }>(`/api/bananasplit/invite/${group.inviteKey}/join`, {
+		method: 'POST',
+		token: user.token,
+		body: { newParticipantName: name }
+	});
+}
+
+/** The account as the server holds it, found by signing in with `password`; null when it cannot. */
+export async function accountOf(email: string, password: string) {
+	try {
+		return (await signInApi(email, password)).record as { id: string; name: string; email: string };
+	} catch {
+		return null;
+	}
+}
+
+/** Whether the group still exists, asked as the superuser. */
+export async function groupExists(groupId: string) {
+	try {
+		await request(`/api/collections/groups/records/${groupId}`, { token: await adminToken() });
+		return true;
+	} catch {
+		return false;
+	}
+}

@@ -93,9 +93,11 @@ class Auth {
 		return 'reauth';
 	}
 
-	/** Signs the same user in again with their password, keeping the local mirror and outbox. */
-	async reauthenticate(password: string) {
-		const email = this.user?.email;
+	/**
+	 * Signs the same user in again with their password, keeping the local mirror and outbox.
+	 * `email` is for the moment the address itself has just changed.
+	 */
+	async reauthenticate(password: string, email = this.user?.email) {
 		if (!email) throw new Error('Not signed in');
 		const wasStale = this.needsReauth;
 		// The stale token must not be sent: the server answers 401 to any request that carries one,

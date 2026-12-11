@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type * as z from 'zod';
 import {
+	changePasswordSchema,
+	confirmPasswordSchema,
+	emailChangeSchema,
 	forgotPasswordSchema,
+	profileSchema,
 	registerSchema,
 	resetPasswordSchema,
 	signInSchema
@@ -105,5 +110,58 @@ describe('resetPasswordSchema', () => {
 		expect(check('short', 'short')).toEqual({ password: 'passwordTooShort' });
 		expect(check('x'.repeat(72), 'x'.repeat(72))).toEqual({ password: 'passwordTooLong' });
 		expect(check('12345678', '12345679')).toEqual({ passwordConfirm: 'passwordMismatch' });
+	});
+});
+
+describe('account schemas', () => {
+	const errorsOf = (schema: z.ZodType, value: unknown) => {
+		const result = schema.safeParse(value);
+		return result.success ? {} : fieldErrors(result.error);
+	};
+
+	it('profile trims the name and limits it to 50 characters', () => {
+		expect(profileSchema.parse({ name: '  Ada  ', locale: 'en' })).toEqual({
+			name: 'Ada',
+			locale: 'en'
+		});
+		expect(errorsOf(profileSchema, { name: '   ', locale: 'en' })).toEqual({
+			name: 'nameRequired'
+		});
+		expect(errorsOf(profileSchema, { name: 'x'.repeat(51), locale: 'en' })).toEqual({
+			name: 'nameTooLong'
+		});
+	});
+
+	it('an email change needs a valid address', () => {
+		expect(emailChangeSchema.parse({ newEmail: ' a@b.co ' })).toEqual({ newEmail: 'a@b.co' });
+		expect(errorsOf(emailChangeSchema, { newEmail: '' })).toEqual({ newEmail: 'emailRequired' });
+		expect(errorsOf(emailChangeSchema, { newEmail: 'nope' })).toEqual({ newEmail: 'emailInvalid' });
+	});
+
+	it('a password change needs the current password and a matching new one', () => {
+		const ok = {
+			currentPassword: 'old-password',
+			password: 'new-password',
+			passwordConfirm: 'new-password'
+		};
+		expect(changePasswordSchema.safeParse(ok).success).toBe(true);
+		expect(errorsOf(changePasswordSchema, { ...ok, currentPassword: '' })).toEqual({
+			currentPassword: 'passwordRequired'
+		});
+		expect(
+			errorsOf(changePasswordSchema, { ...ok, password: 'short', passwordConfirm: 'short' })
+		).toEqual({
+			password: 'passwordTooShort'
+		});
+		expect(errorsOf(changePasswordSchema, { ...ok, passwordConfirm: 'different-one' })).toEqual({
+			passwordConfirm: 'passwordMismatch'
+		});
+	});
+
+	it('a confirmation only checks that a password was typed', () => {
+		expect(confirmPasswordSchema.safeParse({ password: 'x' }).success).toBe(true);
+		expect(errorsOf(confirmPasswordSchema, { password: '' })).toEqual({
+			password: 'passwordRequired'
+		});
 	});
 });

@@ -46,8 +46,8 @@ import { adminClient, createUser, pbUrl, uniqueEmail } from './harness.js';
  *                                                   (unattached only)                      (unattached only)
  *   user_group_prefs     their own row, while       own row, own groups    own row         own row
  *                        still a member
- *   users                the account itself         anyone (sign-up)       the account     the account
- *                                                                          itself          itself
+ *   users                the account itself         anyone (sign-up)       the account     nobody (DELETE
+ *                                                                          itself          /account route)
  * "owner, member" always means verified accounts: `unverified` is denied everywhere it says so.
  *
  * ROUTES: see ROUTES below. Defaults: anonymous 401, unverified 403, anyone not in the group 404
@@ -616,18 +616,19 @@ describe('write matrix', () => {
 		});
 	}
 
-	it('users: an account can delete itself, and nobody else can delete it', async () => {
+	it('users: nobody can delete an account through the collection API, not even their own', async () => {
 		const victim = await createUser(undefined, { name: 'Doomed account' });
 		for (const actor of ACTORS) {
 			const status = await outcome(cast[actor].pb.collection('users').delete(victim.user.id));
 			expectOutcome(status, DENIED, `${actor} deleting someone else`);
 		}
+		expectOutcome(
+			await outcome(victim.pb.collection('users').delete(victim.user.id)),
+			DENIED,
+			'deleting their own account'
+		);
 		const admin = await adminClient();
 		expect(await admin.collection('users').getOne(victim.user.id)).toBeTruthy();
-		await victim.pb.collection('users').delete(victim.user.id);
-		await expect(admin.collection('users').getOne(victim.user.id)).rejects.toMatchObject({
-			status: 404
-		});
 	});
 });
 
@@ -857,6 +858,20 @@ const ROUTES: RouteCase[] = [
 			superuser: answer
 		};
 	}),
+	...['POST /api/bananasplit/account/sign-out-everywhere', 'DELETE /api/bananasplit/account'].map(
+		(route): RouteCase => ({
+			route,
+			// A wrong password stops the call before it changes anything, so the actors' accounts
+			// survive. The real effects are in account.test.ts.
+			call: (who) =>
+				send(who, route.split(' ')[1], route.split(' ')[0], { password: 'not-the-password' }),
+			expect: {
+				...Object.fromEntries(ACTORS.map((actor) => [actor, 400])),
+				anonymous: 401
+			} as Record<Actor, Expectation>,
+			superuser: USER_ROUTE_SUPERUSER
+		})
+	),
 	{
 		route: 'GET /api/bananasplit/groups/summary',
 		call: (who) => send(who, '/api/bananasplit/groups/summary'),
