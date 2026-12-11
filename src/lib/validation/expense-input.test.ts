@@ -125,9 +125,22 @@ describe('validateExpenseInput', () => {
 		[{ expenseDate: 20260901 }, { expenseDate: 'invalid' }],
 		[{ externalId: 'x'.repeat(129) }, { externalId: 'max128' }],
 		[{ externalSource: 'x'.repeat(65) }, { externalSource: 'max64' }],
-		[{ externalId: 5 }, { externalId: 'invalid' }]
+		[{ externalId: 5 }, { externalId: 'invalid' }],
+		[{ externalId: 'a\nb' }, { externalId: 'invalid' }],
+		[{ externalSource: 'bank\u0000' }, { externalSource: 'invalid' }],
+		[{ externalId: '   ' }, null]
 	])('API-only rules: %j', (overrides, errors) => {
 		expect(serverErrors({ ...valid, ...overrides })).toEqual(errors);
+	});
+
+	it('trims external keys and keeps their case', () => {
+		const { value } = validateExpenseInput(
+			{ ...valid, externalId: '  Tx-1 ', externalSource: ' Bank-Import ' },
+			TODAY
+		);
+		expect(value).toMatchObject({ externalId: 'Tx-1', externalSource: 'Bank-Import' });
+		const blank = validateExpenseInput({ ...valid, externalId: '   ' }, TODAY).value;
+		expect(blank?.externalId).toBe('');
 	});
 
 	it('rejects a non-object body', () => {

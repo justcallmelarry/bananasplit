@@ -49,9 +49,12 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/lib/validation/index.ts
 var index_exports = {};
 __export(index_exports, {
+  EXTERNAL_ID_MAX: () => EXTERNAL_ID_MAX,
+  EXTERNAL_SOURCE_MAX: () => EXTERNAL_SOURCE_MAX,
   GROUP_PARTICIPANTS: () => GROUP_PARTICIPANTS,
   MAX_AMOUNT_MINOR: () => MAX_AMOUNT_MINOR,
   PARTICIPANT_NAME: () => PARTICIPANT_NAME,
+  parseExternalText: () => parseExternalText,
   textLength: () => textLength,
   validateCreateGroup: () => validateCreateGroup,
   validateExpenseInput: () => validateExpenseInput,
@@ -239,6 +242,15 @@ var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+var CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+function parseExternalText(value, max) {
+  if (value === void 0 || value === null) return { text: "", error: null };
+  if (typeof value !== "string") return { text: "", error: "invalid" };
+  const text = value.trim();
+  if (CONTROL_CHARACTERS.test(text)) return { text: "", error: "invalid" };
+  if (textLength(text) > max) return { text: "", error: `max${max}` };
+  return { text, error: null };
+}
 var isRecordId = (value) => value.length >= 1 && value.length <= RECORD_ID_MAX;
 var absent = (value) => value === void 0 || value === null;
 function amountError(amount) {
@@ -386,12 +398,10 @@ function validateExpenseInput(body, today) {
     }
   }
   const externalText = (key, max) => {
-    const value = body[key];
-    if (absent(value)) return "";
-    if (typeof value !== "string") typeError(key);
-    else if (textLength(value) > max) fail(key, `max${max}`);
-    else return value;
-    return "";
+    const parsed = parseExternalText(body[key], max);
+    if (parsed.error === "invalid") typeError(key);
+    else if (parsed.error) fail(key, parsed.error);
+    return parsed.text;
   };
   const externalId = externalText("externalId", EXTERNAL_ID_MAX);
   const externalSource = externalText("externalSource", EXTERNAL_SOURCE_MAX);

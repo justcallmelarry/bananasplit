@@ -366,6 +366,8 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
 | `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
 | `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
+| `MAX_BATCH_ITEMS`                         | items per `expenses/batch` call (default 500)                                             |
+| `BATCH_RATE_LIMIT`                        | `expenses/batch` calls per user per 10 minutes (default 30, 0 = off)                      |
 | `TRUSTED_PROXY_HEADERS`                   | `trustedProxy.headers`, comma-separated; the client IP for rate limits                    |
 | `FORCE_HSTS`                              | send `Strict-Transport-Security` (read per request by security.pb.js)                     |
 | `CORS_ORIGINS`                            | `--origins` of `serve`, set by `docker-entrypoint.sh` (default: none)                     |
@@ -1005,6 +1007,20 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
     cannot duplicate an occurrence. It is oldest-due first and capped at 100 occurrences per series
     and run. Occurrences are ordinary independent expenses (no link to the template except
     `series`), logged as `RECURRING_OCCURRENCE` without a user.
+- **External ids** (bananasplit#64, `hooks/lib/external.js`, `hooks/external.pb.js`; contract in
+  [docs/api.md](docs/api.md#external-ids-bananasplit64)). The key `(group, external_source,
+external_id)` is unique when `external_id` is set (partial index on `expenses`). A create that
+  carries `externalId` goes through `keyedCreate`: key lookup, then `onConflict` (`skip` default,
+  `update`, `error`), a tombstone check (the key survives deletion: 410 unless `recreateDeleted`),
+  then `createExpenseTx`. It answers with an envelope `{status, expense, matches, diff}`; a create
+  without a key keeps the bare expense, which is what the offline client's outbox expects. A lost
+  race (unique index, database lock) is caught outside the transaction, the winner is re-read and
+  answered as `exists`, otherwise the transaction is retried. Batch items reuse the same function,
+  one transaction each (default) or one for all with a sentinel rollback (`atomic`); the batch
+  logs a single `EXPENSES_BATCH_CREATED`, only when something changed (item-level activity is
+  switched off with `options.log = false`). `drift` is `compareWithPayload`. The batch rate limit
+  is a per-user counter in `$app.store()` because PocketBase's rate-limit labels cannot match a
+  path with a group id in it. The UI shows the key read-only with a copy button on the edit page.
 - **Sync protocol** (bananasplit#55, `hooks/sync.pb.js`, `hooks/lib/sync.js`; contract in
   [docs/api.md](docs/api.md#sync-bananasplit55)):
   - `GET /api/bananasplit/groups/{groupId}/changes?cursor&limit` is the change feed. The cursor is

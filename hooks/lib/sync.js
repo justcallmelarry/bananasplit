@@ -6,6 +6,9 @@
 
 const { getEnv } = require(`${__hooks}/lib/env.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
+const { EXTERNAL_ID_MAX, EXTERNAL_SOURCE_MAX, parseExternalText } = require(
+	`${__hooks}/lib/validation.js`
+);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_LIMIT = 100;
@@ -130,6 +133,28 @@ const SOURCES = [
 	{ collection: 'tombstones', scope: "group = {:g} && collection != 'members'", time: 'deleted_at' }
 ];
 
+/**
+ * The optional `externalId` / `source` query of the feed (bananasplit#64): only expenses with that
+ * key, and the deletions of such expenses. `source` alone matches every expense of that source.
+ */
+function parseFeedFilter(rawExternalId, rawSource) {
+	const errors = {};
+	const id = parseExternalText(rawExternalId, EXTERNAL_ID_MAX);
+	const source = parseExternalText(rawSource, EXTERNAL_SOURCE_MAX);
+	if (id.error) errors.externalId = id.error;
+	if (source.error) errors.source = source.error;
+	if (Object.keys(errors).length) throw fieldErrors(errors);
+	if (id.text === '' && source.text === '') return null;
+	return { externalId: id.text, source: source.text };
+}
+
+function keyScope(filter) {
+	const parts = [];
+	if (filter.externalId) parts.push('external_id = {:ei}');
+	if (filter.source || filter.externalId) parts.push('external_source = {:es}');
+	return parts.join(' && ');
+}
+
 function sourceFilter(source, cursor) {
 	if (!cursor) return source.scope;
 	const { time } = source;
@@ -149,7 +174,7 @@ const compareChanges = (a, b) =>
  * a row delivered twice is harmless. A page that has more after it hands out a strict cursor, so
  * paging always moves on even when a whole page shares one millisecond.
  */
-function changes(app, group, rawCursor, rawLimit, nowMs) {
+function changes(app, group, rawCursor, rawLimit, nowMs, filter = null) {
 	const cursor = parseCursor(rawCursor);
 	const limit = parseLimit(rawLimit);
 	const empty = {
@@ -169,8 +194,19 @@ function changes(app, group, rawCursor, rawLimit, nowMs) {
 		params.u = msToDb(cursor.ms);
 		params.id = cursor.id;
 	}
+	if (filter) {
+		params.ei = filter.externalId;
+		params.es = filter.source;
+	}
+	const sources = filter
+		? SOURCES.filter(
+				(source) => source.collection === 'expenses' || source.collection === 'tombstones'
+			).map((source) =>
+				Object.assign({}, source, { scope: `${source.scope} && ${keyScope(filter)}` })
+			)
+		: SOURCES;
 	let found = [];
-	for (const source of SOURCES) {
+	for (const source of sources) {
 		const rows = app.findRecordsByFilter(
 			source.collection,
 			sourceFilter(source, cursor),
@@ -258,6 +294,7 @@ module.exports = {
 	changes,
 	findOrNull,
 	groupSummaries,
+	parseFeedFilter,
 	purgeTombstones,
 	retentionDays,
 	tombstoneExists,

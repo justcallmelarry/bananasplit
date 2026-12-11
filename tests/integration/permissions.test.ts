@@ -904,6 +904,33 @@ const ROUTES: RouteCase[] = [
 		fresh: true
 	},
 	{
+		route: 'GET /api/bananasplit/groups/{groupId}/expenses/by-external-id/{externalId}',
+		call: async (who, w) => {
+			const admin = await adminClient();
+			await admin.collection('expenses').update(w.expense.id, { external_id: 'matrix-1' });
+			return send(who, `${base(w)}/expenses/by-external-id/matrix-1`);
+		},
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		route: 'POST /api/bananasplit/groups/{groupId}/expenses/lookup',
+		call: (who, w) =>
+			send(who, `${base(w)}/expenses/lookup`, 'POST', { items: [{ externalId: 'matrix-1' }] }),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		route: 'POST /api/bananasplit/groups/{groupId}/expenses/batch',
+		call: (who, w) =>
+			send(who, `${base(w)}/expenses/batch`, 'POST', {
+				expenses: [expenseBody(w, { externalId: 'matrix-batch' })]
+			}),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
 		route: 'PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}',
 		call: (who, w) => send(who, `${base(w)}/expenses/${w.expense.id}`, 'PUT', expenseBody(w)),
 		expect: GROUP_MEMBERS,

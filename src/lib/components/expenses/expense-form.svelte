@@ -7,8 +7,9 @@
 </script>
 
 <script lang="ts">
-	import { ChevronDown } from '@lucide/svelte';
+	import { ChevronDown, Copy } from '@lucide/svelte';
 	import { untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
@@ -85,6 +86,9 @@
 		} as Record<RecurrenceRule, string>,
 		next: (date: string) => `Next expense on ${date}.`,
 		externalReference: 'External reference',
+		copyExternalId: 'Copy ID',
+		copied: 'Copied to the clipboard',
+		copyFailed: "Couldn't copy. Select the text instead.",
 		delete: 'Delete',
 		deleteTitle: 'Delete this expense?',
 		deleteDescription: 'It is removed from the group and from everyone’s balances.',
@@ -117,6 +121,15 @@
 	};
 
 	const NONE = '__none__';
+
+	async function copyExternalId(id: string) {
+		try {
+			await navigator.clipboard.writeText(id);
+			toast.success(t.copied);
+		} catch {
+			toast.error(t.copyFailed);
+		}
+	}
 
 	// Seeded once; later changes to the props do not reset what the user typed.
 	let draft = $state<ExpenseDraft>(untrack(() => initial));
@@ -379,10 +392,22 @@
 	</Collapsible.Root>
 
 	{#if externalReference}
-		<p class="text-sm text-muted-foreground" data-testid="external-reference">
-			{t.externalReference}: {externalReference.source
-				? `${externalReference.source} · ${externalReference.id}`
-				: externalReference.id}
+		<p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+			<span data-testid="external-reference">
+				{t.externalReference}: {externalReference.source
+					? `${externalReference.source} · ${externalReference.id}`
+					: externalReference.id}
+			</span>
+			<Button
+				type="button"
+				variant="ghost"
+				size="sm"
+				data-testid="copy-external-reference"
+				onclick={() => copyExternalId(externalReference.id)}
+			>
+				<Copy />
+				{t.copyExternalId}
+			</Button>
 		</p>
 	{/if}
 

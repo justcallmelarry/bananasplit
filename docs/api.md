@@ -117,10 +117,9 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   (`applyRecurrence`, `hooks/lib/series.js`; see [Recurring expenses](#recurring-expenses-bananasplit39)).
   A rule on an expense without a series starts one (`expenses.series` is set, activity
   `RECURRING_CREATED`).
-- **External ids.** Stored on create (empty when absent); `externalId: duplicate` if the group
-  already has an expense with the same `(externalSource, externalId)`. On update they may be
-  omitted or repeated, but not changed or added later (`immutable`). Idempotent replay and lookup
-  are bananasplit#64.
+- **External ids.** Stored on create (empty when absent). A create that carries an `externalId`
+  is idempotent and answers with an envelope; see [External ids](#external-ids-bananasplit64).
+  On update they may be omitted or repeated, but not changed or added later (`immutable`).
 - **Bookkeeping.** `created_by` is the caller on create and never changes; `rev` is 1 on create
   and goes up by one on each update. A replayed write does not change it.
 - **Activity.** `CREATE_EXPENSE`, `UPDATE_EXPENSE` or `DELETE_EXPENSE`, with the caller, their
@@ -162,6 +161,181 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 ```
 
 `original_amount` and `conversion_rate` are 0 when not set.
+
+## External ids (bananasplit#64)
+
+For scripts, bank imports and automations that must be able to re-run without creating duplicates,
+and ask "was this created before?". The identifier is the integrator's own, not our record `id`
+(which is the one our own clients mint for offline replay; if a request carries both they must
+refer to the same expense, else 409 `id: mismatch`).
+
+`hooks/external.pb.js` (lookup, batch), `hooks/expenses.pb.js` (single create), logic in
+`hooks/lib/external.js`.
+
+The key is `(group, externalSource, externalId)`. Both parts are trimmed, case-sensitive and
+printable (no control characters, `invalid`); `externalId` is at most 128 and `externalSource` at
+most 64 characters. `externalSource` namespaces integrations (`bank-import`, `homeassistant`) and
+may be empty. The same key in two groups is two unrelated expenses. The key can only be set
+through these routes, never from the UI, and cannot change afterwards. The duplicate action and
+recurring occurrences do not copy it.
+
+### Authenticate first
+
+PocketBase has no HTTP Basic auth. Sign in as a (verified) user and send the token on every call:
+
+```sh
+TOKEN=$(curl -s -X POST "$URL/api/collections/users/auth-with-password" \
+  -H 'content-type: application/json' \
+  -d '{"identity":"importer@example.com","password":"…"}' | jq -r .token)
+
+curl -s "$URL/api/bananasplit/groups/$GROUP/expenses/by-external-id/tx-1?source=bank" \
+  -H "Authorization: $TOKEN"
+```
+
+`Authorization: Bearer <token>` works too. Long-running importers refresh with
+`POST /api/collections/users/auth-refresh` and cache the token until it nears expiry. The token
+lasts as long as the app's offline-friendly sessions (`AUTH_TOKEN_DAYS`, default 30), so treat it as
+a secret. A dedicated "integration" account that is a member of the group is the recommended setup.
+
+### Create with an external id
+
+`POST /api/bananasplit/groups/{groupId}/expenses` with the usual payload plus:
+
+| Field             | Meaning                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `externalId`      | makes the create idempotent                                                            |
+| `externalSource`  | namespace, default `''`                                                                |
+| `onConflict`      | `skip` (default), `update` or `error`: what to do when the key already has an expense  |
+| `recreateDeleted` | `true` to create again when the key's expense was deleted; default: answer 410 instead |
+
+```sh
+curl -s -X POST "$URL/api/bananasplit/groups/$GROUP/expenses" -H "Authorization: $TOKEN" \
+  -H 'content-type: application/json' -d '{
+    "externalSource": "bank", "externalId": "tx-1", "title": "Coffee", "amount": 380,
+    "expenseDate": "2026-09-01", "paidBy": "<participant id>",
+    "paidFor": [{"participant": "<participant id>", "shares": 100}]
+  }'
+```
+
+A request without `externalId` is unchanged: it returns the bare expense (200). With one:
+
+```json
+{
+	"status": "created",
+	"expense": { "id": "k3o9…", "external_id": "tx-1", "expand": {} },
+	"matches": true
+}
+```
+
+| `status`  | HTTP | When                                                                                                                    |
+| --------- | ---- | ----------------------------------------------------------------------------------------------------------------------- |
+| `created` | 201  | new key                                                                                                                 |
+| `exists`  | 200  | the key has an expense (`skip`, or `update` with an identical payload). The stored one is untouched                     |
+| `updated` | 200  | `onConflict: "update"` and the payload differed: applied like a `PUT` (no `baseRev`), logs `UPDATE_EXPENSE`, `rev` + 1  |
+| -         | 409  | `onConflict: "error"` and the key has an expense: `data.externalId.code` is `exists`, plus `expense`, `matches`, `diff` |
+| -         | 410  | the key had an expense that was deleted: `{ "status": "deleted", "deletedAt", "expenseId" }`                            |
+
+**Drift.** For `exists` (and `updated`), `matches` says whether the stored expense equals the
+submitted payload and `diff` lists what differs, so a re-run can notice that the source changed:
+
+```json
+{
+	"status": "exists",
+	"matches": false,
+	"expense": { "…": "…" },
+	"diff": [{ "field": "amount", "stored": 1000, "submitted": 1200 }]
+}
+```
+
+Compared: `expenseDate`, `title`, `category` (empty means the default), `amount`, `paidBy`, `paidFor`
+(participant and shares), `splitMode`, `isReimbursement`, `notes`, `originalAmount`,
+`originalCurrency`, `conversionRate`. Documents and recurrence are not compared.
+
+**Races.** Twenty concurrent identical requests create exactly one expense: the unique index
+decides, the others find the winner and answer `exists`.
+
+### Look up
+
+```sh
+curl -s "$URL/api/bananasplit/groups/$GROUP/expenses/by-external-id/tx-1?source=bank" \
+  -H "Authorization: $TOKEN"
+```
+
+`GET .../expenses/by-external-id/{externalId}?source=` answers 200 with the expense (rows
+expanded), 404 when the key was never used, or 410 `{ "status": "deleted", "deletedAt", "expenseId" }`
+when it was created and later deleted. Encode the id (`/` is `%2F`).
+
+Bulk: `POST .../expenses/lookup` with `{ "items": [{ "source": "bank", "externalId": "tx-1" }] }`, at
+most 1000, answers `{ "items": [{ "source", "externalId", "status": "exists" | "deleted" |
+"unknown", "expenseId?", "rev?", "deletedAt?" }] }` in the order sent.
+
+The change feed (`GET .../changes?externalId=&source=`) and the collection list
+(`?filter=external_id = "tx-1"`) filter by key too. On the feed, `externalId` alone means source
+`''`, and `source` alone matches every expense of that source; groups, participants and series are
+left out, deletions of matching expenses are included.
+
+### Batch
+
+`POST /api/bananasplit/groups/{groupId}/expenses/batch`:
+
+```json
+{
+	"onConflict": "skip",
+	"atomic": false,
+	"recreateDeleted": false,
+	"expenses": [{ "externalSource": "bank", "externalId": "tx-1", "title": "Coffee", "…": "…" }]
+}
+```
+
+Each item is the single-create payload with a required `externalId` (`required`). At most 500
+items (`MAX_BATCH_ITEMS`; `expenses: tooMany`), and at most `BATCH_RATE_LIMIT` calls per user per 10
+minutes (default 30, `0` = off; 429). Response, one entry per item in order:
+
+```json
+{
+	"committed": true,
+	"counts": {
+		"created": 2,
+		"exists": 0,
+		"updated": 0,
+		"deleted": 0,
+		"invalid": 1,
+		"error": 0,
+		"rolledBack": 0
+	},
+	"items": [
+		{ "index": 0, "externalId": "tx-1", "status": "created", "expenseId": "k3o9…" },
+		{
+			"index": 1,
+			"externalId": "tx-2",
+			"status": "invalid",
+			"errors": { "amount": "amountNotZero" }
+		}
+	]
+}
+```
+
+Item `status`: `created`, `exists` (with `matches` and `diff`), `updated`, `deleted` (the key's
+expense was deleted; skipped unless `recreateDeleted`, with `deletedAt`), `invalid` (the same error
+keys as the single create, or `externalId: duplicateExternalId` for a repeated key inside the
+batch, the first one wins), `error` (`onConflict: "error"` hit an existing key, or a failure
+that is worth retrying).
+
+**Not atomic (default).** Every item runs in its own transaction, so valid items are saved and the
+whole call can simply be re-run until everything reports `exists`. **Atomic.** One transaction: any
+`invalid` or `error` item undoes everything, the response is 400 with `committed: false`, the failing
+items carry their errors and the others are `rolledBack`.
+
+**Activity.** One `EXPENSES_BATCH_CREATED` entry per call that created or updated something, with
+`data` `{"source", "created", "exists", "updated", "failed"}` (`source` is `null` for mixed sources);
+a re-run that only finds `exists` logs nothing. A single create keeps `CREATE_EXPENSE`.
+
+### Deleted expenses are remembered
+
+Deleting an expense writes a tombstone that carries its key, kept for `EXTERNAL_ID_RETENTION_DAYS`
+(default 365, `0` = forever; plain tombstones follow `TOMBSTONE_RETENTION_DAYS`). So a re-run does not
+silently bring back something a user deleted: it gets `deleted` / 410 unless `recreateDeleted` is set.
+Deleting the group removes everything.
 
 ## Groups list (bananasplit#20)
 

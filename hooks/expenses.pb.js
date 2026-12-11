@@ -12,13 +12,26 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const group = expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const body = jsonBody(e);
 		const input = expenses.normalizeExpenseInput(body);
 		const id = expenses.clientRecordId(body);
+
+		// With an external id the create is idempotent and answers with an envelope
+		// (bananasplit#64, docs/api.md); without one it answers with the bare expense.
+		if (input.externalId) {
+			const external = require(`${__hooks}/lib/external.js`);
+			const outcome = external.keyedCreate(e.app, group, e.auth, input, id, {
+				onConflict: external.parseOnConflict(body.onConflict),
+				recreateDeleted: external.parseFlag(body, 'recreateDeleted'),
+				log: true
+			});
+			return external.respond(e, outcome);
+		}
+
 		const expense = transaction(e.app, (txApp) => {
-			const group = expenses.memberGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
-			return expenses.createExpenseTx(txApp, group, e.auth, input, id);
+			const fresh = expenses.memberGroup(txApp, group.id, e.auth.id);
+			return expenses.createExpenseTx(txApp, fresh, e.auth, input, id);
 		});
 
 		const record = e.app.findRecordById('expenses', expense.id);

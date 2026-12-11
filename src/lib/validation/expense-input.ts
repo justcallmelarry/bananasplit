@@ -44,6 +44,24 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** External keys are printable text: no control characters, line separators or lone newlines. */
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+/**
+ * One half of an external key as the API reads it: trimmed, case kept, printable. `error` is the
+ * i18n key (`invalid` for a wrong type or a control character, `max<N>` for too long).
+ */
+export function parseExternalText(
+	value: unknown,
+	max: number
+): { text: string; error: string | null } {
+	if (value === undefined || value === null) return { text: '', error: null };
+	if (typeof value !== 'string') return { text: '', error: 'invalid' };
+	const text = value.trim();
+	if (CONTROL_CHARACTERS.test(text)) return { text: '', error: 'invalid' };
+	if (textLength(text) > max) return { text: '', error: `max${max}` };
+	return { text, error: null };
+}
+
 const isRecordId = (value: string) => value.length >= 1 && value.length <= RECORD_ID_MAX;
 const absent = (value: unknown) => value === undefined || value === null;
 
@@ -221,12 +239,10 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 	}
 
 	const externalText = (key: 'externalId' | 'externalSource', max: number) => {
-		const value = body[key];
-		if (absent(value)) return '';
-		if (typeof value !== 'string') typeError(key);
-		else if (textLength(value) > max) fail(key, `max${max}`);
-		else return value;
-		return '';
+		const parsed = parseExternalText(body[key], max);
+		if (parsed.error === 'invalid') typeError(key);
+		else if (parsed.error) fail(key, parsed.error);
+		return parsed.text;
 	};
 	const externalId = externalText('externalId', EXTERNAL_ID_MAX);
 	const externalSource = externalText('externalSource', EXTERNAL_SOURCE_MAX);

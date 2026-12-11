@@ -69,7 +69,7 @@ routerAdd(
 	(e) => {
 		const { requireVerified } = require(`${__hooks}/lib/http.js`);
 		const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
-		const { changes, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
+		const { changes, parseFeedFilter, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
 
 		requireVerified(e);
 		const groupId = e.request.pathValue('groupId');
@@ -84,7 +84,11 @@ routerAdd(
 			throw err;
 		}
 		const query = e.request.url.query();
-		return e.json(200, changes(e.app, group, query.get('cursor'), query.get('limit'), Date.now()));
+		const filter = parseFeedFilter(query.get('externalId'), query.get('source'));
+		return e.json(
+			200,
+			changes(e.app, group, query.get('cursor'), query.get('limit'), Date.now(), filter)
+		);
 	},
 	$apis.requireAuth('users')
 );

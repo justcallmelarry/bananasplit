@@ -390,7 +390,11 @@ describe('idempotent writes', () => {
 		const id = newRecordId();
 		const body = s.body({ id, externalSource: 'bank', externalId: 'tx-1' });
 		await create(s.alice, s.group.id, body);
-		expect((await create(s.alice, s.group.id, body)).id).toBe(id);
+		const replay = (await create(s.alice, s.group.id, body)) as unknown as {
+			status: string;
+			expense: { id: string };
+		};
+		expect([replay.status, replay.expense.id]).toEqual(['exists', id]);
 	});
 
 	it('replays a delete: already deleted is a success, an id that never existed is a 404', async () => {
@@ -481,11 +485,11 @@ describe('tombstones', () => {
 	it('is written with the delete and carries the external key', async () => {
 		const s = await setup();
 		const admin = await adminClient();
-		const created = await create(
+		const { expense: created } = (await create(
 			s.alice,
 			s.group.id,
 			s.body({ externalSource: 'bank', externalId: 'tx-9' })
-		);
+		)) as unknown as { expense: { id: string } };
 		await remove(s.alice, s.group.id, created.id);
 		const [tombstone] = await admin.collection('tombstones').getFullList({
 			filter: `record_id = "${created.id}"`

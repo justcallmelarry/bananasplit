@@ -549,11 +549,11 @@ describe('PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => {
 
 	it('sets external ids once', async () => {
 		const s = await setup();
-		const expense = await create(
+		const { expense } = await create(
 			s.alice,
 			s.group.id,
 			s.body({ externalId: 'row-1', externalSource: 'csv' })
-		);
+		).then((envelope) => envelope as unknown as { expense: ExpenseResponse });
 		expect(expense).toMatchObject({ external_id: 'row-1', external_source: 'csv' });
 
 		const kept = await update(s.alice, s.group.id, expense.id, s.body({ title: 'Omitted' }));
@@ -577,10 +577,12 @@ describe('PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => {
 		);
 		expect(codes(late)).toEqual({ externalId: 'immutable' });
 
-		const duplicate = await fails(
-			create(s.alice, s.group.id, s.body({ externalId: 'row-1', externalSource: 'csv' }))
-		);
-		expect(codes(duplicate)).toEqual({ externalId: 'duplicate' });
+		const again = (await create(
+			s.alice,
+			s.group.id,
+			s.body({ externalId: 'row-1', externalSource: 'csv' })
+		)) as unknown as { status: string; expense: { id: string } };
+		expect([again.status, again.expense.id]).toEqual(['exists', expense.id]);
 	});
 });
 
