@@ -915,6 +915,12 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER
 	},
 	{
+		route: 'GET /api/bananasplit/balances/me',
+		call: (who) => send(who, '/api/bananasplit/balances/me'),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
 		route: 'GET /api/bananasplit/groups/summary',
 		call: (who) => send(who, '/api/bananasplit/groups/summary'),
 		expect: ANY_VERIFIED,

@@ -8,7 +8,8 @@ this page is what a user or an operator needs to know.
 ## What works offline
 
 - Opening the app, including a cold start from a closed app and a deep link to a page.
-- Reading your groups, expenses, balances, statistics, the activity log and the recurring list.
+- Reading your groups, the global balance on the groups page (the server's figure for a group you
+  have not opened yet, your own numbers for the ones on the device), expenses, balances, statistics, the activity log and the recurring list.
 - Creating, editing and deleting expenses and reimbursements, and your own preferences. Balances
   include the waiting changes at once.
 - Adding receipt photos to an expense. They wait on the device (marked "Waiting to upload"), can be

@@ -12,8 +12,7 @@
 
 	/**
 	 * One group of the groups list: a link to the group, its star and its menu. The star and the
-	 * menu are siblings of the link, never inside it. `balance` is the slot the global balance
-	 * card (bananasplit#38) fills with the user's balance in this group.
+	 * menu are siblings of the link, never inside it. `balance` is an optional slot after the name.
 	 */
 	let {
 		card,

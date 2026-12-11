@@ -125,6 +125,11 @@ export type SummaryRow = {
 	group: string;
 	/** `YYYY-MM-DD` of the group's latest expense on the server, `''` when it has none. */
 	last_expense_date: string;
+	/**
+	 * What the user is owed (negative: owes) in the group, in minor units, as the server summed it.
+	 * Absent when the server did not say, for example in a mirror from before bananasplit#38.
+	 */
+	balance?: number;
 };
 
 /** A favourite toggled on this device that the server has not confirmed yet; the latest intent wins. */

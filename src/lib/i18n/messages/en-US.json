@@ -599,8 +599,11 @@
 	},
 	"Groups": {
 		"GlobalBalance": {
+			"title": "Your balance across groups",
 			"owedToYou": "You are owed",
-			"youOwe": "You owe"
+			"youOwe": "You owe",
+			"even": "Even across these groups",
+			"groups": "{n, plural, one {# group} other {# groups}}"
 		},
 		"createGroup": "Create group"
 	},

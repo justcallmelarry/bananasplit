@@ -1,5 +1,6 @@
 import Dexie from 'dexie';
-import { putPrefs, replaceOverview, setMeta } from '../db/write.js';
+import { getBalances } from '../balances.js';
+import { getGroupCursor, putPrefs, replaceOverview, setMeta } from '../db/write.js';
 import type {
 	CategoryRow,
 	GroupRow,
@@ -8,13 +9,16 @@ import type {
 	PrefsRow,
 	SummaryRow
 } from '../db/types.js';
+import { buildGlobalBalance, type CurrencyBalance } from '../groups/global-balance.js';
 import {
 	buildGroupCards,
 	buildScheduledGroups,
 	type GroupCard,
 	type ScheduledGroup
 } from '../groups/group-list.js';
+import { overlayExpenses } from '../outbox/optimistic.js';
 import { errorStatus } from '../pb-errors.js';
+import { expenseRowToLedger } from '../pb-mappers.js';
 import type { PrefsInput } from './remote.js';
 import type { StoreContext } from './context.js';
 import { Live } from './live.svelte.js';
@@ -29,6 +33,11 @@ type OverviewView = {
 	pendingFavorites: PendingFavoriteRow[];
 	/** The latest expense date among the expenses the mirror holds, by group. */
 	localLastExpense: Map<string, string>;
+	/**
+	 * The user's balance in each group whose expenses the mirror holds, waiting changes included,
+	 * from the same balances code as the group's own page.
+	 */
+	localBalances: Map<string, number>;
 	/** The mirror has been filled from the server at least once. */
 	initialized: boolean;
 };
@@ -41,6 +50,7 @@ const EMPTY_OVERVIEW: OverviewView = {
 	summaries: [],
 	pendingFavorites: [],
 	localLastExpense: new Map(),
+	localBalances: new Map(),
 	initialized: false
 };
 
@@ -54,6 +64,8 @@ export class GroupsStore {
 	readonly favoriteIds: Set<string>;
 	/** The groups list: favourites first, then the most recently active. */
 	readonly cards: GroupCard[];
+	/** What the user owes or is owed, per currency, for the global balance card. */
+	readonly globalBalance: CurrencyBalance[];
 	/** The groups waiting for their deletion date. */
 	readonly scheduled: ScheduledGroup[];
 	private readonly prefsSync: SyncState;
@@ -75,6 +87,7 @@ export class GroupsStore {
 						db.summaries,
 						db.pending_prefs,
 						db.expenses,
+						db.outbox,
 						db.meta
 					],
 					async () => {
@@ -95,6 +108,20 @@ export class GroupsStore {
 								.last();
 							if (newest) localLastExpense.set(id, newest.expense_date);
 						}
+						const localBalances = new Map<string, number>();
+						for (const { id } of groups) {
+							const mine = participants.find((p) => p.group === id && p.user === ctx.userId);
+							if (!mine || (await getGroupCursor(db, id)) === '') continue;
+							const [mirrored, ops] = await Promise.all([
+								db.expenses.where('group').equals(id).toArray(),
+								db.outbox.where('group').equals(id).toArray()
+							]);
+							const { expenses } = overlayExpenses(mirrored, ops, ctx.userId);
+							localBalances.set(
+								id,
+								getBalances(expenses.map(expenseRowToLedger))[mine.id]?.total ?? 0
+							);
+						}
 						const initialized = (await db.meta.get('initialized'))?.value === true;
 						return {
 							initialized,
@@ -104,7 +131,8 @@ export class GroupsStore {
 							categories,
 							summaries,
 							pendingFavorites,
-							localLastExpense
+							localLastExpense,
+							localBalances
 						};
 					}
 				),
@@ -119,6 +147,15 @@ export class GroupsStore {
 			return ids;
 		});
 		this.scheduled = $derived(buildScheduledGroups(this.view.value.groups, ctx.userId));
+		this.globalBalance = $derived(
+			buildGlobalBalance({
+				userId: ctx.userId,
+				groups: this.view.value.groups,
+				participants: this.view.value.participants,
+				summaries: this.view.value.summaries,
+				local: this.view.value.localBalances
+			})
+		);
 		this.cards = $derived(
 			buildGroupCards({
 				userId: ctx.userId,

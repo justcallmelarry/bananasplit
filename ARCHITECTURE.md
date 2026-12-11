@@ -319,7 +319,7 @@ Update this table when a ticket installs a package or bumps a version.
   Groups with `delete_at` set are left out of the list and shown in the "Scheduled for deletion"
   section below it (`buildScheduledGroups`). The server's figure comes from `GET /api/bananasplit/groups/summary`, fetched with
   the overview refresh and kept in the mirror's `summaries` table (schema version 3), so the whole
-  list costs a fixed number of requests (five) whatever the group count. The participant count is
+  list costs a fixed number of requests (six) whatever the group count. The participant count is
   counted from the mirrored participants. **Favourites are offline-capable**: `setFavorite` writes
   the choice to the mirror's `pending_prefs` table (the latest intent per group), shows it at
   once and sends it through `PocketBaseRemote.savePrefs`; the overview refresh sends what is
@@ -329,8 +329,23 @@ Update this table when a ticket installs a package or bumps a version.
   "Copy invite link" (`/invite/<invite_key>`, built on the client from the mirrored group) and
   "Leave group" (disabled while offline); the owner gets the toast "You
   cannot leave groups you have created." and no request. Leave calls
-  `POST /api/bananasplit/groups/{id}/leave` (bananasplit#27). The card has a `balance`
-  slot for the global balance (bananasplit#38).
+  `POST /api/bananasplit/groups/{id}/leave` (bananasplit#27).
+- Global balance card (bananasplit#38): above the list, `GlobalBalanceCard` shows what the user owes
+  or is owed, **one line per currency, never added across currencies** (key: the ISO code, or
+  `custom:<symbol>` for a custom currency), each opening to the groups behind it with a link to
+  that group's balances. Direction is carried by the label, an icon and the signed amount, not the
+  colour alone. Groups scheduled for deletion, groups where the user has no participant and
+  settled groups are left out; no balance at all hides the card. `buildGlobalBalance`
+  (`#lib/groups/global-balance.ts`) takes a group's figure from the device when the mirror holds
+  that group's data (the group's cursor in `meta`), computed in the overview live query by the
+  same `getBalances` the group page uses over the mirrored expenses with the outbox applied, so a
+  waiting change moves it at once and offline works; otherwise it falls back to the server's figure
+  from `GET /api/bananasplit/balances/me`, fetched with the overview refresh and kept as
+  `SummaryRow.balance` (optional: a mirror from before this has none, and such a group is simply
+  not counted until the next refresh). The route sums stored amounts only
+  (`hooks/lib/balances-me.js`: paid minus `expense_paid_for.amount` of the user's participant);
+  `tests/integration/balances-me.test.ts` checks it equals `getBalances` per group, currencies
+  separate.
 - Group settings (bananasplit#26): `/groups/[groupId]/settings` is the create-group form
   (`GroupForm`, `ParticipantsEditor`) filled from the mirror, plus an invite section. Saving is
   online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}` through

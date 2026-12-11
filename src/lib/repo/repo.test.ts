@@ -399,6 +399,41 @@ describe('writes through the outbox', () => {
 	});
 });
 
+describe('global balance', () => {
+	const reachable = () => ({
+		canSync: () => true,
+		online: () => remote.online,
+		reachable: () => {},
+		authRejected: () => {}
+	});
+
+	it('starts from the server’s figure for a group that is not on the device, then follows the device', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		await until(() => repo.groups.globalBalance.length === 1, 'balance from the overview');
+		expect(repo.groups.globalBalance[0]).toMatchObject({ key: 'USD', total: 1500 });
+
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+		remote.online = false;
+		await store.createExpense(formValues('Taxi', 'bob', 2000, ['alice', 'bob']));
+		await until(
+			() => repo.groups.globalBalance[0]?.total === 500,
+			'balance with the waiting change'
+		);
+		expect(repo.groups.globalBalance[0].groups).toEqual([
+			{ groupId: 'g1', name: 'Group g1', balance: 500 }
+		]);
+		expect(repo.groups.globalBalance[0].total).toBe(store.balances.alice.total);
+	});
+
+	it('is empty once everything is settled', async () => {
+		remote.groups.get('g1')!.expenses = [];
+		const repo = await signedIn();
+		await until(() => repo.groups.cards.length === 1, 'cards');
+		expect(repo.groups.globalBalance).toEqual([]);
+	});
+});
+
 describe('revalidation', () => {
 	it('removes a group the server no longer shows', async () => {
 		const repo = await signedIn();

@@ -18,7 +18,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **Multi-currency**: spend in another currency at the day's exchange rate (looked up through the
   server, editable, or typed by hand) and settle in another currency.
 - **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded.
-- **Balances** and suggested reimbursements, **statistics** (totals, categories, spending over time)
+- **Balances** and suggested reimbursements, a **global balance** card on the groups page (per
+  currency, never added across currencies), **statistics** (totals, categories, spending over time)
   and an **activity log**.
 - **Export** to CSV or JSON from the expenses page, offline too: [docs/export.md](docs/export.md).
 - **Offline first**: read everything and add, edit and delete expenses without a connection;

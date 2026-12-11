@@ -9,6 +9,7 @@
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
+	import GlobalBalanceCard from '#lib/components/groups/global-balance-card.svelte';
 	import GroupRow from '#lib/components/groups/group-row.svelte';
 	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -101,6 +102,9 @@
 		</OnlineOnly>
 	</EmptyState>
 {:else}
+	{#if groups.globalBalance.length > 0}
+		<GlobalBalanceCard balances={groups.globalBalance} />
+	{/if}
 	{#if groups.cards.length > 0}
 		<ul class="divide-y rounded-xl border bg-card" aria-label={m('Header.groups')}>
 			{#each groups.cards as card (card.id)}

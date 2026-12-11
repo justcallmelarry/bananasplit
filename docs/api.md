@@ -534,6 +534,32 @@ many groups there are (groups, participant counts, latest expense dates, favouri
 expenses. `favorite` is the caller's own `user_group_prefs.favorite`. The order is not specified:
 the client sorts. Only groups the caller is a member of are listed.
 
+### `GET /api/bananasplit/balances/me` (bananasplit#38)
+
+`hooks/balances.pb.js`, logic in `hooks/lib/balances-me.js`. What the caller owes or is owed in each
+group, for the global balance card. Verified accounts only (401 anonymous, 403 unverified).
+
+```json
+{
+	"groups": [
+		{
+			"groupId": "…",
+			"groupName": "Trip",
+			"currency": "€",
+			"currencyCode": "EUR",
+			"balance": 1500
+		}
+	]
+}
+```
+
+`balance` is in minor units of the group's currency and is positive when the caller is owed money:
+what the caller's participant paid, minus what the expenses make it owe (the stored
+`paidFor` amounts), reimbursements included, the same as the balances page. Only groups the caller
+is a member of **and** has a participant in are listed, and groups scheduled for deletion are left
+out. Balances in different currencies are separate entries: add them per `currencyCode` (custom
+currencies have an empty one; group those by `currency`), never across.
+
 ### Group deletion (bananasplit#29)
 
 `hooks/group-deletion.pb.js`, logic in `hooks/lib/group-deletion.js`. Verified members; a stranger

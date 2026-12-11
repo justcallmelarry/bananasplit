@@ -77,7 +77,13 @@ export type TestGroup = {
 /** A group created through the API. `participants` are names; `me` indexes the owner's own. */
 export async function createGroup(
 	owner: TestUser,
-	options: { name?: string; information?: string; participants?: string[]; me?: number } = {}
+	options: {
+		name?: string;
+		information?: string;
+		participants?: string[];
+		me?: number;
+		currency?: { symbol: string; code: string };
+	} = {}
 ): Promise<TestGroup> {
 	const name = options.name ?? unique('Group');
 	const names = options.participants ?? [owner.name, 'Guest'];
@@ -87,8 +93,8 @@ export async function createGroup(
 		body: {
 			name,
 			information: options.information,
-			currency: '€',
-			currencyCode: 'EUR',
+			currency: options.currency?.symbol ?? '€',
+			currencyCode: options.currency?.code ?? 'EUR',
 			participants: names.map((participant) => ({ name: participant })),
 			me: options.me ?? 0
 		}

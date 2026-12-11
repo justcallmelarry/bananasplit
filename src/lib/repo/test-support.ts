@@ -1,4 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
+import { getBalances } from '../balances.js';
+import { expenseRowToLedger } from '../pb-mappers.js';
 import { computeOwed } from '../splits/index.js';
 import type {
 	ActivityRow,
@@ -131,7 +133,7 @@ export class FakeRemote implements RemoteSource {
 	/** Resolves a pending `pullChanges` call by hand when set. */
 	gate: Promise<void> | null = null;
 
-	constructor(userId = 'u1') {
+	constructor(private readonly userId = 'u1') {
 		const snapshot: GroupSnapshot = {
 			group: group('g1', [userId]),
 			participants: [participant('alice', 'g1', userId), participant('bob', 'g1')],
@@ -163,6 +165,13 @@ export class FakeRemote implements RemoteSource {
 		return this.delivered.get(id) ?? 0;
 	}
 
+	/** What the server's balances route would say for the signed-in user. */
+	private balanceOf(snapshot: GroupSnapshot): number {
+		const mine = snapshot.participants.find((p) => p.user === this.userId);
+		if (!mine) return 0;
+		return getBalances(snapshot.expenses.map(expenseRowToLedger))[mine.id]?.total ?? 0;
+	}
+
 	async loadOverview(): Promise<OverviewSnapshot> {
 		this.check('loadOverview');
 		const all = [...this.groups.values()];
@@ -177,7 +186,8 @@ export class FakeRemote implements RemoteSource {
 					s.expenses
 						.map((e) => e.expense_date)
 						.sort()
-						.at(-1) ?? ''
+						.at(-1) ?? '',
+				balance: this.balanceOf(s)
 			}))
 		};
 	}

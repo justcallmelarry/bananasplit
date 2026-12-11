@@ -46,6 +46,7 @@ function written(record: Parameters<typeof expenseRow>[0]): ExpenseWrite {
 const independent = { requestKey: null } as const;
 
 const SUMMARY_PATH = '/api/bananasplit/groups/summary';
+const BALANCES_PATH = '/api/bananasplit/balances/me';
 const groupPath = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 const expensesPath = (groupId: string) => `${groupPath(groupId)}/expenses`;
 
@@ -82,13 +83,15 @@ export class PocketBaseRemote implements RemoteSource {
 
 	async loadOverview(): Promise<OverviewSnapshot> {
 		const { pb } = this;
-		const [groups, participants, prefs, categories, summary] = await Promise.all([
+		const [groups, participants, prefs, categories, summary, balances] = await Promise.all([
 			pb.collection('groups').getFullList(independent),
 			pb.collection('participants').getFullList(independent),
 			pb.collection('user_group_prefs').getFullList(independent),
 			pb.collection('categories').getFullList({ ...independent, sort: 'sort_order' }),
-			pb.send<{ groups: { id: string; lastExpenseDate: string }[] }>(SUMMARY_PATH, independent)
+			pb.send<{ groups: { id: string; lastExpenseDate: string }[] }>(SUMMARY_PATH, independent),
+			pb.send<{ groups: { groupId: string; balance: number }[] }>(BALANCES_PATH, independent)
 		]);
+		const balanceOf = new Map(balances.groups.map((g) => [g.groupId, g.balance]));
 		return {
 			groups: groups.map(groupRow),
 			participants: participants.map(participantRow),
@@ -96,7 +99,8 @@ export class PocketBaseRemote implements RemoteSource {
 			categories: categories.map(categoryRow),
 			summaries: summary.groups.map(({ id, lastExpenseDate }) => ({
 				group: id,
-				last_expense_date: lastExpenseDate
+				last_expense_date: lastExpenseDate,
+				balance: balanceOf.get(id)
 			}))
 		};
 	}
