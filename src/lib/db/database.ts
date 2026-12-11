@@ -8,8 +8,10 @@ import type {
 	GroupRow,
 	MetaRow,
 	ParticipantRow,
+	PendingDocumentRow,
 	PendingFavoriteRow,
 	PrefsRow,
+	RateCacheRow,
 	SeriesRow,
 	SummaryRow
 } from './types.js';
@@ -51,6 +53,10 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
 	{
 		version: 3,
 		stores: { summaries: 'group', pending_prefs: 'group' }
+	},
+	{
+		version: 4,
+		stores: { pending_documents: 'id, group', rate_cache: 'key' }
 	}
 ];
 
@@ -77,6 +83,8 @@ export class MirrorDb extends Dexie {
 	declare outbox: Table<OutboxOp, number>;
 	declare summaries: Table<SummaryRow, string>;
 	declare pending_prefs: Table<PendingFavoriteRow, string>;
+	declare pending_documents: Table<PendingDocumentRow, string>;
+	declare rate_cache: Table<RateCacheRow, string>;
 
 	constructor(
 		readonly userId: string,

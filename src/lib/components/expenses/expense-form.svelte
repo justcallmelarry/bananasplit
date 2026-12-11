@@ -4,7 +4,16 @@
 	import type { ExpenseFormValues } from '#lib/schemas.js';
 
 	/** Resolves with field errors (keyed by path) to show them, or nothing when done. */
-	export type ExpenseFormSubmit = (values: ExpenseFormValues) => Promise<FieldErrors | void>;
+	export type ExpenseFormSubmit = (
+		values: ExpenseFormValues,
+		meta: ExpenseFormMeta
+	) => Promise<FieldErrors | void>;
+
+	/** What the form knows about the values that the values themselves do not say. */
+	export type ExpenseFormMeta = {
+		/** Where the exchange rate came from; null for an expense in the group currency. */
+		rateSource: RateSource | null;
+	};
 </script>
 
 <script lang="ts">
@@ -35,6 +44,7 @@
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
 	import ForeignCurrency from './foreign-currency.svelte';
+	import type { RateSource } from '#lib/rates/rate-cache.js';
 	import SplitEditor from './split-editor.svelte';
 
 	/** Create and edit form for an expense (bananasplit#31). */
@@ -86,6 +96,7 @@
 	let submitFailed = $state(false);
 	let submitting = $state(false);
 	let documentsBusy = $state(false);
+	let rateSource = $state<RateSource | null>(null);
 	let confirmDelete = $state(false);
 	let form = $state<HTMLFormElement | null>(null);
 
@@ -166,7 +177,9 @@
 		submitFailed = false;
 		submitting = true;
 		try {
-			const serverErrors = await onsubmit(parsed.data);
+			const serverErrors = await onsubmit(parsed.data, {
+				rateSource: parsed.data.originalCurrency ? rateSource : null
+			});
 			if (serverErrors) showErrors(serverErrors);
 		} catch {
 			submitFailed = true;
@@ -227,7 +240,7 @@
 		</FormField>
 	</div>
 
-	<ForeignCurrency bind:draft {currency} {message} />
+	<ForeignCurrency bind:draft bind:rateSource {currency} {message} />
 
 	<div class="flex items-start gap-3">
 		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />

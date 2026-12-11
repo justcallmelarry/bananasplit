@@ -12,6 +12,8 @@ import type { StoreContext } from './context.js';
 import { GroupStore } from './group-store.svelte.js';
 import { GroupsStore } from './groups-store.svelte.js';
 import { OutboxStore } from './outbox-store.svelte.js';
+import { PendingDocumentsStore } from './pending-documents-store.js';
+import { RatesStore } from './rates-store.js';
 import { pendingChanges } from '../pending-changes.svelte.js';
 import type { RemoteSource } from './remote.js';
 import { NO_SIGNALS, type SyncSignals } from './sync-signals.js';
@@ -46,6 +48,9 @@ export class Repo {
 	private overview = $state.raw<GroupsStore | null>(null);
 	/** The signed-in user's queued changes and the runner that sends them. */
 	outbox = $state.raw<OutboxStore | null>(null);
+	/** Receipt photos picked offline (bananasplit#60) and saved exchange rates. */
+	pendingDocuments = $state.raw<PendingDocumentsStore | null>(null);
+	rates = $state.raw<RatesStore | null>(null);
 	private readonly groupStores = new Map<string, GroupStore>();
 	/** Bumped when a group store is added, so `lastSyncedAt` and `syncing` notice it. */
 	private storeVersion = $state(0);
@@ -139,6 +144,10 @@ export class Repo {
 				onGroupSettled: (groupId) => void this.groupStores.get(groupId)?.refresh()
 			});
 			this.outbox = outbox;
+			const pending = new PendingDocumentsStore(this.context());
+			this.pendingDocuments = pending;
+			this.rates = new RatesStore(this.context());
+			void pending.sweep().catch(() => {});
 			pendingChanges.bind(() => outbox.items);
 			void outbox.kick();
 			void this.checkEviction(db, userId).then(() => {
@@ -168,6 +177,9 @@ export class Repo {
 		this.overview?.dispose();
 		this.outbox?.dispose();
 		this.outbox = null;
+		this.pendingDocuments?.dispose();
+		this.pendingDocuments = null;
+		this.rates = null;
 		pendingChanges.unbind();
 		for (const store of this.groupStores.values()) store.dispose();
 		this.groupStores.clear();

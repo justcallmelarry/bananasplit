@@ -267,7 +267,13 @@
 		"stale": "Someone else changed this expense first.",
 		"deleted": "Someone deleted this expense.",
 		"retry": "Try again",
-		"scheduledForDeletion": "This group is scheduled for deletion. Restore it to sync your changes."
+		"scheduledForDeletion": "This group is scheduled for deletion. Restore it to sync your changes.",
+		"upload": {
+			"tooLarge": "A photo is too large for the server (the limit is 10 MB). Remove it in the form.",
+			"uploadFailed": "The server did not accept a photo. Remove it in the form.",
+			"groupLimit": "This group has reached its limit of documents. Remove a photo in the form.",
+			"disabled": "Documents are turned off on this server. Remove the photos in the form."
+		}
 	},
 	"ExpenseCard": {
 		"paidBy": "Paid by {payer} for {paidFor}",
@@ -284,7 +290,8 @@
 		"add": "Add photos",
 		"camera": "Take a photo",
 		"drop": "or drop images here",
-		"offline": "Photos can only be added while you are online.",
+		"pending": "Waiting to upload",
+		"pendingNote": "Photos marked as waiting are saved on this device. They upload when you are back online and the expense syncs.",
 		"uploading": "Uploading {name}",
 		"remove": "Remove document {index}",
 		"open": "View document {index}",
@@ -301,7 +308,10 @@
 			"tooLarge": "{name} is too large. The limit is 10 MB.",
 			"uploadFailed": "{name} could not be uploaded. Try again.",
 			"groupLimit": "This group has reached its limit of documents.",
-			"disabled": "Documents are turned off on this server."
+			"disabled": "Documents are turned off on this server.",
+			"offline": "{name} could not be uploaded because there is no connection.",
+			"pendingFull": "Too many photos are waiting on this device. Connect to the internet to upload them, then try again.",
+			"storageFull": "This device has no room left for {name}."
 		}
 	},
 	"ExpenseForm": {
@@ -398,6 +408,8 @@
 			"refresh": "Look up the rate again",
 			"loading": "Looking up the rate…",
 			"offline": "You are offline, so enter the rate yourself.",
+			"offlineNone": "You are offline and no rate is saved for this date. Enter the rate yourself.",
+			"cached": "This is a rate saved on this device ({date}). It may be out of date.",
 			"none": "There is no rate for this date. Enter it yourself.",
 			"failed": "The rate could not be looked up. Enter it yourself.",
 			"fromDate": "This rate is from {date}."
@@ -1268,6 +1280,10 @@
 		"unsyncedChanges": "{count, plural, one {# unsynced change} other {# unsynced changes}}"
 	},
 	"SyncSheet": {
+		"rate": {
+			"cached": "Uses an exchange rate saved on this device, which may be out of date.",
+			"manual": "Uses an exchange rate you typed."
+		},
 		"title": "Sync status",
 		"description": "Changes made on this device are kept here until the server has them.",
 		"online": "Connected",

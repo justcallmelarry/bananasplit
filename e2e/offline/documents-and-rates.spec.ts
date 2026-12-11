@@ -1,0 +1,188 @@
+import type { Page } from '@playwright/test';
+import { createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
+import { picture } from '../images.js';
+import { openGroup, expenseLink, pendingMarks } from './actions.js';
+import { expect, test } from './fixtures.js';
+
+const picker = (page: Page) => page.getByTestId('document-picker');
+const thumbnails = (page: Page) => page.getByTestId('documents').getByRole('img');
+const RATES = '**/api/bananasplit/rates?*';
+
+async function loaded(page: Page, count: number) {
+	await expect(thumbnails(page)).toHaveCount(count);
+	for (let i = 0; i < count; i++) {
+		await expect
+			.poll(() =>
+				thumbnails(page)
+					.nth(i)
+					.evaluate((img: HTMLImageElement) => img.naturalWidth)
+			)
+			.toBeGreaterThan(0);
+	}
+}
+
+async function openCreate(page: Page, group: { id: string; name: string }) {
+	await openGroup(page, group);
+	await page.getByRole('link', { name: 'Add expense' }).first().click();
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
+}
+
+async function chooseCurrency(page: Page, code: string) {
+	await page.getByRole('combobox', { name: 'Currency' }).click();
+	await page.getByRole('option', { name: new RegExp(`^${code} `) }).click();
+}
+
+test.describe('receipt photos picked offline', () => {
+	test('wait on the device, survive a restart, and upload once with the expense', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		const page = () => phone.page;
+		await openGroup(page(), group);
+		await phone.installed();
+		await phone.goOffline();
+
+		await openCreate(page(), group);
+		await page().getByLabel('Title').fill('Taxi');
+		await page().getByRole('textbox', { name: 'Amount', exact: true }).fill('12');
+		await picker(page()).setInputFiles([picture('one.png'), picture('two.png')]);
+		await loaded(page(), 2);
+		await expect(page().getByTestId('document-pending')).toHaveCount(2);
+		await expect(page().getByTestId('documents-pending-note')).toBeVisible();
+		await page().getByRole('button', { name: 'Add expense' }).click();
+		await expect(page()).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(page().getByLabel('2 documents')).toBeVisible();
+		await expect(pendingMarks(page())).toHaveCount(1);
+
+		await phone.restart(`/groups/${group.id}/expenses`);
+		await expect(pendingMarks(page())).toHaveCount(1);
+		await expenseLink(page(), 'Taxi').click();
+		await expect(page()).toHaveURL((u) => u.pathname.endsWith('/edit'));
+		await loaded(page(), 2);
+		await page().getByRole('button', { name: 'View document 1' }).click();
+		await expect(page().getByTestId('document-viewer').getByRole('img')).toBeVisible();
+		await page().keyboard.press('Escape');
+		await page().getByRole('button', { name: 'Remove document 2' }).click();
+		await page().getByRole('button', { name: 'Save' }).click();
+		await expect(page().getByLabel('1 document')).toBeVisible();
+		expect(await serverDocuments(owner, group.id)).toEqual([]);
+
+		await phone.goOnline();
+		await expect(pendingMarks(page())).toHaveCount(0);
+
+		const [expense] = await serverExpenses(owner, group.id);
+		expect(await serverExpenses(owner, group.id)).toHaveLength(1);
+		const stored = await serverDocuments(owner, group.id);
+		expect(stored).toHaveLength(1);
+		expect(stored[0].expense).toBe(expense.id);
+
+		const left = await phone.dumpIndexedDb();
+		for (const tables of Object.values(left)) expect(tables.pending_documents).toEqual([]);
+	});
+
+	test('discarding the change drops the pictures that waited for it', async ({ device }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		await openGroup(phone.page, group);
+		await phone.installed();
+		await phone.goOffline();
+
+		await openCreate(phone.page, group);
+		await phone.page.getByLabel('Title').fill('Taxi');
+		await phone.page.getByRole('textbox', { name: 'Amount', exact: true }).fill('12');
+		await picker(phone.page).setInputFiles(picture('one.png'));
+		await loaded(phone.page, 1);
+		await phone.page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(pendingMarks(phone.page)).toHaveCount(1);
+
+		const waiting = async () =>
+			Object.values(await phone.dumpIndexedDb()).flatMap((t) => t.pending_documents ?? []);
+		expect(await waiting()).toHaveLength(1);
+
+		await phone.page.getByTestId('connectivity-status').click();
+		await phone.page.getByRole('button', { name: 'Discard' }).click();
+		await phone.page.getByRole('button', { name: 'Discard' }).last().click();
+		await expect(pendingMarks(phone.page)).toHaveCount(0);
+		await expect.poll(waiting).toEqual([]);
+	});
+});
+
+test.describe('exchange rates offline', () => {
+	test('a rate looked up earlier is used offline, a typed one is kept, both reach the server', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		const page = () => phone.page;
+		await openGroup(page(), group);
+		await phone.installed();
+
+		await page().route(RATES, (route) => {
+			const url = new URL(route.request().url());
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify([
+					{
+						date: url.searchParams.get('date'),
+						base: url.searchParams.get('base'),
+						quote: url.searchParams.get('quote'),
+						rate: 0.0912
+					}
+				])
+			});
+		});
+		await openCreate(page(), group);
+		await page().getByLabel('Spent in another currency').check();
+		await chooseCurrency(page(), 'SEK');
+		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await page().unroute(RATES);
+
+		await phone.goOffline();
+		await openCreate(page(), group);
+		await page().getByLabel('Title').fill('Ferry');
+		await page().getByLabel('Spent in another currency').check();
+		await chooseCurrency(page(), 'SEK');
+		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await page().getByRole('textbox', { name: 'Amount in SEK' }).fill('250');
+		await expect(page().getByRole('textbox', { name: 'Amount', exact: true })).toHaveValue('22.80');
+		await page().getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page(), 'Ferry')).toBeVisible();
+
+		await openCreate(page(), group);
+		await page().getByLabel('Title').fill('Taxi');
+		await page().getByLabel('Spent in another currency').check();
+		await chooseCurrency(page(), 'NOK');
+		await expect(page().getByTestId('rate-status')).toContainText('no rate is saved');
+		await expect(page().getByLabel('Exchange rate')).toHaveValue('');
+		await page().getByLabel('Exchange rate').fill('0.085');
+		await page().getByRole('textbox', { name: 'Amount in NOK' }).fill('100');
+		await expect(page().getByRole('textbox', { name: 'Amount', exact: true })).toHaveValue('8.50');
+		await page().getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page(), 'Taxi')).toBeVisible();
+
+		await page().getByTestId('connectivity-status').click();
+		await expect(page().getByTestId('rate-source')).toHaveText(/typed/);
+
+		await phone.goOnline();
+		await expect(pendingMarks(page())).toHaveCount(0);
+
+		const saved = await serverExpenses(owner, group.id);
+		expect(saved.find((e) => e.title === 'Ferry')).toMatchObject({
+			amount: 2280,
+			original_amount: 25000,
+			original_currency: 'SEK',
+			conversion_rate: 0.0912
+		});
+		expect(saved.find((e) => e.title === 'Taxi')).toMatchObject({
+			amount: 850,
+			original_amount: 10000,
+			original_currency: 'NOK',
+			conversion_rate: 0.085
+		});
+	});
+});

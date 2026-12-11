@@ -7,8 +7,10 @@ import type {
 	OverviewSnapshot,
 	ParticipantRow,
 	PrefsRow,
+	RateEntry,
 	SeriesRow
 } from '../db/types.js';
+import type { UploadRefusal } from '../documents/upload-problem.js';
 
 /**
  * A write the server refused with a 409. `stale`: the expense changed since the `baseRev` the
@@ -25,6 +27,24 @@ export class RemoteConflictError extends Error {
 		this.name = 'RemoteConflictError';
 	}
 }
+
+/** The server refused a picture; the expense waiting for it cannot be sent until that is fixed. */
+export class RemoteUploadError extends Error {
+	constructor(readonly problem: UploadRefusal) {
+		super(`Document upload refused: ${problem}`);
+		this.name = 'RemoteUploadError';
+	}
+}
+
+export type DocumentUpload = {
+	/** The record id the picture gets, minted on the device. */
+	id: string;
+	group: string;
+	file: Blob;
+	name: string;
+	width: number;
+	height: number;
+};
 
 /** What a write answers with: the stored expense and the documents attached to it. */
 export type ExpenseWrite = { expense: ExpenseRow; documents: DocumentRow[] };
@@ -79,4 +99,8 @@ export interface RemoteSource {
 	): Promise<ExpenseWrite>;
 	deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void>;
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;
+	/** Stores a picture unattached under its own id; uploading one that is already there succeeds. */
+	uploadDocument(upload: DocumentUpload): Promise<void>;
+	/** The server's rate for `date` (an empty list when it has none). */
+	loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]>;
 }

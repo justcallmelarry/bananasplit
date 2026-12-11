@@ -1,20 +1,14 @@
 import { fileToken } from '#lib/documents/file-token.js';
 import { DocumentError, type PreparedImage } from '#lib/documents/prepare.js';
-import { errorStatus, pbFieldCodes } from '#lib/pb-errors.js';
+import { uploadProblemOf } from '#lib/documents/upload-problem.js';
+import { isNetworkError } from '#lib/pb-errors.js';
 import { pb } from '#lib/pocketbase.js';
 
-/** Receipt photos (bananasplit#41). Uploading and viewing need a connection. */
+/** Receipt photos (bananasplit#41). Uploading and viewing need a connection; `offline` means it was missing. */
 
 const COLLECTION = 'expense_documents';
 
 export type UploadedDocument = { id: string; file: string; width: number; height: number };
-
-function uploadProblem(err: unknown): DocumentError {
-	if (pbFieldCodes(err).file === 'groupLimit') return new DocumentError('groupLimit');
-	if (errorStatus(err) === 403) return new DocumentError('disabled');
-	if (pbFieldCodes(err).file === 'validation_file_size_limit') return new DocumentError('tooLarge');
-	return new DocumentError('uploadFailed');
-}
 
 /** Stores a picture unattached; the expense route attaches it when the expense is saved. */
 export async function uploadDocument(
@@ -37,7 +31,7 @@ export async function uploadDocument(
 			height: Number(record.height) || 0
 		};
 	} catch (err) {
-		throw uploadProblem(err);
+		throw new DocumentError(isNetworkError(err) ? 'offline' : uploadProblemOf(err));
 	}
 }
 

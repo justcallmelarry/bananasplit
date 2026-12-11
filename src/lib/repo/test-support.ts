@@ -7,11 +7,13 @@ import type {
 	GroupSnapshot,
 	OverviewSnapshot,
 	ParticipantRow,
-	PrefsRow
+	PrefsRow,
+	RateEntry
 } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import {
 	RemoteConflictError,
+	type DocumentUpload,
 	type ExpenseWrite,
 	type GroupChanges,
 	type PrefsInput,
@@ -312,6 +314,21 @@ export class FakeRemote implements RemoteSource {
 		}
 		snapshot.expenses = snapshot.expenses.filter((e) => e.id !== expenseId);
 		this.deletedIds.add(expenseId);
+	}
+
+	/** Pictures that reached the server, by id. */
+	uploads = new Map<string, DocumentUpload>();
+	/** What `loadRate` answers, by `date|base|quote`; a missing key is "no rate". */
+	rates = new Map<string, RateEntry[]>();
+
+	async uploadDocument(upload: DocumentUpload): Promise<void> {
+		this.check(`uploadDocument:${upload.id}`);
+		this.uploads.set(upload.id, upload);
+	}
+
+	async loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]> {
+		this.check(`loadRate:${input.date}|${input.base}|${input.quote}`);
+		return structuredClone(this.rates.get(`${input.date}|${input.base}|${input.quote}`) ?? []);
 	}
 
 	async savePrefs(input: PrefsInput): Promise<PrefsRow> {

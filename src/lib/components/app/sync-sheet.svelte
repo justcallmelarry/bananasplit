@@ -111,6 +111,11 @@
 									<StatusChip status={chip(item)} />
 								</div>
 								{#if item.group}<span class="text-muted-foreground">{item.group}</span>{/if}
+								{#if item.rateSource === 'cached' || item.rateSource === 'manual'}
+									<span class="text-muted-foreground" data-testid="rate-source">
+										{m(`SyncSheet.rate.${item.rateSource}`)}
+									</span>
+								{/if}
 								{#if item.error}
 									<span
 										class={item.state === 'pending' ? 'text-muted-foreground' : 'text-destructive'}

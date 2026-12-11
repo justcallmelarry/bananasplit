@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { ImageOff } from '@lucide/svelte';
 	import { documentUrl } from '#lib/api/documents.js';
+	import { repo } from '#lib/repo/index.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { cn } from '#lib/utils.js';
 
 	/**
 	 * A stored picture. Protected files are fetched with a short-lived token, so the address is
 	 * built here; an image that fails once is retried with a fresh token before it gives up.
+	 * A picture that has no file yet is one still waiting on this device (bananasplit#60), shown
+	 * from the copy kept here.
 	 */
 	let {
 		doc,
@@ -23,17 +26,32 @@
 	let url = $state<string | null>(null);
 	let failed = $state(false);
 	let retried = false;
+	let held: { release: () => void } | null = null;
+	let run = 0;
 
-	async function load(refreshToken: boolean) {
+	async function load(refreshToken: boolean, mine: number) {
 		if (!doc.file) {
-			failed = true;
+			const copy = await repo.pendingDocuments?.acquire(doc.id);
+			if (mine !== run) {
+				copy?.release();
+				return;
+			}
+			if (!copy) {
+				failed = true;
+				return;
+			}
+			held = copy;
+			url = copy.url;
+			failed = false;
 			return;
 		}
 		try {
-			url = await documentUrl(doc, { thumb, refreshToken });
+			const address = await documentUrl(doc, { thumb, refreshToken });
+			if (mine !== run) return;
+			url = address;
 			failed = false;
 		} catch {
-			failed = true;
+			if (mine === run) failed = true;
 		}
 	}
 
@@ -42,16 +60,22 @@
 		retried = false;
 		url = null;
 		failed = false;
-		load(false);
+		const mine = ++run;
+		void load(false, mine);
+		return () => {
+			run++;
+			held?.release();
+			held = null;
+		};
 	});
 
 	function broken() {
-		if (retried) {
+		if (retried || !doc.file) {
 			failed = true;
 			return;
 		}
 		retried = true;
-		load(true);
+		void load(true, run);
 	}
 </script>
 

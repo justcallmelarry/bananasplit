@@ -11,6 +11,12 @@ this page is what a user or an operator needs to know.
 - Reading your groups, expenses, balances, statistics, the activity log and the recurring list.
 - Creating, editing and deleting expenses and reimbursements, and your own preferences. Balances
   include the waiting changes at once.
+- Adding receipt photos to an expense. They wait on the device (marked "Waiting to upload"), can be
+  viewed and removed there, and upload before the expense when the connection returns. At most 50 MB
+  of photos can wait; past that the app asks you to connect first.
+- Exchange rates: a rate you looked up before is saved on the device and used again offline, and
+  you can always type the rate yourself. An expense that uses a saved or typed rate says so in the
+  sync status until the server has it.
 - Switching language and the regional format.
 
 ## What needs a connection
@@ -20,8 +26,9 @@ Each of these controls is disabled with an explanation while you are offline:
 - Creating a group, group settings, members, invite links and group deletion.
 - Your account (profile, email, password, deleting it).
 - Pausing, resuming or stopping a recurring expense. (Creating one with an expense works offline.)
-- Adding receipt photos, and looking up an exchange rate (you can type the rate yourself).
-- Seeing photos at all: pictures are not stored on the device yet.
+- Looking up a rate that was never looked up on this device (type it yourself).
+- Seeing photos that are already on the server: only the ones waiting to upload are stored on the
+  device.
 
 ## Installing it
 

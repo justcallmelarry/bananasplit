@@ -1,5 +1,11 @@
 import { m } from '../i18n/index.svelte.js';
-import { listOps, resolveConflict, retryOp, type ConflictResolution } from '../db/outbox.js';
+import {
+	listOps,
+	removeOp,
+	resolveConflict,
+	retryOp,
+	type ConflictResolution
+} from '../db/outbox.js';
 import type { PendingChange } from '../pending-changes.svelte.js';
 import { newRecordId } from '../records.js';
 import { OutboxRunner, type RunnerDeps, type RunResult } from '../outbox/runner.js';
@@ -65,6 +71,7 @@ export class OutboxStore {
 			state: op.status,
 			failure: op.failure,
 			error: op.lastError || undefined,
+			rateSource: op.rateSource ?? undefined,
 			createdAt: op.createdAt
 		}));
 	}
@@ -87,7 +94,7 @@ export class OutboxStore {
 
 	async discard(opId: string): Promise<void> {
 		const op = this.opFor(opId);
-		if (op) await this.ctx.db.outbox.delete(op.seq as number);
+		if (op) await removeOp(this.ctx.db, op.seq as number);
 	}
 
 	async resolve(opId: string, kind: ConflictResolution['kind']): Promise<void> {

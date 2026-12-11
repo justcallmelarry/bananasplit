@@ -3,9 +3,9 @@ import { ClientResponseError } from 'pocketbase';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MirrorDb } from '../db/database.js';
 import { enqueueOp, listOps, patchOp } from '../db/outbox.js';
-import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseRow, PendingDocumentRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
-import { RemoteConflictError } from '../repo/remote.js';
+import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
 import type { SyncSignals } from '../repo/sync-signals.js';
 import {
 	expenseRow,
@@ -356,6 +356,117 @@ describe('OutboxRunner', () => {
 		await enqueueOp(db, op('create', 'a'));
 		remote.failures.set('createExpense', [networkError()]);
 		expect(await runner.kick()).toBe('retry');
+	});
+});
+
+const picture = (id: string, uploaded = false): PendingDocumentRow => ({
+	id,
+	group: 'g1',
+	name: `${id}.jpg`,
+	type: 'image/jpeg',
+	size: 3,
+	width: 10,
+	height: 20,
+	blob: new Blob(['abc'], { type: 'image/jpeg' }),
+	created: 1,
+	uploaded
+});
+
+const withPictures = (...documents: string[]) =>
+	({ ...formValues('Receipt', 'alice', 1000, ['alice', 'bob']), documents }) as ExpenseFormValues;
+
+describe('OutboxRunner and pictures waiting on the device', () => {
+	it('uploads each picture under its own id before it sends the expense, then drops the copies', async () => {
+		const { db, remote, runner } = setup();
+		await db.pending_documents.bulkPut([picture('docaaaaaaaaaaaa'), picture('docbbbbbbbbbbbb')]);
+		await enqueueOp(
+			db,
+			op('create', 'n1', { values: withPictures('docaaaaaaaaaaaa', 'docbbbbbbbbbbbb') })
+		);
+
+		expect(await runner.kick()).toBe('drained');
+
+		expect(remote.calls.filter((c) => /Expense|Document/.test(c))).toEqual([
+			'uploadDocument:docaaaaaaaaaaaa',
+			'uploadDocument:docbbbbbbbbbbbb',
+			'createExpense:n1'
+		]);
+		expect(remote.uploads.get('docaaaaaaaaaaaa')).toMatchObject({
+			group: 'g1',
+			name: 'docaaaaaaaaaaaa.jpg',
+			width: 10,
+			height: 20
+		});
+		expect(await db.pending_documents.count()).toBe(0);
+		expect(await listOps(db)).toEqual([]);
+	});
+
+	it('does not send a picture again when only the expense needs another attempt', async () => {
+		const { db, remote, runner } = setup();
+		await db.pending_documents.put(picture('docaaaaaaaaaaaa'));
+		await enqueueOp(db, op('create', 'n1', { values: withPictures('docaaaaaaaaaaaa') }));
+		remote.failures.set('createExpense', [networkError()]);
+
+		expect(await runner.kick()).toBe('retry');
+		expect((await db.pending_documents.get('docaaaaaaaaaaaa'))?.uploaded).toBe(true);
+
+		await runner.kick();
+		expect(remote.calls.filter((c) => c.startsWith('uploadDocument'))).toHaveLength(1);
+		expect(await db.pending_documents.count()).toBe(0);
+	});
+
+	it('keeps the expense and the picture, and retries, while the upload cannot get through', async () => {
+		const { db, remote, runner } = setup();
+		await db.pending_documents.put(picture('docaaaaaaaaaaaa'));
+		await enqueueOp(db, op('create', 'n1', { values: withPictures('docaaaaaaaaaaaa') }));
+		remote.failures.set('uploadDocument', [networkError()]);
+
+		expect(await runner.kick()).toBe('retry');
+		expect(remote.calls).not.toContain('createExpense:n1');
+		expect((await listOps(db))[0]).toMatchObject({ status: 'pending' });
+
+		expect(await runner.kick()).toBe('drained');
+		expect(remote.uploads.has('docaaaaaaaaaaaa')).toBe(true);
+		expect(remote.calls).toContain('createExpense:n1');
+	});
+
+	it.each([
+		['groupLimit', /limit of documents/],
+		['disabled', /turned off/],
+		['tooLarge', /too large/]
+	] as const)(
+		'fails the expense with a precise message when the server refuses (%s)',
+		async (problem, message) => {
+			const { db, remote, runner } = setup();
+			await db.pending_documents.put(picture('docaaaaaaaaaaaa'));
+			await enqueueOp(db, op('create', 'n1', { values: withPictures('docaaaaaaaaaaaa') }));
+			remote.failures.set('uploadDocument', [new RemoteUploadError(problem)]);
+
+			await runner.kick();
+
+			const [failed] = await listOps(db);
+			expect(failed).toMatchObject({ status: 'failed', failure: 'invalid' });
+			expect(failed.lastError).toMatch(message);
+			expect(remote.calls).not.toContain('createExpense:n1');
+			expect(await db.pending_documents.count()).toBe(1);
+		}
+	);
+
+	it('leaves the pictures of a second change that still lists them, until that is sent too', async () => {
+		const { db, remote, runner } = setup();
+		await db.pending_documents.put(picture('docaaaaaaaaaaaa'));
+		await enqueueOp(db, op('create', 'n1', { values: withPictures('docaaaaaaaaaaaa') }));
+		await patchOp(db, (await listOps(db))[0].seq as number, { status: 'syncing' });
+		await enqueueOp(
+			db,
+			op('update', 'n1', { values: withPictures('docaaaaaaaaaaaa'), baseRev: null })
+		);
+
+		await runner.kick();
+
+		expect(remote.calls.filter((c) => c.startsWith('uploadDocument'))).toHaveLength(1);
+		expect(await db.pending_documents.count()).toBe(0);
+		expect(await listOps(db)).toEqual([]);
 	});
 });
 

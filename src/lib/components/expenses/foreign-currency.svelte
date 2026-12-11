@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { RefreshCw } from '@lucide/svelte';
 	import { untrack } from 'svelte';
-	import { fetchRate } from '#lib/api/rates.js';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import MoneyInput from '#lib/components/app/money-input.svelte';
 	import CurrencySelect from '#lib/components/groups/currency-select.svelte';
@@ -16,6 +15,8 @@
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { convertedForeign, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import { m } from '#lib/i18n/index.svelte.js';
+	import type { RateSource } from '#lib/rates/rate-cache.js';
+	import { repo } from '#lib/repo/index.js';
 	import { formatMoney, formatRate, formatRateInput, parseRateInput } from '#lib/money.js';
 
 	/**
@@ -23,23 +24,28 @@
 	 * typed in the other currency and the group amount follows; a reimbursement keeps its group
 	 * amount and the amount to transfer follows. The rate is looked up from the server unless the
 	 * user typed one, and can always be typed (offline, or when there is none for the date).
+	 * Offline it uses the rate the device saved earlier, if it has one (bananasplit#60).
 	 */
 	let {
 		draft = $bindable(),
 		currency,
+		rateSource = $bindable(null),
 		message
 	}: {
 		draft: ExpenseDraft;
 		/** The group currency. */
 		currency: Currency;
+		/** Where the rate in the form came from; null until a rate was looked up or typed. */
+		rateSource?: RateSource | null;
 		message: (path: string) => string | undefined;
 	} = $props();
 
 	type Lookup =
 		| { status: 'idle' }
 		| { status: 'loading' }
-		| { status: 'found'; date: string }
+		| { status: 'found'; date: string; source: Exclude<RateSource, 'manual'> }
 		| { status: 'none' }
+		| { status: 'offline' }
 		| { status: 'failed' };
 
 	let open = $state(untrack(() => draft.foreign.currency !== ''));
@@ -57,6 +63,7 @@
 		if (!on) {
 			draft.foreign = { currency: '', amount: '', rate: '' };
 			rateTyped = false;
+			rateSource = null;
 			lookup = { status: 'idle' };
 		}
 	}
@@ -90,23 +97,24 @@
 	$effect(() => {
 		const code = draft.foreign.currency;
 		const date = draft.expenseDate;
+		// Read here so coming back online replaces a saved rate with a fresh one.
+		void connectivity.online;
 		if (!code || !/^\d{4}-\d{2}-\d{2}$/.test(date) || rateTyped) return;
-		if (offline) {
-			lookup = { status: 'idle' };
-			return;
-		}
 		const run = ++lookups;
 		lookup = { status: 'loading' };
 		const timer = setTimeout(async () => {
 			try {
-				const [entry] = await fetchRate({ date, base: code, quote: currency.code });
+				const result = await repo.rates!.lookup({ date, base: code, quote: currency.code });
 				if (run !== lookups) return;
-				if (!entry) {
+				if (result.status === 'none') {
 					lookup = { status: 'none' };
-					return;
+				} else if (result.status === 'unavailable') {
+					lookup = { status: result.reason === 'offline' ? 'offline' : 'failed' };
+				} else {
+					draft.foreign.rate = formatRateInput(result.entry.rate, formatPrefs.formatLocale);
+					rateSource = result.source;
+					lookup = { status: 'found', date: result.entry.date, source: result.source };
 				}
-				draft.foreign.rate = formatRateInput(entry.rate, formatPrefs.formatLocale);
-				lookup = { status: 'found', date: entry.date };
 			} catch (err) {
 				if (run !== lookups || (err as { isAbort?: boolean }).isAbort) return;
 				lookup = { status: 'failed' };
@@ -205,7 +213,10 @@
 							inputmode="decimal"
 							autocomplete="off"
 							bind:value={draft.foreign.rate}
-							oninput={() => (rateTyped = true)}
+							oninput={() => {
+								rateTyped = true;
+								rateSource = 'manual';
+							}}
 							aria-invalid={invalid}
 							aria-describedby={describedBy}
 						/>
@@ -224,14 +235,20 @@
 				{/snippet}
 			</FormField>
 			<p class="-mt-2 text-sm text-muted-foreground" aria-live="polite" data-testid="rate-status">
-				{#if offline}
-					{m('ExpenseForm.foreign.offline')}
-				{:else if lookup.status === 'loading'}
+				{#if lookup.status === 'loading'}
 					{m('ExpenseForm.foreign.loading')}
 				{:else if lookup.status === 'none'}
 					{m('ExpenseForm.foreign.none')}
+				{:else if lookup.status === 'offline'}
+					{m('ExpenseForm.foreign.offlineNone')}
 				{:else if lookup.status === 'failed'}
 					{m('ExpenseForm.foreign.failed')}
+				{:else if lookup.status === 'found' && lookup.source === 'cached'}
+					{m('ExpenseForm.foreign.cached', {
+						date: formatDateOnly(lookup.date, formatPrefs.formatLocale ?? 'en', {
+							dateStyle: 'medium'
+						})
+					})}
 				{:else if fromDate}
 					{m('ExpenseForm.foreign.fromDate', { date: fromDate })}
 				{/if}

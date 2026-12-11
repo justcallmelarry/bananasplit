@@ -617,10 +617,12 @@ so it needs a connection. Bananasplit has:
 Scope (decision, can be widened later):
 
 - **Offline**: read everything you can see; create, edit and delete expenses (including
-  reimbursements); personal prefs.
+  reimbursements); personal prefs; attach receipt photos (queued, see
+  [Offline documents and rates](#offline-documents-and-rates-bananasplit60)); use saved exchange
+  rates or type one.
 - **Online only**: create group, group settings, members and invites, group deletion and restore,
-  account, recurring-series management (pause/resume/stop), AI features, fetching new exchange
-  rates. These controls are disabled with an explanation when offline.
+  account, recurring-series management (pause/resume/stop), AI features, fetching an exchange rate
+  nobody looked up on this device before. These controls are disabled with an explanation when offline.
 
 ### Offline-safe session and connectivity (bananasplit#56)
 
@@ -780,7 +782,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   (favourites toggled but not yet sent) and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
   `SCHEMA_VERSIONS` (never edit an earlier one) with an `upgrade` that migrates the rows; the
   `outbox` table was added that way (version 2) by bananasplit#58, `summaries` and `pending_prefs`
-  (version 3) by bananasplit#20.
+  (version 3) by bananasplit#20, `pending_documents` and `rate_cache` (version 4) by bananasplit#60.
 - `src/lib/repo/`: `repo` (from `initRepo()` in the root `+layout.ts`) owns the signed-in user's
   mirror and hands out `repo.groups` (groups, participants, prefs, categories),
   `repo.group(id)` (one group: participants, expenses newest first, series, activities, documents,
@@ -900,15 +902,58 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - `#lib/documents/prepare.ts` checks the file and scales a photo over 2000 px or 2 MB down to a
   JPEG with the EXIF orientation applied and no EXIF left (no location leaks). Small files and GIFs
   go up as they are; formats the browser cannot decode (HEIC outside Safari) go up unscaled, without
-  width and height. Uploads are online only (`OnlineOnly`); nothing is queued.
+  width and height. Uploads with a connection go up at once; without one the picture is queued on the device (see
+  [Offline documents and rates](#offline-documents-and-rates-bananasplit60)).
 - Viewing: files are protected, so an image needs a file token (`#lib/documents/file-token.ts`
   keeps one and renews it shortly before it expires); `DocumentImage` retries once with a fresh
   token when an image fails. Thumbnails use PocketBase's `100x100`; the viewer shows the original.
-  Blobs are not mirrored offline (that is bananasplit#60); offline the thumbnail shows a placeholder.
+  Blobs of documents the server has are not mirrored offline; offline their thumbnail shows a
+  placeholder. Pictures still waiting on the device are shown from the copy kept there.
 - Expense writes answer with the documents expanded, and the outbox stores them in the mirror with
   the expense. While a change is still queued, `overlayDocuments` shows the documents it lists (a
   file the mirror has not seen has no `file`), so editing again never drops one.
 - Duplicating an expense and recurrence occurrences do not copy documents.
+
+### Offline documents and rates (bananasplit#60)
+
+- **Pending pictures** live in the mirror's `pending_documents` table (schema version 4): `{id,
+group, name, type, size, width, height, blob, created, uploaded}`. The `id` is minted on the
+  device (`newRecordId()`) and becomes the document's record id: `expense_documents` accepts a
+  client-chosen id on create (integration-tested), so the queued expense lists the id like any
+  other document and **no payload is rewritten**. The form (`ExpenseDocumentsInput`) uploads at once
+  when online and falls back to `repo.pendingDocuments.stash()` when offline or the upload gets no
+  answer. `overlayDocuments` already shows ids the mirror has never seen, and `DocumentImage` shows a
+  document with no `file` from the stashed blob (`PendingDocumentsStore.acquire`, reference counted
+  object URLs).
+- **Replay.** Before it sends a create or update, the runner uploads every picture the payload lists
+  that has a pending row (`RemoteSource.uploadDocument`: `expense_documents` create with the chosen
+  id), marks the row `uploaded` so an expense that needs another attempt does not send it again, and
+  treats "id already exists" as done (a first attempt that reached the server). A network error, 5xx
+  or 429 retries as usual. A refusal (403 disabled or over the group cap, a 400 for size or type)
+  becomes a `RemoteUploadError`, classified as a `failed`/`invalid` op with a message naming the
+  cause ("Fix in form" opens the expense, where the picture can be removed).
+- **Cleanup.** `releaseDocuments(db, ids)` deletes the listed pending rows that no queued payload
+  references any more. It runs in the same transaction as: sending an op (`finish`), `removeOp`
+  (discard), taking the server's version of a conflict, and `enqueueOp` when a replace or drop
+  leaves a picture out of the payload. The form releases the pictures picked in its visit when it is
+  destroyed (queued ones are still referenced, so they stay), and `sweepPendingDocuments` at app
+  start drops unreferenced rows older than a day, for forms that were abandoned by a crash.
+- **Quota.** `PENDING_DOCUMENTS_MAX_BYTES` (50 MB) of waiting pictures; `stashDocument` refuses more
+  with `pendingFull`, a browser `QuotaExceededError` is `storageFull`. Both show as form messages.
+- **Rates.** `rate_cache` (`key` = `date|base|quote`, `entries`, `fetchedAt`) is filled by every
+  lookup through `repo.rates.lookup` (`lookupRate`, `#lib/rates/rate-cache.ts`). A rate for a past date
+  never changes and is kept; today, a future date and "no rate" are trusted for an hour, like the
+  server's cache. Offline the saved answer is used whatever its age, marked `cached` when it is not
+  settled; with none, the form says so and the rate is typed (`manual`). When the server cannot be
+  reached online the saved answer is the fallback too. At most 300 lookups are kept (the oldest 100
+  go when it is passed). The form reports where its rate came from (`ExpenseFormMeta.rateSource`:
+  `live`, `cached`, `manual`); it is stored on the outbox op (`rateSource`, never sent to the server) and
+  the sync sheet says so for `cached` and `manual`. There is no server field for it, so a rate that
+  synced is indistinguishable afterwards by design.
+- **Not done.** Offering to refresh the rate of a pending expense when the connection returns
+  (it changes the group amount and so the split) and mirroring the files of synced documents for
+  offline viewing are follow-ups. The AI buttons (#42, #43) do not exist yet; they must use
+  `OnlineOnly` when they do.
 
 ### Balances page (bananasplit#32)
 

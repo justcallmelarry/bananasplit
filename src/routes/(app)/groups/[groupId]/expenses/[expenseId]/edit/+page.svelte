@@ -7,7 +7,7 @@
 	import NotFound from '#lib/components/app/not-found.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
-	import ExpenseForm from '#lib/components/expenses/expense-form.svelte';
+	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
@@ -41,9 +41,9 @@
 			: null
 	);
 
-	async function submit(values: ExpenseFormValues) {
+	async function submit(values: ExpenseFormValues, meta: ExpenseFormMeta) {
 		if (!expense) return;
-		await store.updateExpense(expense.id, values);
+		await store.updateExpense(expense.id, values, meta);
 		if (values.saveDefaultSplittingOptions) {
 			try {
 				await repo.groups.savePrefs({

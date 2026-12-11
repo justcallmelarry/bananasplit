@@ -1,4 +1,5 @@
 import { m } from './i18n/index.svelte.js';
+import type { RateSource } from './rates/rate-cache.js';
 import type { OpFailure, OpStatus, OpType } from './outbox/types.js';
 
 export type PendingChange = {
@@ -15,6 +16,8 @@ export type PendingChange = {
 	state: OpStatus;
 	failure?: OpFailure | null;
 	error?: string;
+	/** How the exchange rate of the expense was found; shown when it was not the server's own. */
+	rateSource?: RateSource;
 	createdAt: number;
 };
 

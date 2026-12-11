@@ -1,6 +1,12 @@
 import PocketBase, { ClientResponseError, type RecordModel } from 'pocketbase';
 import type { ExpenseFormValues } from '../schemas.js';
-import type { ActivityRow, ExpenseRow, OverviewSnapshot, PrefsRow } from '../db/types.js';
+import type {
+	ActivityRow,
+	ExpenseRow,
+	OverviewSnapshot,
+	PrefsRow,
+	RateEntry
+} from '../db/types.js';
 import {
 	activityRow,
 	categoryRow,
@@ -11,9 +17,13 @@ import {
 	prefsRow,
 	seriesRow
 } from './pb-rows.js';
+import { uploadProblemOf } from '../documents/upload-problem.js';
+import { errorStatus, isNetworkError, pbFieldCodes } from '../pb-errors.js';
 import { expensePayload } from './pb-payload.js';
 import {
 	RemoteConflictError,
+	RemoteUploadError,
+	type DocumentUpload,
 	type ExpenseWrite,
 	type GroupChanges,
 	type PrefsInput,
@@ -175,6 +185,35 @@ export class PocketBaseRemote implements RemoteSource {
 		} catch (err) {
 			throw asConflict(err);
 		}
+	}
+
+	async uploadDocument({ id, group, file, name, width, height }: DocumentUpload): Promise<void> {
+		const body = new FormData();
+		body.set('id', id);
+		body.set('group', group);
+		body.set('file', file, name);
+		if (width && height) {
+			body.set('width', String(width));
+			body.set('height', String(height));
+		}
+		try {
+			await this.pb.collection('expense_documents').create(body, independent);
+		} catch (err) {
+			// A first attempt that reached the server before the connection dropped.
+			if (pbFieldCodes(err).id) return;
+			const status = errorStatus(err);
+			if (!isNetworkError(err) && (status === 400 || status === 403)) {
+				throw new RemoteUploadError(uploadProblemOf(err));
+			}
+			throw err;
+		}
+	}
+
+	loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]> {
+		return this.pb.send<RateEntry[]>(`/api/bananasplit/rates?${new URLSearchParams(input)}`, {
+			method: 'GET',
+			requestKey: 'bananasplit:rate'
+		});
 	}
 
 	async savePrefs({ id, group, ...patch }: PrefsInput): Promise<PrefsRow> {

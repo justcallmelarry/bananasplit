@@ -1,4 +1,5 @@
 import type { ExpenseRow } from '../db/types.js';
+import type { RateSource } from '../rates/rate-cache.js';
 import type { ExpenseFormValues } from '../schemas.js';
 
 export type OpType = 'create' | 'update' | 'delete';
@@ -36,6 +37,11 @@ export type OutboxOp = {
 	baseRev: number | null;
 	/** For labels: the expense's title when the change was made. */
 	title: string;
+	/**
+	 * Where the exchange rate of a foreign-currency expense came from, so a rate that was typed or
+	 * saved earlier can be told from one the server gave. Absent on changes queued before it existed.
+	 */
+	rateSource?: RateSource | null;
 	createdAt: number;
 	attempts: number;
 	lastError: string;
@@ -46,7 +52,7 @@ export type OutboxOp = {
 
 export type NewOp = Pick<
 	OutboxOp,
-	'type' | 'group' | 'expense' | 'payload' | 'baseRev' | 'title'
+	'type' | 'group' | 'expense' | 'payload' | 'baseRev' | 'title' | 'rateSource'
 > & {
 	opId: string;
 	createdAt: number;

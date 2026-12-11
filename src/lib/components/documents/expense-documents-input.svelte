@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { Camera, ImagePlus, X } from '@lucide/svelte';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { deleteDocument, uploadDocument } from '#lib/api/documents.js';
-	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import type { DocumentRow } from '#lib/db/types.js';
 	import { DocumentError, prepareImage } from '#lib/documents/prepare.js';
 	import { m } from '#lib/i18n/index.svelte.js';
+	import { repo } from '#lib/repo/index.js';
 	import { EXPENSE_DOCUMENTS_MAX } from '#lib/rules.js';
 	import { cn } from '#lib/utils.js';
 	import DocumentImage from './document-image.svelte';
@@ -18,6 +19,11 @@
 	 * unattached; `ids` is what the expense is saved with, so removing a picture the expense
 	 * already has only takes it off the list and the server deletes it on save. One uploaded in
 	 * this visit is deleted straight away, and the hourly cleanup catches any left behind.
+	 *
+	 * Without a connection (or when the upload cannot get through) a picture is kept on this device
+	 * under the id it will have, listed like any other, and the outbox uploads it before the
+	 * expense (bananasplit#60). Ones picked in this visit that no saved change lists are dropped
+	 * when the form closes.
 	 */
 	let {
 		groupId,
@@ -35,8 +41,13 @@
 
 	type Upload = { key: number; name: string };
 
-	let files = $state<Record<string, { file: string; fresh: boolean }>>(
-		untrack(() => Object.fromEntries(known.map((d) => [d.id, { file: d.file, fresh: false }])))
+	type Shown = { file: string; fresh: boolean; pending: boolean };
+	let files = $state<Record<string, Shown>>(
+		untrack(() =>
+			Object.fromEntries(
+				known.map((d) => [d.id, { file: d.file, fresh: false, pending: d.file === '' }])
+			)
+		)
 	);
 	let uploads = $state<Upload[]>([]);
 	let problems = $state<string[]>([]);
@@ -47,7 +58,12 @@
 	let camera = $state<HTMLInputElement | null>(null);
 	let counter = 0;
 
-	const shown = $derived(ids.flatMap((id) => (files[id] ? [{ id, file: files[id].file }] : [])));
+	const shown = $derived(
+		ids.flatMap((id) =>
+			files[id] ? [{ id, file: files[id].file, pending: files[id].pending }] : []
+		)
+	);
+	const anyPending = $derived(shown.some((doc) => doc.pending));
 	const full = $derived(ids.length + uploads.length >= EXPENSE_DOCUMENTS_MAX);
 
 	$effect(() => {
@@ -57,9 +73,19 @@
 	async function addOne(file: File, key: number) {
 		try {
 			const image = await prepareImage(file);
-			const stored = await uploadDocument(groupId, image);
-			files[stored.id] = { file: stored.file, fresh: true };
-			ids = [...ids, stored.id];
+			if (connectivity.online) {
+				try {
+					const stored = await uploadDocument(groupId, image);
+					files[stored.id] = { file: stored.file, fresh: true, pending: false };
+					ids = [...ids, stored.id];
+					return;
+				} catch (err) {
+					if (!(err instanceof DocumentError && err.problem === 'offline')) throw err;
+				}
+			}
+			const id = await repo.pendingDocuments!.stash(groupId, image);
+			files[id] = { file: '', fresh: true, pending: true };
+			ids = [...ids, id];
 		} catch (err) {
 			const problem = err instanceof DocumentError ? err.problem : 'uploadFailed';
 			problems.push(m(`ExpenseDocuments.errors.${problem}`, { name: file.name }));
@@ -90,15 +116,23 @@
 	function dropped(event: DragEvent) {
 		event.preventDefault();
 		dragging = false;
-		if (!navigator.onLine) return;
 		void add(event.dataTransfer?.files ?? []);
 	}
 
 	function remove(id: string) {
-		const fresh = files[id]?.fresh;
+		const { fresh, pending } = files[id] ?? { fresh: false, pending: false };
 		ids = ids.filter((existing) => existing !== id);
-		if (fresh) deleteDocument(id).catch(() => {});
+		if (!fresh) return;
+		if (pending) void repo.pendingDocuments?.release([id]);
+		else deleteDocument(id).catch(() => {});
 	}
+
+	onDestroy(() => {
+		const mine = Object.entries(files)
+			.filter(([, shown]) => shown.fresh && shown.pending)
+			.map(([id]) => id);
+		if (mine.length > 0) void repo.pendingDocuments?.release(mine);
+	});
 
 	function view(index: number) {
 		viewIndex = index;
@@ -139,6 +173,14 @@
 							class="size-full object-cover"
 						/>
 					</button>
+					{#if doc.pending}
+						<span
+							class="pointer-events-none absolute start-1 bottom-1 rounded-sm bg-secondary px-1 text-xs text-secondary-foreground"
+							data-testid="document-pending"
+						>
+							{m('ExpenseDocuments.pending')}
+						</span>
+					{/if}
 					<Button
 						type="button"
 						variant="secondary"
@@ -166,34 +208,31 @@
 		<p class="text-sm text-destructive" role="alert">{problem}</p>
 	{/each}
 
-	<OnlineOnly reason={m('ExpenseDocuments.offline')} note>
-		{#snippet children({ disabled })}
-			<div class="flex flex-wrap items-center gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					disabled={disabled || full}
-					onclick={() => picker?.click()}
-				>
-					<ImagePlus aria-hidden="true" />
-					{m('ExpenseDocuments.add')}
-				</Button>
-				<Button
-					type="button"
-					variant="outline"
-					class="hidden pointer-coarse:inline-flex"
-					disabled={disabled || full}
-					onclick={() => camera?.click()}
-				>
-					<Camera aria-hidden="true" />
-					{m('ExpenseDocuments.camera')}
-				</Button>
-				<span class="text-sm text-muted-foreground pointer-coarse:hidden">
-					{m('ExpenseDocuments.drop')}
-				</span>
-			</div>
-		{/snippet}
-	</OnlineOnly>
+	{#if anyPending}
+		<p class="text-sm text-muted-foreground" data-testid="documents-pending-note">
+			{m('ExpenseDocuments.pendingNote')}
+		</p>
+	{/if}
+
+	<div class="flex flex-wrap items-center gap-2">
+		<Button type="button" variant="outline" disabled={full} onclick={() => picker?.click()}>
+			<ImagePlus aria-hidden="true" />
+			{m('ExpenseDocuments.add')}
+		</Button>
+		<Button
+			type="button"
+			variant="outline"
+			class="hidden pointer-coarse:inline-flex"
+			disabled={full}
+			onclick={() => camera?.click()}
+		>
+			<Camera aria-hidden="true" />
+			{m('ExpenseDocuments.camera')}
+		</Button>
+		<span class="text-sm text-muted-foreground pointer-coarse:hidden">
+			{m('ExpenseDocuments.drop')}
+		</span>
+	</div>
 
 	<input
 		bind:this={picker}

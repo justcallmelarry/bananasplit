@@ -1,6 +1,7 @@
 import type { MirrorDb } from '../db/database.js';
 import { withSyncLock, type LockApi } from '../db/locks.js';
 import { listOps, patchOp } from '../db/outbox.js';
+import { markUploaded, releaseDocuments } from '../db/pending-documents.js';
 import type { ExpenseWrite, RemoteSource } from '../repo/remote.js';
 import type { SyncSignals } from '../repo/sync-signals.js';
 import { classifyAttemptError, type AttemptOutcome } from './errors.js';
@@ -206,13 +207,37 @@ export class OutboxRunner {
 
 		if (op.type === 'delete') {
 			await remote.deleteExpense(op.group, op.expense, baseRev);
-			await this.finish(seq, () => db.expenses.delete(op.expense));
-		} else if (op.type === 'create') {
+			await this.finish(op, () => db.expenses.delete(op.expense));
+			return;
+		}
+		await this.uploadPictures(op);
+		if (op.type === 'create') {
 			const written = await remote.createExpense(op.group, op.payload!, op.expense);
-			await this.finish(seq, () => this.store(written));
+			await this.finish(op, () => this.store(written));
 		} else {
 			const written = await remote.updateExpense(op.group, op.expense, op.payload!, baseRev);
-			await this.finish(seq, () => this.store(written));
+			await this.finish(op, () => this.store(written));
+		}
+	}
+
+	/**
+	 * Pictures picked while offline go up first, under the ids the change already lists. One that
+	 * went up on an earlier attempt is not sent again.
+	 */
+	private async uploadPictures(op: OutboxOp): Promise<void> {
+		const { db, remote } = this.deps;
+		const rows = await db.pending_documents.bulkGet(op.payload?.documents ?? []);
+		for (const row of rows) {
+			if (!row || row.uploaded) continue;
+			await remote.uploadDocument({
+				id: row.id,
+				group: op.group,
+				file: row.blob,
+				name: row.name,
+				width: row.width,
+				height: row.height
+			});
+			await markUploaded(db, row.id);
 		}
 	}
 
@@ -225,12 +250,17 @@ export class OutboxRunner {
 	}
 
 	/** The server's answer into the mirror and the op out of the queue, in one transaction. */
-	private finish(seq: number, write: () => PromiseLike<unknown>): Promise<void> {
+	private finish(op: OutboxOp, write: () => PromiseLike<unknown>): Promise<void> {
 		const { db } = this.deps;
-		return db.transaction('rw', [db.expenses, db.documents, db.outbox], async () => {
-			await write();
-			await db.outbox.delete(seq);
-		});
+		return db.transaction(
+			'rw',
+			[db.expenses, db.documents, db.outbox, db.pending_documents],
+			async () => {
+				await write();
+				await db.outbox.delete(op.seq as number);
+				await releaseDocuments(db, op.payload?.documents ?? []);
+			}
+		);
 	}
 
 	private async settleFailure(op: OutboxOp, outcome: AttemptOutcome): Promise<Step> {
@@ -248,7 +278,7 @@ export class OutboxRunner {
 				return 'stop-auth';
 			case 'done':
 				signals.reachable(true);
-				await this.finish(seq, async () => {
+				await this.finish(op, async () => {
 					if (op.type === 'delete') await db.expenses.delete(op.expense);
 				});
 				return 'sent';

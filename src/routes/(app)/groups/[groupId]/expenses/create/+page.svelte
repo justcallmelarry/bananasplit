@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
-	import ExpenseForm from '#lib/components/expenses/expense-form.svelte';
+	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { todayDateOnly } from '#lib/format.js';
@@ -58,8 +58,8 @@
 		});
 	});
 
-	async function submit(values: ExpenseFormValues) {
-		await store.createExpense(values, expenseId);
+	async function submit(values: ExpenseFormValues, meta: ExpenseFormMeta) {
+		await store.createExpense(values, expenseId, meta);
 		if (values.saveDefaultSplittingOptions) {
 			try {
 				await repo.groups.savePrefs({

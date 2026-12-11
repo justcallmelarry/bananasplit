@@ -1,7 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import type { ExpenseRow } from '../db/types.js';
-import { RemoteConflictError } from '../repo/remote.js';
+import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
 import { classifyAttemptError } from './errors.js';
 import { retryDelay, RETRY_BASE_MS, RETRY_MAX_MS } from './retry.js';
 
@@ -9,6 +9,16 @@ const http = (status: number, data: object = {}) =>
 	new ClientResponseError({ status, response: { data } });
 
 describe('classifyAttemptError', () => {
+	it('fails a change whose picture the server refused, so it can be fixed in the form', () => {
+		for (const problem of ['groupLimit', 'disabled', 'tooLarge', 'uploadFailed'] as const) {
+			expect(classifyAttemptError(new RemoteUploadError(problem), 'create')).toMatchObject({
+				kind: 'failed',
+				failure: 'invalid',
+				message: expect.stringMatching(/photo|documents/i)
+			});
+		}
+	});
+
 	it('retries when the server cannot be reached, whatever the change', () => {
 		for (const type of ['create', 'update', 'delete'] as const) {
 			expect(classifyAttemptError(http(0), type).kind).toBe('retry');

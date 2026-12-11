@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
+import { PocketBaseRemote } from '../../src/lib/repo/pb-remote.js';
+import { RemoteUploadError } from '../../src/lib/repo/remote.js';
 import { createGroup, tinyPng, type TestUser } from './fixtures.js';
 import { adminClient, createUser, pbUrl, restartPocketBase, sql } from './harness.js';
 
@@ -188,5 +190,74 @@ describe('with a cap per group', () => {
 		const doc = (await (await adminClient()).collection('expense_documents').getFullList())[0];
 		await s.owner.pb.collection('expense_documents').delete(doc.id);
 		await upload(s.member, s.group.id);
+	});
+});
+
+describe('pictures picked offline (bananasplit#60)', () => {
+	it('accepts an upload under an id the device chose, and replays it as already there', async () => {
+		const s = await setup();
+		const remote = new PocketBaseRemote(s.member.pb);
+		const upload = {
+			id: 'offlinepic00001',
+			group: s.group.id,
+			file: new Blob([tinyPng()], { type: 'image/png' }),
+			name: 'receipt.png',
+			width: 1,
+			height: 1
+		};
+
+		await remote.uploadDocument(upload);
+		const stored = await s.member.pb.collection('expense_documents').getOne(upload.id);
+		expect(stored).toMatchObject({ id: upload.id, group: s.group.id, expense: '', width: 1 });
+
+		await expect(remote.uploadDocument(upload)).resolves.toBeUndefined();
+		expect(
+			await s.member.pb.collection('expense_documents').getFullList({
+				filter: s.member.pb.filter('group = {:g}', { g: s.group.id })
+			})
+		).toHaveLength(1);
+	});
+
+	it('attaches an upload with a chosen id to the expense that lists it', async () => {
+		const s = await setup();
+		const remote = new PocketBaseRemote(s.member.pb);
+		await remote.uploadDocument({
+			id: 'offlinepic00002',
+			group: s.group.id,
+			file: new Blob([tinyPng()], { type: 'image/png' }),
+			name: 'receipt.png',
+			width: 1,
+			height: 1
+		});
+		const written = await s.member.pb.send(`/api/bananasplit/groups/${s.group.id}/expenses`, {
+			method: 'POST',
+			body: {
+				expenseDate: '2026-02-03',
+				title: 'Dinner',
+				amount: 1000,
+				paidBy: s.olive.id,
+				paidFor: [{ participant: s.olive.id, shares: 100 }],
+				splitMode: 'EVENLY',
+				documents: ['offlinepic00002']
+			}
+		});
+		expect(written.expand.expense_documents_via_expense.map((d: RecordModel) => d.id)).toEqual([
+			'offlinepic00002'
+		]);
+	});
+
+	it('turns a refusal into a RemoteUploadError instead of retrying it', async () => {
+		const s = await setup();
+		const remote = new PocketBaseRemote(s.outsider.pb);
+		await expect(
+			remote.uploadDocument({
+				id: 'offlinepic00003',
+				group: s.group.id,
+				file: new Blob([tinyPng()], { type: 'image/png' }),
+				name: 'receipt.png',
+				width: 1,
+				height: 1
+			})
+		).rejects.toBeInstanceOf(RemoteUploadError);
 	});
 });

@@ -1,6 +1,6 @@
 import { m } from '#lib/i18n/index.svelte.js';
 import { errorStatus, isNetworkError, pbFieldCodes } from '../pb-errors.js';
-import { RemoteConflictError } from '../repo/remote.js';
+import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
 import type { OpConflict, OpFailure, OpType } from './types.js';
 
 /** What a failed attempt means for the change that was being sent. */
@@ -39,6 +39,10 @@ export function classifyAttemptError(err: unknown, type: OpType): AttemptOutcome
 			return { kind: 'retry', message: m('Errors.stale'), unreachable: false };
 		}
 		return { kind: 'failed', failure: 'invalid', message: m('Errors.taken') };
+	}
+
+	if (err instanceof RemoteUploadError) {
+		return { kind: 'failed', failure: 'invalid', message: m(`Errors.upload.${err.problem}`) };
 	}
 
 	const status = errorStatus(err);

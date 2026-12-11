@@ -1,4 +1,5 @@
 import type { MirrorDb } from './database.js';
+import { releaseDocuments } from './pending-documents.js';
 import { planEnqueue } from '../outbox/plan.js';
 import type { EnqueuePlan, NewOp, OutboxOp } from '../outbox/types.js';
 
@@ -7,13 +8,16 @@ import type { EnqueuePlan, NewOp, OutboxOp } from '../outbox/types.js';
  * safe (`planEnqueue`). One transaction, so two tabs cannot interleave their reads and writes.
  */
 export function enqueueOp(db: MirrorDb, incoming: NewOp): Promise<EnqueuePlan['kind']> {
-	return db.transaction('rw', db.outbox, async () => {
+	return db.transaction('rw', [db.outbox, db.pending_documents], async () => {
 		const ops = await db.outbox.where('expense').equals(incoming.expense).toArray();
 		const last = ops.sort((a, b) => (a.seq as number) - (b.seq as number)).at(-1);
 		const plan = planEnqueue(last, incoming);
 		if (plan.kind === 'append') await db.outbox.add(plan.op);
 		else if (plan.kind === 'replace') await db.outbox.put(plan.op);
 		else if (plan.kind === 'drop') await db.outbox.delete(plan.seq);
+		if (plan.kind === 'replace' || plan.kind === 'drop') {
+			await releaseDocuments(db, last?.payload?.documents ?? []);
+		}
 		return plan.kind;
 	});
 }
@@ -27,8 +31,13 @@ export function patchOp(db: MirrorDb, seq: number, patch: Partial<OutboxOp>): Pr
 	return db.outbox.update(seq, patch);
 }
 
+/** Drops a change, and the pictures that were only waiting for it. */
 export function removeOp(db: MirrorDb, seq: number): Promise<void> {
-	return db.outbox.delete(seq);
+	return db.transaction('rw', [db.outbox, db.pending_documents], async () => {
+		const op = await db.outbox.get(seq);
+		await db.outbox.delete(seq);
+		await releaseDocuments(db, op?.payload?.documents ?? []);
+	});
 }
 
 /** A failed change, edited or not, goes back in line. */
@@ -58,41 +67,46 @@ export function resolveConflict(
 	seq: number,
 	resolution: ConflictResolution
 ): Promise<void> {
-	return db.transaction('rw', [db.outbox, db.expenses, db.documents], async () => {
-		const op = await db.outbox.get(seq);
-		if (!op || op.status !== 'conflict' || !op.conflict) return;
-		const { conflict } = op;
+	return db.transaction(
+		'rw',
+		[db.outbox, db.expenses, db.documents, db.pending_documents],
+		async () => {
+			const op = await db.outbox.get(seq);
+			if (!op || op.status !== 'conflict' || !op.conflict) return;
+			const { conflict } = op;
 
-		if (resolution.kind === 'take-theirs') {
-			if (conflict.kind === 'stale') await db.expenses.put(conflict.theirs);
-			else {
+			if (resolution.kind === 'take-theirs') {
+				if (conflict.kind === 'stale') await db.expenses.put(conflict.theirs);
+				else {
+					await db.expenses.delete(op.expense);
+					await db.documents.where('expense').equals(op.expense).delete();
+				}
+				await db.outbox.delete(seq);
+				await releaseDocuments(db, op.payload?.documents ?? []);
+			} else if (resolution.kind === 'keep-mine' && conflict.kind === 'stale') {
+				await db.outbox.update(seq, {
+					baseRev: conflict.theirs.rev,
+					status: 'pending',
+					conflict: null,
+					lastError: '',
+					attempts: 0
+				});
+			} else if (
+				resolution.kind === 'restore-as-new' &&
+				conflict.kind === 'deleted' &&
+				op.type === 'update'
+			) {
 				await db.expenses.delete(op.expense);
-				await db.documents.where('expense').equals(op.expense).delete();
+				await db.outbox.update(seq, {
+					type: 'create',
+					expense: resolution.newId,
+					baseRev: null,
+					status: 'pending',
+					conflict: null,
+					lastError: '',
+					attempts: 0
+				});
 			}
-			await db.outbox.delete(seq);
-		} else if (resolution.kind === 'keep-mine' && conflict.kind === 'stale') {
-			await db.outbox.update(seq, {
-				baseRev: conflict.theirs.rev,
-				status: 'pending',
-				conflict: null,
-				lastError: '',
-				attempts: 0
-			});
-		} else if (
-			resolution.kind === 'restore-as-new' &&
-			conflict.kind === 'deleted' &&
-			op.type === 'update'
-		) {
-			await db.expenses.delete(op.expense);
-			await db.outbox.update(seq, {
-				type: 'create',
-				expense: resolution.newId,
-				baseRev: null,
-				status: 'pending',
-				conflict: null,
-				lastError: '',
-				attempts: 0
-			});
 		}
-	});
+	);
 }

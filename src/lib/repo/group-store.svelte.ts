@@ -17,6 +17,7 @@ import {
 } from '../outbox/optimistic.js';
 import type { OutboxOp } from '../outbox/types.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
+import type { RateSource } from '../rates/rate-cache.js';
 import { newRecordId } from '../records.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import type { StoreContext } from './context.js';
@@ -30,6 +31,9 @@ export function compareExpenses(a: ExpenseRow, b: ExpenseRow): number {
 	if (a.created !== b.created) return a.created < b.created ? 1 : -1;
 	return a.id < b.id ? 1 : -1;
 }
+
+/** What the form knows about an expense beyond its values. */
+export type ExpenseMeta = { rateSource?: RateSource | null };
 
 export type GroupView = {
 	group: GroupRow | undefined;
@@ -171,7 +175,11 @@ export class GroupStore {
 	 * gets to it, now if there is a connection. `id` is minted up front (`newRecordId()`) when the
 	 * caller shows a preview seeded with it, so the preview's split is the stored one.
 	 */
-	async createExpense(values: ExpenseFormValues, id = newRecordId()): Promise<ExpenseRow> {
+	async createExpense(
+		values: ExpenseFormValues,
+		id = newRecordId(),
+		meta: ExpenseMeta = {}
+	): Promise<ExpenseRow> {
 		const at = this.ctx.now();
 		await enqueueOp(this.ctx.db, {
 			opId: newRecordId(),
@@ -181,13 +189,18 @@ export class GroupStore {
 			payload: values,
 			baseRev: null,
 			title: values.title,
+			rateSource: meta.rateSource ?? null,
 			createdAt: at
 		});
 		this.ctx.kickOutbox();
 		return buildExpenseRow({ id, group: this.groupId, values, userId: this.ctx.userId, at });
 	}
 
-	async updateExpense(expenseId: string, values: ExpenseFormValues): Promise<ExpenseRow> {
+	async updateExpense(
+		expenseId: string,
+		values: ExpenseFormValues,
+		meta: ExpenseMeta = {}
+	): Promise<ExpenseRow> {
 		const at = this.ctx.now();
 		const base = await this.ctx.db.expenses.get(expenseId);
 		await enqueueOp(this.ctx.db, {
@@ -198,6 +211,7 @@ export class GroupStore {
 			payload: values,
 			baseRev: base?.rev ?? null,
 			title: values.title,
+			rateSource: meta.rateSource ?? null,
 			createdAt: at
 		});
 		this.ctx.kickOutbox();
@@ -222,6 +236,7 @@ export class GroupStore {
 			payload: null,
 			baseRev: base?.rev ?? null,
 			title: shown?.title ?? base?.title ?? '',
+			rateSource: null,
 			createdAt: this.ctx.now()
 		});
 		this.ctx.kickOutbox();

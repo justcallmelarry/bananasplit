@@ -6,7 +6,18 @@ import {
 	DOCUMENT_MIME_TYPES
 } from './limits.js';
 
-export type DocumentProblem = 'notImage' | 'tooLarge' | 'uploadFailed' | 'groupLimit' | 'disabled';
+export type DocumentProblem =
+	| 'notImage'
+	| 'tooLarge'
+	| 'uploadFailed'
+	| 'groupLimit'
+	| 'disabled'
+	/** No connection, so the picture can only wait on this device. */
+	| 'offline'
+	/** The queue of pictures waiting on this device has reached its size limit. */
+	| 'pendingFull'
+	/** The browser has no room left for the picture. */
+	| 'storageFull';
 
 export class DocumentError extends Error {
 	constructor(readonly problem: DocumentProblem) {

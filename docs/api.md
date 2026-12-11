@@ -490,7 +490,9 @@ and caches the answer (`rate_cache`).
 
 Receipt photos are `expense_documents` records, written through the collection API (not a custom
 route). A member uploads one with a multipart `POST /api/collections/expense_documents/records`
-(`group`, `file`, optional `width` and `height`); it stays unattached until an expense write lists
+(`group`, `file`, optional `width` and `height`, and optionally an `id` of your own: 15
+characters of `[a-z0-9]`, which the app uses for photos picked offline; an id that exists is a 400
+on `id`); it stays unattached until an expense write lists
 its id in `documents` (see [Expenses](#expenses-bananasplit22)). Only unattached documents can be
 deleted through the collection.
 

@@ -1,6 +1,7 @@
+import type { RateEntry } from '#lib/db/types.js';
 import { pb } from '#lib/pocketbase.js';
 
-export type RateEntry = { date: string; base: string; quote: string; rate: number };
+export type { RateEntry };
 
 /**
  * The rate of 1 `base` in `quote` on `date` (`YYYY-MM-DD`), through the server's proxy. An empty

@@ -149,3 +149,32 @@ export type GroupSnapshot = {
 	activities: ActivityRow[];
 	documents: DocumentRow[];
 };
+
+/**
+ * A receipt photo picked while the server could not be reached (bananasplit#60). `id` is the record
+ * id the document will have on the server, so the queued expense lists it like any other and
+ * nothing in the payload is rewritten when it uploads. `uploaded` is set once the server has it,
+ * so a retry of the expense does not send the picture again.
+ */
+export type PendingDocumentRow = {
+	id: string;
+	group: string;
+	name: string;
+	type: string;
+	size: number;
+	width: number;
+	height: number;
+	blob: Blob;
+	created: number;
+	uploaded: boolean;
+};
+
+/** The rate of 1 `base` in `quote` on `date`, as the server's rate route answers. */
+export type RateEntry = { date: string; base: string; quote: string; rate: number };
+
+/** A looked-up exchange rate (bananasplit#60), under `date|base|quote`. `entries` is empty when the server had none. */
+export type RateCacheRow = {
+	key: string;
+	entries: RateEntry[];
+	fetchedAt: number;
+};
