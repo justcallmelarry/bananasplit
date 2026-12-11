@@ -128,6 +128,16 @@ export function formatMoney(
 		.join('');
 }
 
+/** An amount in `locale`, to tell whether two locales write numbers and currencies alike. */
+export function localePatternSample(locale: string): string {
+	return new Intl.NumberFormat(locale, { style: 'currency', currency: REFERENCE_CURRENCY }).format(
+		-1234567.5
+	);
+}
+
+export const numberingSystemOf = (locale: string): string | undefined =>
+	new Intl.NumberFormat(locale).resolvedOptions().numberingSystem;
+
 export type CurrencyAdornment = {
 	position: 'prefix' | 'suffix';
 	/** The symbol or code to show next to an amount input. */

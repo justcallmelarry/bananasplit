@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Download, Info, LogOut, User as UserIcon } from '@lucide/svelte';
+	import { Download, Globe, Info, LogOut, User as UserIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '#lib/auth.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -8,6 +8,7 @@
 	import { pendingChanges, unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { pwa } from '#lib/pwa/pwa.svelte.js';
 	import ConfirmDialog from './confirm-dialog.svelte';
+	import FormatDialog from './format-dialog.svelte';
 	import LightSwitch from './light-switch.svelte';
 	import Logo from './logo.svelte';
 
@@ -15,6 +16,7 @@
 	let { status }: { status?: Snippet } = $props();
 
 	let confirmSignOut = $state(false);
+	let formatOpen = $state(false);
 
 	// Signing out deletes the device's copy, so unsynced changes need an explicit decision.
 	function signOut() {
@@ -59,6 +61,9 @@
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
 							<UserIcon /> Account
 						</DropdownMenu.DropdownMenuItem>
+						<DropdownMenu.DropdownMenuItem onSelect={() => (formatOpen = true)}>
+							<Globe /> Regional format
+						</DropdownMenu.DropdownMenuItem>
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/landing')}>
 							<Info /> About bananasplit
 						</DropdownMenu.DropdownMenuItem>
@@ -80,6 +85,8 @@
 		</div>
 	</nav>
 </header>
+
+<FormatDialog bind:open={formatOpen} />
 
 <ConfirmDialog
 	bind:open={confirmSignOut}

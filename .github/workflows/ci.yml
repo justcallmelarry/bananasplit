@@ -84,6 +84,8 @@ jobs:
         run: npm run test:browser-landing
       - name: Recurring expenses list in Chromium (create, pause, resume, stop, links, offline)
         run: npm run test:browser-recurring
+      - name: Regional format and currency display in Chromium (en-FI, account sync, offline, 12,5 vs 12.5)
+        run: npm run test:browser-format
 
   integration:
     runs-on: ubuntu-latest

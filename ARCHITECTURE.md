@@ -396,6 +396,24 @@ Feature flags and the default currency reach the SPA through the runtime-config 
   `Intl` as exact decimal strings. In Svelte use `<Money amount currency bold colored />`, which
   reads `formatPrefs` (`#lib/format-prefs.svelte.ts`) and never wraps. `colored` uses the
   `text-positive`/`text-negative` tokens (temporary values in `app.css` until bananasplit#62).
+- **Regional format preferences** (bananasplit#63): `formatPrefs` (`#lib/format-prefs.svelte.ts`,
+  pure parts in `#lib/format-prefs.ts`) is the one source of the format locale and currency
+  display. The choice (`formatLocale`, `''` = Auto, and `display`) lives in `localStorage`
+  (`bananasplit:format-prefs`), so it works signed out and offline, and follows the account
+  (`users.format_locale`, `users.currency_display`, saved with `#lib/api/account.ts`). A change
+  carries `pending: { userId }`; `reconcile` decides after sign-in: a change made while that user
+  was signed in is pushed (retried on reconnect), one made signed out is pushed only if the
+  account has no choice of its own, otherwise the account's values replace the local ones.
+  **Auto** is `autoFormatLocale(navigator.languages)`: the first language with a region. Because
+  ICU has no patterns of its own for many English-with-a-region locales (`en-FI` writes `€12.30`
+  like plain `en`), when the full tag formats like its bare language and the region's own language
+  (`und-FI` maximised) is another, left-to-right, Latin-digit language, that locale is used
+  (`fi-FI`, `12,30 €`). `en-GB`, `en-US`, `en-ZA` and the like are kept; `en-EG`/`en-IL` too.
+  Only `format-prefs.svelte.ts` may read `navigator.language(s)` (`format-guard.test.ts`). The
+  settings component `FormatSettings` (regional format select from a curated list plus the stored
+  value, currency display radio, live preview of an amount and a date) is mounted on `/account`
+  and in the user menu's "Regional format" dialog (moves next to the language switcher with
+  bananasplit#23). `npm run test:browser-format` covers it in Chromium.
 - Inputs: `parseMoneyInput(text, currency, { formatLocale })` returns minor units or an error
   (`empty`, `invalid`, `too-precise`, `too-large`). It accepts `,` or `.` as decimal separator,
   locale grouping (incl. U+00A0, U+202F, apostrophes), ASCII or U+2212 minus, and pasted currency

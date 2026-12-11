@@ -22,6 +22,7 @@
 		"test:browser-parity": "node scripts/splits-browser-parity.mjs",
 		"test:browser-landing": "node scripts/landing-browser-check.mjs",
 		"test:browser-recurring": "node scripts/recurring-browser-check.mjs",
+		"test:browser-format": "node scripts/format-browser-check.mjs",
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs"
 	},

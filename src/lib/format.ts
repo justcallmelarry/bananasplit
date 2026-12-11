@@ -34,6 +34,15 @@ export function formatDateOnly(
 	return dateOnlyToLocalDate(date).toLocaleString(locale, options);
 }
 
+/** Day, month and year in digits, which shows a locale's order and separators (12.03.2026). */
+export function formatDateNumeric(date: Date | string, locale: string) {
+	return dateOnlyToLocalDate(date).toLocaleDateString(locale, {
+		day: 'numeric',
+		month: 'numeric',
+		year: 'numeric'
+	});
+}
+
 export function formatFileSize(size: number, locale: string) {
 	const formatNumber = (num: number) =>
 		num.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 1 });
