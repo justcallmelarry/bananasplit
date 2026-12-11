@@ -235,7 +235,11 @@ describe('writes through the outbox', () => {
 		remote.online = true;
 		await repo.outbox!.kick();
 
-		await until(() => repo.outbox!.items[0]?.state === 'conflict', 'conflict');
+		await until(
+			() =>
+				repo.outbox!.items[0]?.state === 'conflict' && store.pendingMark('e1')?.conflict != null,
+			'conflict'
+		);
 		expect(store.pendingMark('e1')?.conflict).toMatchObject({ kind: 'stale' });
 		expect(store.expenses.find((e) => e.id === 'e1')?.title).toBe('Mine');
 
@@ -472,9 +476,10 @@ describe('storage health', () => {
 		const repo = createRepo();
 		void repo.switchUser('u1');
 		await until(() => repo.notice === 'evicted', 'eviction notice');
-		await until(() => repo.groups.groups.length === 1, 'resync');
+		await until(() => repo.groups.sync.lastSyncedAt !== null, 'resync');
 
 		expect(remote.calls).toContain('loadOverview');
+		expect(repo.groups.groups).toHaveLength(1);
 		expect(flags.getItem(syncedFlag('u1'))).toBe('1');
 	});
 
