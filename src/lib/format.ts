@@ -71,3 +71,10 @@ export function formatAgo(then: number, now: number, locale: string): string {
 	if (elapsed < DAY_MS) return rtf.format(-Math.floor(elapsed / HOUR_MS), 'hour');
 	return rtf.format(-Math.floor(elapsed / DAY_MS), 'day');
 }
+
+/** A fraction as a whole percentage in the locale (0.256 is 26%). */
+export function formatPercent(ratio: number, locale: string | undefined): string {
+	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+		ratio
+	);
+}

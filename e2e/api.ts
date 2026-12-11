@@ -114,9 +114,12 @@ export async function createExpense(
 		paidFor: string[];
 		expenseDate?: string;
 		notes?: string;
+		/** A category key such as `food-and-drink.groceries`. */
+		category?: string;
 		recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
 	}
 ) {
+	const category = options.category ? await categoryId(user, options.category) : undefined;
 	return request<{ id: string }>(`/api/bananasplit/groups/${group.id}/expenses`, {
 		method: 'POST',
 		token: user.token,
@@ -125,6 +128,7 @@ export async function createExpense(
 			amount: options.amount ?? 3000,
 			expenseDate: options.expenseDate ?? '2026-01-01',
 			notes: options.notes,
+			category,
 			recurrence: options.recurrence,
 			paidBy: options.paidBy,
 			paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
@@ -208,4 +212,18 @@ export async function scheduleDeletion(owner: TestUser, groupId: string) {
 		method: 'POST',
 		token: owner.token
 	});
+}
+
+const categoryIds = new Map<string, string>();
+
+async function categoryId(user: TestUser, key: string) {
+	const cached = categoryIds.get(key);
+	if (cached) return cached;
+	const rows = await request<{ items: { id: string }[] }>(
+		`/api/collections/categories/records?filter=${encodeURIComponent(`key="${key}"`)}`,
+		{ token: user.token }
+	);
+	if (!rows.items[0]) throw new Error(`No category ${key}`);
+	categoryIds.set(key, rows.items[0].id);
+	return rows.items[0].id;
 }

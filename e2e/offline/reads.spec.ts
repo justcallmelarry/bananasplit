@@ -3,11 +3,11 @@ import { expect, test } from './fixtures.js';
 import { expenseLink, openGroup } from './actions.js';
 
 // What each page must show before its text is taken as the online reference. Pages that are still
-// placeholders (stats, activity) are compared as they are and gain an anchor when they ship.
+// placeholders (activity) are compared as they are and gain an anchor when they ship.
 const SECTIONS: Record<string, string | null> = {
 	expenses: 'Campsite',
 	balances: 'Settle up',
-	stats: null,
+	stats: 'Largest expense',
 	activity: null,
 	information: 'Bring the tent',
 	recurring: 'Firewood'

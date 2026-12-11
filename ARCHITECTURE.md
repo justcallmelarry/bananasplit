@@ -856,6 +856,38 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   `GroupStore.createExpense` (after parsing with `expenseFormSchema`), so it also works offline. The
   page notes "Includes N unsynced changes" while the group has changes waiting.
 
+### Stats page (bananasplit#33)
+
+- `/groups/[groupId]/stats` computes everything on the client from the store's expenses (mirror
+  plus waiting changes), so it works offline and changing the period never asks the server for
+  anything. There is no stats route. The libraries of bananasplit#13 do the sums (see "Stats"
+  above); `#lib/groups/stats-view.ts` only joins categories (`toStatsExpenses`), formats shares and
+  month labels in the format locale, and reshapes the monthly view for a stacked chart
+  (`stackMonthlySpending`).
+- **Period**: `#lib/groups/stats-range.ts` (`all` default, `month`, `last30`, `year`, `custom`)
+  lives in the URL (`?range=month`, `?range=custom&from=YYYY-MM-DD&to=YYYY-MM-DD`; an invalid
+  custom range reads as all time, reversed dates are swapped) and is applied with
+  `filterExpensesByDateRange`. Choosing a period replaces the history entry. The recurring card is
+  not filtered: it is the active series now.
+- **Sections**: totals (group spending, the active participant's spending and share, expense count,
+  average, largest), by category (bar plus share), by person (paid and share), spending over time,
+  monthly spending by category (groups or categories), recurring. Reimbursements are in no figure.
+  Your spending and share are hidden when the user has no participant.
+- **Recurring card**: `recurringCostSummary` from `#lib/groups/recurring-list.ts`, the same function
+  the recurring list's summary calls, so the two cannot differ. It is absent when no series is
+  active.
+- **Charts** use `layerchart` 2 (`BarChart`, SVG layer) for the two time charts; the category and
+  person bars are plain elements (`stat-bar.svelte`), so there is still one chart library. Series
+  colours are the `--chart-1..5` tokens (the biggest four categories, the rest as "Other" in the
+  fifth, never a repeated colour), axes and tooltips format amounts through `formatChartCurrency`
+  and `formatMoney` with the format locale. Axis labels are whole units, tooltips and tables exact.
+- **Accessibility**: each chart has `role="img"` with a text description, and the same figures sit
+  in a "Show as a table" `<details>` whose first column is a button per month, which is also the
+  keyboard way to the drill-down. The category and person rows are text. Bars are never the only
+  carrier of a number.
+- **Drill-down**: clicking a category row, a bar or a table row opens `ExpensesDialog` with the
+  expense cards behind it (`getExpensesByCategory`, `getExpensesByMonth`, within the period).
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call
@@ -1271,8 +1303,8 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     container). A failing test attaches the IndexedDB of every device as JSON.
   - Playwright's `setOffline` does not reach requests the service worker makes itself, so the
     worker's own network fallbacks (`offline.html` for an unknown file) stay covered by the
-    `sw-core` unit tests. The stats and activity pages are still placeholders; the reads spec
-    compares them anyway and gains anchors as they ship.
+    `sw-core` unit tests. The activity page is still a placeholder; the reads spec
+    compares it anyway and gains an anchor when it ships.
   - `docs/offline-test-checklist.md` is the manual matrix for real devices, run before each
     release.
 

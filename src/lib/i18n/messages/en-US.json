@@ -1089,6 +1089,83 @@
 			"share": "Share"
 		}
 	},
+	"StatsExpensesDialog": {
+		"summary": "{count, plural, one {# expense} other {# expenses}}, {total}",
+		"empty": "No expenses."
+	},
+	"StatsPage": {
+		"empty": {
+			"title": "Nothing to show yet",
+			"hint": "Statistics appear once the group has expenses.",
+			"add": "Add an expense"
+		},
+		"noneInRange": {
+			"title": "No expenses in this period",
+			"hint": "Pick another period to see the numbers."
+		},
+		"totals": {
+			"groupSpending": "Group spending",
+			"yourSpending": "Your spending",
+			"yourSpendingHint": "What you paid",
+			"yourShare": "Your share",
+			"yourShareHint": "Your part of the costs",
+			"expenses": "Expenses",
+			"average": "Average expense",
+			"largest": "Largest expense"
+		},
+		"categories": {
+			"title": "Spending by category",
+			"description": "Tap a category to see its expenses.",
+			"open": "Show expenses in {name}, {amount}, {share}"
+		},
+		"participants": {
+			"title": "Spending by person",
+			"description": "What each person paid, and the part of the costs that is theirs.",
+			"paid": "Paid",
+			"share": "Share",
+			"paidCount": "{count, plural, one {# expense paid} other {# expenses paid}}"
+		},
+		"overTime": {
+			"title": "Spending over time",
+			"description": "Tap a month to see its expenses.",
+			"label": "Spending per month, {from} to {to}",
+			"month": "Month",
+			"total": "Total"
+		},
+		"monthly": {
+			"title": "Monthly spending by category",
+			"description": "Each month split by category.",
+			"label": "Spending per month and category, {from} to {to}",
+			"grouping": "Show by",
+			"categoryGroup": "Groups",
+			"category": "Categories",
+			"other": "Other",
+			"month": "Month",
+			"total": "Total"
+		},
+		"table": {
+			"show": "Show as a table",
+			"open": "Show expenses for {name}, {amount}"
+		},
+		"recurring": {
+			"title": "Recurring spending",
+			"description": "Active recurring expenses, whatever the period above.",
+			"count": "{count, plural, one {# active recurring expense} other {# active recurring expenses}}",
+			"perMonth": "Per month",
+			"perYear": "Per year",
+			"manage": "Manage recurring expenses"
+		}
+	},
+	"StatsRangeSelector": {
+		"label": "Period",
+		"all": "All time",
+		"month": "This month",
+		"last30": "Last 30 days",
+		"year": "This year",
+		"custom": "Custom",
+		"from": "From",
+		"to": "To"
+	},
 	"StatusChip": {
 		"active": "Active",
 		"paused": "Paused",
@@ -1099,8 +1176,7 @@
 		"conflict": "Conflict"
 	},
 	"Stub": {
-		"activity": "The Activity tab comes in bananasplit#34.",
-		"stats": "The Stats tab comes in bananasplit#33."
+		"activity": "The Activity tab comes in bananasplit#34."
 	},
 	"Sync": {
 		"unsyncedChanges": "{count, plural, one {# unsynced change} other {# unsynced changes}}"
