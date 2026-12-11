@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { activeTab, findActiveParticipant, GROUP_TABS, shellState, tabPath } from './shell.js';
+import {
+	activeTab,
+	findActiveParticipant,
+	GROUP_TABS,
+	occurrencesPath,
+	recurringPath,
+	shellState,
+	tabPath
+} from './shell.js';
 
 describe('activeTab', () => {
 	it('matches each tab and its deeper pages', () => {
@@ -8,6 +16,7 @@ describe('activeTab', () => {
 			expect(activeTab(`/groups/g1/${key}/`, 'g1')).toBe(key);
 		}
 		expect(activeTab('/groups/g1/expenses/new', 'g1')).toBe('expenses');
+		expect(activeTab('/groups/g1/recurring', 'g1')).toBe('expenses');
 		expect(activeTab('/groups/g1/expenses/abc/edit', 'g1')).toBe('expenses');
 	});
 
@@ -79,5 +88,12 @@ describe('findActiveParticipant', () => {
 		expect(findActiveParticipant(people, 'u2')).toBeUndefined();
 		expect(findActiveParticipant(people, null)).toBeUndefined();
 		expect(findActiveParticipant(people, '')).toBeUndefined();
+	});
+});
+
+describe('expense view paths', () => {
+	it('names the recurring list and the occurrences of a series', () => {
+		expect(recurringPath('g1')).toBe('/groups/g1/recurring');
+		expect(occurrencesPath('g1', 's 1')).toBe('/groups/g1/expenses?series=s%201');
 	});
 });

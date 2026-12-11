@@ -15,7 +15,9 @@
 		leading,
 		chips,
 		detail,
-		trailing
+		trailing,
+		id,
+		class: className
 	}: {
 		title: string;
 		subtitle?: string;
@@ -26,6 +28,8 @@
 		chips?: Snippet;
 		detail?: Snippet;
 		trailing?: Snippet;
+		id?: string;
+		class?: string;
 	} = $props();
 
 	const rowClass = 'flex min-h-14 items-center gap-3 px-4 py-2.5';
@@ -46,7 +50,7 @@
 	{@render trailing?.()}
 {/snippet}
 
-<li>
+<li {id} class={className}>
 	{#if href}
 		<a
 			{href}

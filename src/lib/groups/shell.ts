@@ -11,11 +11,21 @@ export type GroupTabKey = (typeof GROUP_TABS)[number]['key'];
 
 export const tabPath = (groupId: string, tab: GroupTabKey) => `/groups/${groupId}/${tab}`;
 
-/** The tab a path belongs to; deeper paths such as `expenses/new` keep their tab highlighted. */
+export const recurringPath = (groupId: string) => `/groups/${groupId}/recurring`;
+
+/** The expense list limited to the occurrences of one series. */
+export const occurrencesPath = (groupId: string, seriesId: string) =>
+	`${tabPath(groupId, 'expenses')}?series=${encodeURIComponent(seriesId)}`;
+
+/**
+ * The tab a path belongs to; deeper paths such as `expenses/new` keep their tab highlighted, and
+ * the recurring list is the second view of the Expenses tab.
+ */
 export function activeTab(pathname: string, groupId: string): GroupTabKey | null {
 	const prefix = `/groups/${groupId}/`;
 	if (!pathname.startsWith(prefix)) return null;
 	const [segment] = pathname.slice(prefix.length).split('/');
+	if (segment === 'recurring') return 'expenses';
 	return GROUP_TABS.find((tab) => tab.key === segment)?.key ?? null;
 }
 

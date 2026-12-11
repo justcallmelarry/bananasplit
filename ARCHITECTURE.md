@@ -224,8 +224,22 @@ Update this table when a ticket installs a package or bumps a version.
   expense, original amount, document count and a "Recurring" chip when the expense belongs to a
   series. Reimbursements are italic. The banner above the list is the participant's total from
   `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
-  conflicted one "Conflict"). The "Expenses | Recurring" switch with its link to the series
-  (bananasplit#57) is added by that ticket.
+  conflicted one "Conflict"). The "Expenses | Recurring" switch (`ExpensesSwitch`, with the active
+  series count) sits above the list; `?series=<id>` limits the list to one series' occurrences,
+  with a banner that clears it. The occurrence's "Recurring" chip is inside the row link, so the
+  way back to the series is on the edit page ("Manage the recurring expense").
+- Recurring list (bananasplit#57): `/groups/[groupId]/recurring`, the second view of the Expenses
+  tab, deep-linkable (`?series=<id>` shows every status and highlights the row). All logic is in
+  `#lib/groups/recurring-list.ts` (rows joined from `store.series` + `store.expenses`, filter
+  Active (default) / Paused / Ended / All with counts, sort next occurrence / name / amount,
+  cadence in words, `recurringCostSummary` = the stats card's normalised monthly and yearly cost
+  of active series). A row is the series with its latest occurrence as template: title, amount,
+  category, payer and split, last created date, occurrences, created-by. Actions: Edit (opens the
+  latest occurrence; the edit page says changes apply to future occurrences), View expenses,
+  Pause, Resume (asks skip or catch up only when `hasMissedPeriods`, otherwise skips), Stop for
+  good (confirm; expenses stay; there is no separate "delete series"). Pause/Resume/Stop call
+  `#lib/api/series.ts`, are online-only (disabled with a reason offline) and `store.refresh()`
+  afterwards; the list itself reads the mirror and works offline.
 - Groups list (bananasplit#20): `/groups` reads `repo.groups.cards`, built by `buildGroupCards`
   (`#lib/groups/group-list.ts`) from the mirror, so it works offline. Order: favourites first, then
   the day of the latest expense, falling back to the day the group was created (ties by name, then
@@ -1020,10 +1034,14 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
   drives the built SPA in Chromium against a throwaway PocketBase: index redirect for both
   states without the landing page ever rendering, `/landing` for signed-in users, offline, no
   hydration warnings, and the prerendered HTML and SEO files.
+- `scripts/recurring-browser-check.mjs` (`npm run test:browser-recurring`, after `npm run build`)
+  creates a monthly expense through the Advanced section and drives the recurring list: status,
+  next date, count badge and summary after pause / resume / stop without a reload, offline
+  disabled actions, the occurrences filter and the edit page note.
 
 ## UI requirements
 
-- A **list of recurring expenses** with Active / Paused / Ended status (bananasplit#57). Recurring
+- A **list of recurring expenses** with Active / Paused / Ended status (bananasplit#57, see "Recurring list"). Recurring
   activity (series created, changed, paused, resumed, ended, and every automatic occurrence) appears
   in the activity log.
 - In the new/edit expense form, **recurrence sits behind an "Advanced" disclosure**, collapsed by

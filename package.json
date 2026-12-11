@@ -21,6 +21,7 @@
 		"build:hooks": "node scripts/build-hooks.mjs",
 		"test:browser-parity": "node scripts/splits-browser-parity.mjs",
 		"test:browser-landing": "node scripts/landing-browser-check.mjs",
+		"test:browser-recurring": "node scripts/recurring-browser-check.mjs",
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs"
 	},

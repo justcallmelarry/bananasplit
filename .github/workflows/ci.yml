@@ -82,6 +82,8 @@ jobs:
       - run: npm run build
       - name: Index redirect and landing page in Chromium (signed in, signed out, offline)
         run: npm run test:browser-landing
+      - name: Recurring expenses list in Chromium (create, pause, resume, stop, links, offline)
+        run: npm run test:browser-recurring
 
   integration:
     runs-on: ubuntu-latest
