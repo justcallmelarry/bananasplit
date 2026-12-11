@@ -1,0 +1,110 @@
+{
+	"Balances": {
+		"title": "Балансы"
+	},
+	"Common": {
+		"cancel": "Скасаваць",
+		"delete": "Выдаліць"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Сума",
+			"category": "Катэгорыя",
+			"paid_for": "Удзельнікі",
+			"notes": "Нататкі"
+		},
+		"yes": "Выдаліць"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Працягнуць"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "усе"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Сума"
+		},
+		"categoryField": {
+			"label": "Катэгорыя"
+		},
+		"Expense": {
+			"paidFor": {
+				"title": "Удзельнікі"
+			}
+		},
+		"notesField": {
+			"label": "Нататкі"
+		},
+		"rules": {
+			"DAILY": "Штодзённа",
+			"WEEKLY": "Штотыдзень",
+			"MONTHLY": "Штомесяц",
+			"YEARLY": "Штогод"
+		},
+		"DeletePopup": {
+			"label": "Выдаліць"
+		},
+		"selectAll": "Выбраць усіх",
+		"selectNone": "Выбраць нікога"
+	},
+	"ExpenseList": {
+		"headings": {
+			"thisWeek": "На гэтым тыдні",
+			"earlierThisMonth": "Раней у гэтым месяцы",
+			"lastMonth": "У мінулым месяцы",
+			"earlierThisYear": "Раней у гэтым годзе",
+			"lastYear": "Летась",
+			"older": "Старэйшыя"
+		}
+	},
+	"Expenses": {
+		"ActiveUserModal": {
+			"save": "Захаваць змены"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Скасаваць"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Карыстальніцкая"
+		},
+		"NameField": {
+			"label": "Назва групы"
+		},
+		"CurrencyField": {
+			"label": "Сімвал валюты"
+		},
+		"errors": {
+			"duplicateParticipantName": "Удзельнік з такім імем ужо існуе."
+		},
+		"Participants": {
+			"title": "Удзельнікі",
+			"add": "Дадаць удзельніка"
+		}
+	},
+	"GroupTabs": {
+		"balances": "Балансы",
+		"stats": "Статыстыка",
+		"activity": "Актыўнасць",
+		"information": "Інфармацыя",
+		"settings": "Налады"
+	},
+	"Header": {
+		"groups": "Групы"
+	},
+	"Information": {
+		"title": "Інфармацыя"
+	},
+	"Navbar": {
+		"groups": "Групы"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Сума"
+		}
+	}
+}

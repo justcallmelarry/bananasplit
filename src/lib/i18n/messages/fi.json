@@ -1,0 +1,129 @@
+{
+	"Balances": {
+		"title": "Saldo",
+		"Reimbursements": {
+			"title": "Maksuehdotus"
+		}
+	},
+	"Common": {
+		"cancel": "Peruuta",
+		"delete": "Poista"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Summa",
+			"category": "Kategoria",
+			"paid_by": "Maksaja",
+			"is_reimbursement": "Velanmaksu",
+			"paid_for": "Kulun jakaminen",
+			"notes": "Muistiinpanot"
+		},
+		"split": {
+			"EVENLY": "Tasan"
+		},
+		"yes": "Kyllä"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Jatka"
+		}
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Summa"
+		},
+		"isReimbursementField": {
+			"label": "Tämä on velanmaksu"
+		},
+		"categoryField": {
+			"label": "Kategoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Maksaja"
+			},
+			"paidFor": {
+				"title": "Kulun jakaminen"
+			},
+			"edit": "Muokkaa kulua"
+		},
+		"notesField": {
+			"label": "Muistiinpanot"
+		},
+		"DeletePopup": {
+			"label": "Poista",
+			"title": "Poistetaanko tämä kulu?"
+		},
+		"selectAll": "Valitse kaikki",
+		"selectNone": "Tyhjennä valinnat",
+		"reimbursement": "Velanmaksu"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Tulevat",
+			"thisWeek": "Tällä viikolla",
+			"earlierThisMonth": "Aikaisemmin tässä kuussa",
+			"lastMonth": "Viime kuussa",
+			"earlierThisYear": "Aikaisemmin tänä vuonna",
+			"lastYear": "Viime vuonna",
+			"older": "Vanhemmat"
+		}
+	},
+	"Expenses": {
+		"title": "Kulut",
+		"ActiveUserModal": {
+			"save": "Tallenna muutokset"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Peruuta"
+		},
+		"NameField": {
+			"label": "Ryhmän nimi"
+		},
+		"CurrencyField": {
+			"label": "Valuuttamerkki"
+		},
+		"errors": {
+			"duplicateParticipantName": "Tämä nimi on jo toisella osallistujalla."
+		},
+		"Participants": {
+			"title": "Osallistujat",
+			"add": "Lisää osallistuja"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Kulut",
+		"balances": "Saldo",
+		"stats": "Tilastot",
+		"activity": "Tapahtumat",
+		"information": "Tiedot",
+		"settings": "Asetukset"
+	},
+	"Header": {
+		"groups": "Ryhmät"
+	},
+	"Information": {
+		"title": "Tiedot"
+	},
+	"Navbar": {
+		"groups": "Ryhmät"
+	},
+	"PwaHost": {
+		"reload": "Lataa uudelleen"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Summa"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopioi linkki"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Tasan"
+		}
+	}
+}

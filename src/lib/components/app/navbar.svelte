@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { Download, Globe, Info, LogOut, User as UserIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
@@ -10,6 +11,7 @@
 	import ConfirmDialog from './confirm-dialog.svelte';
 	import FormatDialog from './format-dialog.svelte';
 	import LightSwitch from './light-switch.svelte';
+	import LocaleSwitcher from './locale-switcher.svelte';
 	import Logo from './logo.svelte';
 
 	/** `status` is where the connectivity/sync indicator goes (bananasplit#56). */
@@ -37,15 +39,16 @@
 <header class="border-b">
 	<nav class="mx-auto flex h-14 max-w-4xl items-center gap-2 px-4">
 		<Logo />
-		<Button variant="ghost" href="/groups" class="ml-2">Groups</Button>
-		<div class="ml-auto flex items-center gap-1">
+		<Button variant="ghost" href="/groups" class="ms-2">{m('Navbar.groups')}</Button>
+		<div class="ms-auto flex items-center gap-1">
 			{@render status?.()}
+			<LocaleSwitcher compact />
 			<LightSwitch />
 			{#if auth.user}
 				<DropdownMenu.DropdownMenu>
 					<DropdownMenu.DropdownMenuTrigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="icon" aria-label="User menu">
+							<Button {...props} variant="ghost" size="icon" aria-label={m('Navbar.userMenu')}>
 								<span class="text-sm font-semibold">{initials}</span>
 							</Button>
 						{/snippet}
@@ -59,25 +62,31 @@
 						</DropdownMenu.DropdownMenuLabel>
 						<DropdownMenu.DropdownMenuSeparator />
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
-							<UserIcon /> Account
+							<UserIcon />
+							{m('Navbar.account')}
 						</DropdownMenu.DropdownMenuItem>
 						<DropdownMenu.DropdownMenuItem onSelect={() => (formatOpen = true)}>
-							<Globe /> Regional format
+							<Globe />
+							{m('Navbar.regionalFormat')}
 						</DropdownMenu.DropdownMenuItem>
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/landing')}>
-							<Info /> About bananasplit
+							<Info />
+							{m('Navbar.about')}
 						</DropdownMenu.DropdownMenuItem>
 						{#if pwa.canInstall}
 							<DropdownMenu.DropdownMenuItem onSelect={() => pwa.install()}>
-								<Download /> Install app
+								<Download />
+								{m('Navbar.install')}
 							</DropdownMenu.DropdownMenuItem>
 						{:else if pwa.showIosHint}
 							<DropdownMenu.DropdownMenuItem onSelect={() => (pwa.iosHintOpen = true)}>
-								<Download /> Add to Home Screen
+								<Download />
+								{m('Navbar.addToHomeScreen')}
 							</DropdownMenu.DropdownMenuItem>
 						{/if}
 						<DropdownMenu.DropdownMenuItem onSelect={signOut}>
-							<LogOut /> Sign out
+							<LogOut />
+							{m('Navbar.signOut')}
 						</DropdownMenu.DropdownMenuItem>
 					</DropdownMenu.DropdownMenuContent>
 				</DropdownMenu.DropdownMenu>
@@ -90,13 +99,12 @@
 
 <ConfirmDialog
 	bind:open={confirmSignOut}
-	title="Sign out with unsynced changes?"
-	description="{unsyncedChanges(pendingChanges.count)} on this device {pendingChanges.count === 1
-		? 'has'
-		: 'have'} not reached the server. Signing out discards {pendingChanges.count === 1
-		? 'it'
-		: 'them'} for good."
-	confirmLabel="Discard and sign out"
-	cancelLabel="Stay signed in"
+	title={m('Navbar.signOutTitle')}
+	description={m('Navbar.signOutDescription', {
+		count: pendingChanges.count,
+		changes: unsyncedChanges(pendingChanges.count)
+	})}
+	confirmLabel={m('Navbar.discard')}
+	cancelLabel={m('Navbar.stay')}
 	onConfirm={() => goto('/sign-out')}
 />

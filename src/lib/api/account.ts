@@ -11,8 +11,12 @@ export const saveFormatChoice = (userId: string, choice: FormatChoice) =>
 			{ requestKey: null }
 		);
 
+/** Saves the interface language on the account. */
+export const saveLocale = (userId: string, locale: string) =>
+	pb.collection('users').update(userId, { locale }, { requestKey: null });
+
 /** Saves the profile; the SDK stores the returned record, so `auth.user` follows. */
-export const saveProfile = (userId: string, profile: { name: string; locale: string }) =>
+export const saveProfile = (userId: string, profile: { name: string }) =>
 	pb.collection('users').update(userId, profile, { requestKey: null });
 
 /** Mails a confirmation link to the new address; the address changes when it is opened. */

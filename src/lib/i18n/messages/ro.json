@@ -1,0 +1,129 @@
+{
+	"Balances": {
+		"title": "Solduri",
+		"Reimbursements": {
+			"title": "Rambursări sugerate"
+		}
+	},
+	"Common": {
+		"cancel": "Anulează",
+		"delete": "Șterge"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Sumă",
+			"category": "Categorie",
+			"paid_by": "Plătit de către",
+			"is_reimbursement": "Rambursare",
+			"paid_for": "Plătit pentru",
+			"notes": "Notițe"
+		},
+		"split": {
+			"EVENLY": "Egal"
+		},
+		"yes": "Da"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continuă"
+		}
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Sumă"
+		},
+		"isReimbursementField": {
+			"label": "Aceasta este o rambursare."
+		},
+		"categoryField": {
+			"label": "Categorie"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Plătit de către"
+			},
+			"paidFor": {
+				"title": "Plătit pentru"
+			},
+			"edit": "Modifică cheltuiala"
+		},
+		"notesField": {
+			"label": "Notițe"
+		},
+		"DeletePopup": {
+			"label": "Șterge",
+			"title": "Ștergi această cheltuială?"
+		},
+		"selectAll": "Selectez tot",
+		"selectNone": "Nu selectez nimic",
+		"reimbursement": "Rambursare"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Urmează",
+			"thisWeek": "În această săptămână",
+			"earlierThisMonth": "La începutul lunii",
+			"lastMonth": "Luna trecută",
+			"earlierThisYear": "La începutul anului",
+			"lastYear": "Anul trecut",
+			"older": "Mai vechi"
+		}
+	},
+	"Expenses": {
+		"title": "Cheltuieli",
+		"ActiveUserModal": {
+			"save": "Salvează"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Anulează"
+		},
+		"NameField": {
+			"label": "Numele grupului"
+		},
+		"CurrencyField": {
+			"label": "Monedă"
+		},
+		"errors": {
+			"duplicateParticipantName": "Un alt membru are deja acest nume."
+		},
+		"Participants": {
+			"title": "Membri",
+			"add": "Adaugă membru"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Cheltuieli",
+		"balances": "Solduri",
+		"stats": "Statistici",
+		"activity": "Activități",
+		"information": "Informații",
+		"settings": "Setări"
+	},
+	"Header": {
+		"groups": "Grupuri"
+	},
+	"Information": {
+		"title": "Informații"
+	},
+	"Navbar": {
+		"groups": "Grupuri"
+	},
+	"PwaHost": {
+		"reload": "Reîncarcă"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Sumă"
+		}
+	},
+	"Share": {
+		"copyLink": "Copiază linkul"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Egal"
+		}
+	}
+}

@@ -1,10 +1,10 @@
 export const GROUP_TABS = [
-	{ key: 'expenses', label: 'Expenses' },
-	{ key: 'balances', label: 'Balances' },
-	{ key: 'stats', label: 'Stats' },
-	{ key: 'activity', label: 'Activity' },
-	{ key: 'information', label: 'Information' },
-	{ key: 'settings', label: 'Settings' }
+	{ key: 'expenses' },
+	{ key: 'balances' },
+	{ key: 'stats' },
+	{ key: 'activity' },
+	{ key: 'information' },
+	{ key: 'settings' }
 ] as const;
 
 export type GroupTabKey = (typeof GROUP_TABS)[number]['key'];

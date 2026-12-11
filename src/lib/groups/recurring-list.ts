@@ -1,3 +1,4 @@
+import { m, mTry } from '../i18n/index.svelte.js';
 import type { ExpenseRow, SeriesRow } from '../db/types.js';
 import { errorStatus, isNetworkError, isRateLimited, pbFieldCodes } from '../pb-errors.js';
 import { getRecurringSpending } from '../totals.js';
@@ -188,33 +189,31 @@ export function ordinal(n: number, locale = 'en'): string {
 export function cadenceText(cadence: Cadence, locale = 'en'): string {
 	switch (cadence.rule) {
 		case 'DAILY':
-			return 'Every day';
+			return m('Cadence.DAILY');
 		case 'WEEKLY':
-			return 'Every week';
+			return m('Cadence.WEEKLY');
 		case 'MONTHLY':
-			return cadence.day ? `Every month on the ${ordinal(cadence.day)}` : 'Every month';
+			return cadence.day ? m('Cadence.monthlyOn', { day: cadence.day }) : m('Cadence.MONTHLY');
 		case 'YEARLY': {
-			if (!cadence.day || !cadence.month) return 'Every year';
+			if (!cadence.day || !cadence.month) return m('Cadence.YEARLY');
 			const month = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
 				new Date(Date.UTC(2001, cadence.month - 1, 1))
 			);
-			return `Every year on ${cadence.day} ${month}`;
+			return m('Cadence.yearlyOn', { day: cadence.day, month });
 		}
 	}
 }
 
-const MESSAGES: Record<string, string> = {
-	ended: 'This recurring expense has ended and cannot be changed.',
-	empty: 'There is no expense left to repeat, so it cannot be resumed.'
-};
+const SERIES_CODES = new Set(['ended', 'empty']);
 
 /** A sentence for a failed series action, from the server's code or the HTTP status. */
 export function seriesErrorMessage(err: unknown, fallback: string): string {
-	if (isNetworkError(err))
-		return "You're offline. Changing a recurring expense needs a connection.";
-	if (isRateLimited(err)) return 'Too many requests. Wait a moment and try again.';
-	for (const code of Object.values(pbFieldCodes(err))) if (MESSAGES[code]) return MESSAGES[code];
-	if (errorStatus(err) === 404)
-		return 'That recurring expense no longer exists. Reload and try again.';
+	if (isNetworkError(err)) return m('SeriesErrors.offline');
+	if (isRateLimited(err)) return m('SeriesErrors.rateLimited');
+	for (const code of Object.values(pbFieldCodes(err))) {
+		const message = SERIES_CODES.has(code) ? mTry(`SeriesErrors.${code}`) : undefined;
+		if (message) return message;
+	}
+	if (errorStatus(err) === 404) return m('SeriesErrors.notFound');
 	return fallback;
 }

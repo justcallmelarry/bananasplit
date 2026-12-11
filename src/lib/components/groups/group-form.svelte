@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import type { FieldErrors } from '#lib/form-errors.js';
 	import type { GroupFormValues } from '#lib/schemas.js';
 
@@ -52,46 +53,6 @@
 		currencyWarning?: string;
 	} = $props();
 
-	const t = {
-		name: 'Group name',
-		namePlaceholder: 'e.g. Summer in Lisbon',
-		information: 'Information',
-		informationHelp: 'Optional notes everyone in the group can see, like dates or bank details.',
-		currency: 'Currency',
-		currencyHelp: 'Expenses are entered and balances shown in this currency.',
-		symbol: 'Currency symbol',
-		symbolHelp: 'Up to 5 characters, like kr or 🪙.',
-		errors: {
-			min1: 'Enter at least 1 character.',
-			min2: 'Use at least 2 characters.',
-			max5: 'Use at most 5 characters.',
-			max50: 'Use at most 50 characters.',
-			max10000: 'Use at most 10,000 characters.',
-			max100: `A group can have at most ${GROUP_PARTICIPANTS.max} participants.`,
-			currencyCode: 'Pick a currency from the list.',
-			duplicateParticipantName: 'Another participant already has this name.',
-			meRequired: 'Choose which participant is you.',
-			participantInUse:
-				'A participant you removed has expenses, so it cannot be removed. Add them back and save again.',
-			participantLinked:
-				'A participant you removed is linked to an account, so it cannot be removed. Add them back and save again.',
-			participantGone:
-				'Someone else removed this participant. Reload the page to see the current list.',
-			invalid: 'Check this field.'
-		} as Record<string, string>,
-		// The same key means something different on some fields.
-		fieldErrors: {
-			participants: { min1: 'Add at least one participant.' },
-			currency: { min1: 'Enter a symbol.' }
-		} as Record<string, Record<string, string>>,
-		// A too-short field that is blank gets a plainer message.
-		blank: {
-			name: 'Enter a group name.',
-			currency: 'Enter a symbol.',
-			row: 'Enter a name.'
-		} as Record<string, string>
-	};
-
 	// Seeded once from `initial`; later changes to the prop do not reset what the user typed.
 	const seed = untrack(() => initial);
 	let name = $state(seed.name);
@@ -134,10 +95,14 @@
 		const key = errors[path];
 		if (!key) return undefined;
 		if ((key === 'min1' || key === 'min2') && valueAt(path)?.trim() === '') {
-			const blank = t.blank[path.startsWith('row:') ? 'row' : path];
+			const blank = mTry(`GroupForm.blank.${path.startsWith('row:') ? 'row' : path}`);
 			if (blank) return blank;
 		}
-		return t.fieldErrors[path]?.[key] ?? t.errors[key] ?? t.errors.invalid;
+		return (
+			mTry(`GroupForm.fieldErrors.${path}.${key}`) ??
+			mTry(`GroupForm.errors.${key}`, { max: GROUP_PARTICIPANTS.max }) ??
+			m('GroupForm.errors.invalid')
+		);
 	}
 
 	// Editing a field clears its error; the rest stay until the next submit.
@@ -193,12 +158,12 @@
 	onsubmit={submit}
 	oninput={clearError}
 >
-	<FormField id="group-name" label={t.name} error={message('name')}>
+	<FormField id="group-name" label={m('GroupForm.NameField.label')} error={message('name')}>
 		{#snippet children({ id, invalid, describedBy })}
 			<Input
 				{id}
 				bind:value={name}
-				placeholder={t.namePlaceholder}
+				placeholder={m('GroupForm.namePlaceholder')}
 				autocomplete="off"
 				aria-invalid={invalid}
 				aria-describedby={describedBy}
@@ -209,8 +174,8 @@
 	<div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
 		<FormField
 			id="group-currency"
-			label={t.currency}
-			description={t.currencyHelp}
+			label={m('GroupForm.currency')}
+			description={m('GroupForm.currencyHelp')}
 			error={message('currencyCode')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
@@ -228,8 +193,8 @@
 		{#if !currencyCode}
 			<FormField
 				id="group-symbol"
-				label={t.symbol}
-				description={t.symbolHelp}
+				label={m('GroupForm.CurrencyField.label')}
+				description={m('GroupForm.symbolHelp')}
 				error={message('currency')}
 			>
 				{#snippet children({ id, invalid, describedBy })}
@@ -262,8 +227,8 @@
 
 	<FormField
 		id="group-information"
-		label={t.information}
-		description={t.informationHelp}
+		label={m('Information.title')}
+		description={m('GroupForm.informationHelp')}
 		error={message('information')}
 	>
 		{#snippet children({ id, invalid, describedBy })}
@@ -278,7 +243,7 @@
 	</FormField>
 
 	<div>
-		<OnlineOnly reason="Saving a group needs a connection." note>
+		<OnlineOnly reason={m('GroupForm.offline')} note>
 			{#snippet children({ disabled })}
 				<Button type="submit" size="lg" disabled={submitting || disabled}>
 					{#if submitting}<Spinner />{/if}

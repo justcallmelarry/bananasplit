@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { page } from '$app/state';
 	import { CircleCheck, CircleX } from '@lucide/svelte';
 	import { getTokenPayload } from 'pocketbase';
@@ -15,28 +16,6 @@
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 
-	const t = {
-		title: 'Confirm your new email',
-		description: (email: string) => `Enter your password to make ${email} your sign-in address.`,
-		descriptionUnknown: 'Enter your password to confirm the change.',
-		password: 'Your password',
-		submit: 'Confirm new email',
-		doneTitle: 'Email changed',
-		doneSignedIn: (email: string) => `You now sign in with ${email}. This device stays signed in.`,
-		doneSignedOut: 'Sign in with your new address.',
-		continue: 'Open the app',
-		signIn: 'Sign in',
-		invalidTitle: 'This link has expired',
-		invalid: 'The link is invalid, already used or too old. Ask for a new one from your account.',
-		account: 'Go to your account',
-		required: 'Enter your password.',
-		wrong: 'Wrong password.',
-		offline: "You're offline. Confirming needs a connection.",
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't confirm the change. Try again."
-	};
-
 	const token = $derived(page.params.token ?? '');
 	const claims = $derived(getTokenPayload(token) as { id?: string; newEmail?: string });
 
@@ -49,7 +28,7 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!confirmPasswordSchema.safeParse({ password }).success) {
-			fieldError = t.required;
+			fieldError = m('ConfirmEmailChangePage.required');
 			return;
 		}
 		fieldError = '';
@@ -67,47 +46,61 @@
 			}
 		} catch (err) {
 			const codes = pbFieldCodes(err);
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
+			if (isNetworkError(err)) toast.error(m('ConfirmEmailChangePage.network'));
+			else if (isRateLimited(err)) toast.error(m('ConfirmEmailChangePage.rateLimited'));
 			else if (codes.password) {
-				fieldError = t.wrong;
+				fieldError = m('ConfirmEmailChangePage.wrong');
 				password = '';
 			} else if (codes.token) view = 'invalid';
-			else toast.error(t.failed);
+			else toast.error(m('ConfirmEmailChangePage.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Confirm new email · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.confirmNewEmail')}</title></svelte:head>
 
 {#if view === 'done'}
 	<AuthCard
-		title={t.doneTitle}
-		description={keptSession ? t.doneSignedIn(claims.newEmail ?? '') : t.doneSignedOut}
+		title={m('ConfirmEmailChangePage.doneTitle')}
+		description={keptSession
+			? m('ConfirmEmailChangePage.doneSignedIn', { email: claims.newEmail ?? '' })
+			: m('ConfirmEmailChangePage.doneSignedOut')}
 	>
 		<div class="flex flex-col items-center gap-4">
 			<CircleCheck class="size-10 text-success" aria-hidden="true" />
 			{#if keptSession}
-				<Button size="lg" class="w-full" href="/account">{t.account}</Button>
+				<Button size="lg" class="w-full" href="/account">
+					{m('ConfirmEmailChangePage.account')}
+				</Button>
 			{:else}
-				<Button size="lg" class="w-full" href="/sign-in">{t.signIn}</Button>
+				<Button size="lg" class="w-full" href="/sign-in">
+					{m('ConfirmEmailChangePage.signIn')}
+				</Button>
 			{/if}
 		</div>
 	</AuthCard>
 {:else if view === 'invalid' || !claims.newEmail}
-	<AuthCard title={t.invalidTitle} description={t.invalid}>
+	<AuthCard
+		title={m('ConfirmEmailChangePage.invalidTitle')}
+		description={m('ConfirmEmailChangePage.invalid')}
+	>
 		<div class="flex flex-col items-center gap-4">
 			<CircleX class="size-10 text-destructive" aria-hidden="true" />
-			<Button size="lg" class="w-full" href="/account">{t.account}</Button>
+			<Button size="lg" class="w-full" href="/account">
+				{m('ConfirmEmailChangePage.account')}
+			</Button>
 		</div>
 	</AuthCard>
 {:else}
-	<AuthCard title={t.title} description={t.description(claims.newEmail)}>
+	<AuthCard
+		title={m('ConfirmEmailChangePage.title')}
+		description={m('ConfirmEmailChangePage.description', { email: claims.newEmail })}
+	>
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-			{#if !connectivity.online}<InlineError message={t.offline} />{/if}
-			<FormField id="password" label={t.password} error={fieldError}>
+			{#if !connectivity.online}<InlineError message={m('ConfirmEmailChangePage.offline')} />{/if}
+			<FormField id="password" label={m('ConfirmEmailChangePage.password')} error={fieldError}>
 				{#snippet children({ id, invalid, describedBy })}
 					<Input
 						{id}
@@ -121,7 +114,7 @@
 			</FormField>
 			<Button type="submit" size="lg" class="w-full" disabled={submitting || !connectivity.online}>
 				{#if submitting}<Spinner />{/if}
-				{t.submit}
+				{m('ConfirmEmailChangePage.submit')}
 			</Button>
 		</form>
 	</AuthCard>

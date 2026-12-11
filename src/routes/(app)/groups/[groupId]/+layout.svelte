@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { TriangleAlert, WifiOff } from '@lucide/svelte';
@@ -19,16 +20,6 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-
-	const t = {
-		loading: 'Loading group',
-		unavailableTitle: "This group isn't available right now",
-		unavailable:
-			"It isn't on this device yet and the server can't be reached. Open it once while you're online and it will be here next time.",
-		retry: 'Try again',
-		deleting: (date: string) => `This group is scheduled for deletion on ${date}.`,
-		sections: 'Group sections'
-	};
 
 	const groupId = $derived(page.params.groupId ?? '');
 	const store = $derived(repo.group(groupId));
@@ -88,7 +79,7 @@
 </script>
 
 <svelte:head>
-	<title>{group ? `${group.name} · bananasplit` : 'Group · bananasplit'}</title>
+	<title>{group ? m('GroupLayout.title', { name: group.name }) : m('GroupLayout.untitled')}</title>
 </svelte:head>
 
 {#if state === 'ready' && group}
@@ -97,7 +88,7 @@
 	{#if deletionDate}
 		<Alert.Root variant="destructive" class="mb-4">
 			<TriangleAlert />
-			<Alert.Description>{t.deleting(deletionDate)}</Alert.Description>
+			<Alert.Description>{m('GroupsLayout.deleting', { date: deletionDate })}</Alert.Description>
 		</Alert.Root>
 	{/if}
 
@@ -115,8 +106,12 @@
 		/>
 	{/if}
 {:else if state === 'unavailable'}
-	<EmptyState title={t.unavailableTitle} description={t.unavailable} icon={WifiOff}>
-		<Button variant="outline" onclick={() => void store.refresh()}>{t.retry}</Button>
+	<EmptyState
+		title={m('GroupsLayout.unavailableTitle')}
+		description={m('GroupsLayout.unavailable')}
+		icon={WifiOff}
+	>
+		<Button variant="outline" onclick={() => void store.refresh()}>{m('Errors.retry')}</Button>
 	</EmptyState>
 {:else}
 	<Shimmer rows={4} class="h-14" />

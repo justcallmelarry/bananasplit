@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
@@ -17,35 +18,6 @@
 	import { PASSWORD } from '#lib/rules.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 
-	const t = {
-		title: 'Create your account',
-		description: 'Split expenses with friends, on any device.',
-		name: 'Name',
-		nameHelp: 'Shown to people in your groups.',
-		email: 'Email',
-		password: 'Password',
-		passwordHelp: `${PASSWORD.min} to ${PASSWORD.max} characters.`,
-		passwordConfirm: 'Confirm password',
-		submit: 'Create account',
-		haveAccount: 'Already have an account?',
-		signIn: 'Sign in',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		offline: "You're offline. Creating an account needs a connection.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't create the account. Try again.",
-		errors: {
-			nameRequired: 'Enter your name.',
-			nameTooLong: 'Use at most 50 characters.',
-			emailRequired: 'Enter your email address.',
-			emailInvalid: 'Enter a valid email address, like name@example.com.',
-			emailTaken: "This email can't be used to register. Try signing in instead.",
-			passwordTooShort: `Use at least ${PASSWORD.min} characters.`,
-			passwordTooLong: `Use at most ${PASSWORD.max} characters.`,
-			passwordMismatch: "The passwords don't match.",
-			invalid: 'Check this field.'
-		} as Record<string, string>
-	};
-
 	const next = $derived(page.url.searchParams.get('next'));
 
 	let values = $state({ name: '', email: '', password: '', passwordConfirm: '' });
@@ -60,7 +32,9 @@
 		});
 	});
 
-	const message = (key: string | undefined) => (key ? (t.errors[key] ?? t.errors.invalid) : '');
+	const LIMITS = { min: PASSWORD.min, max: PASSWORD.max };
+	const message = (key: string | undefined) =>
+		key ? (mTry(`RegisterPage.errors.${key}`, LIMITS) ?? m('RegisterPage.errors.invalid')) : '';
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -84,21 +58,26 @@
 			if (codes.email === 'validation_not_unique') errors = { email: 'emailTaken' };
 			else if (Object.keys(codes).length) {
 				errors = Object.fromEntries(Object.keys(codes).map((field) => [field, 'invalid']));
-			} else if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			} else if (isNetworkError(err)) toast.error(m('RegisterPage.network'));
+			else if (isRateLimited(err)) toast.error(m('RegisterPage.rateLimited'));
+			else toast.error(m('RegisterPage.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Register · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.register')}</title></svelte:head>
 
-<AuthCard title={t.title} description={t.description}>
+<AuthCard title={m('RegisterPage.title')} description={m('RegisterPage.description')}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-		{#if !connectivity.online}<InlineError message={t.offline} />{/if}
-		<FormField id="name" label={t.name} description={t.nameHelp} error={message(errors.name)}>
+		{#if !connectivity.online}<InlineError message={m('RegisterPage.offline')} />{/if}
+		<FormField
+			id="name"
+			label={m('RegisterPage.name')}
+			description={m('RegisterPage.nameHelp')}
+			error={message(errors.name)}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -109,7 +88,7 @@
 				/>
 			{/snippet}
 		</FormField>
-		<FormField id="email" label={t.email} error={message(errors.email)}>
+		<FormField id="email" label={m('RegisterPage.email')} error={message(errors.email)}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -124,8 +103,8 @@
 		</FormField>
 		<FormField
 			id="password"
-			label={t.password}
-			description={t.passwordHelp}
+			label={m('RegisterPage.password')}
+			description={m('RegisterPage.passwordHelp', { min: PASSWORD.min, max: PASSWORD.max })}
 			error={message(errors.password)}
 		>
 			{#snippet children({ id, invalid, describedBy })}
@@ -141,7 +120,7 @@
 		</FormField>
 		<FormField
 			id="password-confirm"
-			label={t.passwordConfirm}
+			label={m('RegisterPage.passwordConfirm')}
 			error={message(errors.passwordConfirm)}
 		>
 			{#snippet children({ id, invalid, describedBy })}
@@ -162,17 +141,17 @@
 			disabled={submitting || !connectivity.online}
 		>
 			{#if submitting}<Spinner />{/if}
-			{t.submit}
+			{m('RegisterPage.submit')}
 		</Button>
 	</form>
 
 	{#snippet footer()}
-		{t.haveAccount}
+		{m('RegisterPage.haveAccount')}
 		<a
 			class="font-medium text-link underline-offset-4 hover:underline"
 			href={signInUrl(next ?? '')}
 		>
-			{t.signIn}
+			{m('RegisterPage.signIn')}
 		</a>
 	{/snippet}
 </AuthCard>

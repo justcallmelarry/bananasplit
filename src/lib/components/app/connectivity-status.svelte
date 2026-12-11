@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { CloudCheck, CloudOff } from '@lucide/svelte';
 	import { auth } from '#lib/auth.svelte.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -52,13 +53,13 @@
 	const label = $derived(
 		mode === 'offline'
 			? count > 0
-				? `Offline, ${unsyncedChanges(count)}`
-				: 'Offline'
+				? m('ConnectivityStatus.offlineWithChanges', { changes: unsyncedChanges(count) })
+				: m('ConnectivityStatus.offline')
 			: mode === 'syncing'
-				? 'Syncing'
+				? m('ConnectivityStatus.syncing')
 				: mode === 'waiting'
-					? `${count} ${count === 1 ? 'change' : 'changes'} waiting`
-					: 'Synced'
+					? m('ConnectivityStatus.waiting', { count })
+					: m('ConnectivityStatus.synced')
 	);
 	// Only the states that need attention spell the state out; "all fine" is a quiet icon.
 	const showText = $derived(mode !== 'idle');
@@ -67,7 +68,7 @@
 <Button
 	variant="ghost"
 	size={showText ? 'sm' : 'icon'}
-	aria-label={`Sync status: ${label}`}
+	aria-label={m('ConnectivityStatus.ariaLabel', { label })}
 	data-testid="connectivity-status"
 	data-mode={mode}
 	onclick={() => (open = true)}

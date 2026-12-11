@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Saldos",
+		"Reimbursements": {
+			"title": "Reembolsos sugeridos"
+		}
+	},
+	"Common": {
+		"cancel": "Cancelar",
+		"delete": "Excluir",
+		"tryAgain": "Tente novamente",
+		"somethingWrong": "Algo deu errado"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Valor",
+			"category": "Categoria",
+			"paid_by": "Pago por",
+			"is_reimbursement": "Reembolso",
+			"paid_for": "Pago para",
+			"notes": "Notas"
+		},
+		"split": {
+			"EVENLY": "Igualmente"
+		},
+		"yes": "Sim"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continuar"
+		}
+	},
+	"Errors": {
+		"retry": "Tente novamente"
+	},
+	"ExpenseCard": {
+		"everyone": "Todos"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Valor"
+		},
+		"isReimbursementField": {
+			"label": "Isso é um reembolso"
+		},
+		"categoryField": {
+			"label": "Categoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Pago por"
+			},
+			"paidFor": {
+				"title": "Pago para"
+			},
+			"edit": "Editar despesa"
+		},
+		"notesField": {
+			"label": "Notas"
+		},
+		"rules": {
+			"DAILY": "Diariamente",
+			"WEEKLY": "Semanalmente",
+			"MONTHLY": "Mensalmente",
+			"YEARLY": "Anualmente"
+		},
+		"DeletePopup": {
+			"label": "Excluir",
+			"title": "Excluir esta despesa?"
+		},
+		"selectAll": "Selecionar todos(as)",
+		"selectNone": "Remover seleção",
+		"reimbursement": "Reembolso"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Próximas",
+			"thisWeek": "Esta semana",
+			"earlierThisMonth": "Anteriores neste mês",
+			"lastMonth": "Mês passado",
+			"earlierThisYear": "Anteriores neste ano",
+			"lastYear": "Ano passado",
+			"older": "Mais antigas"
+		}
+	},
+	"Expenses": {
+		"title": "Despesas",
+		"ActiveUserModal": {
+			"save": "Salvar alterações"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Cancelar"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Customizado"
+		},
+		"NameField": {
+			"label": "Nome do grupo"
+		},
+		"CurrencyField": {
+			"label": "Símbolo da moeda"
+		},
+		"errors": {
+			"duplicateParticipantName": "Outro participante já tem este nome."
+		},
+		"Participants": {
+			"title": "Participantes",
+			"add": "Adicionar participante"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Você tem a receber",
+			"youOwe": "Você deve"
+		},
+		"createGroup": "Criar grupo"
+	},
+	"GroupTabs": {
+		"expenses": "Despesas",
+		"balances": "Saldos",
+		"stats": "Estatísticas",
+		"activity": "Atividade",
+		"information": "Informação",
+		"settings": "Configurações"
+	},
+	"Header": {
+		"groups": "Grupos"
+	},
+	"Information": {
+		"title": "Informação"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Despesas recorrentes"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grupos"
+	},
+	"PwaHost": {
+		"reload": "Recarregar"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Valor"
+		}
+	},
+	"Share": {
+		"copyLink": "Copiar link"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Igualmente"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Parte"
+		}
+	}
+}

@@ -43,8 +43,7 @@ export const resetPasswordSchema = z
 	});
 
 export const profileSchema = z.object({
-	name: z.string().trim().min(USER_NAME.min, 'nameRequired').max(USER_NAME.max, 'nameTooLong'),
-	locale: z.string()
+	name: z.string().trim().min(USER_NAME.min, 'nameRequired').max(USER_NAME.max, 'nameTooLong')
 });
 
 export const emailChangeSchema = z.object({ newEmail: emailSchema });

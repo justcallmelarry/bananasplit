@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
@@ -14,28 +15,6 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { rememberNext, safeNext, urlWith, verifyEmailUrl } from '#lib/navigation.js';
 	import { isBadRequest, isNetworkError, isRateLimited } from '#lib/pb-errors.js';
-
-	const t = {
-		title: 'Welcome back',
-		description: 'Sign in to see your groups and balances.',
-		email: 'Email',
-		password: 'Password',
-		forgot: 'Forgot your password?',
-		submit: 'Sign in',
-		noAccount: 'New to bananasplit?',
-		register: 'Create an account',
-		// The same message for an unknown email and a wrong password, so it reveals neither.
-		invalidCredentials: 'Invalid email or password.',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		offline: "You're offline. Signing in needs a connection.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't sign in. Try again.",
-		errors: {
-			emailRequired: 'Enter your email address.',
-			emailInvalid: 'Enter a valid email address, like name@example.com.',
-			passwordRequired: 'Enter your password.'
-		} as Record<string, string>
-	};
 
 	const next = $derived(page.url.searchParams.get('next'));
 
@@ -61,7 +40,8 @@
 		if (auth.hasSession && !signingIn) proceed();
 	});
 
-	const message = (key: string | undefined) => (key ? (t.errors[key] ?? '') : '');
+	const message = (key: string | undefined) =>
+		key ? (mTry(`SignInPage.errors.${key}`) ?? '') : '';
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -79,25 +59,25 @@
 			proceed();
 		} catch (err) {
 			signingIn = false;
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
+			if (isNetworkError(err)) toast.error(m('SignInPage.network'));
+			else if (isRateLimited(err)) toast.error(m('SignInPage.rateLimited'));
 			else if (isBadRequest(err)) {
-				formError = t.invalidCredentials;
+				formError = m('SignInPage.invalidCredentials');
 				values.password = '';
-			} else toast.error(t.failed);
+			} else toast.error(m('SignInPage.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Sign in · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.signIn')}</title></svelte:head>
 
-<AuthCard title={t.title} description={t.description}>
+<AuthCard title={m('SignInPage.title')} description={m('SignInPage.description')}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-		{#if !connectivity.online}<InlineError message={t.offline} />{/if}
+		{#if !connectivity.online}<InlineError message={m('SignInPage.offline')} />{/if}
 		{#if formError}<InlineError message={formError} />{/if}
-		<FormField id="email" label={t.email} error={message(errors.email)}>
+		<FormField id="email" label={m('SignInPage.email')} error={message(errors.email)}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -110,7 +90,7 @@
 				/>
 			{/snippet}
 		</FormField>
-		<FormField id="password" label={t.password} error={message(errors.password)}>
+		<FormField id="password" label={m('SignInPage.password')} error={message(errors.password)}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -126,21 +106,21 @@
 			class="-mt-1 self-end text-sm font-medium text-link underline-offset-4 hover:underline"
 			href={urlWith('/forgot-password', { email: values.email.trim() })}
 		>
-			{t.forgot}
+			{m('SignInPage.forgot')}
 		</a>
 		<Button type="submit" size="lg" class="w-full" disabled={submitting || !connectivity.online}>
 			{#if submitting}<Spinner />{/if}
-			{t.submit}
+			{m('SignInPage.submit')}
 		</Button>
 	</form>
 
 	{#snippet footer()}
-		{t.noAccount}
+		{m('SignInPage.noAccount')}
 		<a
 			class="font-medium text-link underline-offset-4 hover:underline"
 			href={urlWith('/register', { next })}
 		>
-			{t.register}
+			{m('SignInPage.register')}
 		</a>
 	{/snippet}
 </AuthCard>

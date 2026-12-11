@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -8,10 +9,6 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
 	let { children }: { children: Snippet } = $props();
-
-	const t = {
-		expired: 'Your session has expired. Sign in again to continue.'
-	};
 
 	const allowed = $derived(auth.hasSession && auth.verified);
 
@@ -29,7 +26,8 @@
 	// the effect above then redirects.
 	async function check(refresh: () => Promise<RefreshResult>) {
 		if (!auth.hasSession) return;
-		if ((await refresh()) === 'signed-out') toast.info(t.expired, { id: 'session-expired' });
+		if ((await refresh()) === 'signed-out')
+			toast.info(m('AuthGuard.expired'), { id: 'session-expired' });
 	}
 
 	// The stored session renders immediately so the app works offline; it is checked with the

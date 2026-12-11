@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Saldod",
+		"Reimbursements": {
+			"title": "Soovitatud hüvitised"
+		}
+	},
+	"Common": {
+		"cancel": "Loobu",
+		"delete": "Kustuta",
+		"tryAgain": "Proovi uuesti",
+		"somethingWrong": "Midagi läks valesti"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Summa",
+			"category": "Kategooria",
+			"paid_by": "Maksis",
+			"is_reimbursement": "Hüvitis",
+			"paid_for": "Makstud kelle eest",
+			"notes": "Märkmed"
+		},
+		"split": {
+			"EVENLY": "Võrdselt"
+		},
+		"yes": "Jah"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Jätka"
+		}
+	},
+	"Errors": {
+		"retry": "Proovi uuesti"
+	},
+	"ExpenseCard": {
+		"everyone": "kõikide"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Summa"
+		},
+		"isReimbursementField": {
+			"label": "See on hüvitis"
+		},
+		"categoryField": {
+			"label": "Kategooria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Maksis"
+			},
+			"paidFor": {
+				"title": "Makstud kelle eest"
+			},
+			"edit": "Muuda kulu"
+		},
+		"notesField": {
+			"label": "Märkmed"
+		},
+		"rules": {
+			"DAILY": "Iga päev",
+			"WEEKLY": "Iga nädal",
+			"MONTHLY": "Iga kuu",
+			"YEARLY": "Iga aasta"
+		},
+		"DeletePopup": {
+			"label": "Kustuta",
+			"title": "Kustutada see kulu?"
+		},
+		"selectAll": "Vali kõik",
+		"selectNone": "Tühista valik",
+		"reimbursement": "Hüvitis"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Tulevased",
+			"thisWeek": "Sel nädalal",
+			"earlierThisMonth": "Varem sel kuul",
+			"lastMonth": "Eelmisel kuul",
+			"earlierThisYear": "Varem sel aastal",
+			"lastYear": "Eelmisel aastal",
+			"older": "Vanemad"
+		}
+	},
+	"Expenses": {
+		"title": "Kulud",
+		"ActiveUserModal": {
+			"save": "Salvesta muudatused"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Loobu"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Kohandatud"
+		},
+		"NameField": {
+			"label": "Grupi nimi"
+		},
+		"CurrencyField": {
+			"label": "Valuutasümbol"
+		},
+		"errors": {
+			"duplicateParticipantName": "Sellise nimega osaleja on juba olemas."
+		},
+		"Participants": {
+			"title": "Osalejad",
+			"add": "Lisa osaleja"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Sulle ollakse võlgu",
+			"youOwe": "Sina oled võlgu"
+		},
+		"createGroup": "Loo grupp"
+	},
+	"GroupTabs": {
+		"expenses": "Kulud",
+		"balances": "Saldod",
+		"stats": "Statistika",
+		"activity": "Tegevus",
+		"information": "Info",
+		"settings": "Seaded"
+	},
+	"Header": {
+		"groups": "Grupid"
+	},
+	"Information": {
+		"title": "Info"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Korduvad kulud"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grupid"
+	},
+	"PwaHost": {
+		"reload": "Lae uuesti"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Summa"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopeeri link"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Võrdselt"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Osak"
+		}
+	}
+}

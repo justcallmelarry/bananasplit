@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Check, Copy, QrCode, RefreshCw, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { regenerateInvite } from '#lib/api/groups.js';
@@ -30,27 +31,6 @@
 		onRegenerated: () => void | Promise<unknown>;
 	} = $props();
 
-	const t = {
-		title: 'Invite link',
-		description: 'Anyone with this link can join the group once they have signed in.',
-		label: 'Invite link',
-		copy: 'Copy link',
-		copied: 'Link copied',
-		copyFailed: "Couldn't copy the link. Select it and copy it by hand.",
-		qr: 'QR code',
-		share: 'Share',
-		shareText: (name: string) => `Join ${name} on bananasplit`,
-		renew: 'New link',
-		renewOffline: 'Creating a new link needs a connection.',
-		renewTitle: 'Create a new invite link?',
-		renewDescription:
-			'The current link stops working right away. People who already joined stay in the group, but anyone you sent the old link to needs the new one.',
-		renewConfirm: 'Create new link',
-		renewed: 'New invite link created',
-		renewNetwork: "You're offline. Creating a new link needs a connection.",
-		renewFailed: "Couldn't create a new link. Try again."
-	};
-
 	const url = $derived(inviteUrl(location.origin, inviteKey));
 	const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
@@ -63,10 +43,10 @@
 		try {
 			await navigator.clipboard.writeText(url);
 		} catch {
-			toast.error(t.copyFailed);
+			toast.error(m('InviteLink.copyFailed'));
 			return;
 		}
-		toast.success(t.copied);
+		toast.success(m('InviteLink.copied'));
 		copied = true;
 		clearTimeout(copiedTimer);
 		copiedTimer = setTimeout(() => (copied = false), 3000);
@@ -74,10 +54,15 @@
 
 	async function share() {
 		try {
-			await navigator.share({ title: groupName, text: t.shareText(groupName), url });
+			await navigator.share({
+				title: groupName,
+				text: m('InviteLink.shareText', { name: groupName }),
+				url
+			});
 		} catch (err) {
 			// Closing the share sheet is not a failure.
-			if (!(err instanceof DOMException && err.name === 'AbortError')) toast.error(t.copyFailed);
+			if (!(err instanceof DOMException && err.name === 'AbortError'))
+				toast.error(m('InviteLink.copyFailed'));
 		}
 	}
 
@@ -85,32 +70,45 @@
 		try {
 			await regenerateInvite(groupId);
 		} catch (err) {
-			throw new Error(isNetworkError(err) ? t.renewNetwork : t.renewFailed);
+			throw new Error(
+				isNetworkError(err) ? m('InviteLink.renewNetwork') : m('InviteLink.renewFailed')
+			);
 		}
-		toast.success(t.renewed);
+		toast.success(m('InviteLink.renewed'));
 		await onRegenerated();
 	}
 </script>
 
-<SectionCard title={t.title} description={t.description}>
+<SectionCard title={m('InviteLink.title')} description={m('InviteLink.description')}>
 	<div class="flex flex-col gap-3">
 		<div class="flex gap-2">
-			<Input readonly value={url} aria-label={t.label} onfocus={(e) => e.currentTarget.select()} />
-			<Button variant="outline" size="icon" aria-label={t.copy} onclick={copy}>
+			<Input
+				readonly
+				value={url}
+				aria-label={m('InviteLink.label')}
+				onfocus={(e) => e.currentTarget.select()}
+			/>
+			<Button variant="outline" size="icon" aria-label={m('Share.copyLink')} onclick={copy}>
 				{#if copied}<Check />{:else}<Copy />{/if}
 			</Button>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<Button variant="outline" onclick={() => (qrOpen = true)}><QrCode /> {t.qr}</Button>
+			<Button variant="outline" onclick={() => (qrOpen = true)}>
+				<QrCode />
+				{m('InviteLink.qr')}
+			</Button>
 			{#if canShare}
-				<Button variant="outline" onclick={share}><Share2 /> {t.share}</Button>
+				<Button variant="outline" onclick={share}>
+					<Share2 />
+					{m('Stats.ByParticipant.share')}
+				</Button>
 			{/if}
 			{#if isOwner}
-				<OnlineOnly reason={t.renewOffline}>
+				<OnlineOnly reason={m('InviteLink.renewOffline')}>
 					{#snippet children({ disabled })}
 						<Button variant="outline" {disabled} onclick={() => (renewOpen = true)}>
 							<RefreshCw />
-							{t.renew}
+							{m('InviteLink.renew')}
 						</Button>
 					{/snippet}
 				</OnlineOnly>
@@ -123,9 +121,9 @@
 
 <ConfirmDialog
 	bind:open={renewOpen}
-	title={t.renewTitle}
-	description={t.renewDescription}
-	confirmLabel={t.renewConfirm}
+	title={m('InviteLink.renewTitle')}
+	description={m('InviteLink.renewDescription')}
+	confirmLabel={m('InviteLink.renewConfirm')}
 	variant="default"
 	onConfirm={renew}
 />

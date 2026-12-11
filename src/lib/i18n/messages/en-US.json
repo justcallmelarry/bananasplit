@@ -1,0 +1,1108 @@
+{
+	"AccountPage": {
+		"title": "Account",
+		"format": "Regional format",
+		"formatDescription": "How amounts, numbers and dates are written for you. It follows your account."
+	},
+	"ActiveUserBalance": {
+		"settled": "You're all settled up"
+	},
+	"AuthGuard": {
+		"expired": "Your session has expired. Sign in again to continue."
+	},
+	"BalanceList": {
+		"you": "you",
+		"owed": "is owed",
+		"owes": "owes",
+		"settled": "settled up"
+	},
+	"Balances": {
+		"title": "Balances",
+		"Reimbursements": {
+			"title": "Suggested reimbursements"
+		}
+	},
+	"BalancesPage": {
+		"suggestionsHint": "The fewest simple payments that settle everyone up.",
+		"settledTitle": "Everyone is settled up",
+		"settledHint": "Nobody owes anybody anything.",
+		"noExpensesTitle": "No balances yet",
+		"noExpensesHint": "Balances appear once the group has an expense.",
+		"addExpense": "Add expense",
+		"pays": "pays",
+		"settleUp": "Settle up",
+		"review": "Review",
+		"confirmTitle": "Record this payment?",
+		"confirm": "This adds a reimbursement to the group: {from} paid {to} {amount}.",
+		"recorded": "Payment recorded",
+		"invalid": "This payment could not be recorded."
+	},
+	"Cadence": {
+		"DAILY": "Every day",
+		"WEEKLY": "Every week",
+		"MONTHLY": "Every month",
+		"monthlyOn": "Every month on the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+		"YEARLY": "Every year",
+		"yearlyOn": "Every year on {day} {month}"
+	},
+	"ChooseParticipantDialog": {
+		"title": "Who are you in this group?",
+		"description": "Your account is in {group} but isn't linked to a person there. Choose who you are to continue.",
+		"newOption": "I'm not on the list",
+		"newName": "Your name in this group",
+		"taken": "Someone else just took that person. Pick again.",
+		"network": "This needs a connection. Check it and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't link you to the group. Try again.",
+		"errors": {
+			"min2": "Use at least 2 characters.",
+			"max50": "Use at most 50 characters.",
+			"duplicateParticipantName": "Someone in the group already has this name.",
+			"groupFull": "The group is full: it can have at most 100 participants.",
+			"chooseParticipant": "Choose who you are.",
+			"invalid": "Check this field."
+		}
+	},
+	"Common": {
+		"cancel": "Cancel",
+		"close": "Close",
+		"back": "Back",
+		"delete": "Delete",
+		"loading": "Loading",
+		"tryAgain": "Try again",
+		"somethingWrong": "Something went wrong"
+	},
+	"ConfirmEmailChangePage": {
+		"title": "Confirm your new email",
+		"description": "Enter your password to make {email} your sign-in address.",
+		"password": "Your password",
+		"submit": "Confirm new email",
+		"doneTitle": "Email changed",
+		"doneSignedIn": "You now sign in with {email}. This device stays signed in.",
+		"doneSignedOut": "Sign in with your new address.",
+		"signIn": "Sign in",
+		"invalidTitle": "This link has expired",
+		"invalid": "The link is invalid, already used or too old. Ask for a new one from your account.",
+		"account": "Go to your account",
+		"required": "Enter your password.",
+		"wrong": "Wrong password.",
+		"offline": "You're offline. Confirming needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't confirm the change. Try again."
+	},
+	"ConfirmPasswordResetPage": {
+		"title": "Choose a new password",
+		"description": "It replaces your old one, and signs you out everywhere else.",
+		"password": "New password",
+		"passwordHelp": "{min} to {max} characters.",
+		"passwordConfirm": "Confirm new password",
+		"submit": "Change password",
+		"done": "Password changed. Sign in with your new password.",
+		"invalidTitle": "This link has expired",
+		"invalid": "The link is invalid, already used or too old. Ask for a new one.",
+		"newLink": "Send a new link",
+		"offline": "You're offline. Changing a password needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't change the password. Try again.",
+		"errors": {
+			"passwordTooShort": "Use at least {min} characters.",
+			"passwordTooLong": "Use at most {max} characters.",
+			"passwordMismatch": "The passwords don't match."
+		}
+	},
+	"ConfirmVerificationPage": {
+		"pending": "Confirming your email…",
+		"doneTitle": "Email confirmed",
+		"doneSignedIn": "You're all set.",
+		"doneSignedOut": "Sign in to start splitting.",
+		"signIn": "Sign in",
+		"invalidTitle": "This link has expired",
+		"invalid": "The link is invalid, already used or too old. Send yourself a new one.",
+		"newLink": "Send a new link",
+		"networkTitle": "Couldn't reach the server",
+		"network": "Check your connection and try again."
+	},
+	"ConflictDialog": {
+		"staleTitle": "Someone changed this expense too",
+		"staleDescription": "You and someone else both changed it. Choose which version to keep. Highlighted rows differ.",
+		"deletedTitle": "Someone deleted this expense",
+		"deletedDescription": "You edited an expense that has since been deleted. You can add your version back as a new expense, or let it go.",
+		"mine": "Mine",
+		"theirs": "Theirs",
+		"keepMine": "Keep mine",
+		"takeTheirs": "Take theirs",
+		"edit": "Edit",
+		"restore": "Restore as new expense",
+		"discard": "Discard my change",
+		"deletedBody": "This expense no longer exists on the server.",
+		"field": "Field"
+	},
+	"ConflictView": {
+		"fields": {
+			"title": "Title",
+			"expense_date": "Date",
+			"amount": "Amount",
+			"category": "Category",
+			"paid_by": "Paid by",
+			"is_reimbursement": "Reimbursement",
+			"split_mode": "Split",
+			"paid_for": "Paid for",
+			"notes": "Notes"
+		},
+		"split": {
+			"EVENLY": "Evenly",
+			"BY_SHARES": "By shares",
+			"BY_PERCENTAGE": "By percentage",
+			"BY_AMOUNT": "By amount"
+		},
+		"yes": "Yes",
+		"no": "No"
+	},
+	"ConnectivityStatus": {
+		"offline": "Offline",
+		"offlineWithChanges": "Offline, {changes}",
+		"syncing": "Syncing",
+		"waiting": "{count, plural, one {# change waiting} other {# changes waiting}}",
+		"synced": "Synced",
+		"ariaLabel": "Sync status: {label}"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continue"
+		}
+	},
+	"CreatePage": {
+		"title": "Add expense",
+		"save": "Add expense",
+		"saved": "Expense added",
+		"defaultNotSaved": "The expense was added, but your default split could not be saved."
+	},
+	"CurrencySelect": {
+		"customHint": "your own symbol",
+		"search": "Search by name, code or symbol",
+		"empty": "No currency found."
+	},
+	"DangerSection": {
+		"title": "Delete account",
+		"description": "Removes your account for good. Your expenses and balances stay in your groups, under your name as a guest.",
+		"action": "Delete my account",
+		"offline": "Deleting your account needs a connection.",
+		"dialogTitle": "Delete your account?",
+		"dialogDescription": "This cannot be undone. Enter your password to confirm.",
+		"consequenceLeave": "You leave every group. Your participant stays, as a guest, so expenses and balances do not change.",
+		"consequenceOwner": "In a group you own, the member who joined first takes over as owner.",
+		"alone": "These groups have no one else in them, so they are deleted with everything in them: {names}.",
+		"confirm": "Delete account",
+		"done": "Your account was deleted"
+	},
+	"EditPage": {
+		"saved": "Expense saved",
+		"deleted": "Expense deleted",
+		"defaultNotSaved": "The expense was saved, but your default split could not be saved.",
+		"latest": "This is the latest of a recurring expense. Changes apply to the occurrences made from now on.",
+		"older": "This was made by a recurring expense. Changing it does not change the schedule.",
+		"manage": "Manage the recurring expense"
+	},
+	"EmailSection": {
+		"title": "Email",
+		"current": "Your sign-in address is",
+		"newEmail": "New email address",
+		"submit": "Send confirmation link",
+		"offline": "Changing your email needs a connection.",
+		"sent": "We sent a link to {email}. Your address changes when you open it, and you sign in with the new one from then on.",
+		"resend": "Send the link again",
+		"resendIn": "Send again in {s}s",
+		"otherAddress": "Use a different address",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many emails sent. Wait a few minutes and try again.",
+		"failed": "Couldn't send the email. Try again.",
+		"errors": {
+			"emailRequired": "Enter the new email address.",
+			"emailInvalid": "Enter a valid email address, like name@example.com.",
+			"validation_invalid_new_email": "Another account already uses this address.",
+			"validation_is_email": "Enter a valid email address, like name@example.com.",
+			"sameAddress": "This is already your address."
+		}
+	},
+	"Errors": {
+		"network": "Couldn't reach the server.",
+		"server": "The server had a problem. It will be tried again.",
+		"rateLimited": "Too many requests. It will be tried again shortly.",
+		"access": "You can't change this group any more: you were removed from it, or it was deleted.",
+		"invalid": "The server did not accept it",
+		"taken": "An expense with this id already exists with different content.",
+		"stale": "Someone else changed this expense first.",
+		"deleted": "Someone deleted this expense.",
+		"retry": "Try again"
+	},
+	"ExpenseCard": {
+		"paidBy": "Paid by {payer} for {paidFor}",
+		"receivedBy": "Received by {payer} for {paidFor}",
+		"everyone": "everyone",
+		"recurring": "Recurring",
+		"yourBalance": "Your balance",
+		"notInvolved": "Not involved",
+		"documents": "{count, plural, one {# document} other {# documents}}"
+	},
+	"ExpenseForm": {
+		"title": "Title",
+		"titlePlaceholder": "e.g. Dinner at the harbour",
+		"date": "Date",
+		"amountField": {
+			"label": "Amount"
+		},
+		"isReimbursementField": {
+			"label": "This is a reimbursement"
+		},
+		"reimbursementHelp": "A payment between participants. It stays out of spending totals.",
+		"categoryField": {
+			"label": "Category"
+		},
+		"noCategory": "No category",
+		"Expense": {
+			"paidByField": {
+				"label": "Paid by"
+			},
+			"paidFor": {
+				"title": "Paid for"
+			},
+			"edit": "Edit expense"
+		},
+		"choose": "Choose…",
+		"notesField": {
+			"label": "Notes"
+		},
+		"saveDefault": "Remember this split for next time",
+		"advanced": "Advanced",
+		"recurrenceSet": "Recurrence is set",
+		"recurrence": "Repeat",
+		"recurrenceHelp": "A new expense is added automatically each period.",
+		"rules": {
+			"NONE": "Never",
+			"DAILY": "Daily",
+			"WEEKLY": "Weekly",
+			"MONTHLY": "Monthly",
+			"YEARLY": "Yearly"
+		},
+		"next": "Next expense on {date}.",
+		"externalReference": "External reference",
+		"copyExternalId": "Copy ID",
+		"copied": "Copied to the clipboard",
+		"copyFailed": "Couldn't copy. Select the text instead.",
+		"DeletePopup": {
+			"label": "Delete",
+			"title": "Delete this expense?"
+		},
+		"deleteDescription": "It is removed from the group and from everyone’s balances.",
+		"failed": "The expense could not be saved. Check your connection and try again.",
+		"decimals": "{digits, plural, =0 {This currency has no decimals.} one {Use at most # decimal.} other {Use at most # decimals.}}",
+		"errors": {
+			"min2": "Use at least 2 characters.",
+			"max200": "Use at most 200 characters.",
+			"max5000": "Use at most 5,000 characters.",
+			"max100": "That is too many.",
+			"invalidDate": "Enter a valid date.",
+			"amountRequired": "Enter an amount.",
+			"invalidNumber": "Enter a number.",
+			"amountTenMillion": "The amount can be at most 10,000,000.",
+			"amountNotZero": "The amount cannot be 0.",
+			"paidByRequired": "Choose who paid.",
+			"paidForMin1": "Choose at least one participant.",
+			"duplicateParticipant": "A participant is listed twice.",
+			"noZeroShares": "Every participant in the split needs a share above 0.",
+			"amountSum": "The amounts must add up to the total.",
+			"percentageSum": "The percentages must add up to 100 %.",
+			"sharesTooLarge": "The shares add up to too much.",
+			"ratePositive": "The rate must be above 0.",
+			"taken": "This expense was already saved.",
+			"invalid": "Check this field."
+		},
+		"blankTitle": "Enter a title.",
+		"selectAll": "Select all",
+		"selectNone": "Select none",
+		"reimbursement": "Reimbursement"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Upcoming",
+			"thisWeek": "This week",
+			"earlierThisMonth": "Earlier this month",
+			"lastMonth": "Last month",
+			"earlierThisYear": "Earlier this year",
+			"lastYear": "Last year",
+			"older": "Older"
+		},
+		"noExpenses": "No expenses yet",
+		"noExpensesHint": "Add the first one and see who owes whom.",
+		"create": "Add expense",
+		"noMatches": "No expenses match “{query}”",
+		"noMatchesHint": "Check the spelling or try a shorter search."
+	},
+	"Expenses": {
+		"title": "Expenses",
+		"ActiveUserModal": {
+			"save": "Save changes"
+		}
+	},
+	"ExpenseSearch": {
+		"placeholder": "Search expenses",
+		"label": "Search expenses by title",
+		"clear": "Clear search"
+	},
+	"ExpensesPage": {
+		"filtered": "Showing the expenses made by {title}",
+		"unknown": "a recurring expense",
+		"clear": "Show all expenses",
+		"series": "View recurring expense"
+	},
+	"ExpensesSwitch": {
+		"label": "Expense views",
+		"recurring": "Recurring",
+		"count": "{n} active"
+	},
+	"ForgotPasswordPage": {
+		"title": "Forgot your password?",
+		"description": "Enter your email and we'll send you a link to choose a new one.",
+		"email": "Email",
+		"submit": "Send reset link",
+		"backToSignIn": "Back to sign in",
+		"sentTitle": "Check your inbox",
+		"sent": "If there is an account for {email}, we sent it a link to reset the password. It is valid for a while, so use it soon.",
+		"spam": "Can't find it? Check your spam folder, or send it again.",
+		"resend": "Send the link again",
+		"resendIn": "Send again in {s}s",
+		"otherAddress": "Use a different email",
+		"offline": "You're offline. Resetting a password needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many emails sent. Wait a few minutes and try again.",
+		"failed": "Couldn't send the email. Try again.",
+		"errors": {
+			"emailRequired": "Enter your email address.",
+			"emailInvalid": "Enter a valid email address, like name@example.com."
+		}
+	},
+	"FormatDialog": {
+		"title": "Regional format",
+		"description": "Choose how amounts and dates are written for you.",
+		"done": "Done"
+	},
+	"FormatSettings": {
+		"locale": "Regional format",
+		"localeHelp": "How numbers, currency and dates are written. It is separate from the language.",
+		"auto": "Auto ({name})",
+		"autoUnknown": "Auto",
+		"display": "Currency display",
+		"displayLabel": "How to show currencies",
+		"symbol": "Symbol",
+		"symbolHint": "The local symbol where the currency is home, the code elsewhere.",
+		"code": "Code",
+		"codeHint": "Always the ISO code, such as EUR. Clearer in groups with several currencies.",
+		"preview": "Preview",
+		"unsynced": "Saved on this device. It reaches your account when you are online."
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Cancel"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Custom"
+		},
+		"NameField": {
+			"label": "Group name"
+		},
+		"namePlaceholder": "e.g. Summer in Lisbon",
+		"informationHelp": "Optional notes everyone in the group can see, like dates or bank details.",
+		"currency": "Currency",
+		"currencyHelp": "Expenses are entered and balances shown in this currency.",
+		"CurrencyField": {
+			"label": "Currency symbol"
+		},
+		"symbolHelp": "Up to 5 characters, like kr or 🪙.",
+		"errors": {
+			"min1": "Enter at least 1 character.",
+			"min2": "Use at least 2 characters.",
+			"max5": "Use at most 5 characters.",
+			"max50": "Use at most 50 characters.",
+			"max10000": "Use at most 10,000 characters.",
+			"max100": "A group can have at most {max} participants.",
+			"currencyCode": "Pick a currency from the list.",
+			"duplicateParticipantName": "Another participant already has this name.",
+			"meRequired": "Choose which participant is you.",
+			"participantInUse": "A participant you removed has expenses, so it cannot be removed. Add them back and save again.",
+			"participantLinked": "A participant you removed is linked to an account, so it cannot be removed. Add them back and save again.",
+			"participantGone": "Someone else removed this participant. Reload the page to see the current list.",
+			"invalid": "Check this field."
+		},
+		"fieldErrors": {
+			"participants": {
+				"min1": "Add at least one participant."
+			},
+			"currency": {
+				"min1": "Enter a symbol."
+			}
+		},
+		"blank": {
+			"name": "Enter a group name.",
+			"currency": "Enter a symbol.",
+			"row": "Enter a name."
+		},
+		"Participants": {
+			"title": "Participants",
+			"add": "Add participant"
+		},
+		"offline": "Saving a group needs a connection."
+	},
+	"GroupLayout": {
+		"title": "{name} · bananasplit",
+		"untitled": "Group · bananasplit"
+	},
+	"GroupRow": {
+		"people": "{n, plural, one {# person} other {# people}}",
+		"lastExpense": "Last expense {date}",
+		"noExpenses": "No expenses yet",
+		"favorite": "Add {name} to favorites",
+		"unfavorite": "Remove {name} from favorites",
+		"menu": "Actions for {name}",
+		"copyInvite": "Copy invite link",
+		"leave": "Leave group",
+		"leaveOffline": "Leaving a group needs a connection."
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "You are owed",
+			"youOwe": "You owe"
+		},
+		"createGroup": "Create group"
+	},
+	"GroupsLayout": {
+		"unavailableTitle": "This group isn't available right now",
+		"unavailable": "It isn't on this device yet and the server can't be reached. Open it once while you're online and it will be here next time.",
+		"deleting": "This group is scheduled for deletion on {date}."
+	},
+	"GroupsPage": {
+		"createOffline": "Creating a group needs a connection.",
+		"emptyTitle": "No groups yet",
+		"emptyHint": "Create a group to start splitting costs, or open an invite link a friend sent you.",
+		"unavailableTitle": "Couldn't load your groups",
+		"unavailableHint": "Check your connection and try again.",
+		"inviteCopied": "Invite link copied",
+		"inviteFailed": "Couldn't copy the link. Copy it from the group's settings instead.",
+		"ownerCannotLeave": "You cannot leave groups you have created.",
+		"leaveTitle": "Leave {name}?",
+		"leaveDescription": "You will lose access to this group. Your expenses stay, and you can rejoin with an invite link.",
+		"leaveConfirm": "Leave group",
+		"left": "You left {name}",
+		"leaveFailed": "Couldn't leave the group. Try again."
+	},
+	"GroupTabs": {
+		"label": "Group sections",
+		"expenses": "Expenses",
+		"balances": "Balances",
+		"stats": "Stats",
+		"activity": "Activity",
+		"information": "Information",
+		"settings": "Settings"
+	},
+	"Header": {
+		"groups": "Groups"
+	},
+	"Information": {
+		"title": "Information"
+	},
+	"InviteLink": {
+		"title": "Invite link",
+		"description": "Anyone with this link can join the group once they have signed in.",
+		"label": "Invite link",
+		"copied": "Link copied",
+		"copyFailed": "Couldn't copy the link. Select it and copy it by hand.",
+		"qr": "QR code",
+		"shareText": "Join {name} on bananasplit",
+		"renew": "New link",
+		"renewOffline": "Creating a new link needs a connection.",
+		"renewTitle": "Create a new invite link?",
+		"renewDescription": "The current link stops working right away. People who already joined stay in the group, but anyone you sent the old link to needs the new one.",
+		"renewConfirm": "Create new link",
+		"renewed": "New invite link created",
+		"renewNetwork": "You're offline. Creating a new link needs a connection.",
+		"renewFailed": "Couldn't create a new link. Try again."
+	},
+	"InvitePage": {
+		"title": "Join {group}",
+		"description": "Your friends added some people already. Are you one of them?",
+		"descriptionNoGuests": "Choose the name the group will see.",
+		"existing": "I am one of these people",
+		"newOption": "I'm not on the list",
+		"newName": "Your name in this group",
+		"submit": "Join group",
+		"memberTitle": "You're already in {group}",
+		"openGroup": "Open the group",
+		"invalidTitle": "This invite link doesn't work",
+		"invalid": "It may be mistyped, or the group created a new link. Ask for a fresh one.",
+		"deletingTitle": "This group is being deleted",
+		"deleting": "It can no longer be joined. Ask the group about it.",
+		"fullTitle": "This group is full",
+		"full": "Every name is taken and a group can have at most 100 participants.",
+		"networkTitle": "Couldn't reach the server",
+		"network": "Joining a group needs a connection. Check it and try again.",
+		"taken": "Someone else just joined as that person. Pick again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't join the group. Try again.",
+		"errors": {
+			"min2": "Use at least 2 characters.",
+			"max50": "Use at most 50 characters.",
+			"duplicateParticipantName": "Someone in the group already has this name.",
+			"groupFull": "The group is full: it can have at most 100 participants.",
+			"chooseParticipant": "Choose who you are.",
+			"invalid": "Check this field."
+		},
+		"offline": "Joining a group needs a connection."
+	},
+	"Landing": {
+		"metaTitle": "bananasplit: share expenses with friends and family",
+		"metaDescription": "Keep track of who paid and who owes what on trips, in flats and at dinners. Split any way, settle up with the fewest payments, and keep working offline.",
+		"hero": {
+			"title": "Share expenses with friends and family",
+			"description": "bananasplit keeps track of who paid for what and who owes whom, so a trip, a flat or a dinner ends with one simple settle-up. Free, open source, and it keeps working when the connection does not."
+		},
+		"actions": {
+			"signIn": "Sign in",
+			"createAccount": "Create account",
+			"openGroups": "Open your groups",
+			"source": "Source on GitHub"
+		},
+		"featuresTitle": "Everything a shared budget needs",
+		"features": {
+			"split": {
+				"title": "Split any way",
+				"body": "Evenly, by shares, by percentage or by exact amounts. Every cent is accounted for, so the totals always add up."
+			},
+			"settle": {
+				"title": "Balances and settle-up",
+				"body": "See who is owed and who owes, and get a short list of payments that squares everyone up."
+			},
+			"offline": {
+				"title": "Works offline",
+				"body": "Add expenses on a train or in a cabin. Your changes wait on the device and sync when you are back online."
+			},
+			"currency": {
+				"title": "Many currencies",
+				"body": "Enter an expense in the currency you paid in and keep the group’s balances in one."
+			},
+			"recurring": {
+				"title": "Recurring expenses",
+				"body": "Rent, subscriptions and the weekly shop add themselves, and you can pause or stop them at any time."
+			},
+			"receipt": {
+				"title": "Scan a receipt",
+				"body": "Photograph a receipt and bananasplit fills in the expense for you to check."
+			},
+			"invite": {
+				"title": "Invite your friends",
+				"body": "Share a link or a QR code. Friends join with their own account, and nothing is lost if someone leaves."
+			}
+		},
+		"stepsTitle": "How it works",
+		"steps": {
+			"create": {
+				"title": "Create a group",
+				"body": "Name it and add the people who share costs."
+			},
+			"add": {
+				"title": "Add expenses",
+				"body": "Say who paid and how it is split. It takes a few taps."
+			},
+			"settle": {
+				"title": "Settle up",
+				"body": "Pay back the suggested amounts and start fresh."
+			}
+		},
+		"closing": {
+			"title": "Split the bill, not the friendship",
+			"description": "Start a group in a minute. No credit card, no ads."
+		},
+		"footer": {
+			"about": "bananasplit is open source and can be hosted by anyone."
+		}
+	},
+	"LightSwitch": {
+		"toggle": "Toggle dark mode"
+	},
+	"LinkParticipantDialog": {
+		"title": "Link a participant",
+		"titleYou": "Who are you in this group?",
+		"description": "Pick the person this account is. Their expenses become the member’s.",
+		"descriptionYou": "Pick the person you are. Their expenses become yours.",
+		"submit": "Link",
+		"choose": "Choose a participant.",
+		"failed": "Couldn't link the participant. Try again."
+	},
+	"LocaleSwitcher": {
+		"label": "Language"
+	},
+	"MemberErrors": {
+		"ownerMustTransfer": "Make someone else the owner before you leave.",
+		"soleOwner": "You're the only member. Deleting the group isn't available yet.",
+		"ownerCannotBeRemoved": "The owner can't be removed.",
+		"participantTaken": "Someone is already linked to that participant.",
+		"userHasParticipant": "This member already has a participant.",
+		"notLinked": "That participant is not linked to an account.",
+		"notMember": "That person is no longer a member of this group.",
+		"alreadyOwner": "That member is already the owner.",
+		"offline": "You're offline. Changing members needs a connection.",
+		"rateLimited": "Too many requests. Wait a moment and try again.",
+		"forbidden": "Only the owner can do this.",
+		"notFound": "That member or participant is no longer in the group. Reload and try again."
+	},
+	"MembersSection": {
+		"title": "Members",
+		"description": "People with an account in this group. Their expenses stay when they leave.",
+		"offline": "You're offline. Changing members needs a connection.",
+		"noParticipant": "No participant yet",
+		"owner": "Owner",
+		"you": "You",
+		"menu": "Actions for {name}",
+		"unnamed": "this member",
+		"actions": {
+			"makeOwner": "Make owner",
+			"remove": "Remove from group",
+			"unlink": "Unlink participant",
+			"unlinkSelf": "Change who I am",
+			"link": "Link participant"
+		},
+		"remove": {
+			"title": "Remove {name}?",
+			"description": "{name} loses access to this group. Their expenses stay{guest, select, yes {, and {name} remains in the group as a guest} other {}}, so balances do not change. They can rejoin with an invite link.",
+			"confirm": "Remove",
+			"done": "{name} was removed",
+			"failed": "Couldn't remove the member. Try again."
+		},
+		"makeOwner": {
+			"title": "Make {name} the owner?",
+			"description": "The owner can remove members, make a new invite link and hand the group over. You stay a member, but lose these rights.",
+			"confirm": "Make owner",
+			"done": "{name} is now the owner",
+			"failed": "Couldn't change the owner. Try again."
+		},
+		"unlink": {
+			"title": "Unlink {name}'s account?",
+			"titleYou": "Change who you are?",
+			"description": "{name} stays in the group as a guest with all their expenses. The member keeps access, with no participant until they or you pick one.",
+			"descriptionYou": "You stay in the group. {name} becomes a guest with all their expenses, and you choose who you are again.",
+			"confirm": "Unlink",
+			"done": "Participant unlinked",
+			"failed": "Couldn't unlink the participant. Try again."
+		},
+		"link": {
+			"done": "Participant linked",
+			"failed": "Couldn't link the participant. Try again."
+		}
+	},
+	"Navbar": {
+		"groups": "Groups",
+		"userMenu": "User menu",
+		"account": "Account",
+		"regionalFormat": "Regional format",
+		"about": "About bananasplit",
+		"install": "Install app",
+		"addToHomeScreen": "Add to Home Screen",
+		"signOut": "Sign out",
+		"signOutTitle": "Sign out with unsynced changes?",
+		"signOutDescription": "{count, plural, one {{changes} on this device has not reached the server. Signing out discards it for good.} other {{changes} on this device have not reached the server. Signing out discards them for good.}}",
+		"discard": "Discard and sign out",
+		"stay": "Stay signed in"
+	},
+	"NewPage": {
+		"title": "New group",
+		"description": "Add everyone who shares costs. Friends can join later with an invite link.",
+		"network": "Couldn't reach the server. Creating a group needs a connection.",
+		"rateLimited": "Too many requests. Wait a moment and try again.",
+		"failed": "Couldn't create the group. Try again."
+	},
+	"NotFound": {
+		"title": "Page not found",
+		"description": "This page doesn't exist.",
+		"home": "Go home"
+	},
+	"OnlineOnly": {
+		"reason": "This needs a connection.",
+		"note": "You're offline. {reason}"
+	},
+	"Outbox": {
+		"added": "Added {title}",
+		"edited": "Edited {title}",
+		"deleted": "Deleted {title}"
+	},
+	"PageTitle": {
+		"groups": "Groups · bananasplit",
+		"settings": "Settings · bananasplit",
+		"information": "Information · bananasplit",
+		"activity": "Activity · bananasplit",
+		"expenses": "Expenses · bananasplit",
+		"balances": "Balances · bananasplit",
+		"stats": "Stats · bananasplit",
+		"newGroup": "New group · bananasplit",
+		"joinAGroup": "Join a group · bananasplit",
+		"chooseANewPassword": "Choose a new password · bananasplit",
+		"confirmEmail": "Confirm email · bananasplit",
+		"checkYourInbox": "Check your inbox · bananasplit",
+		"register": "Register · bananasplit",
+		"confirmNewEmail": "Confirm new email · bananasplit",
+		"forgotPassword": "Forgot password · bananasplit",
+		"signIn": "Sign in · bananasplit",
+		"signingOut": "Signing out · bananasplit",
+		"notFound": "Not found · bananasplit",
+		"styleGuide": "Style guide · bananasplit"
+	},
+	"ParticipantNote": {
+		"you": "You",
+		"member": "Member",
+		"guest": "Guest",
+		"linked": "Linked to an account, so it cannot be removed.",
+		"hasExpenses": "Has expenses, so it cannot be removed."
+	},
+	"ParticipantsEditor": {
+		"meHint": "Pick the one that is you.",
+		"name": "Participant {n}",
+		"thisParticipant": "This participant",
+		"unnamed": "participant",
+		"isMe": "{name} is me",
+		"up": "Move {name} up",
+		"down": "Move {name} down",
+		"remove": "Remove {name}",
+		"full": "A group can have at most {max} participants."
+	},
+	"PasswordConfirmDialog": {
+		"password": "Your password",
+		"required": "Enter your password.",
+		"wrong": "Wrong password.",
+		"offline": "You're offline. This needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Something went wrong. Try again."
+	},
+	"PasswordSection": {
+		"title": "Password",
+		"description": "Changing it signs you out on your other devices.",
+		"current": "Current password",
+		"next": "New password",
+		"nextHelp": "{min} to {max} characters.",
+		"confirm": "Confirm new password",
+		"submit": "Change password",
+		"done": "Password changed. Your other devices were signed out.",
+		"offline": "Changing your password needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't change the password. Try again.",
+		"errors": {
+			"passwordRequired": "Enter your current password.",
+			"passwordTooShort": "Use at least {min} characters.",
+			"passwordTooLong": "Use at most {max} characters.",
+			"passwordMismatch": "The passwords don't match.",
+			"wrongPassword": "Wrong password."
+		}
+	},
+	"ProfileSection": {
+		"title": "Profile",
+		"description": "Your account name. In each group you appear under the name of your participant.",
+		"name": "Name",
+		"language": "Language",
+		"save": "Save profile",
+		"saved": "Profile saved",
+		"offline": "Saving your profile needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many requests. Wait a moment and try again.",
+		"failed": "Couldn't save your profile. Try again.",
+		"errors": {
+			"nameRequired": "Enter your name.",
+			"nameTooLong": "Use at most {max} characters."
+		}
+	},
+	"PwaHost": {
+		"updateAvailable": "New version available",
+		"reload": "Reload",
+		"title": "Add bananasplit to your Home Screen",
+		"description": "Installed, it opens like an app, works offline, and your data stays on this device instead of being cleared by Safari after a week of not visiting.",
+		"step1": "Tap the Share button in the browser's toolbar.",
+		"step2": "Choose “Add to Home Screen”.",
+		"step3": "Tap “Add”, then open bananasplit from your Home Screen.",
+		"gotIt": "Got it"
+	},
+	"QrCodeDialog": {
+		"title": "Invite with a QR code",
+		"description": "Scan this with a phone camera to join {name}.",
+		"alt": "QR code of the invite link for {name}",
+		"failed": "Couldn't create the QR code. Copy the link instead."
+	},
+	"ReauthDialog": {
+		"title": "Sign in again",
+		"description": "Your session needs renewing before bananasplit can sync. Sign in as {email} to carry on. Nothing on this device is lost.",
+		"password": "Password",
+		"passwordRequired": "Enter your password.",
+		"submit": "Sign in",
+		"offline": "You're offline. Signing in needs a connection.",
+		"wrong": "Wrong password.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't sign in. Try again.",
+		"other": "Use a different account",
+		"otherTitle": "Sign in as someone else?",
+		"otherConfirm": "Discard and sign out",
+		"otherCancel": "Stay signed in",
+		"otherDescription": "{count, plural, one {This device has {changes} that has not reached the server. Signing out discards it for good, along with the data stored for this account.} other {This device has {changes} that have not reached the server. Signing out discards them for good, along with the data stored for this account.}}",
+		"otherDescriptionClean": "Signing out removes the data stored on this device for this account. You can sync it again by signing back in."
+	},
+	"RecurringPage": {
+		"title": "Recurring · bananasplit",
+		"unknownTitle": "Deleted expense",
+		"summary": {
+			"label": "Active recurring cost",
+			"month": "per month",
+			"year": "per year",
+			"series": "{n, plural, one {# active series} other {# active series}}"
+		},
+		"filterLabel": "Show",
+		"filters": {
+			"active": "Active",
+			"paused": "Paused",
+			"ended": "Ended",
+			"all": "All"
+		},
+		"sortLabel": "Sort by",
+		"sorts": {
+			"next": "Next occurrence",
+			"name": "Name",
+			"amount": "Amount"
+		},
+		"offline": "You're offline. You can read this list, but pausing, resuming and stopping need a connection.",
+		"empty": {
+			"active": {
+				"title": "No active recurring expenses",
+				"hint": "Open the Advanced section of an expense and choose how often it repeats."
+			},
+			"paused": {
+				"title": "Nothing is paused",
+				"hint": "Paused recurring expenses show up here."
+			},
+			"ended": {
+				"title": "Nothing has ended",
+				"hint": "Recurring expenses you stop show up here."
+			},
+			"all": {
+				"title": "No recurring expenses yet",
+				"hint": "Open the Advanced section of an expense and choose how often it repeats."
+			}
+		},
+		"pause": {
+			"done": "{name} is paused",
+			"failed": "Couldn't pause it. Try again."
+		},
+		"resume": {
+			"done": "{name} is active again",
+			"failed": "Couldn't resume it. Try again."
+		},
+		"stop": {
+			"title": "Stop {name} for good?",
+			"description": "No more expenses will be made and it cannot be resumed. The expenses already made stay in the group.",
+			"confirm": "Stop for good",
+			"done": "{name} was stopped",
+			"failed": "Couldn't stop it. Try again."
+		}
+	},
+	"RecurringRow": {
+		"menu": "Actions for {title}",
+		"offline": "This needs a connection.",
+		"next": "Next",
+		"due": "due now",
+		"lastCreated": "Last created",
+		"occurrences": "{n, plural, one {# expense so far} other {# expenses so far}}",
+		"endedOn": "Ended",
+		"createdBy": "Created by {name}",
+		"paidBy": "Paid by {payer} for {paidFor}",
+		"receivedBy": "Received by {payer} for {paidFor}",
+		"actions": {
+			"edit": "Edit latest expense",
+			"occurrences": "View expenses",
+			"pause": "Pause",
+			"resume": "Resume",
+			"stop": "Stop for good"
+		}
+	},
+	"RegisterPage": {
+		"title": "Create your account",
+		"description": "Split expenses with friends, on any device.",
+		"name": "Name",
+		"nameHelp": "Shown to people in your groups.",
+		"email": "Email",
+		"password": "Password",
+		"passwordHelp": "{min} to {max} characters.",
+		"passwordConfirm": "Confirm password",
+		"submit": "Create account",
+		"haveAccount": "Already have an account?",
+		"signIn": "Sign in",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"offline": "You're offline. Creating an account needs a connection.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't create the account. Try again.",
+		"errors": {
+			"nameRequired": "Enter your name.",
+			"nameTooLong": "Use at most 50 characters.",
+			"emailRequired": "Enter your email address.",
+			"emailInvalid": "Enter a valid email address, like name@example.com.",
+			"emailTaken": "This email can't be used to register. Try signing in instead.",
+			"passwordTooShort": "Use at least {min} characters.",
+			"passwordTooLong": "Use at most {max} characters.",
+			"passwordMismatch": "The passwords don't match.",
+			"invalid": "Check this field."
+		}
+	},
+	"ResumeSeriesDialog": {
+		"heading": "Resume {name}?",
+		"description": "Some occurrences came due while it was paused. What should happen to them?",
+		"skip": "Skip them",
+		"skipHint": "The next expense is the first one on or after today. This is the usual choice.",
+		"catchUp": "Add them now",
+		"catchUpHint": "One expense for each missed period is added, with its original date.",
+		"confirm": "Resume"
+	},
+	"SeriesErrors": {
+		"ended": "This recurring expense has ended and cannot be changed.",
+		"empty": "There is no expense left to repeat, so it cannot be resumed.",
+		"offline": "You're offline. Changing a recurring expense needs a connection.",
+		"rateLimited": "Too many requests. Wait a moment and try again.",
+		"notFound": "That recurring expense no longer exists. Reload and try again."
+	},
+	"SessionBanner": {
+		"message": "Sign in again to sync your changes.",
+		"detail": "You can keep working. Changes stay on this device until you do.",
+		"action": "Sign in"
+	},
+	"SessionsSection": {
+		"title": "Sessions",
+		"description": "Signed in on a device you no longer use, or lost one? This ends every session of your account everywhere else. This device stays signed in.",
+		"action": "Sign out everywhere",
+		"offline": "Signing out everywhere needs a connection.",
+		"dialogTitle": "Sign out everywhere?",
+		"dialogDescription": "Every other device is signed out and has to sign in again. Anything it has not synced yet stays on that device until then.",
+		"confirm": "Sign out everywhere",
+		"done": "Signed out everywhere else"
+	},
+	"SettingsPage": {
+		"formTitle": "Group",
+		"saved": "Group saved",
+		"network": "Couldn't reach the server. Saving a group needs a connection.",
+		"rateLimited": "Too many requests. Wait a moment and try again.",
+		"failed": "Couldn't save the group. Try again.",
+		"currencyWarning": "Changing the currency does not convert existing expenses. Their amounts stay as entered and are shown in the new currency.",
+		"leave": {
+			"title": "Leave group",
+			"description": "You lose access to this group. Your expenses stay, and your participant remains in the group as a guest. You can rejoin with an invite link.",
+			"ownerDescription": "You own this group. Make another member the owner before you leave: use the menu next to their name in Members.",
+			"button": "Leave group",
+			"offline": "Leaving a group needs a connection.",
+			"confirmTitle": "Leave {name}?",
+			"confirm": "Leave group",
+			"failed": "Couldn't leave the group. Try again."
+		}
+	},
+	"Share": {
+		"copyLink": "Copy link"
+	},
+	"SignInPage": {
+		"title": "Welcome back",
+		"description": "Sign in to see your groups and balances.",
+		"email": "Email",
+		"password": "Password",
+		"forgot": "Forgot your password?",
+		"submit": "Sign in",
+		"noAccount": "New to bananasplit?",
+		"register": "Create an account",
+		"invalidCredentials": "Invalid email or password.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"offline": "You're offline. Signing in needs a connection.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't sign in. Try again.",
+		"errors": {
+			"emailRequired": "Enter your email address.",
+			"emailInvalid": "Enter a valid email address, like name@example.com.",
+			"passwordRequired": "Enter your password."
+		}
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Evenly",
+			"BY_SHARES": "By shares",
+			"BY_PERCENTAGE": "By percentage",
+			"BY_AMOUNT": "By amount"
+		},
+		"splitMode": "Split",
+		"splitEvenly": "Split evenly",
+		"owes": "Owes",
+		"shares": "Shares for {name}",
+		"percentage": "Percentage for {name}",
+		"amount": "Amount for {name}",
+		"percentTotal": "Total",
+		"remaining": "Left to assign",
+		"over": "Over by"
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Share"
+		}
+	},
+	"StatusChip": {
+		"active": "Active",
+		"paused": "Paused",
+		"ended": "Ended",
+		"pending": "Not synced",
+		"automatic": "Automatic",
+		"failed": "Needs attention",
+		"conflict": "Conflict"
+	},
+	"Stub": {
+		"information": "The Information tab comes in bananasplit#28.",
+		"activity": "The Activity tab comes in bananasplit#34.",
+		"stats": "The Stats tab comes in bananasplit#33."
+	},
+	"Sync": {
+		"unsyncedChanges": "{count, plural, one {# unsynced change} other {# unsynced changes}}"
+	},
+	"SyncSheet": {
+		"title": "Sync status",
+		"description": "Changes made on this device are kept here until the server has them.",
+		"online": "Connected",
+		"offline": "You're offline. Changes are saved on this device and sync when you're back online.",
+		"reauth": "Sign in again to sync your changes.",
+		"signIn": "Sign in",
+		"lastSynced": "Last synced",
+		"never": "Not yet",
+		"waiting": "Waiting to sync",
+		"nothing": "Nothing is waiting. Everything on this device is on the server.",
+		"syncNow": "Sync now",
+		"syncing": "Syncing…",
+		"retryNow": "Retry now",
+		"discard": "Discard",
+		"resolve": "Resolve",
+		"fix": "Fix in form",
+		"willRetry": "Will try again.",
+		"discardTitle": "Discard this change?",
+		"discardDescription": "“{label}” will be removed from this device and never reach the server."
+	},
+	"VerifyEmailPage": {
+		"title": "Check your inbox",
+		"sentTo": "We sent a link to {email}. Open it to finish setting up your account.",
+		"sentGeneric": "We sent you a link. Open it to finish setting up your account.",
+		"spam": "Can't find it? Check your spam folder, or send it again.",
+		"resend": "Send the link again",
+		"resendIn": "Send again in {s}s",
+		"resent": "Sent. It can take a minute to arrive.",
+		"continue": "I've confirmed my email",
+		"notYet": "Your email isn't confirmed yet. Open the link in the email first.",
+		"otherAccount": "Use a different account",
+		"backToSignIn": "Back to sign in",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many emails sent. Wait a few minutes and try again.",
+		"failed": "Couldn't send the email. Try again."
+	}
+}

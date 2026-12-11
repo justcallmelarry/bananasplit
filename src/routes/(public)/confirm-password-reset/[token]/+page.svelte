@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { CircleX } from '@lucide/svelte';
@@ -16,34 +17,14 @@
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 	import { PASSWORD } from '#lib/rules.js';
 
-	const t = {
-		title: 'Choose a new password',
-		description: 'It replaces your old one, and signs you out everywhere else.',
-		password: 'New password',
-		passwordHelp: `${PASSWORD.min} to ${PASSWORD.max} characters.`,
-		passwordConfirm: 'Confirm new password',
-		submit: 'Change password',
-		done: 'Password changed. Sign in with your new password.',
-		invalidTitle: 'This link has expired',
-		invalid: 'The link is invalid, already used or too old. Ask for a new one.',
-		newLink: 'Send a new link',
-		offline: "You're offline. Changing a password needs a connection.",
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't change the password. Try again.",
-		errors: {
-			passwordTooShort: `Use at least ${PASSWORD.min} characters.`,
-			passwordTooLong: `Use at most ${PASSWORD.max} characters.`,
-			passwordMismatch: "The passwords don't match."
-		} as Record<string, string>
-	};
-
 	let values = $state({ password: '', passwordConfirm: '' });
 	let errors = $state<Record<string, string>>({});
 	let submitting = $state(false);
 	let tokenRejected = $state(false);
 
-	const message = (key: string | undefined) => (key ? (t.errors[key] ?? '') : '');
+	const LIMITS = { min: PASSWORD.min, max: PASSWORD.max };
+	const message = (key: string | undefined) =>
+		key ? (mTry(`ConfirmPasswordResetPage.errors.${key}`, LIMITS) ?? '') : '';
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -60,41 +41,52 @@
 				parsed.data.password,
 				parsed.data.passwordConfirm
 			);
-			toast.success(t.done);
+			toast.success(m('ConfirmPasswordResetPage.done'));
 			await goto('/sign-in', { replace: true });
 		} catch (err) {
 			const codes = pbFieldCodes(err);
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
+			if (isNetworkError(err)) toast.error(m('ConfirmPasswordResetPage.network'));
+			else if (isRateLimited(err)) toast.error(m('ConfirmPasswordResetPage.rateLimited'));
 			else if (codes.token) tokenRejected = true;
 			else if (codes.password) {
 				// The client already checked the length; this is the server disagreeing.
 				errors = { password: 'passwordTooShort' };
 				values.passwordConfirm = '';
-			} else toast.error(t.failed);
+			} else toast.error(m('ConfirmPasswordResetPage.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Choose a new password · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.chooseANewPassword')}</title></svelte:head>
 
 {#if tokenRejected}
-	<AuthCard title={t.invalidTitle} description={t.invalid}>
+	<AuthCard
+		title={m('ConfirmPasswordResetPage.invalidTitle')}
+		description={m('ConfirmPasswordResetPage.invalid')}
+	>
 		<div class="flex flex-col items-center gap-4">
 			<CircleX class="size-10 text-destructive" aria-hidden="true" />
-			<Button size="lg" class="w-full" href="/forgot-password">{t.newLink}</Button>
+			<Button size="lg" class="w-full" href="/forgot-password">
+				{m('ConfirmPasswordResetPage.newLink')}
+			</Button>
 		</div>
 	</AuthCard>
 {:else}
-	<AuthCard title={t.title} description={t.description}>
+	<AuthCard
+		title={m('ConfirmPasswordResetPage.title')}
+		description={m('ConfirmPasswordResetPage.description')}
+	>
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-			{#if !connectivity.online}<InlineError message={t.offline} />{/if}
+			{#if !connectivity.online}<InlineError message={m('ConfirmPasswordResetPage.offline')} />{/if}
 			<FormField
 				id="password"
-				label={t.password}
-				description={t.passwordHelp}
+				label={m('ConfirmPasswordResetPage.password')}
+				description={m('ConfirmPasswordResetPage.passwordHelp', {
+					min: PASSWORD.min,
+					max: PASSWORD.max
+				})}
 				error={message(errors.password)}
 			>
 				{#snippet children({ id, invalid, describedBy })}
@@ -110,7 +102,7 @@
 			</FormField>
 			<FormField
 				id="password-confirm"
-				label={t.passwordConfirm}
+				label={m('ConfirmPasswordResetPage.passwordConfirm')}
 				error={message(errors.passwordConfirm)}
 			>
 				{#snippet children({ id, invalid, describedBy })}
@@ -126,7 +118,7 @@
 			</FormField>
 			<Button type="submit" size="lg" class="w-full" disabled={submitting || !connectivity.online}>
 				{#if submitting}<Spinner />{/if}
-				{t.submit}
+				{m('ConfirmPasswordResetPage.submit')}
 			</Button>
 		</form>
 	</AuthCard>

@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "Балансы",
+		"Reimbursements": {
+			"title": "Предложенные возмещения"
+		}
+	},
+	"Common": {
+		"cancel": "Отмена",
+		"delete": "Удалить"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Сумма",
+			"category": "Категория",
+			"paid_by": "Оплативший",
+			"is_reimbursement": "Возмещение",
+			"paid_for": "Участники",
+			"notes": "Заметки"
+		},
+		"split": {
+			"EVENLY": "Равный"
+		},
+		"yes": "Удалить"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Продолжить"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "все"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Сумма"
+		},
+		"isReimbursementField": {
+			"label": "Этот расход является возмещением"
+		},
+		"categoryField": {
+			"label": "Категория"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Оплативший"
+			},
+			"paidFor": {
+				"title": "Участники"
+			},
+			"edit": "Изменить расход"
+		},
+		"notesField": {
+			"label": "Заметки"
+		},
+		"rules": {
+			"DAILY": "Ежедневно",
+			"WEEKLY": "Еженедельно",
+			"MONTHLY": "Ежемесячно",
+			"YEARLY": "Ежегодно"
+		},
+		"DeletePopup": {
+			"label": "Удалить",
+			"title": "Удалить этот расход?"
+		},
+		"selectAll": "Выбрать всех",
+		"selectNone": "Выбрать никого",
+		"reimbursement": "Возмещение"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Будущее",
+			"thisWeek": "На этой неделе",
+			"earlierThisMonth": "Ранее в этом месяце",
+			"lastMonth": "В прошлом месяце",
+			"earlierThisYear": "Ранее в этом году",
+			"lastYear": "В прошлом году",
+			"older": "Очень давно"
+		}
+	},
+	"Expenses": {
+		"title": "Расходы",
+		"ActiveUserModal": {
+			"save": "Сохранить изменения"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Отмена"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Пользовательская"
+		},
+		"NameField": {
+			"label": "Название группы"
+		},
+		"CurrencyField": {
+			"label": "Символ валюты"
+		},
+		"errors": {
+			"duplicateParticipantName": "Участник с таким именем уже существует."
+		},
+		"Participants": {
+			"title": "Участники",
+			"add": "Добавить участника"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Вам должны",
+			"youOwe": "Вы должны"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Расходы",
+		"balances": "Балансы",
+		"stats": "Статистика",
+		"activity": "Активность",
+		"information": "Информация",
+		"settings": "Настройки"
+	},
+	"Header": {
+		"groups": "Группы"
+	},
+	"Information": {
+		"title": "Информация"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Регулярные расходы"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Группы"
+	},
+	"PwaHost": {
+		"reload": "Обновить"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Сумма"
+		}
+	},
+	"Share": {
+		"copyLink": "Копировать ссылку"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Равный"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Доля"
+		}
+	}
+}

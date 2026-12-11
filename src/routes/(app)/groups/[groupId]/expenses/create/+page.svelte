@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
@@ -18,14 +19,6 @@
 	import { newRecordId } from '#lib/records.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
-
-	const t = {
-		title: 'Add expense',
-		save: 'Add expense',
-		saved: 'Expense added',
-		reimbursement: 'Reimbursement',
-		defaultNotSaved: 'The expense was added, but your default split could not be saved.'
-	};
 
 	const context = getGroupContext();
 	const store = $derived(context.store);
@@ -52,7 +45,7 @@
 				...payment,
 				participants: store.participants,
 				today: todayDateOnly(),
-				title: t.reimbursement,
+				title: m('ExpenseForm.reimbursement'),
 				context: draftContext
 			});
 		}
@@ -74,25 +67,25 @@
 					default_splitting: splittingOptionsOf(values)
 				});
 			} catch {
-				toast.warning(t.defaultNotSaved);
+				toast.warning(m('CreatePage.defaultNotSaved'));
 			}
 		}
-		toast.success(t.saved);
+		toast.success(m('CreatePage.saved'));
 		await goto(listHref);
 	}
 </script>
 
-<svelte:head><title>{t.title} · bananasplit</title></svelte:head>
+<svelte:head><title>{m('CreatePage.title')} · bananasplit</title></svelte:head>
 
 {#if currency && initial}
-	<PageHeader title={t.title} back={listHref} />
+	<PageHeader title={m('CreatePage.title')} back={listHref} />
 	<ExpenseForm
 		{initial}
 		{expenseId}
 		{currency}
 		participants={store.participants}
 		categories={repo.groups.categories}
-		submitLabel={t.save}
+		submitLabel={m('CreatePage.save')}
 		cancelHref={listHref}
 		onsubmit={submit}
 	/>

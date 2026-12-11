@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { confirmPasswordSchema } from '#lib/auth-schemas.js';
 	import FormField from '#lib/components/app/form-field.svelte';
@@ -33,17 +34,6 @@
 		onConfirm: (password: string) => Promise<void>;
 	} = $props();
 
-	const t = {
-		password: 'Your password',
-		cancel: 'Cancel',
-		required: 'Enter your password.',
-		wrong: 'Wrong password.',
-		offline: "You're offline. This needs a connection.",
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: 'Something went wrong. Try again.'
-	};
-
 	let password = $state('');
 	let fieldError = $state('');
 	let error = $state('');
@@ -61,7 +51,7 @@
 		event.preventDefault();
 		const parsed = confirmPasswordSchema.safeParse({ password });
 		if (!parsed.success) {
-			fieldError = t.required;
+			fieldError = m('PasswordConfirmDialog.required');
 			return;
 		}
 		fieldError = '';
@@ -71,12 +61,12 @@
 			await onConfirm(parsed.data.password);
 			open = false;
 		} catch (err) {
-			if (isNetworkError(err)) error = t.network;
-			else if (isRateLimited(err)) error = t.rateLimited;
+			if (isNetworkError(err)) error = m('PasswordConfirmDialog.network');
+			else if (isRateLimited(err)) error = m('PasswordConfirmDialog.rateLimited');
 			else if (pbFieldCodes(err).password) {
-				fieldError = t.wrong;
+				fieldError = m('PasswordConfirmDialog.wrong');
 				password = '';
-			} else error = t.failed;
+			} else error = m('PasswordConfirmDialog.failed');
 		} finally {
 			submitting = false;
 		}
@@ -91,9 +81,13 @@
 		</Dialog.Header>
 		{@render details?.()}
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-			{#if !connectivity.online}<InlineError message={t.offline} />{/if}
+			{#if !connectivity.online}<InlineError message={m('PasswordConfirmDialog.offline')} />{/if}
 			{#if error}<InlineError message={error} />{/if}
-			<FormField id="confirm-password" label={t.password} error={fieldError}>
+			<FormField
+				id="confirm-password"
+				label={m('PasswordConfirmDialog.password')}
+				error={fieldError}
+			>
 				{#snippet children({ id, invalid, describedBy })}
 					<Input
 						{id}
@@ -106,7 +100,9 @@
 				{/snippet}
 			</FormField>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (open = false)}>{t.cancel}</Button>
+				<Button type="button" variant="outline" onclick={() => (open = false)}>
+					{m('GroupForm.Settings.cancel')}
+				</Button>
 				<Button
 					type="submit"
 					variant={destructive ? 'destructive' : 'default'}

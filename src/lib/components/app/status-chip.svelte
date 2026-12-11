@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m } from '#lib/i18n/index.svelte.js';
 	export type Status =
 		'active' | 'paused' | 'ended' | 'pending' | 'automatic' | 'failed' | 'conflict';
 </script>
@@ -23,13 +24,13 @@
 	}: { status: Status; label?: string; class?: string } = $props();
 
 	const styles = {
-		active: { icon: CircleCheck, text: 'Active', class: 'text-success' },
-		paused: { icon: CirclePause, text: 'Paused', class: 'text-warning' },
-		ended: { icon: CircleStop, text: 'Ended', class: 'text-muted-foreground' },
-		pending: { icon: CircleDashed, text: 'Not synced', class: 'text-pending' },
-		automatic: { icon: Repeat, text: 'Automatic', class: 'text-automatic' },
-		failed: { icon: CircleAlert, text: 'Needs attention', class: 'text-destructive' },
-		conflict: { icon: GitMerge, text: 'Conflict', class: 'text-warning' }
+		active: { icon: CircleCheck, class: 'text-success' },
+		paused: { icon: CirclePause, class: 'text-warning' },
+		ended: { icon: CircleStop, class: 'text-muted-foreground' },
+		pending: { icon: CircleDashed, class: 'text-pending' },
+		automatic: { icon: Repeat, class: 'text-automatic' },
+		failed: { icon: CircleAlert, class: 'text-destructive' },
+		conflict: { icon: GitMerge, class: 'text-warning' }
 	} as const;
 	const style = $derived(styles[status]);
 </script>
@@ -42,5 +43,5 @@
 	)}
 >
 	<style.icon class="size-3" aria-hidden="true" />
-	{label ?? style.text}
+	{label ?? m(`StatusChip.${status}`)}
 </span>

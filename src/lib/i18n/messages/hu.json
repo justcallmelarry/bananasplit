@@ -1,0 +1,140 @@
+{
+	"Balances": {
+		"title": "Egyenlegek",
+		"Reimbursements": {
+			"title": "Javasolt költségtérítés"
+		}
+	},
+	"Common": {
+		"cancel": "Mégse",
+		"delete": "Törlés",
+		"tryAgain": "Próbáld újra",
+		"somethingWrong": "Valami elromlott"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Összeg",
+			"category": "Kategória",
+			"paid_by": "Fizette:",
+			"is_reimbursement": "Költségtérítés",
+			"paid_for": "Részére:",
+			"notes": "Megjegyzések"
+		},
+		"split": {
+			"EVENLY": "Egyenlő arányban"
+		},
+		"yes": "Igen"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Folytatás"
+		}
+	},
+	"Errors": {
+		"retry": "Próbáld újra"
+	},
+	"ExpenseCard": {
+		"everyone": "mindenki"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Összeg"
+		},
+		"isReimbursementField": {
+			"label": "Ez egy költségtérítés"
+		},
+		"categoryField": {
+			"label": "Kategória"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Fizette:"
+			},
+			"paidFor": {
+				"title": "Részére:"
+			},
+			"edit": "Kiadás szerkesztése"
+		},
+		"notesField": {
+			"label": "Megjegyzések"
+		},
+		"rules": {
+			"DAILY": "Naponta",
+			"WEEKLY": "Hetente",
+			"MONTHLY": "Havonta",
+			"YEARLY": "Évente"
+		},
+		"DeletePopup": {
+			"label": "Törlés",
+			"title": "Törlöd ezt a kiadást?"
+		},
+		"selectAll": "Összes kijelölése",
+		"selectNone": "Kijelölés törlése",
+		"reimbursement": "Költségtérítés"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Hamarosan",
+			"thisWeek": "Ezen a héten",
+			"earlierThisMonth": "Korábban a hónapban",
+			"lastMonth": "Múlt hónapban",
+			"earlierThisYear": "Korábban az évben",
+			"lastYear": "Tavaly",
+			"older": "Régebben"
+		}
+	},
+	"Expenses": {
+		"title": "Kiadások",
+		"ActiveUserModal": {
+			"save": "Változások mentése"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Mégse"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Egyéni"
+		},
+		"NameField": {
+			"label": "Csoport név"
+		},
+		"CurrencyField": {
+			"label": "Pénznem szimbólum"
+		},
+		"errors": {
+			"duplicateParticipantName": "Egy másik résztvevőnek már ez a neve."
+		},
+		"Participants": {
+			"title": "Résztvevők",
+			"add": "Résztvevő hozzáadása"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Kiadások",
+		"balances": "Egyenlegek",
+		"stats": "Statisztika",
+		"activity": "Történések",
+		"information": "Információ",
+		"settings": "Beállítások"
+	},
+	"Header": {
+		"groups": "Csoportok"
+	},
+	"Information": {
+		"title": "Információ"
+	},
+	"Navbar": {
+		"groups": "Csoportok"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Összeg"
+		}
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Egyenlő arányban"
+		}
+	}
+}

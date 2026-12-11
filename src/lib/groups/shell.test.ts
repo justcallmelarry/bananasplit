@@ -32,13 +32,13 @@ describe('activeTab', () => {
 	});
 
 	it('keeps Spliit tab order', () => {
-		expect(GROUP_TABS.map((t) => t.label)).toEqual([
-			'Expenses',
-			'Balances',
-			'Stats',
-			'Activity',
-			'Information',
-			'Settings'
+		expect(GROUP_TABS.map((t) => t.key)).toEqual([
+			'expenses',
+			'balances',
+			'stats',
+			'activity',
+			'information',
+			'settings'
 		]);
 	});
 });

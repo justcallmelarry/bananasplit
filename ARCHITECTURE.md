@@ -94,7 +94,8 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `@lucide/svelte`                 | 1.89.0       | `lucide-svelte` is deprecated in favour of this package                  |
 | `mode-watcher`                   | 1.1.0        |                                                                          |
 | `@tanstack/table-core`           | 9.3.1        |                                                                          |
-| `svelte-i18n`                    | 4.0.1        |                                                                          |
+| `intl-messageformat`             | 12.2.1       | ICU messages (plural, select, selectordinal); replaces svelte-i18n       |
+| `@formatjs/intl-localematcher`   | 0.10.4       | matches `navigator.languages` to the 38 supported locales                |
 | `zod`                            | 4.6.7        |                                                                          |
 | `vitest`                         | 5.1.2        |                                                                          |
 | `fast-check`                     | 4.11.0       | property tests of the split engine                                       |
@@ -155,7 +156,7 @@ Update this table when a ticket installs a package or bumps a version.
 - **Tailwind CSS 4**, CSS-first config: `@import 'tailwindcss'` and the `@tailwindcss/vite`
   plugin, no `tailwind.config.*`; plugins via `@plugin` in CSS.
 - shadcn-svelte (current CLI, bits-ui 2, Tailwind 4 flavour), `@lucide/svelte`, svelte-sonner,
-  mode-watcher, layerchart 2, the `pocketbase` JS SDK, `@tanstack/table-core`, zod, svelte-i18n.
+  mode-watcher, layerchart 2, the `pocketbase` JS SDK, `@tanstack/table-core`, zod, intl-messageformat.
 - SvelteKit 3 has no `svelte.config.js`: Kit options (adapter, compiler options) live in the
   `sveltekit()` plugin call in `vite.config.ts`.
 - `src/lib` is imported through the package.json subpath import `#lib/*` (SvelteKit 3's
@@ -196,8 +197,8 @@ Update this table when a ticket installs a package or bumps a version.
   device it offers sign-in). Re-confirming an already verified account succeeds (PocketBase is
   idempotent). Form validation uses the zod schemas in `#lib/auth-schemas.js` with limits from
   `#lib/rules.js`; PocketBase errors are classified by `#lib/pb-errors.js`.
-- Account page (bananasplit#17): `/account` has Profile (name, language in `users.locale`;
-  `#lib/languages.ts` lists the choices and the i18n work extends it), the regional format (#63),
+- Account page (bananasplit#17): `/account` has Profile (name and the language, the shared
+  `LocaleSwitcher`, see "Internationalisation"), the regional format (#63),
   Email, Password, Sessions and Delete account, as components in `#lib/components/account/`. All of
   it needs a connection (`OnlineOnly`). Changing the **password** or confirming an **email
   change** makes PocketBase end every session including the caller's, so the client signs in
@@ -1083,8 +1084,8 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   `+layout.ts` returns early unless `browser`, and `#lib/pocketbase.js` falls back to an empty base
   URL without `window`. The prerendered HTML is the signed-out page: anything that depends on the
   visitor or the deployment (the call-to-action buttons, the receipt feature) is added after
-  `onMount`, so hydration matches the HTML it is given. Copy lives in `#lib/landing/content.ts`,
-  ready for the i18n ticket.
+  `onMount`, so hydration matches the HTML it is given. The copy is in the `Landing.*` messages
+  (the prerendered HTML is English; the client switches to the visitor's language after load).
 - PocketBase maps a path to a file by exact name, so `hooks/seo.pb.js` serves `/landing` from
   `landing.html` (falling back to the shell when there is no build). It also serves `/robots.txt`
   and `/sitemap.xml` (`hooks/lib/seo.js`) because a sitemap needs absolute URLs and the address is
@@ -1101,6 +1102,42 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   creates a monthly expense through the Advanced section and drives the recurring list: status,
   next date, count badge and summary after pause / resume / stop without a reload, offline
   disabled actions, the occurrences filter and the edit page note.
+
+## Internationalisation
+
+Decided in bananasplit#23. The interface language is separate from the **format** locale (#63):
+messages take already formatted amounts and dates as ICU arguments, and `formatMoney` and the
+date helpers keep using the format locale.
+
+- **Library.** `intl-messageformat` for ICU (`plural`, `select`, `selectordinal`, `{name}`) and
+  `@formatjs/intl-localematcher` for matching. `svelte-i18n` was rejected: it pulls esbuild and
+  minimatch, with open advisories, into the production dependencies. The runtime is
+  `src/lib/i18n/`: `locales.ts` (the 38 locales, `matchLocale`, direction), `catalog.ts`
+  (flatten and render), `index.svelte.ts` (the `i18n` state, `m`, `mTry`, `setLocale`,
+  `initI18n`).
+- **Catalogues.** `src/lib/i18n/messages/<code>.json` for Spliit's 38 locales (MIT). `en-US.json`
+  is the source of truth and the only file in the initial bundle; every other file is its own
+  chunk, loaded when the language is chosen (`import.meta.glob`). The service worker precaches
+  all of them with the rest of the hashed build, so a language can be chosen offline. Keys are
+  `Scope.key`, where the scope is the PascalCase file name of the component or route
+  (`GroupForm.errors.min1`); strings whose English was identical to one of Spliit's reuse its
+  key and its translations (about 67 messages per locale), everything else is English until
+  somebody translates it. A locale file may only hold keys of `en-US.json`, with the same ICU
+  arguments (`npm run i18n:check`).
+- **Using messages.** `m('Scope.key', { name })` returns text and is typed against `en-US.json`.
+  Call it where it is rendered (template, `$derived`, function called from either), never in a
+  module-level constant, so a language change re-renders it. `mTry(`Scope.errors.${code}`)`
+  returns `undefined` for a key built at run time that has no message (server error codes).
+  Plurals, genders and ordinals are ICU in the message, never `n === 1 ?` in code.
+- **Which language.** A choice not yet saved to the account, else `users.locale`, else the
+  device's choice (`localStorage` `bananasplit:locale`), else `navigator.languages` matched with
+  `matchLocale`, else `en-US`. `setLocale` applies at once, stores it on the device and saves it
+  to the account when signed in and online; otherwise it stays pending and goes with the next
+  connection. `<html lang>` and `dir` follow (`ar`, `fa`, `he` are right-to-left).
+  `LocaleSwitcher` is in the navbar, the public header and `/account`.
+- **Layout.** Tailwind logical utilities only (`ms-`, `pe-`, `start-`, `text-start`,
+  `rounded-s`, ...), never `ml-`, `pr-`, `left-` or `text-left`; arrows that point along the
+  reading direction get `rtl:-scale-x-100`.
 
 ## UI requirements
 
@@ -1226,8 +1263,8 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   enables auto-merge for patch-only PRs. This needs "Allow auto-merge" and branch protection on
   `main` requiring the CI jobs.
 - To be added by their tickets: the contrast gate (`npm run check:contrast`) once bananasplit#62
-  applies a palette, the raw-colour lint (#62), `i18n:check` (#23), the repository-layer guard
-  (#54).
+  applies a palette, the raw-colour lint (#62), the repository-layer guard (#54). `npm run
+i18n:check` (#23) runs in the CI job next to the contrast gate.
 
 ## Source references
 

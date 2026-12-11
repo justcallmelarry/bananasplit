@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -9,10 +10,10 @@
 
 	$effect(() => {
 		if (!pwa.updateReady) return;
-		toast('New version available', {
+		toast(m('PwaHost.updateAvailable'), {
 			id: 'pwa-update',
 			duration: Number.POSITIVE_INFINITY,
-			action: { label: 'Reload', onClick: () => pwa.applyUpdate() }
+			action: { label: m('PwaHost.reload'), onClick: () => pwa.applyUpdate() }
 		});
 	});
 </script>
@@ -20,19 +21,16 @@
 <Dialog.Root bind:open={pwa.iosHintOpen}>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>Add bananasplit to your Home Screen</Dialog.Title>
-			<Dialog.Description>
-				Installed, it opens like an app, works offline, and your data stays on this device instead
-				of being cleared by Safari after a week of not visiting.
-			</Dialog.Description>
+			<Dialog.Title>{m('PwaHost.title')}</Dialog.Title>
+			<Dialog.Description>{m('PwaHost.description')}</Dialog.Description>
 		</Dialog.Header>
-		<ol class="list-decimal space-y-2 pl-5 text-sm">
-			<li>Tap the Share button in the browser's toolbar.</li>
-			<li>Choose <strong>Add to Home Screen</strong>.</li>
-			<li>Tap <strong>Add</strong>, then open bananasplit from your Home Screen.</li>
+		<ol class="list-decimal space-y-2 ps-5 text-sm">
+			<li>{m('PwaHost.step1')}</li>
+			<li>{m('PwaHost.step2')}</li>
+			<li>{m('PwaHost.step3')}</li>
 		</ol>
 		<Dialog.Footer>
-			<Button onclick={() => (pwa.iosHintOpen = false)}>Got it</Button>
+			<Button onclick={() => (pwa.iosHintOpen = false)}>{m('PwaHost.gotIt')}</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

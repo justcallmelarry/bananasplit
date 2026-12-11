@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { leaveGroup, updateGroup } from '#lib/api/groups.js';
@@ -19,29 +20,6 @@
 	import { participantNote, participantsWithExpenses } from '#lib/groups/group-settings.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 
-	const t = {
-		formTitle: 'Group',
-		save: 'Save changes',
-		saved: 'Group saved',
-		network: "Couldn't reach the server. Saving a group needs a connection.",
-		rateLimited: 'Too many requests. Wait a moment and try again.',
-		failed: "Couldn't save the group. Try again.",
-		currencyWarning:
-			'Changing the currency does not convert existing expenses. Their amounts stay as entered and are shown in the new currency.',
-		leave: {
-			title: 'Leave group',
-			description:
-				'You lose access to this group. Your expenses stay, and your participant remains in the group as a guest. You can rejoin with an invite link.',
-			ownerDescription:
-				'You own this group. Make another member the owner before you leave: use the menu next to their name in Members.',
-			button: 'Leave group',
-			offline: 'Leaving a group needs a connection.',
-			confirmTitle: (name: string) => `Leave ${name}?`,
-			confirm: 'Leave group',
-			failed: "Couldn't leave the group. Try again."
-		}
-	};
-
 	const context = getGroupContext();
 	const store = $derived(context.store);
 	const group = $derived(context.group);
@@ -58,7 +36,7 @@
 		try {
 			await leaveGroup(group.id);
 		} catch (err) {
-			throw new Error(memberErrorMessage(err, t.leave.failed));
+			throw new Error(memberErrorMessage(err, m('SettingsPage.leave.failed')));
 		}
 		// Navigate first: refreshing the overview removes the group the layout is showing.
 		await goto('/groups');
@@ -86,30 +64,30 @@
 		} catch (err) {
 			const codes = pbFieldCodes(err);
 			if (Object.keys(codes).length) return codes;
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			if (isNetworkError(err)) toast.error(m('SettingsPage.network'));
+			else if (isRateLimited(err)) toast.error(m('SettingsPage.rateLimited'));
+			else toast.error(m('SettingsPage.failed'));
 			return;
 		}
 		await store.refresh();
 		formVersion++;
-		toast.success(t.saved);
+		toast.success(m('SettingsPage.saved'));
 	};
 </script>
 
-<svelte:head><title>Settings · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.settings')}</title></svelte:head>
 
 {#if group}
 	{@const initial = initialValues()}
 	<div class="flex flex-col gap-6">
-		<SectionCard title={t.formTitle}>
+		<SectionCard title={m('SettingsPage.formTitle')}>
 			{#key formVersion}
 				{#if initial}
 					<GroupForm
 						{initial}
-						submitLabel={t.save}
+						submitLabel={m('Expenses.ActiveUserModal.save')}
 						onsubmit={submit}
-						currencyWarning={hasExpenses ? t.currencyWarning : undefined}
+						currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
 						noteFor={(row) =>
 							participantNote(
 								row.id ? participants.find((p) => p.id === row.id) : undefined,
@@ -137,17 +115,19 @@
 		/>
 
 		<SectionCard
-			title={t.leave.title}
-			description={isOwner ? t.leave.ownerDescription : t.leave.description}
+			title={m('SettingsPage.leave.title')}
+			description={isOwner
+				? m('SettingsPage.leave.ownerDescription')
+				: m('SettingsPage.leave.description')}
 		>
-			<OnlineOnly reason={t.leave.offline}>
+			<OnlineOnly reason={m('SettingsPage.leave.offline')}>
 				{#snippet children({ disabled })}
 					<Button
 						variant="outline"
 						disabled={disabled || isOwner}
 						onclick={() => (leaveOpen = true)}
 					>
-						{t.leave.button}
+						{m('SettingsPage.leave.button')}
 					</Button>
 				{/snippet}
 			</OnlineOnly>
@@ -156,9 +136,9 @@
 
 	<ConfirmDialog
 		bind:open={leaveOpen}
-		title={t.leave.confirmTitle(group.name)}
-		description={t.leave.description}
-		confirmLabel={t.leave.confirm}
+		title={m('SettingsPage.leave.confirmTitle', { name: group.name })}
+		description={m('SettingsPage.leave.description')}
+		confirmLabel={m('SettingsPage.leave.confirm')}
 		onConfirm={leave}
 	/>
 {/if}

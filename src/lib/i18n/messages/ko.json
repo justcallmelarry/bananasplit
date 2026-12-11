@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "잔액",
+		"Reimbursements": {
+			"title": "추천 정산 방법"
+		}
+	},
+	"Common": {
+		"cancel": "취소",
+		"delete": "삭제"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "금액",
+			"category": "카테고리",
+			"paid_by": "결제한 사람",
+			"is_reimbursement": "정산",
+			"paid_for": "비용 부담자들",
+			"notes": "메모"
+		},
+		"split": {
+			"EVENLY": "똑같이 나누기"
+		},
+		"yes": "네"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "계속하기"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "모두"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "금액"
+		},
+		"isReimbursementField": {
+			"label": "이건 비용 정산이에요"
+		},
+		"categoryField": {
+			"label": "카테고리"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "결제한 사람"
+			},
+			"paidFor": {
+				"title": "비용 부담자들"
+			},
+			"edit": "지출 수정하기"
+		},
+		"notesField": {
+			"label": "메모"
+		},
+		"rules": {
+			"DAILY": "매일",
+			"WEEKLY": "매주",
+			"MONTHLY": "매달",
+			"YEARLY": "매년"
+		},
+		"DeletePopup": {
+			"label": "삭제",
+			"title": "이 지출을 삭제할까요?"
+		},
+		"selectAll": "전체 선택",
+		"selectNone": "전체 해제",
+		"reimbursement": "정산"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "예정 지출",
+			"thisWeek": "이번주",
+			"earlierThisMonth": "이번달 초",
+			"lastMonth": "지난달",
+			"earlierThisYear": "올해 초",
+			"lastYear": "작년",
+			"older": "이전"
+		}
+	},
+	"Expenses": {
+		"title": "지출",
+		"ActiveUserModal": {
+			"save": "변경내용 저장하기"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "취소"
+		},
+		"CurrencyCodeField": {
+			"customOption": "사용자 지정"
+		},
+		"NameField": {
+			"label": "그룹 이름"
+		},
+		"CurrencyField": {
+			"label": "통화 기호"
+		},
+		"errors": {
+			"duplicateParticipantName": "이미 같은 이름을 가진 참가자가 있어요."
+		},
+		"Participants": {
+			"title": "참여자",
+			"add": "참가자 추가하기"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "받을 금액",
+			"youOwe": "보낼 금액"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "지출",
+		"balances": "잔액",
+		"stats": "현황",
+		"activity": "활동 내역",
+		"information": "정보",
+		"settings": "설정"
+	},
+	"Header": {
+		"groups": "그룹"
+	},
+	"Information": {
+		"title": "정보"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "반복 지출"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "그룹"
+	},
+	"PwaHost": {
+		"reload": "새로고침"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "금액"
+		}
+	},
+	"Share": {
+		"copyLink": "링크 복사"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "똑같이 나누기"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "부담액"
+		}
+	}
+}

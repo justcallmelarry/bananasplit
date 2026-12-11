@@ -1,3 +1,4 @@
+import { m } from './i18n/index.svelte.js';
 import type { OpFailure, OpStatus, OpType } from './outbox/types.js';
 
 export type PendingChange = {
@@ -56,5 +57,5 @@ export const pendingChanges = new PendingChanges();
 
 /** "1 unsynced change" / "3 unsynced changes". */
 export function unsyncedChanges(count: number): string {
-	return `${count} unsynced ${count === 1 ? 'change' : 'changes'}`;
+	return m('Sync.unsyncedChanges', { count });
 }

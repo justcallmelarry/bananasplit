@@ -1,0 +1,156 @@
+{
+	"Balances": {
+		"title": "Saldos",
+		"Reimbursements": {
+			"title": "Reembolsos sugeridos"
+		}
+	},
+	"Common": {
+		"cancel": "Cancelar",
+		"delete": "Apagar"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Montante",
+			"category": "Categoria",
+			"paid_by": "Paga por",
+			"is_reimbursement": "Reembolso",
+			"paid_for": "Paga a",
+			"notes": "Notas"
+		},
+		"split": {
+			"EVENLY": "Igualmente"
+		},
+		"yes": "Sim"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continuar"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "todos"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Montante"
+		},
+		"isReimbursementField": {
+			"label": "Isto é um reembolso"
+		},
+		"categoryField": {
+			"label": "Categoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Paga por"
+			},
+			"paidFor": {
+				"title": "Paga a"
+			},
+			"edit": "Editar despesa"
+		},
+		"notesField": {
+			"label": "Notas"
+		},
+		"rules": {
+			"DAILY": "Diária",
+			"WEEKLY": "Semanal",
+			"MONTHLY": "Mensal",
+			"YEARLY": "Anual"
+		},
+		"DeletePopup": {
+			"label": "Apagar",
+			"title": "Apagar esta despesa?"
+		},
+		"selectAll": "Selecionar todos(as)",
+		"selectNone": "Remover seleção",
+		"reimbursement": "Reembolso"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Em breve",
+			"thisWeek": "Esta semana",
+			"earlierThisMonth": "No início deste mês",
+			"lastMonth": "Mês passado",
+			"earlierThisYear": "No início deste ano",
+			"lastYear": "Ano passado",
+			"older": "Mais antigos"
+		}
+	},
+	"Expenses": {
+		"title": "Despesas",
+		"ActiveUserModal": {
+			"save": "Guardar alterações"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Cancelar"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Customizado"
+		},
+		"NameField": {
+			"label": "Nome do grupo"
+		},
+		"CurrencyField": {
+			"label": "Símbolo da moeda"
+		},
+		"errors": {
+			"duplicateParticipantName": "Outro participante já tem este nome."
+		},
+		"Participants": {
+			"title": "Participantes",
+			"add": "Adicionar participante"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Devem-lhe",
+			"youOwe": "Deve"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Despesas",
+		"balances": "Saldos",
+		"stats": "Estatísticas",
+		"activity": "Atividade",
+		"information": "Informação",
+		"settings": "Configurações"
+	},
+	"Header": {
+		"groups": "Grupos"
+	},
+	"Information": {
+		"title": "Informação"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Despesas recorrentes"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grupos"
+	},
+	"PwaHost": {
+		"reload": "Recarregar"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Montante"
+		}
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Igualmente"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Parte"
+		}
+	}
+}

@@ -29,7 +29,8 @@
 		"e2e:test": "scripts/e2e.sh test",
 		"test:browser-password-reset": "node scripts/password-reset-browser-check.mjs",
 		"test:mutation": "stryker run",
-		"check:contrast": "node scripts/check-contrast.mjs"
+		"check:contrast": "node scripts/check-contrast.mjs",
+		"i18n:check": "node scripts/i18n-check.mjs"
 	},
 	"devDependencies": {
 		"@fontsource-variable/outfit": "^5.3.1",
@@ -69,9 +70,11 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@formatjs/intl-localematcher": "^0.10.4",
 		"@lucide/svelte": "^1.89.0",
 		"dayjs": "^1.11.23",
 		"dexie": "^4.4.7",
+		"intl-messageformat": "^12.2.1",
 		"pocketbase": "^0.29.0",
 		"qrcode": "^1.5.4",
 		"zod": "^4.6.7"

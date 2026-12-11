@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { landing } from './content.js';
+import english from '../i18n/messages/en-US.json';
+import { FEATURE_KEYS } from './content.js';
 
 // The hook libs are CommonJS for goja, but the package is `type: module`, so evaluate the file.
 const source = readFileSync(
@@ -48,13 +49,16 @@ describe('sitemap.xml', () => {
 
 describe('landing copy', () => {
 	it('has a title and description of a length search engines show', () => {
-		expect(landing.metaTitle.length).toBeLessThanOrEqual(70);
-		expect(landing.metaDescription.length).toBeGreaterThanOrEqual(50);
-		expect(landing.metaDescription.length).toBeLessThanOrEqual(160);
+		expect(english.Landing.metaTitle.length).toBeLessThanOrEqual(70);
+		expect(english.Landing.metaDescription.length).toBeGreaterThanOrEqual(50);
+		expect(english.Landing.metaDescription.length).toBeLessThanOrEqual(160);
 	});
 
 	it('lists each feature once', () => {
-		const keys = landing.features.map((feature) => feature.key);
-		expect(new Set(keys).size).toBe(keys.length);
+		expect(new Set(FEATURE_KEYS).size).toBe(FEATURE_KEYS.length);
+		for (const key of FEATURE_KEYS) {
+			expect(english.Landing.features[key].title).toBeTruthy();
+			expect(english.Landing.features[key].body).toBeTruthy();
+		}
 	});
 });

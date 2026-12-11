@@ -1,0 +1,46 @@
+{
+	"ExpenseCard": {
+		"everyone": "सबै जना"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "आगामी",
+			"thisWeek": "यो हप्ता",
+			"earlierThisMonth": "यस महिनाको सुरुमा",
+			"lastMonth": "गत महिना",
+			"earlierThisYear": "यस वर्षको सुरुमा",
+			"lastYear": "गत वर्ष",
+			"older": "पुराना"
+		}
+	},
+	"Expenses": {
+		"title": "खर्चहरू",
+		"ActiveUserModal": {
+			"save": "परिवर्तनहरू सुरक्षित गर्नुहोस्"
+		}
+	},
+	"GroupForm": {
+		"CurrencyCodeField": {
+			"customOption": "कस्टम"
+		},
+		"NameField": {
+			"label": "समूहको नाम"
+		},
+		"CurrencyField": {
+			"label": "मुद्रा चिन्ह"
+		},
+		"Participants": {
+			"title": "सहभागीहरू",
+			"add": "सहभागी थप्नुहोस्"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "खर्चहरू"
+	},
+	"Header": {
+		"groups": "समूहहरू"
+	},
+	"Navbar": {
+		"groups": "समूहहरू"
+	}
+}

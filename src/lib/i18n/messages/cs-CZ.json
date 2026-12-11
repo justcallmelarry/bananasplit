@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Zůstatky",
+		"Reimbursements": {
+			"title": "Navrhovaná proplacení"
+		}
+	},
+	"Common": {
+		"cancel": "Zrušit",
+		"delete": "Smazat",
+		"tryAgain": "Zkusit znovu",
+		"somethingWrong": "Něco se pokazilo"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Částka",
+			"category": "Kategorie",
+			"paid_by": "Zaplatil/a",
+			"is_reimbursement": "Proplacení",
+			"paid_for": "Zaplaceno pro",
+			"notes": "Poznámky"
+		},
+		"split": {
+			"EVENLY": "Rovnoměrně"
+		},
+		"yes": "Ano"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Pokračovat"
+		}
+	},
+	"Errors": {
+		"retry": "Zkusit znovu"
+	},
+	"ExpenseCard": {
+		"everyone": "všichni"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Částka"
+		},
+		"isReimbursementField": {
+			"label": "Toto je proplacení"
+		},
+		"categoryField": {
+			"label": "Kategorie"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Zaplatil/a"
+			},
+			"paidFor": {
+				"title": "Zaplaceno pro"
+			},
+			"edit": "Upravit výdaj"
+		},
+		"notesField": {
+			"label": "Poznámky"
+		},
+		"rules": {
+			"DAILY": "Denně",
+			"WEEKLY": "Týdně",
+			"MONTHLY": "Měsíčně",
+			"YEARLY": "Ročně"
+		},
+		"DeletePopup": {
+			"label": "Smazat",
+			"title": "Smazat tento výdaj?"
+		},
+		"selectAll": "Vybrat vše",
+		"selectNone": "Nevybrat nic",
+		"reimbursement": "Proplacení"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Nadcházející",
+			"thisWeek": "Tento týden",
+			"earlierThisMonth": "Dříve tento měsíc",
+			"lastMonth": "Minulý měsíc",
+			"earlierThisYear": "Dříve tento rok",
+			"lastYear": "Minulý rok",
+			"older": "Starší"
+		}
+	},
+	"Expenses": {
+		"title": "Výdaje",
+		"ActiveUserModal": {
+			"save": "Uložit změny"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Zrušit"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Vlastní"
+		},
+		"NameField": {
+			"label": "Název skupiny"
+		},
+		"CurrencyField": {
+			"label": "Symbol měny"
+		},
+		"errors": {
+			"duplicateParticipantName": "Jiný účastník už toto jméno má."
+		},
+		"Participants": {
+			"title": "Účastníci",
+			"add": "Přidat účastníka"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Dluží se ti",
+			"youOwe": "Dlužíš"
+		},
+		"createGroup": "Vytvořit skupinu"
+	},
+	"GroupTabs": {
+		"expenses": "Výdaje",
+		"balances": "Zůstatky",
+		"stats": "Statistiky",
+		"activity": "Aktivita",
+		"information": "Informace",
+		"settings": "Nastavení"
+	},
+	"Header": {
+		"groups": "Skupiny"
+	},
+	"Information": {
+		"title": "Informace"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Opakující se výdaje"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Skupiny"
+	},
+	"PwaHost": {
+		"reload": "Obnovit"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Částka"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopírovat odkaz"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Rovnoměrně"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Sdílené"
+		}
+	}
+}

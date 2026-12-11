@@ -1,0 +1,36 @@
+{
+	"ExpenseCard": {
+		"everyone": "totòm"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "A venir",
+			"thisWeek": "Aquesta setmana",
+			"earlierThisMonth": "A la debuta del mes",
+			"lastMonth": "Lo mes passat",
+			"earlierThisYear": "Mai d’ora ongan",
+			"lastYear": "L’an passat",
+			"older": "Mai ancians"
+		}
+	},
+	"Expenses": {
+		"title": "Despensas",
+		"ActiveUserModal": {
+			"save": "Salvar las modificacions"
+		}
+	},
+	"GroupForm": {
+		"NameField": {
+			"label": "Nom del grop"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Despensas"
+	},
+	"Header": {
+		"groups": "Grops"
+	},
+	"Navbar": {
+		"groups": "Grops"
+	}
+}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { ChartColumn, History, Info, Receipt, Scale, Settings } from '@lucide/svelte';
 	import type { Component } from 'svelte';
 	import { GROUP_TABS, tabPath, type GroupTabKey } from '#lib/groups/shell.js';
@@ -16,7 +17,7 @@
 	};
 </script>
 
-<nav aria-label="Group sections" class="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
+<nav aria-label={m('GroupTabs.label')} class="-mx-4 mb-4 overflow-x-auto px-4 pb-1">
 	<ul class="flex w-max min-w-full gap-1 rounded-lg bg-muted p-[3px]">
 		{#each GROUP_TABS as tab (tab.key)}
 			{@const Icon = icons[tab.key]}
@@ -34,7 +35,7 @@
 					)}
 				>
 					<Icon class="size-4" aria-hidden="true" />
-					{tab.label}
+					{m(`GroupTabs.${tab.key}`)}
 				</a>
 			</li>
 		{/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { ArrowRight, CircleCheck, CircleDashed, Plus, Scale } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
@@ -17,26 +18,6 @@
 	import { formatMoney } from '#lib/money.js';
 	import { unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
-
-	const t = {
-		balances: 'Balances',
-		suggestions: 'Suggested reimbursements',
-		suggestionsHint: 'The fewest simple payments that settle everyone up.',
-		settledTitle: 'Everyone is settled up',
-		settledHint: 'Nobody owes anybody anything.',
-		noExpensesTitle: 'No balances yet',
-		noExpensesHint: 'Balances appear once the group has an expense.',
-		addExpense: 'Add expense',
-		pays: 'pays',
-		settleUp: 'Settle up',
-		review: 'Review',
-		confirmTitle: 'Record this payment?',
-		confirm: (from: string, to: string, amount: string) =>
-			`This adds a reimbursement to the group: ${from} paid ${to} ${amount}.`,
-		recorded: 'Payment recorded',
-		reimbursement: 'Reimbursement',
-		invalid: 'This payment could not be recorded.'
-	};
 
 	const context = getGroupContext();
 	const store = $derived(context.store);
@@ -63,23 +44,27 @@
 			...pending,
 			participants: store.participants,
 			today: todayDateOnly(),
-			title: t.reimbursement,
+			title: m('ExpenseForm.reimbursement'),
 			context: formContext
 		});
 		const values = expenseFormSchema(formContext).safeParse(draftInput(draft));
-		if (!values.success) throw new Error(t.invalid);
+		if (!values.success) throw new Error(m('BalancesPage.invalid'));
 		await store.createExpense(values.data);
-		toast.success(t.recorded);
+		toast.success(m('BalancesPage.recorded'));
 	}
 </script>
 
-<svelte:head><title>Balances · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.balances')}</title></svelte:head>
 
 {#if !store.ready || !currency}
 	<Shimmer rows={4} class="h-14" />
 {:else if store.expenses.length === 0}
-	<EmptyState title={t.noExpensesTitle} description={t.noExpensesHint} icon={Scale}>
-		<Button href={`${expensesHref}/create`}><Plus /> {t.addExpense}</Button>
+	<EmptyState
+		title={m('BalancesPage.noExpensesTitle')}
+		description={m('BalancesPage.noExpensesHint')}
+		icon={Scale}
+	>
+		<Button href={`${expensesHref}/create`}><Plus /> {m('BalancesPage.addExpense')}</Button>
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-6">
@@ -99,7 +84,7 @@
 				id="balances-heading"
 				class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
 			>
-				{t.balances}
+				{m('Balances.title')}
 			</h2>
 			<BalanceList {rows} {currency} activeParticipantId={active?.id} />
 		</section>
@@ -109,7 +94,7 @@
 				id="suggestions-heading"
 				class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
 			>
-				{t.suggestions}
+				{m('Balances.Reimbursements.title')}
 			</h2>
 			{#if suggestions.length === 0}
 				<p
@@ -117,18 +102,24 @@
 					data-testid="settled"
 				>
 					<CircleCheck class="size-5 shrink-0 text-success" />
-					<span><span class="font-medium">{t.settledTitle}.</span> {t.settledHint}</span>
+					<span>
+						<span class="font-medium">{m('BalancesPage.settledTitle')}.</span>
+						{m('BalancesPage.settledHint')}
+					</span>
 				</p>
 			{:else}
-				<p class="mb-2 px-1 text-sm text-muted-foreground">{t.suggestionsHint}</p>
+				<p class="mb-2 px-1 text-sm text-muted-foreground">{m('BalancesPage.suggestionsHint')}</p>
 				<ul class="divide-y rounded-xl border bg-card" data-testid="suggestions">
 					{#each suggestions as suggestion (`${suggestion.from}:${suggestion.to}`)}
 						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
 							<div class="min-w-0 flex-1">
 								<p class="flex flex-wrap items-center gap-x-1.5 font-medium">
 									<span>{names.get(suggestion.from)}</span>
-									<span class="sr-only">{t.pays}</span>
-									<ArrowRight class="size-4 text-muted-foreground" aria-hidden="true" />
+									<span class="sr-only">{m('BalancesPage.pays')}</span>
+									<ArrowRight
+										class="size-4 text-muted-foreground rtl:-scale-x-100"
+										aria-hidden="true"
+									/>
 									<span>{names.get(suggestion.to)}</span>
 								</p>
 								<Money
@@ -138,14 +129,14 @@
 								/>
 							</div>
 							<Button variant="secondary" size="sm" onclick={() => settleUp(suggestion)}>
-								{t.settleUp}
+								{m('BalancesPage.settleUp')}
 							</Button>
 							<Button
 								variant="outline"
 								size="sm"
 								href={`${expensesHref}/create?${reimbursementQuery(suggestion)}`}
 							>
-								{t.review}
+								{m('BalancesPage.review')}
 							</Button>
 						</li>
 					{/each}
@@ -157,15 +148,15 @@
 	<ConfirmDialog
 		bind:open={confirmOpen}
 		variant="default"
-		title={t.confirmTitle}
+		title={m('BalancesPage.confirmTitle')}
 		description={pending
-			? t.confirm(
-					names.get(pending.from) ?? '',
-					names.get(pending.to) ?? '',
-					formatMoney(pending.amount, currency, formatPrefs.moneyOptions)
-				)
+			? m('BalancesPage.confirm', {
+					from: names.get(pending.from) ?? '',
+					to: names.get(pending.to) ?? '',
+					amount: formatMoney(pending.amount, currency, formatPrefs.moneyOptions)
+				})
 			: ''}
-		confirmLabel={t.settleUp}
+		confirmLabel={m('BalancesPage.settleUp')}
 		onConfirm={record}
 	/>
 {/if}

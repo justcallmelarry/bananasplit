@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "總覽",
+		"Reimbursements": {
+			"title": "建議核銷"
+		}
+	},
+	"Common": {
+		"cancel": "取消",
+		"delete": "刪除"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "金額",
+			"category": "類別",
+			"paid_by": "支付人",
+			"is_reimbursement": "報銷",
+			"paid_for": "應支付人",
+			"notes": "備註"
+		},
+		"split": {
+			"EVENLY": "平均分配"
+		},
+		"yes": "確定"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "繼續"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "大家"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "金額"
+		},
+		"isReimbursementField": {
+			"label": "這是一筆報銷款"
+		},
+		"categoryField": {
+			"label": "類別"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "支付人"
+			},
+			"paidFor": {
+				"title": "應支付人"
+			},
+			"edit": "編輯消費紀錄"
+		},
+		"notesField": {
+			"label": "備註"
+		},
+		"rules": {
+			"DAILY": "每天",
+			"WEEKLY": "每週",
+			"MONTHLY": "每月",
+			"YEARLY": "每年"
+		},
+		"DeletePopup": {
+			"label": "刪除",
+			"title": "要刪除這筆消費嗎？"
+		},
+		"selectAll": "全選",
+		"selectNone": "取消全選",
+		"reimbursement": "報銷"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "即將到來",
+			"thisWeek": "本週",
+			"earlierThisMonth": "本月稍早",
+			"lastMonth": "上個月",
+			"earlierThisYear": "今年稍早",
+			"lastYear": "去年",
+			"older": "更早"
+		}
+	},
+	"Expenses": {
+		"title": "消費",
+		"ActiveUserModal": {
+			"save": "儲存更改"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "取消"
+		},
+		"CurrencyCodeField": {
+			"customOption": "自訂"
+		},
+		"NameField": {
+			"label": "群組名稱"
+		},
+		"CurrencyField": {
+			"label": "貨幣符號"
+		},
+		"errors": {
+			"duplicateParticipantName": "此名稱已被使用"
+		},
+		"Participants": {
+			"title": "群組成員",
+			"add": "新增群組成員"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "應收",
+			"youOwe": "應付"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "消費",
+		"balances": "總覽",
+		"stats": "統計",
+		"activity": "明細",
+		"information": "資訊",
+		"settings": "設定"
+	},
+	"Header": {
+		"groups": "群組"
+	},
+	"Information": {
+		"title": "資訊"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "週期性支出"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "群組"
+	},
+	"PwaHost": {
+		"reload": "重新載入"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "金額"
+		}
+	},
+	"Share": {
+		"copyLink": "複製連結"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "平均分配"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "分攤"
+		}
+	}
+}

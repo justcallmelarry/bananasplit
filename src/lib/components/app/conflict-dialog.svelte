@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { ExpenseRow } from '#lib/db/types.js';
 	import { conflictRows, type ConflictLookup } from '#lib/outbox/conflict-view.js';
 	import type { OutboxOp } from '#lib/outbox/types.js';
@@ -28,24 +29,6 @@
 		onEdit?: () => void;
 	} = $props();
 
-	const t = {
-		staleTitle: 'Someone changed this expense too',
-		staleDescription:
-			'You and someone else both changed it. Choose which version to keep. Highlighted rows differ.',
-		deletedTitle: 'Someone deleted this expense',
-		deletedDescription:
-			'You edited an expense that has since been deleted. You can add your version back as a new expense, or let it go.',
-		mine: 'Mine',
-		theirs: 'Theirs',
-		keepMine: 'Keep mine',
-		takeTheirs: 'Take theirs',
-		edit: 'Edit',
-		restore: 'Restore as new expense',
-		discard: 'Discard my change',
-		deletedBody: 'This expense no longer exists on the server.',
-		same: 'Same'
-	};
-
 	let busy = $state(false);
 	const conflict = $derived(op?.conflict ?? null);
 	const rows = $derived(
@@ -67,16 +50,18 @@
 	<Dialog.Content class="sm:max-w-2xl" data-testid="conflict-dialog">
 		{#if conflict?.kind === 'stale'}
 			<Dialog.Header>
-				<Dialog.Title>{t.staleTitle}</Dialog.Title>
-				<Dialog.Description>{t.staleDescription}</Dialog.Description>
+				<Dialog.Title>{m('ConflictDialog.staleTitle')}</Dialog.Title>
+				<Dialog.Description>{m('ConflictDialog.staleDescription')}</Dialog.Description>
 			</Dialog.Header>
 			<div class="overflow-x-auto rounded-lg border" data-testid="conflict-table">
-				<table class="w-full text-left text-sm">
+				<table class="w-full text-start text-sm">
 					<thead class="bg-muted text-xs text-muted-foreground uppercase">
 						<tr>
-							<th class="px-3 py-2 font-medium"><span class="sr-only">Field</span></th>
-							<th class="px-3 py-2 font-medium">{t.mine}</th>
-							<th class="px-3 py-2 font-medium">{t.theirs}</th>
+							<th class="px-3 py-2 font-medium">
+								<span class="sr-only">{m('ConflictDialog.field')}</span>
+							</th>
+							<th class="px-3 py-2 font-medium">{m('ConflictDialog.mine')}</th>
+							<th class="px-3 py-2 font-medium">{m('ConflictDialog.theirs')}</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y">
@@ -104,29 +89,33 @@
 						onEdit?.();
 					}}
 				>
-					{t.edit}
+					{m('ConflictDialog.edit')}
 				</Button>
 				<Button variant="outline" disabled={busy} onclick={() => choose('take-theirs')}>
-					{t.takeTheirs}
+					{m('ConflictDialog.takeTheirs')}
 				</Button>
-				<Button disabled={busy} onclick={() => choose('keep-mine')}>{t.keepMine}</Button>
+				<Button disabled={busy} onclick={() => choose('keep-mine')}>
+					{m('ConflictDialog.keepMine')}
+				</Button>
 			</Dialog.Footer>
 		{:else if conflict?.kind === 'deleted'}
 			<Dialog.Header>
-				<Dialog.Title>{t.deletedTitle}</Dialog.Title>
-				<Dialog.Description>{t.deletedDescription}</Dialog.Description>
+				<Dialog.Title>{m('ConflictDialog.deletedTitle')}</Dialog.Title>
+				<Dialog.Description>{m('ConflictDialog.deletedDescription')}</Dialog.Description>
 			</Dialog.Header>
 			{#if mine}
 				<p class="rounded-lg border bg-muted px-3 py-2 text-sm">
 					<span class="font-medium">{mine.title}</span>
-					<span class="text-muted-foreground"> · {t.deletedBody}</span>
+					<span class="text-muted-foreground"> · {m('ConflictDialog.deletedBody')}</span>
 				</p>
 			{/if}
 			<Dialog.Footer class="flex-col gap-2 sm:flex-row sm:justify-end">
 				<Button variant="outline" disabled={busy} onclick={() => choose('take-theirs')}>
-					{t.discard}
+					{m('ConflictDialog.discard')}
 				</Button>
-				<Button disabled={busy} onclick={() => choose('restore-as-new')}>{t.restore}</Button>
+				<Button disabled={busy} onclick={() => choose('restore-as-new')}>
+					{m('ConflictDialog.restore')}
+				</Button>
 			</Dialog.Footer>
 		{/if}
 	</Dialog.Content>

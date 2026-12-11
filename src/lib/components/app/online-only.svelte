@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 
@@ -9,7 +10,7 @@
 	 * in plain text under it for touch screens and keyboards.
 	 */
 	let {
-		reason = 'This needs a connection.',
+		reason,
 		note = false,
 		children
 	}: {
@@ -22,12 +23,12 @@
 </script>
 
 {#if offline}
-	<span class="inline-flex" title={reason} data-testid="online-only">
+	<span class="inline-flex" title={reason ?? m('OnlineOnly.reason')} data-testid="online-only">
 		{@render children({ disabled: true })}
 	</span>
 	{#if note}
 		<p class="mt-2 text-sm text-muted-foreground" data-testid="online-only-note">
-			You're offline. {reason}
+			{m('OnlineOnly.note', { reason: reason ?? m('OnlineOnly.reason') })}
 		</p>
 	{/if}
 {:else}

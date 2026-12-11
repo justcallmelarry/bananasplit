@@ -120,14 +120,13 @@ describe('account schemas', () => {
 	};
 
 	it('profile trims the name and limits it to 50 characters', () => {
-		expect(profileSchema.parse({ name: '  Ada  ', locale: 'en' })).toEqual({
-			name: 'Ada',
-			locale: 'en'
+		expect(profileSchema.parse({ name: '  Ada  ' })).toEqual({
+			name: 'Ada'
 		});
-		expect(errorsOf(profileSchema, { name: '   ', locale: 'en' })).toEqual({
+		expect(errorsOf(profileSchema, { name: '   ' })).toEqual({
 			name: 'nameRequired'
 		});
-		expect(errorsOf(profileSchema, { name: 'x'.repeat(51), locale: 'en' })).toEqual({
+		expect(errorsOf(profileSchema, { name: 'x'.repeat(51) })).toEqual({
 			name: 'nameTooLong'
 		});
 	});

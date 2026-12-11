@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { saveProfile } from '#lib/api/account.js';
 	import { auth } from '#lib/auth.svelte.js';
@@ -9,34 +10,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { fieldErrors } from '#lib/form-errors.js';
-	import { DEFAULT_LANGUAGE, LANGUAGES, languageName } from '#lib/languages.js';
+	import LocaleSwitcher from '#lib/components/app/locale-switcher.svelte';
 	import { isNetworkError, isRateLimited } from '#lib/pb-errors.js';
 	import { USER_NAME } from '#lib/rules.js';
 
-	const t = {
-		title: 'Profile',
-		description: 'Your account name. In each group you appear under the name of your participant.',
-		name: 'Name',
-		language: 'Language',
-		save: 'Save profile',
-		saved: 'Profile saved',
-		offline: 'Saving your profile needs a connection.',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many requests. Wait a moment and try again.',
-		failed: "Couldn't save your profile. Try again.",
-		errors: {
-			nameRequired: 'Enter your name.',
-			nameTooLong: `Use at most ${USER_NAME.max} characters.`
-		} as Record<string, string>
-	};
-
-	let values = $state({
-		name: auth.user?.name ?? '',
-		locale: auth.user?.locale || DEFAULT_LANGUAGE
-	});
+	let values = $state({ name: auth.user?.name ?? '' });
 	let errors = $state<Record<string, string>>({});
 	let submitting = $state(false);
 
@@ -52,20 +32,24 @@
 		try {
 			await saveProfile(auth.user!.id, parsed.data);
 			values.name = parsed.data.name;
-			toast.success(t.saved);
+			toast.success(m('ProfileSection.saved'));
 		} catch (err) {
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			if (isNetworkError(err)) toast.error(m('ProfileSection.network'));
+			else if (isRateLimited(err)) toast.error(m('ProfileSection.rateLimited'));
+			else toast.error(m('ProfileSection.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<SectionCard title={t.title} description={t.description}>
+<SectionCard title={m('ProfileSection.title')} description={m('ProfileSection.description')}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-		<FormField id="profile-name" label={t.name} error={t.errors[errors.name] ?? ''}>
+		<FormField
+			id="profile-name"
+			label={m('ProfileSection.name')}
+			error={mTry(`ProfileSection.errors.${errors.name}`, { max: USER_NAME.max }) ?? ''}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -78,24 +62,15 @@
 			{/snippet}
 		</FormField>
 		<div class="flex flex-col gap-1.5">
-			<Label for="profile-language">{t.language}</Label>
-			<Select.Root type="single" bind:value={values.locale}>
-				<Select.Trigger id="profile-language" class="w-full sm:w-80">
-					{languageName(values.locale)}
-				</Select.Trigger>
-				<Select.Content>
-					{#each LANGUAGES as language (language.code)}
-						<Select.Item value={language.code} label={language.name} />
-					{/each}
-				</Select.Content>
-			</Select.Root>
+			<Label for="profile-language">{m('ProfileSection.language')}</Label>
+			<LocaleSwitcher id="profile-language" />
 		</div>
 		<div>
-			<OnlineOnly reason={t.offline} note>
+			<OnlineOnly reason={m('ProfileSection.offline')} note>
 				{#snippet children({ disabled })}
 					<Button type="submit" disabled={submitting || disabled}>
 						{#if submitting}<Spinner />{/if}
-						{t.save}
+						{m('ProfileSection.save')}
 					</Button>
 				{/snippet}
 			</OnlineOnly>

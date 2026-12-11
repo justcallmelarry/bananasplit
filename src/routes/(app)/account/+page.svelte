@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import DangerSection from '#lib/components/account/danger-section.svelte';
 	import EmailSection from '#lib/components/account/email-section.svelte';
 	import PasswordSection from '#lib/components/account/password-section.svelte';
@@ -6,22 +7,15 @@
 	import SessionsSection from '#lib/components/account/sessions-section.svelte';
 	import FormatSettings from '#lib/components/app/format-settings.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
-
-	const t = {
-		title: 'Account',
-		format: 'Regional format',
-		formatDescription:
-			'How amounts, numbers and dates are written for you. It follows your account.'
-	};
 </script>
 
-<svelte:head><title>{t.title} · bananasplit</title></svelte:head>
+<svelte:head><title>{m('AccountPage.title')} · bananasplit</title></svelte:head>
 
-<h1 class="text-2xl font-bold tracking-tight">{t.title}</h1>
+<h1 class="text-2xl font-bold tracking-tight">{m('AccountPage.title')}</h1>
 
 <div class="mt-6 flex max-w-2xl flex-col gap-6">
 	<ProfileSection />
-	<SectionCard title={t.format} description={t.formatDescription}>
+	<SectionCard title={m('AccountPage.format')} description={m('AccountPage.formatDescription')}>
 		<FormatSettings />
 	</SectionCard>
 	<EmailSection />

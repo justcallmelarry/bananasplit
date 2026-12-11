@@ -1,0 +1,141 @@
+{
+	"Balances": {
+		"title": "Bakiyeler",
+		"Reimbursements": {
+			"title": "Önerilen geri ödemeler"
+		}
+	},
+	"Common": {
+		"cancel": "İptal",
+		"delete": "Sil"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Tutar",
+			"category": "Kategori",
+			"paid_by": "Ödeyen",
+			"is_reimbursement": "Geri ödeme",
+			"paid_for": "Masraf kimin için ödendi",
+			"notes": "Notlar"
+		},
+		"split": {
+			"EVENLY": "Eşit pay"
+		},
+		"yes": "Evet"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Devam et"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "herkes"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Tutar"
+		},
+		"isReimbursementField": {
+			"label": "Bu bir geri ödeme"
+		},
+		"categoryField": {
+			"label": "Kategori"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Ödeyen"
+			},
+			"paidFor": {
+				"title": "Masraf kimin için ödendi"
+			},
+			"edit": "Masrafı düzenle"
+		},
+		"notesField": {
+			"label": "Notlar"
+		},
+		"rules": {
+			"DAILY": "Günlük",
+			"WEEKLY": "Haftalık",
+			"MONTHLY": "Aylık",
+			"YEARLY": "Yıllık"
+		},
+		"DeletePopup": {
+			"label": "Sil",
+			"title": "Bu masraf silinsin mi?"
+		},
+		"selectAll": "Hepsini seç",
+		"selectNone": "Hiçbirini seçme",
+		"reimbursement": "Geri ödeme"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Yaklaşan",
+			"thisWeek": "Bu hafta",
+			"earlierThisMonth": "Bu ayın başlarında",
+			"lastMonth": "Geçen ay",
+			"earlierThisYear": "Bu yılın başlarında",
+			"lastYear": "Geçen yıl",
+			"older": "Daha eski"
+		}
+	},
+	"Expenses": {
+		"title": "Masraflar",
+		"ActiveUserModal": {
+			"save": "Değişiklikleri kaydet"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "İptal"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Özel"
+		},
+		"NameField": {
+			"label": "Grup adı"
+		},
+		"CurrencyField": {
+			"label": "Para birimi simgesi"
+		},
+		"errors": {
+			"duplicateParticipantName": "Başka bir katılımcı zaten bu ada sahip."
+		},
+		"Participants": {
+			"title": "Katılımcılar",
+			"add": "Katılımcı ekle"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Masraflar",
+		"balances": "Bakiyeler",
+		"stats": "İstatistikler",
+		"activity": "Etkinlik",
+		"information": "Bilgi",
+		"settings": "Ayarlar"
+	},
+	"Header": {
+		"groups": "Gruplar"
+	},
+	"Information": {
+		"title": "Bilgi"
+	},
+	"Navbar": {
+		"groups": "Gruplar"
+	},
+	"PwaHost": {
+		"reload": "Yeniden yükle"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Tutar"
+		}
+	},
+	"Share": {
+		"copyLink": "Bağlantıyı kopyala"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Eşit pay"
+		}
+	}
+}

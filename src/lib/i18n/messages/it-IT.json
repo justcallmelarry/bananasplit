@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Bilanci",
+		"Reimbursements": {
+			"title": "Rimborsi suggeriti"
+		}
+	},
+	"Common": {
+		"cancel": "Annulla",
+		"delete": "Rimuovi",
+		"tryAgain": "Riprova",
+		"somethingWrong": "Qualcosa è andato storto"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Importo",
+			"category": "Categoria",
+			"paid_by": "Pagato da",
+			"is_reimbursement": "Rimborso",
+			"paid_for": "Pagato per",
+			"notes": "Note"
+		},
+		"split": {
+			"EVENLY": "Uniforme"
+		},
+		"yes": "Si"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continua"
+		}
+	},
+	"Errors": {
+		"retry": "Riprova"
+	},
+	"ExpenseCard": {
+		"everyone": "tutti"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Importo"
+		},
+		"isReimbursementField": {
+			"label": "Questo è un rimborso"
+		},
+		"categoryField": {
+			"label": "Categoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Pagato da"
+			},
+			"paidFor": {
+				"title": "Pagato per"
+			},
+			"edit": "Edita spesa"
+		},
+		"notesField": {
+			"label": "Note"
+		},
+		"rules": {
+			"DAILY": "Giornaliera",
+			"WEEKLY": "Settimanale",
+			"MONTHLY": "Mensile",
+			"YEARLY": "Annuale"
+		},
+		"DeletePopup": {
+			"label": "Rimuovi",
+			"title": "Rimuovere questa spesa?"
+		},
+		"selectAll": "Seleziona tutto",
+		"selectNone": "Seleziona nessuna",
+		"reimbursement": "Rimborso"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "In arrivo",
+			"thisWeek": "Questa settimana",
+			"earlierThisMonth": "All'inizio di questo mese",
+			"lastMonth": "Ultimo mese",
+			"earlierThisYear": "All'inizio di quest'anno",
+			"lastYear": "Ultimo anno",
+			"older": "Più vecchio"
+		}
+	},
+	"Expenses": {
+		"title": "Spese",
+		"ActiveUserModal": {
+			"save": "Salva i cambiamenti"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Annulla"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Personalizzato"
+		},
+		"NameField": {
+			"label": "Nome del gruppo"
+		},
+		"CurrencyField": {
+			"label": "Simbolo valuta"
+		},
+		"errors": {
+			"duplicateParticipantName": "Un altro partecipante ha già questo nome."
+		},
+		"Participants": {
+			"title": "Partecipanti",
+			"add": "Aggiungi partecipante"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Ti devono",
+			"youOwe": "Devi"
+		},
+		"createGroup": "Crea gruppo"
+	},
+	"GroupTabs": {
+		"expenses": "Spese",
+		"balances": "Bilanci",
+		"stats": "Statistiche",
+		"activity": "Attività",
+		"information": "Informazioni",
+		"settings": "Impostazioni"
+	},
+	"Header": {
+		"groups": "Gruppi"
+	},
+	"Information": {
+		"title": "Informazioni"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Spese ricorrenti"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Gruppi"
+	},
+	"PwaHost": {
+		"reload": "Ricarica"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Importo"
+		}
+	},
+	"Share": {
+		"copyLink": "Copia link"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Uniforme"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Quota"
+		}
+	}
+}

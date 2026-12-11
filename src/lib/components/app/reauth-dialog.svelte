@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { auth } from '#lib/auth.svelte.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -11,28 +12,6 @@
 	import ConfirmDialog from './confirm-dialog.svelte';
 	import FormField from './form-field.svelte';
 	import InlineError from './inline-error.svelte';
-
-	const t = {
-		title: 'Sign in again',
-		description: (email: string) =>
-			`Your session needs renewing before bananasplit can sync. Sign in as ${email} to carry on. Nothing on this device is lost.`,
-		password: 'Password',
-		passwordRequired: 'Enter your password.',
-		submit: 'Sign in',
-		offline: "You're offline. Signing in needs a connection.",
-		wrong: 'Wrong password.',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't sign in. Try again.",
-		other: 'Use a different account',
-		otherTitle: 'Sign in as someone else?',
-		otherConfirm: 'Discard and sign out',
-		otherCancel: 'Stay signed in',
-		otherDescription: (count: number) =>
-			count > 0
-				? `This device has ${unsyncedChanges(count)} that ${count === 1 ? 'has' : 'have'} not reached the server. Signing out discards ${count === 1 ? 'it' : 'them'} for good, along with the data stored for this account.`
-				: 'Signing out removes the data stored on this device for this account. You can sync it again by signing back in.'
-	};
 
 	let password = $state('');
 	let error = $state('');
@@ -53,7 +32,7 @@
 		event.preventDefault();
 		error = '';
 		if (!password) {
-			error = t.passwordRequired;
+			error = m('ReauthDialog.passwordRequired');
 			return;
 		}
 		submitting = true;
@@ -61,12 +40,12 @@
 			await auth.reauthenticate(password);
 			setOpen(false);
 		} catch (err) {
-			if (isNetworkError(err)) error = t.network;
-			else if (isRateLimited(err)) error = t.rateLimited;
+			if (isNetworkError(err)) error = m('ReauthDialog.network');
+			else if (isRateLimited(err)) error = m('ReauthDialog.rateLimited');
 			else if (isBadRequest(err)) {
-				error = t.wrong;
+				error = m('ReauthDialog.wrong');
 				password = '';
-			} else error = t.failed;
+			} else error = m('ReauthDialog.failed');
 		} finally {
 			submitting = false;
 		}
@@ -76,13 +55,15 @@
 <Dialog.Root {open} onOpenChange={setOpen}>
 	<Dialog.Content data-testid="reauth-dialog">
 		<Dialog.Header>
-			<Dialog.Title>{t.title}</Dialog.Title>
-			<Dialog.Description>{t.description(auth.user?.email ?? '')}</Dialog.Description>
+			<Dialog.Title>{m('ReauthDialog.title')}</Dialog.Title>
+			<Dialog.Description>
+				{m('ReauthDialog.description', { email: auth.user?.email ?? '' })}
+			</Dialog.Description>
 		</Dialog.Header>
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-			{#if !connectivity.online}<InlineError message={t.offline} />{/if}
+			{#if !connectivity.online}<InlineError message={m('ReauthDialog.offline')} />{/if}
 			{#if error}<InlineError message={error} />{/if}
-			<FormField id="reauth-password" label={t.password}>
+			<FormField id="reauth-password" label={m('ReauthDialog.password')}>
 				{#snippet children({ id, invalid, describedBy })}
 					<Input
 						{id}
@@ -96,10 +77,10 @@
 			</FormField>
 			<Button type="submit" disabled={submitting || !connectivity.online}>
 				{#if submitting}<Spinner />{/if}
-				{t.submit}
+				{m('ReauthDialog.submit')}
 			</Button>
 			<Button type="button" variant="ghost" onclick={() => (confirmOther = true)}>
-				{t.other}
+				{m('ReauthDialog.other')}
 			</Button>
 		</form>
 	</Dialog.Content>
@@ -107,9 +88,14 @@
 
 <ConfirmDialog
 	bind:open={confirmOther}
-	title={t.otherTitle}
-	description={t.otherDescription(pendingChanges.count)}
-	confirmLabel={t.otherConfirm}
-	cancelLabel={t.otherCancel}
+	title={m('ReauthDialog.otherTitle')}
+	description={pendingChanges.count > 0
+		? m('ReauthDialog.otherDescription', {
+				count: pendingChanges.count,
+				changes: unsyncedChanges(pendingChanges.count)
+			})
+		: m('ReauthDialog.otherDescriptionClean')}
+	confirmLabel={m('ReauthDialog.otherConfirm')}
+	cancelLabel={m('ReauthDialog.otherCancel')}
 	onConfirm={() => goto('/sign-out')}
 />

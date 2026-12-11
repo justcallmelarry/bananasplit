@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "Balans",
+		"Reimbursements": {
+			"title": "Voorgestelde terugbetalingen"
+		}
+	},
+	"Common": {
+		"cancel": "Annuleren",
+		"delete": "Verwijderen"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Bedrag",
+			"category": "Categorie",
+			"paid_by": "Betaald door",
+			"is_reimbursement": "Terugbetaling",
+			"paid_for": "Betaald voor",
+			"notes": "Notities"
+		},
+		"split": {
+			"EVENLY": "Gelijk verdeeld"
+		},
+		"yes": "Ja"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Doorgaan"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "iedereen"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Bedrag"
+		},
+		"isReimbursementField": {
+			"label": "Dit is een terugbetaling"
+		},
+		"categoryField": {
+			"label": "Categorie"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Betaald door"
+			},
+			"paidFor": {
+				"title": "Betaald voor"
+			},
+			"edit": "Bewerk uitgave"
+		},
+		"notesField": {
+			"label": "Notities"
+		},
+		"rules": {
+			"DAILY": "Dagelijks",
+			"WEEKLY": "Wekelijks",
+			"MONTHLY": "Maandelijks",
+			"YEARLY": "Jaarlijks"
+		},
+		"DeletePopup": {
+			"label": "Verwijderen",
+			"title": "Deze uitgave verwijderen?"
+		},
+		"selectAll": "Selecteer iedereen",
+		"selectNone": "Selecteer niemand",
+		"reimbursement": "Terugbetaling"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Aankomend",
+			"thisWeek": "Deze week",
+			"earlierThisMonth": "Eerder deze maand",
+			"lastMonth": "Vorige maand",
+			"earlierThisYear": "Eerder dit jaar",
+			"lastYear": "Vorig jaar",
+			"older": "Ouder"
+		}
+	},
+	"Expenses": {
+		"title": "Uitgaven",
+		"ActiveUserModal": {
+			"save": "Opslaan"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Annuleren"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Aangepast"
+		},
+		"NameField": {
+			"label": "Groepsnaam"
+		},
+		"CurrencyField": {
+			"label": "Symbool van de valuta"
+		},
+		"errors": {
+			"duplicateParticipantName": "Er is al een deelnemer met deze naam."
+		},
+		"Participants": {
+			"title": "Deelnemers",
+			"add": "Voeg deelnemer toe"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Je krijgt nog",
+			"youOwe": "Je bent verschuldigd"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Uitgaven",
+		"balances": "Balans",
+		"stats": "Statistieken",
+		"activity": "Gebeurtenissen",
+		"information": "Informatie",
+		"settings": "Instellingen"
+	},
+	"Header": {
+		"groups": "Groepen"
+	},
+	"Information": {
+		"title": "Informatie"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Terugkerende uitgaven"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Groepen"
+	},
+	"PwaHost": {
+		"reload": "Opnieuw laden"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Bedrag"
+		}
+	},
+	"Share": {
+		"copyLink": "Link kopiëren"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Gelijk verdeeld"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Aandeel"
+		}
+	}
+}

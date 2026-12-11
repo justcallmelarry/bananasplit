@@ -1,0 +1,135 @@
+{
+	"Balances": {
+		"title": "Balanser",
+		"Reimbursements": {
+			"title": "Föreslagna ersättningar"
+		}
+	},
+	"Common": {
+		"cancel": "Avbryt",
+		"delete": "Radera"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Summa",
+			"category": "Kategori",
+			"paid_by": "Betalad av",
+			"is_reimbursement": "Ersättning",
+			"paid_for": "Betalat för",
+			"notes": "Noteringar"
+		},
+		"split": {
+			"EVENLY": "Jämnt"
+		},
+		"yes": "Ja"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Fortsätt"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "alla"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Summa"
+		},
+		"isReimbursementField": {
+			"label": "Detta är en återbetalning"
+		},
+		"categoryField": {
+			"label": "Kategori"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Betalad av"
+			},
+			"paidFor": {
+				"title": "Betalat för"
+			},
+			"edit": "Redigera utgift"
+		},
+		"notesField": {
+			"label": "Noteringar"
+		},
+		"rules": {
+			"DAILY": "Dagligen",
+			"WEEKLY": "Veckovis",
+			"MONTHLY": "Månadsvis",
+			"YEARLY": "Årsvis"
+		},
+		"DeletePopup": {
+			"label": "Radera",
+			"title": "Vill du ta bort den här utgiften?"
+		},
+		"selectAll": "Välj alla",
+		"selectNone": "Välj ingen",
+		"reimbursement": "Ersättning"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Kommande",
+			"thisWeek": "Denna vecka",
+			"earlierThisMonth": "Tidigare denna månad",
+			"lastMonth": "Förra månaden",
+			"earlierThisYear": "Tidigare detta år",
+			"lastYear": "Förra året",
+			"older": "Äldre"
+		}
+	},
+	"Expenses": {
+		"title": "Utgifter",
+		"ActiveUserModal": {
+			"save": "Spara ändringar"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Avbryt"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Egen"
+		},
+		"NameField": {
+			"label": "Grupp namn"
+		},
+		"CurrencyField": {
+			"label": "Valuta symbol"
+		},
+		"errors": {
+			"duplicateParticipantName": "En annan deltagare har redan detta namn."
+		},
+		"Participants": {
+			"title": "Deltagare",
+			"add": "Lägg till deltagare"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Utgifter",
+		"balances": "Balanser",
+		"stats": "Statistik",
+		"activity": "Aktivitet",
+		"information": "Information",
+		"settings": "Inställningar"
+	},
+	"Header": {
+		"groups": "Grupper"
+	},
+	"Information": {
+		"title": "Information"
+	},
+	"Navbar": {
+		"groups": "Grupper"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Summa"
+		}
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Jämnt"
+		}
+	}
+}

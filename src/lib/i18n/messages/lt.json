@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Atsiskaitymų likučiai",
+		"Reimbursements": {
+			"title": "Siūlomos kompensacijos"
+		}
+	},
+	"Common": {
+		"cancel": "Atšaukti",
+		"delete": "Ištrinti",
+		"tryAgain": "Bandykite dar",
+		"somethingWrong": "Kažkas nepavyko"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Suma",
+			"category": "Kategorija",
+			"paid_by": "Apmokėjo",
+			"is_reimbursement": "Kompensacija",
+			"paid_for": "Sumokėta už",
+			"notes": "Pastabos"
+		},
+		"split": {
+			"EVENLY": "Po lygiai"
+		},
+		"yes": "Taip"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Tęsti"
+		}
+	},
+	"Errors": {
+		"retry": "Bandykite dar"
+	},
+	"ExpenseCard": {
+		"everyone": "visus"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Suma"
+		},
+		"isReimbursementField": {
+			"label": "Tai yra kompensacija"
+		},
+		"categoryField": {
+			"label": "Kategorija"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Apmokėjo"
+			},
+			"paidFor": {
+				"title": "Sumokėta už"
+			},
+			"edit": "Redaguoti išlaidas"
+		},
+		"notesField": {
+			"label": "Pastabos"
+		},
+		"rules": {
+			"DAILY": "Kasdien",
+			"WEEKLY": "Kas savaitę",
+			"MONTHLY": "Kas mėnesį",
+			"YEARLY": "Kas metus"
+		},
+		"DeletePopup": {
+			"label": "Ištrinti",
+			"title": "Ištrinti šias išlaidas?"
+		},
+		"selectAll": "Pasirinkti viską",
+		"selectNone": "Nesirinkti nieko",
+		"reimbursement": "Kompensacija"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Būsimos",
+			"thisWeek": "Šią savaitę",
+			"earlierThisMonth": "Anksčiau šį mėnesį",
+			"lastMonth": "Praėjusį mėnesį",
+			"earlierThisYear": "Anksčiau šiais metais",
+			"lastYear": "Praeitais metais",
+			"older": "Senesnės"
+		}
+	},
+	"Expenses": {
+		"title": "Išlaidos",
+		"ActiveUserModal": {
+			"save": "Išsaugoti pakeitimus"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Atšaukti"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Pasirinktinė"
+		},
+		"NameField": {
+			"label": "Grupės pavadinimas"
+		},
+		"CurrencyField": {
+			"label": "Valiutos simbolis"
+		},
+		"errors": {
+			"duplicateParticipantName": "Toks vardas jau naudojamas kito dalyvio."
+		},
+		"Participants": {
+			"title": "Dalyviai",
+			"add": "Pridėti dalyvį"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Skola jums",
+			"youOwe": "Esate skolingi"
+		},
+		"createGroup": "Sukurti grupę"
+	},
+	"GroupTabs": {
+		"expenses": "Išlaidos",
+		"balances": "Atsiskaitymų likučiai",
+		"stats": "Statistika",
+		"activity": "Veikla",
+		"information": "Informacija",
+		"settings": "Nustatymai"
+	},
+	"Header": {
+		"groups": "Grupės"
+	},
+	"Information": {
+		"title": "Informacija"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Pasikartojančios išlaidos"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grupės"
+	},
+	"PwaHost": {
+		"reload": "Įkelti iš naujo"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Suma"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopijuoti nuorodą"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Po lygiai"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Dalis"
+		}
+	}
+}

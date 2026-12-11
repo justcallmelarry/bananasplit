@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Repeat, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
@@ -9,13 +10,6 @@
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { recurringPath, tabPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
-
-	const t = {
-		filtered: (title: string) => `Showing the expenses made by ${title}`,
-		unknown: 'a recurring expense',
-		clear: 'Show all expenses',
-		series: 'View recurring expense'
-	};
 
 	const context = getGroupContext();
 	const store = $derived(context.store);
@@ -31,13 +25,14 @@
 	);
 	const seriesTitle = $derived(
 		series
-			? (store.expenses.find((e) => e.id === series.last_expense)?.title ?? t.unknown)
-			: t.unknown
+			? (store.expenses.find((e) => e.id === series.last_expense)?.title ??
+					m('ExpensesPage.unknown'))
+			: m('ExpensesPage.unknown')
 	);
 	const activeSeries = $derived(store.series.filter((s) => s.status === 'active').length);
 </script>
 
-<svelte:head><title>Expenses · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.expenses')}</title></svelte:head>
 
 {#if group && currency}
 	<div class="flex flex-col gap-4">
@@ -49,7 +44,7 @@
 			>
 				<p class="flex items-center gap-2 text-sm">
 					<Repeat class="size-4 text-automatic" aria-hidden="true" />
-					{t.filtered(seriesTitle)}
+					{m('ExpensesPage.filtered', { title: seriesTitle })}
 				</p>
 				<div class="flex gap-1">
 					<Button
@@ -57,11 +52,11 @@
 						size="sm"
 						href={`${recurringPath(store.groupId)}?series=${seriesId}`}
 					>
-						{t.series}
+						{m('ExpensesPage.series')}
 					</Button>
 					<Button variant="ghost" size="sm" href={tabPath(store.groupId, 'expenses')}>
 						<X />
-						{t.clear}
+						{m('ExpensesPage.clear')}
 					</Button>
 				</div>
 			</div>

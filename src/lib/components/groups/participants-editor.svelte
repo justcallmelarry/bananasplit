@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m } from '#lib/i18n/index.svelte.js';
 	export type ParticipantRow = {
 		/** Stable across reordering, so focus, errors and `me` follow the row. */
 		key: string;
@@ -45,18 +46,6 @@
 		noteFor?: (row: ParticipantRow) => RowNote | undefined;
 	} = $props();
 
-	const t = {
-		legend: 'Participants',
-		meHint: 'Pick the one that is you.',
-		name: (n: number) => `Participant ${n}`,
-		isMe: (name: string) => `${name || 'This participant'} is me`,
-		up: (name: string) => `Move ${name || 'participant'} up`,
-		down: (name: string) => `Move ${name || 'participant'} down`,
-		remove: (name: string) => `Remove ${name || 'participant'}`,
-		add: 'Add participant',
-		full: `A group can have at most ${GROUP_PARTICIPANTS.max} participants.`
-	};
-
 	const withMe = $derived(meKey !== undefined);
 	async function focusRow(key: string | undefined) {
 		await tick();
@@ -89,12 +78,17 @@
 	<li class="flex flex-col gap-1">
 		<div class="flex items-center gap-2">
 			{#if withMe}
-				<RadioGroup.Item value={participant.key} aria-label={t.isMe(participant.name)} />
+				<RadioGroup.Item
+					value={participant.key}
+					aria-label={m('ParticipantsEditor.isMe', {
+						name: participant.name || m('ParticipantsEditor.thisParticipant')
+					})}
+				/>
 			{/if}
 			<Input
 				id="{participant.key}-name"
 				bind:value={participant.name}
-				aria-label={t.name(i + 1)}
+				aria-label={m('ParticipantsEditor.name', { n: i + 1 })}
 				aria-invalid={!!rowError}
 				aria-describedby={rowError ? `${participant.key}-error` : undefined}
 				autocomplete="off"
@@ -103,7 +97,9 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label={t.up(participant.name)}
+				aria-label={m('ParticipantsEditor.up', {
+					name: participant.name || m('ParticipantsEditor.unnamed')
+				})}
 				disabled={i === 0}
 				onclick={() => move(i, -1)}
 			>
@@ -112,7 +108,9 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label={t.down(participant.name)}
+				aria-label={m('ParticipantsEditor.down', {
+					name: participant.name || m('ParticipantsEditor.unnamed')
+				})}
 				disabled={i === rows.length - 1}
 				onclick={() => move(i, 1)}
 			>
@@ -121,7 +119,9 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				aria-label={t.remove(participant.name)}
+				aria-label={m('ParticipantsEditor.remove', {
+					name: participant.name || m('ParticipantsEditor.unnamed')
+				})}
 				disabled={rows.length === 1 || !!note?.keepReason}
 				title={note?.keepReason}
 				onclick={() => remove(i)}
@@ -132,14 +132,14 @@
 		{#if note}
 			<p
 				class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
-				class:pl-6={withMe}
+				class:ps-6={withMe}
 			>
 				<Badge variant="outline">{note.label}</Badge>
 				{#if note.keepReason}<span>{note.keepReason}</span>{/if}
 			</p>
 		{/if}
 		{#if rowError}
-			<p id="{participant.key}-error" class="text-sm text-destructive" class:pl-6={withMe}>
+			<p id="{participant.key}-error" class="text-sm text-destructive" class:ps-6={withMe}>
 				{rowError}
 			</p>
 		{/if}
@@ -147,9 +147,9 @@
 {/snippet}
 
 <fieldset class="flex flex-col gap-3">
-	<legend class="mb-1 text-sm font-medium">{t.legend}</legend>
+	<legend class="mb-1 text-sm font-medium">{m('GroupForm.Participants.title')}</legend>
 	{#if withMe}
-		<p class="-mt-1 text-sm text-muted-foreground">{t.meHint}</p>
+		<p class="-mt-1 text-sm text-muted-foreground">{m('ParticipantsEditor.meHint')}</p>
 		<RadioGroup.Root bind:value={meKey}>
 			<ul class="flex flex-col gap-2">
 				{#each rows as participant, i (participant.key)}
@@ -168,10 +168,12 @@
 	<div class="flex flex-wrap items-center gap-3">
 		<Button variant="outline" onclick={add} disabled={rows.length >= GROUP_PARTICIPANTS.max}>
 			<Plus />
-			{t.add}
+			{m('GroupForm.Participants.add')}
 		</Button>
 		{#if rows.length >= GROUP_PARTICIPANTS.max}
-			<span class="text-sm text-muted-foreground">{t.full}</span>
+			<span class="text-sm text-muted-foreground">
+				{m('ParticipantsEditor.full', { max: GROUP_PARTICIPANTS.max })}
+			</span>
 		{/if}
 	</div>
 </fieldset>

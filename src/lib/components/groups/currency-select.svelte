@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { ChevronsUpDown } from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -27,14 +28,9 @@
 		class?: string;
 	} = $props();
 
-	const t = {
-		custom: 'Custom',
-		customHint: 'your own symbol',
-		search: 'Search by name, code or symbol',
-		empty: 'No currency found.'
-	};
-
-	const currencies = defaultCurrencyList(undefined, t.custom);
+	const currencies = $derived(
+		defaultCurrencyList(undefined, m('GroupForm.CurrencyCodeField.customOption'))
+	);
 	const selected = $derived(currencies.find((c) => c.code === code) ?? currencies[0]);
 
 	let open = $state(false);
@@ -67,8 +63,8 @@
 						<span class="font-medium">{selected.code}</span>
 						<span class="text-muted-foreground">· {selected.name} ({selected.symbol})</span>
 					{:else}
-						<span class="font-medium">{t.custom}</span>
-						<span class="text-muted-foreground">· {t.customHint}</span>
+						<span class="font-medium">{m('GroupForm.CurrencyCodeField.customOption')}</span>
+						<span class="text-muted-foreground">· {m('CurrencySelect.customHint')}</span>
 					{/if}
 				</span>
 				<ChevronsUpDown class="opacity-50" />
@@ -77,9 +73,9 @@
 	</Popover.Trigger>
 	<Popover.Content class="w-(--bits-popover-anchor-width) min-w-72 p-0" align="start">
 		<Command.Root>
-			<Command.Input placeholder={t.search} />
+			<Command.Input placeholder={m('CurrencySelect.search')} />
 			<Command.List class="max-h-72">
-				<Command.Empty>{t.empty}</Command.Empty>
+				<Command.Empty>{m('CurrencySelect.empty')}</Command.Empty>
 				<Command.Group>
 					{#each currencies as currency (currency.code)}
 						<Command.Item
@@ -93,8 +89,8 @@
 								<span class="truncate">{currency.name}</span>
 								<span class="text-muted-foreground">{currency.symbol}</span>
 							{:else}
-								<span class="font-medium">{t.custom}</span>
-								<span class="text-muted-foreground">{t.customHint}</span>
+								<span class="font-medium">{m('GroupForm.CurrencyCodeField.customOption')}</span>
+								<span class="text-muted-foreground">{m('CurrencySelect.customHint')}</span>
 							{/if}
 						</Command.Item>
 					{/each}

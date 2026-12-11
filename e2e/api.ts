@@ -181,7 +181,12 @@ export async function joinGroup(user: TestUser, group: TestGroup, name: string) 
 /** The account as the server holds it, found by signing in with `password`; null when it cannot. */
 export async function accountOf(email: string, password: string) {
 	try {
-		return (await signInApi(email, password)).record as { id: string; name: string; email: string };
+		return (await signInApi(email, password)).record as {
+			id: string;
+			name: string;
+			email: string;
+			locale: string;
+		};
 	} catch {
 		return null;
 	}

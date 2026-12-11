@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { createGroup } from '#lib/api/groups.js';
@@ -12,15 +13,6 @@
 	import { config } from '#lib/config.svelte.js';
 	import { getCurrency } from '#lib/currency.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
-
-	const t = {
-		title: 'New group',
-		description: 'Add everyone who shares costs. Friends can join later with an invite link.',
-		submit: 'Create group',
-		network: "Couldn't reach the server. Creating a group needs a connection.",
-		rateLimited: 'Too many requests. Wait a moment and try again.',
-		failed: "Couldn't create the group. Try again."
-	};
 
 	const currency = getCurrency(config.current.defaultCurrencyCode);
 	const initial: GroupFormInitial = {
@@ -39,16 +31,16 @@
 		} catch (err) {
 			const codes = pbFieldCodes(err);
 			if (Object.keys(codes).length) return codes;
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			if (isNetworkError(err)) toast.error(m('NewPage.network'));
+			else if (isRateLimited(err)) toast.error(m('NewPage.rateLimited'));
+			else toast.error(m('NewPage.failed'));
 		}
 	};
 </script>
 
-<svelte:head><title>New group · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.newGroup')}</title></svelte:head>
 
-<PageHeader title={t.title} description={t.description} back="/groups" />
+<PageHeader title={m('NewPage.title')} description={m('NewPage.description')} back="/groups" />
 <SectionCard>
-	<GroupForm {initial} submitLabel={t.submit} onsubmit={submit} />
+	<GroupForm {initial} submitLabel={m('Groups.createGroup')} onsubmit={submit} />
 </SectionCard>

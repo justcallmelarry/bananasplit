@@ -1,0 +1,84 @@
+{
+	"Common": {
+		"cancel": "Hủy bỏ"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Số tiền",
+			"paid_by": "Thanh toán bởi",
+			"paid_for": "Chi cho"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "mọi người"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Số tiền"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Thanh toán bởi"
+			},
+			"paidFor": {
+				"title": "Chi cho"
+			},
+			"edit": "Sửa khoản chi"
+		},
+		"rules": {
+			"DAILY": "Hàng ngày",
+			"WEEKLY": "Hàng tuần",
+			"MONTHLY": "Hàng tháng",
+			"YEARLY": "Hàng năm"
+		}
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Tiếp theo",
+			"thisWeek": "Tuần này",
+			"earlierThisMonth": "Trong tháng này",
+			"lastMonth": "Tháng trước",
+			"earlierThisYear": "Trong năm nay",
+			"lastYear": "Năm trước",
+			"older": "Cũ hơn"
+		}
+	},
+	"Expenses": {
+		"title": "Chi tiêu",
+		"ActiveUserModal": {
+			"save": "Lưu thay đổi"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Hủy bỏ"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Tùy chỉnh"
+		},
+		"NameField": {
+			"label": "Tên nhóm"
+		},
+		"CurrencyField": {
+			"label": "Biểu tượng tiền tệ"
+		},
+		"Participants": {
+			"title": "Thành viên",
+			"add": "Thêm thành viên"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Chi tiêu"
+	},
+	"Header": {
+		"groups": "Nhóm"
+	},
+	"Navbar": {
+		"groups": "Nhóm"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Số tiền"
+		}
+	}
+}

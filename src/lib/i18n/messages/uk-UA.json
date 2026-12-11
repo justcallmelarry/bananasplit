@@ -1,0 +1,147 @@
+{
+	"Balances": {
+		"title": "Баланси",
+		"Reimbursements": {
+			"title": "Запропоновані відшкодування"
+		}
+	},
+	"Common": {
+		"cancel": "Скасувати",
+		"delete": "Видалити"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Сума",
+			"category": "Категорія",
+			"paid_by": "Сплатив",
+			"is_reimbursement": "Відшкодування",
+			"paid_for": "Учасники",
+			"notes": "Примітки"
+		},
+		"split": {
+			"EVENLY": "Рівномірно"
+		},
+		"yes": "Так"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Продовжити"
+		}
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Сума"
+		},
+		"isReimbursementField": {
+			"label": "Це відшкодування"
+		},
+		"categoryField": {
+			"label": "Категорія"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Сплатив"
+			},
+			"paidFor": {
+				"title": "Учасники"
+			},
+			"edit": "Редагувати витрату"
+		},
+		"notesField": {
+			"label": "Примітки"
+		},
+		"DeletePopup": {
+			"label": "Видалити",
+			"title": "Видалити цю витрату?"
+		},
+		"selectAll": "Обрати всіх",
+		"selectNone": "Обрати жодного",
+		"reimbursement": "Відшкодування"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Майбутні",
+			"thisWeek": "Цього тижня",
+			"earlierThisMonth": "Раніше цього місяця",
+			"lastMonth": "Минулого місяця",
+			"earlierThisYear": "Раніше цього року",
+			"lastYear": "Минулого року",
+			"older": "Старіші"
+		}
+	},
+	"Expenses": {
+		"title": "Витрати",
+		"ActiveUserModal": {
+			"save": "Зберегти зміни"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Скасувати"
+		},
+		"NameField": {
+			"label": "Назва групи"
+		},
+		"CurrencyField": {
+			"label": "Символ валюти"
+		},
+		"errors": {
+			"duplicateParticipantName": "Інший учасник уже має це ім'я"
+		},
+		"Participants": {
+			"title": "Учасники",
+			"add": "Додати учасника"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Вам винні",
+			"youOwe": "Ви винні"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Витрати",
+		"balances": "Баланси",
+		"stats": "Статистика",
+		"activity": "Активність",
+		"information": "Інформація",
+		"settings": "Налаштування"
+	},
+	"Header": {
+		"groups": "Групи"
+	},
+	"Information": {
+		"title": "Інформація"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Регулярні витрати"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Групи"
+	},
+	"PwaHost": {
+		"reload": "Оновити"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Сума"
+		}
+	},
+	"Share": {
+		"copyLink": "Копіювати посилання"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Рівномірно"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Частка"
+		}
+	}
+}

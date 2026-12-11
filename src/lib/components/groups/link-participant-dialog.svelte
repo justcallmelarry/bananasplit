@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -21,18 +22,6 @@
 		onConfirm: (participantId: string) => Promise<unknown>;
 	} = $props();
 
-	const t = {
-		title: (you: boolean) => (you ? 'Who are you in this group?' : 'Link a participant'),
-		description: (you: boolean) =>
-			you
-				? 'Pick the person you are. Their expenses become yours.'
-				: 'Pick the person this account is. Their expenses become the member’s.',
-		submit: 'Link',
-		cancel: 'Cancel',
-		choose: 'Choose a participant.',
-		failed: "Couldn't link the participant. Try again."
-	};
-
 	let choice = $state('');
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -47,7 +36,7 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!choice) {
-			error = t.choose;
+			error = m('LinkParticipantDialog.choose');
 			return;
 		}
 		busy = true;
@@ -56,7 +45,7 @@
 			await onConfirm(choice);
 			open = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : t.failed;
+			error = err instanceof Error ? err.message : m('LinkParticipantDialog.failed');
 		} finally {
 			busy = false;
 		}
@@ -67,13 +56,19 @@
 	<Dialog.Content>
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
 			<Dialog.Header>
-				<Dialog.Title>{t.title(isYou)}</Dialog.Title>
+				<Dialog.Title>
+					{isYou ? m('LinkParticipantDialog.titleYou') : m('LinkParticipantDialog.title')}
+				</Dialog.Title>
 				<Dialog.Description>
-					{memberName && !isYou ? `${memberName}: ` : ''}{t.description(isYou)}
+					{memberName && !isYou ? `${memberName}: ` : ''}{isYou
+						? m('LinkParticipantDialog.descriptionYou')
+						: m('LinkParticipantDialog.description')}
 				</Dialog.Description>
 			</Dialog.Header>
 			<fieldset>
-				<legend class="sr-only">{t.title(isYou)}</legend>
+				<legend class="sr-only">
+					{isYou ? m('LinkParticipantDialog.titleYou') : m('LinkParticipantDialog.title')}
+				</legend>
 				<RadioGroup.Root bind:value={choice} class="gap-2">
 					{#each guests as guest (guest.id)}
 						<Label
@@ -88,11 +83,11 @@
 			{#if error}<InlineError message={error} />{/if}
 			<Dialog.Footer>
 				<Button type="button" variant="outline" disabled={busy} onclick={() => (open = false)}>
-					{t.cancel}
+					{m('GroupForm.Settings.cancel')}
 				</Button>
 				<Button type="submit" disabled={busy}>
 					{#if busy}<Spinner />{/if}
-					{t.submit}
+					{m('LinkParticipantDialog.submit')}
 				</Button>
 			</Dialog.Footer>
 		</form>

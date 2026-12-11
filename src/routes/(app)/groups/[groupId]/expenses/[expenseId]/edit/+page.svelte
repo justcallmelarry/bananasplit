@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Repeat } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -14,18 +15,6 @@
 	import { recurringPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
-
-	const t = {
-		title: 'Edit expense',
-		save: 'Save changes',
-		saved: 'Expense saved',
-		deleted: 'Expense deleted',
-		defaultNotSaved: 'The expense was saved, but your default split could not be saved.',
-		latest:
-			'This is the latest of a recurring expense. Changes apply to the occurrences made from now on.',
-		older: 'This was made by a recurring expense. Changing it does not change the schedule.',
-		manage: 'Manage the recurring expense'
-	};
 
 	const context = getGroupContext();
 	const store = $derived(context.store);
@@ -62,37 +51,37 @@
 					default_splitting: splittingOptionsOf(values)
 				});
 			} catch {
-				toast.warning(t.defaultNotSaved);
+				toast.warning(m('EditPage.defaultNotSaved'));
 			}
 		}
-		toast.success(t.saved);
+		toast.success(m('EditPage.saved'));
 		await goto(listHref);
 	}
 
 	async function remove() {
 		if (!expense) return;
 		await store.deleteExpense(expense.id);
-		toast.success(t.deleted);
+		toast.success(m('EditPage.deleted'));
 		await goto(listHref);
 	}
 </script>
 
-<svelte:head><title>{t.title} · bananasplit</title></svelte:head>
+<svelte:head><title>{m('ExpenseForm.Expense.edit')} · bananasplit</title></svelte:head>
 
 {#if currency && expense && initial}
-	<PageHeader title={t.title} back={listHref} />
+	<PageHeader title={m('ExpenseForm.Expense.edit')} back={listHref} />
 	{#if series}
 		<p
 			class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border bg-card px-4 py-2.5 text-sm"
 			data-testid="series-note"
 		>
 			<Repeat class="size-4 shrink-0 text-automatic" aria-hidden="true" />
-			<span class="min-w-0 flex-1">{isLatest ? t.latest : t.older}</span>
+			<span class="min-w-0 flex-1">{isLatest ? m('EditPage.latest') : m('EditPage.older')}</span>
 			<a
 				class="font-medium underline underline-offset-2"
 				href={`${recurringPath(store.groupId)}?series=${series.id}`}
 			>
-				{t.manage}
+				{m('EditPage.manage')}
 			</a>
 		</p>
 	{/if}
@@ -103,7 +92,7 @@
 			{currency}
 			participants={store.participants}
 			categories={repo.groups.categories}
-			submitLabel={t.save}
+			submitLabel={m('Expenses.ActiveUserModal.save')}
 			cancelHref={listHref}
 			externalReference={expense.external_id
 				? { source: expense.external_source, id: expense.external_id }

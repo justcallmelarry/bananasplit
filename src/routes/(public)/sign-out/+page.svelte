@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { auth } from '#lib/auth.svelte.js';
@@ -12,7 +13,7 @@
 	});
 </script>
 
-<svelte:head><title>Signing out · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.signingOut')}</title></svelte:head>
 
 <div class="flex min-h-[50vh] items-center justify-center">
 	<Spinner class="size-6" />

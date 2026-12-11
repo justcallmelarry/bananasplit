@@ -1,3 +1,7 @@
-<svelte:head><title>Information · bananasplit</title></svelte:head>
+<script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
+</script>
 
-<p class="text-muted-foreground">The Information tab comes in bananasplit#28.</p>
+<svelte:head><title>{m('PageTitle.information')}</title></svelte:head>
+
+<p class="text-muted-foreground">{m('Stub.information')}</p>

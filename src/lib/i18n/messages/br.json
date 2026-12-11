@@ -1,0 +1,132 @@
+{
+	"Common": {
+		"cancel": "Nullañ",
+		"delete": "Dilemel",
+		"tryAgain": "Klaskit en-dro",
+		"somethingWrong": "Ur gudenn a zo bet"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Sammad",
+			"category": "Rummad",
+			"paid_by": "Paeet gant",
+			"paid_for": "Paeet evit",
+			"notes": "Notennoù"
+		},
+		"yes": "Ya"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Kenderc'hel"
+		}
+	},
+	"Errors": {
+		"retry": "Klaskit en-dro"
+	},
+	"ExpenseCard": {
+		"everyone": "an holl dud"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Sammad"
+		},
+		"categoryField": {
+			"label": "Rummad"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Paeet gant"
+			},
+			"paidFor": {
+				"title": "Paeet evit"
+			}
+		},
+		"notesField": {
+			"label": "Notennoù"
+		},
+		"rules": {
+			"DAILY": "Pemdeziek",
+			"WEEKLY": "Bep sizhun",
+			"MONTHLY": "Bep miz",
+			"YEARLY": "Bep bloaz"
+		},
+		"DeletePopup": {
+			"label": "Dilemel"
+		},
+		"selectAll": "Diuzañ pep-tra"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "A-benn nebeut",
+			"thisWeek": "Ar sizhun-mañ",
+			"earlierThisMonth": "Abretoc'h er miz-mañ",
+			"lastMonth": "Er miz paseet",
+			"earlierThisYear": "Abretoc'h er bloaz-mañ",
+			"lastYear": "Warlene",
+			"older": "Koshoc'h"
+		}
+	},
+	"Expenses": {
+		"title": "Dispignoù",
+		"ActiveUserModal": {
+			"save": "Enrollañ ar cheñchamantoù"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Nullañ"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Personelaat"
+		},
+		"NameField": {
+			"label": "Anv ar strollad"
+		},
+		"CurrencyField": {
+			"label": "Arouez ar moneiz"
+		},
+		"Participants": {
+			"title": "Perzhidi",
+			"add": "Ouzhpennañ ur perzhiad"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Dleet deoc'h",
+			"youOwe": "Dleout a rit"
+		},
+		"createGroup": "Krouiñ ur strollad"
+	},
+	"GroupTabs": {
+		"expenses": "Dispignoù",
+		"stats": "Stadegoù",
+		"activity": "Obererezh",
+		"information": "Titouroù",
+		"settings": "Arventennoù"
+	},
+	"Header": {
+		"groups": "Strolladoù"
+	},
+	"Information": {
+		"title": "Titouroù"
+	},
+	"Navbar": {
+		"groups": "Strolladoù"
+	},
+	"PwaHost": {
+		"reload": "Adkargañ"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Sammad"
+		}
+	},
+	"Share": {
+		"copyLink": "Eilañ al liamm"
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Rannañ"
+		}
+	}
+}

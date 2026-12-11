@@ -1,3 +1,7 @@
-<svelte:head><title>Stats · bananasplit</title></svelte:head>
+<script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
+</script>
 
-<p class="text-muted-foreground">The Stats tab comes in bananasplit#33.</p>
+<svelte:head><title>{m('PageTitle.stats')}</title></svelte:head>
+
+<p class="text-muted-foreground">{m('Stub.stats')}</p>

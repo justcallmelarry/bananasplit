@@ -1,0 +1,64 @@
+{
+	"Common": {
+		"cancel": "Zruš",
+		"tryAgain": "Skús to znovu",
+		"somethingWrong": "Niečo sa pokazilo"
+	},
+	"Errors": {
+		"retry": "Skús to znovu"
+	},
+	"ExpenseCard": {
+		"everyone": "všetci"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Čoskoro",
+			"thisWeek": "Tento týždeň",
+			"earlierThisMonth": "Začiatkom tohto mesiaca",
+			"lastMonth": "Minulý mesiac",
+			"earlierThisYear": "Začiatkom tohto roka",
+			"lastYear": "Minulý rok",
+			"older": "Staršie"
+		}
+	},
+	"Expenses": {
+		"title": "Výdavky/Náklady",
+		"ActiveUserModal": {
+			"save": "Uložiť zmeny"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Zruš"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Vlastné"
+		},
+		"NameField": {
+			"label": "Názov skupiny"
+		},
+		"CurrencyField": {
+			"label": "Symbol meny"
+		},
+		"Participants": {
+			"title": "Účastníci",
+			"add": "Pridať účastníka"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Máš nárok na",
+			"youOwe": "Máš dlh"
+		},
+		"createGroup": "Vytvor skupinu"
+	},
+	"GroupTabs": {
+		"expenses": "Výdavky/Náklady"
+	},
+	"Header": {
+		"groups": "Skupiny"
+	},
+	"Navbar": {
+		"groups": "Skupiny"
+	}
+}

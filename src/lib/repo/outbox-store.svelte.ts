@@ -1,3 +1,4 @@
+import { m } from '../i18n/index.svelte.js';
 import { listOps, resolveConflict, retryOp, type ConflictResolution } from '../db/outbox.js';
 import type { PendingChange } from '../pending-changes.svelte.js';
 import { newRecordId } from '../records.js';
@@ -10,7 +11,7 @@ type OutboxView = { ops: OutboxOp[]; groupNames: Map<string, string> };
 
 const EMPTY: OutboxView = { ops: [], groupNames: new Map() };
 
-const VERB = { create: 'Added', update: 'Edited', delete: 'Deleted' } as const;
+const VERB = { create: 'Outbox.added', update: 'Outbox.edited', delete: 'Outbox.deleted' } as const;
 
 /** The queued changes of the signed-in user, the runner that sends them and what the user can do to them. */
 export class OutboxStore {
@@ -56,7 +57,7 @@ export class OutboxStore {
 		const { ops, groupNames } = this.view.value;
 		return ops.map((op) => ({
 			id: op.opId,
-			label: `${VERB[op.type]} ${op.title}`,
+			label: m(VERB[op.type], { title: op.title }),
 			group: groupNames.get(op.group),
 			groupId: op.group,
 			expenseId: op.expense,

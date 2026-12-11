@@ -1,0 +1,141 @@
+{
+	"Balances": {
+		"title": "יתרות",
+		"Reimbursements": {
+			"title": "החזרים מוצעים"
+		}
+	},
+	"Common": {
+		"cancel": "ביטול",
+		"delete": "מחק"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "סכום",
+			"category": "קטגוריה",
+			"paid_by": "שולם על ידי",
+			"is_reimbursement": "החזר",
+			"paid_for": "שולם עבור",
+			"notes": "הערות"
+		},
+		"split": {
+			"EVENLY": "באופן שווה"
+		},
+		"yes": "כן"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "המשך"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "כולם"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "סכום"
+		},
+		"isReimbursementField": {
+			"label": "זהו החזר"
+		},
+		"categoryField": {
+			"label": "קטגוריה"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "שולם על ידי"
+			},
+			"paidFor": {
+				"title": "שולם עבור"
+			},
+			"edit": "ערוך הוצאה"
+		},
+		"notesField": {
+			"label": "הערות"
+		},
+		"rules": {
+			"DAILY": "יומית",
+			"WEEKLY": "שבועית",
+			"MONTHLY": "חודשית",
+			"YEARLY": "שנתית"
+		},
+		"DeletePopup": {
+			"label": "מחק",
+			"title": "למחוק הוצאה זו?"
+		},
+		"selectAll": "בחר הכל",
+		"selectNone": "הסר בחירה",
+		"reimbursement": "החזר"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "מתקרבות",
+			"thisWeek": "השבוע",
+			"earlierThisMonth": "מוקדם יותר החודש",
+			"lastMonth": "חודש שעבר",
+			"earlierThisYear": "מוקדם יותר השנה",
+			"lastYear": "שנה שעברה",
+			"older": "ישנות יותר"
+		}
+	},
+	"Expenses": {
+		"title": "הוצאות",
+		"ActiveUserModal": {
+			"save": "שמור שינויים"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "ביטול"
+		},
+		"CurrencyCodeField": {
+			"customOption": "מותאם אישית"
+		},
+		"NameField": {
+			"label": "שם הקבוצה"
+		},
+		"CurrencyField": {
+			"label": "סמל מטבע"
+		},
+		"errors": {
+			"duplicateParticipantName": "קיים משתתף אחר בעל שם זהה."
+		},
+		"Participants": {
+			"title": "משתתפים",
+			"add": "הוסף משתתף"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "הוצאות",
+		"balances": "יתרות",
+		"stats": "סטטיסטיקות",
+		"activity": "פעילות",
+		"information": "מידע",
+		"settings": "הגדרות"
+	},
+	"Header": {
+		"groups": "קבוצות"
+	},
+	"Information": {
+		"title": "מידע"
+	},
+	"Navbar": {
+		"groups": "קבוצות"
+	},
+	"PwaHost": {
+		"reload": "טען מחדש"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "סכום"
+		}
+	},
+	"Share": {
+		"copyLink": "העתק קישור"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "באופן שווה"
+		}
+	}
+}

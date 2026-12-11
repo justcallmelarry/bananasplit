@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import type { FieldErrors } from '#lib/form-errors.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
 
@@ -59,75 +60,14 @@
 		ondelete?: () => Promise<unknown>;
 	} = $props();
 
-	const t = {
-		title: 'Title',
-		titlePlaceholder: 'e.g. Dinner at the harbour',
-		date: 'Date',
-		amount: 'Amount',
-		reimbursement: 'This is a reimbursement',
-		reimbursementHelp: 'A payment between participants. It stays out of spending totals.',
-		category: 'Category',
-		noCategory: 'No category',
-		paidBy: 'Paid by',
-		choose: 'Choose…',
-		paidFor: 'Paid for',
-		notes: 'Notes',
-		saveDefault: 'Remember this split for next time',
-		advanced: 'Advanced',
-		recurrenceSet: 'Recurrence is set',
-		recurrence: 'Repeat',
-		recurrenceHelp: 'A new expense is added automatically each period.',
-		rules: {
-			NONE: 'Never',
-			DAILY: 'Daily',
-			WEEKLY: 'Weekly',
-			MONTHLY: 'Monthly',
-			YEARLY: 'Yearly'
-		} as Record<RecurrenceRule, string>,
-		next: (date: string) => `Next expense on ${date}.`,
-		externalReference: 'External reference',
-		copyExternalId: 'Copy ID',
-		copied: 'Copied to the clipboard',
-		copyFailed: "Couldn't copy. Select the text instead.",
-		delete: 'Delete',
-		deleteTitle: 'Delete this expense?',
-		deleteDescription: 'It is removed from the group and from everyone’s balances.',
-		cancel: 'Cancel',
-		failed: 'The expense could not be saved. Check your connection and try again.',
-		decimals: (digits: number) =>
-			digits === 0 ? 'This currency has no decimals.' : `Use at most ${digits} decimals.`,
-		errors: {
-			min2: 'Use at least 2 characters.',
-			max200: 'Use at most 200 characters.',
-			max5000: 'Use at most 5,000 characters.',
-			max100: 'That is too many.',
-			invalidDate: 'Enter a valid date.',
-			amountRequired: 'Enter an amount.',
-			invalidNumber: 'Enter a number.',
-			amountTenMillion: 'The amount can be at most 10,000,000.',
-			amountNotZero: 'The amount cannot be 0.',
-			paidByRequired: 'Choose who paid.',
-			paidForMin1: 'Choose at least one participant.',
-			duplicateParticipant: 'A participant is listed twice.',
-			noZeroShares: 'Every participant in the split needs a share above 0.',
-			amountSum: 'The amounts must add up to the total.',
-			percentageSum: 'The percentages must add up to 100 %.',
-			sharesTooLarge: 'The shares add up to too much.',
-			ratePositive: 'The rate must be above 0.',
-			taken: 'This expense was already saved.',
-			invalid: 'Check this field.'
-		} as Record<string, string>,
-		blankTitle: 'Enter a title.'
-	};
-
 	const NONE = '__none__';
 
 	async function copyExternalId(id: string) {
 		try {
 			await navigator.clipboard.writeText(id);
-			toast.success(t.copied);
+			toast.success(m('ExpenseForm.copied'));
 		} catch {
-			toast.error(t.copyFailed);
+			toast.error(m('ExpenseForm.copyFailed'));
 		}
 	}
 
@@ -157,9 +97,11 @@
 	function message(path: string): string | undefined {
 		const key = errors[path];
 		if (!key) return undefined;
-		if (path === 'title' && key === 'min2' && draft.title.trim() === '') return t.blankTitle;
-		if (key === 'tooManyDecimals') return t.decimals(currency.decimal_digits);
-		return t.errors[key] ?? t.errors.invalid;
+		if (path === 'title' && key === 'min2' && draft.title.trim() === '')
+			return m('ExpenseForm.blankTitle');
+		if (key === 'tooManyDecimals')
+			return m('ExpenseForm.decimals', { digits: currency.decimal_digits });
+		return mTry(`ExpenseForm.errors.${key}`) ?? m('ExpenseForm.errors.invalid');
 	}
 
 	// A row's error is reported by position among the included rows, which is how the schema
@@ -228,12 +170,12 @@
 	oninput={clearError}
 	onchange={clearError}
 >
-	<FormField id="expense-title" label={t.title} error={message('title')}>
+	<FormField id="expense-title" label={m('ExpenseForm.title')} error={message('title')}>
 		{#snippet children({ id, invalid, describedBy })}
 			<Input
 				{id}
 				bind:value={draft.title}
-				placeholder={t.titlePlaceholder}
+				placeholder={m('ExpenseForm.titlePlaceholder')}
 				autocomplete="off"
 				aria-invalid={invalid}
 				aria-describedby={describedBy}
@@ -242,12 +184,16 @@
 	</FormField>
 
 	<div class="grid gap-4 sm:grid-cols-2">
-		<FormField id="expense-amount" label={t.amount} error={message('amount')}>
+		<FormField
+			id="expense-amount"
+			label={m('ExpenseForm.amountField.label')}
+			error={message('amount')}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<MoneyInput {id} bind:value={draft.amount} {currency} {invalid} {describedBy} />
 			{/snippet}
 		</FormField>
-		<FormField id="expense-date" label={t.date} error={message('expenseDate')}>
+		<FormField id="expense-date" label={m('ExpenseForm.date')} error={message('expenseDate')}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -265,13 +211,17 @@
 	<div class="flex items-start gap-3">
 		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />
 		<div class="grid gap-1">
-			<Label for="expense-reimbursement">{t.reimbursement}</Label>
-			<p class="text-sm text-muted-foreground">{t.reimbursementHelp}</p>
+			<Label for="expense-reimbursement">{m('ExpenseForm.isReimbursementField.label')}</Label>
+			<p class="text-sm text-muted-foreground">{m('ExpenseForm.reimbursementHelp')}</p>
 		</div>
 	</div>
 
 	<div class="grid gap-4 sm:grid-cols-2">
-		<FormField id="expense-category" label={t.category} error={message('category')}>
+		<FormField
+			id="expense-category"
+			label={m('ExpenseForm.categoryField.label')}
+			error={message('category')}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Select.Root
 					type="single"
@@ -279,10 +229,10 @@
 					onValueChange={(value) => (draft.category = value === NONE ? '' : value)}
 				>
 					<Select.Trigger {id} class="w-full" aria-invalid={invalid} aria-describedby={describedBy}>
-						{categoryName ?? t.noCategory}
+						{categoryName ?? m('ExpenseForm.noCategory')}
 					</Select.Trigger>
 					<Select.Content>
-						<Select.Item value={NONE} label={t.noCategory} />
+						<Select.Item value={NONE} label={m('ExpenseForm.noCategory')} />
 						{#each categoryGroups as [grouping, items] (grouping)}
 							<Select.Group>
 								<Select.GroupHeading>{grouping}</Select.GroupHeading>
@@ -297,11 +247,15 @@
 		</FormField>
 		<!-- Slot: "Suggest category" from the title (bananasplit#42). -->
 
-		<FormField id="expense-paid-by" label={t.paidBy} error={message('paidBy')}>
+		<FormField
+			id="expense-paid-by"
+			label={m('ExpenseForm.Expense.paidByField.label')}
+			error={message('paidBy')}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Select.Root type="single" bind:value={draft.paidBy}>
 					<Select.Trigger {id} class="w-full" aria-invalid={invalid} aria-describedby={describedBy}>
-						{names.get(draft.paidBy) ?? t.choose}
+						{names.get(draft.paidBy) ?? m('ExpenseForm.choose')}
 					</Select.Trigger>
 					<Select.Content>
 						{#each participants as participant (participant.id)}
@@ -317,18 +271,18 @@
 		class="flex flex-col gap-3"
 		aria-describedby={errors.paidFor ? 'paid-for-error' : undefined}
 	>
-		<legend class="mb-1 text-sm font-medium">{t.paidFor}</legend>
+		<legend class="mb-1 text-sm font-medium">{m('ExpenseForm.Expense.paidFor.title')}</legend>
 		<SplitEditor bind:draft {expenseId} {currency} {participants} errorAt={rowMessage} />
 		{#if message('paidFor')}
 			<p id="paid-for-error" role="alert" class="text-sm text-destructive">{message('paidFor')}</p>
 		{/if}
 		<div class="flex items-center gap-2">
 			<Checkbox id="expense-save-default" bind:checked={draft.saveDefaultSplittingOptions} />
-			<Label for="expense-save-default">{t.saveDefault}</Label>
+			<Label for="expense-save-default">{m('ExpenseForm.saveDefault')}</Label>
 		</div>
 	</fieldset>
 
-	<FormField id="expense-notes" label={t.notes} error={message('notes')}>
+	<FormField id="expense-notes" label={m('ExpenseForm.notesField.label')} error={message('notes')}>
 		{#snippet children({ id, invalid, describedBy })}
 			<Textarea
 				{id}
@@ -347,13 +301,13 @@
 			class="flex w-full items-center gap-2 p-3 text-sm font-medium"
 			data-testid="advanced-trigger"
 		>
-			{t.advanced}
+			{m('ExpenseForm.advanced')}
 			{#if draft.recurrenceRule !== 'NONE' && !advancedOpen}
 				<span class="size-2 rounded-full bg-primary" data-testid="advanced-dot"></span>
-				<span class="sr-only">{t.recurrenceSet}</span>
+				<span class="sr-only">{m('ExpenseForm.recurrenceSet')}</span>
 			{/if}
 			<ChevronDown
-				class="ml-auto size-4 text-muted-foreground transition-transform {advancedOpen
+				class="ms-auto size-4 text-muted-foreground transition-transform {advancedOpen
 					? 'rotate-180'
 					: ''}"
 			/>
@@ -361,8 +315,8 @@
 		<Collapsible.Content class="flex flex-col gap-3 px-3 pb-3">
 			<FormField
 				id="expense-recurrence"
-				label={t.recurrence}
-				description={t.recurrenceHelp}
+				label={m('ExpenseForm.recurrence')}
+				description={m('ExpenseForm.recurrenceHelp')}
 				error={message('recurrenceRule')}
 			>
 				{#snippet children({ id, invalid, describedBy })}
@@ -373,11 +327,11 @@
 							aria-invalid={invalid}
 							aria-describedby={describedBy}
 						>
-							{t.rules[draft.recurrenceRule]}
+							{m(`ExpenseForm.rules.${draft.recurrenceRule}`)}
 						</Select.Trigger>
 						<Select.Content>
 							{#each RECURRENCE_RULES as rule (rule)}
-								<Select.Item value={rule} label={t.rules[rule]} />
+								<Select.Item value={rule} label={m(`ExpenseForm.rules.${rule}`)} />
 							{/each}
 						</Select.Content>
 					</Select.Root>
@@ -385,7 +339,9 @@
 			</FormField>
 			{#if next}
 				<p class="text-sm text-muted-foreground" data-testid="next-occurrence">
-					{t.next(formatDateOnly(next, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' }))}
+					{m('ExpenseForm.next', {
+						date: formatDateOnly(next, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' })
+					})}
 				</p>
 			{/if}
 		</Collapsible.Content>
@@ -394,7 +350,7 @@
 	{#if externalReference}
 		<p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
 			<span data-testid="external-reference">
-				{t.externalReference}: {externalReference.source
+				{m('ExpenseForm.externalReference')}: {externalReference.source
 					? `${externalReference.source} · ${externalReference.id}`
 					: externalReference.id}
 			</span>
@@ -406,12 +362,12 @@
 				onclick={() => copyExternalId(externalReference.id)}
 			>
 				<Copy />
-				{t.copyExternalId}
+				{m('ExpenseForm.copyExternalId')}
 			</Button>
 		</p>
 	{/if}
 
-	{#if submitFailed}<InlineError message={t.failed} />{/if}
+	{#if submitFailed}<InlineError message={m('ExpenseForm.failed')} />{/if}
 
 	<div
 		class="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"
@@ -420,17 +376,17 @@
 			{#if submitting}<Spinner />{/if}
 			{submitLabel}
 		</Button>
-		<Button variant="outline" size="lg" href={cancelHref}>{t.cancel}</Button>
+		<Button variant="outline" size="lg" href={cancelHref}>{m('GroupForm.Settings.cancel')}</Button>
 		{#if ondelete}
 			<Button
 				type="button"
 				variant="destructive"
 				size="lg"
-				class="ml-auto"
+				class="ms-auto"
 				disabled={submitting}
 				onclick={() => (confirmDelete = true)}
 			>
-				{t.delete}
+				{m('ExpenseForm.DeletePopup.label')}
 			</Button>
 		{/if}
 	</div>
@@ -439,9 +395,9 @@
 {#if ondelete}
 	<ConfirmDialog
 		bind:open={confirmDelete}
-		title={t.deleteTitle}
-		description={t.deleteDescription}
-		confirmLabel={t.delete}
+		title={m('ExpenseForm.DeletePopup.title')}
+		description={m('ExpenseForm.deleteDescription')}
+		confirmLabel={m('ExpenseForm.DeletePopup.label')}
 		onConfirm={ondelete}
 	/>
 {/if}

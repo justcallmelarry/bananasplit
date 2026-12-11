@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { Crown, Ellipsis, Link2, Link2Off, UserMinus } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -40,55 +41,6 @@
 		onChanged: () => unknown | Promise<unknown>;
 	} = $props();
 
-	const t = {
-		title: 'Members',
-		description: 'People with an account in this group. Their expenses stay when they leave.',
-		offline: "You're offline. Changing members needs a connection.",
-		noParticipant: 'No participant yet',
-		owner: 'Owner',
-		you: 'You',
-		menu: (name: string) => `Actions for ${name}`,
-		unnamed: 'this member',
-		actions: {
-			makeOwner: 'Make owner',
-			remove: 'Remove from group',
-			unlink: 'Unlink participant',
-			unlinkSelf: 'Change who I am',
-			link: 'Link participant'
-		},
-		remove: {
-			title: (name: string) => `Remove ${name}?`,
-			description: (name: string, guest: boolean) =>
-				`${name} loses access to this group. Their expenses stay${guest ? `, and ${name} remains in the group as a guest` : ''}, so balances do not change. They can rejoin with an invite link.`,
-			confirm: 'Remove',
-			done: (name: string) => `${name} was removed`,
-			failed: "Couldn't remove the member. Try again."
-		},
-		makeOwner: {
-			title: (name: string) => `Make ${name} the owner?`,
-			description:
-				'The owner can remove members, make a new invite link and hand the group over. You stay a member, but lose these rights.',
-			confirm: 'Make owner',
-			done: (name: string) => `${name} is now the owner`,
-			failed: "Couldn't change the owner. Try again."
-		},
-		unlink: {
-			title: (name: string, isYou: boolean) =>
-				isYou ? 'Change who you are?' : `Unlink ${name}'s account?`,
-			description: (name: string, isYou: boolean) =>
-				isYou
-					? `You stay in the group. ${name} becomes a guest with all their expenses, and you choose who you are again.`
-					: `${name} stays in the group as a guest with all their expenses. The member keeps access, with no participant until they or you pick one.`,
-			confirm: 'Unlink',
-			done: 'Participant unlinked',
-			failed: "Couldn't unlink the participant. Try again."
-		},
-		link: {
-			done: 'Participant linked',
-			failed: "Couldn't link the participant. Try again."
-		}
-	};
-
 	const viewerIsOwner = $derived(group.owner === userId);
 	const rows = $derived(buildMemberRows({ group, participants, userId }));
 	const guests = $derived(participants.filter((p) => !p.user));
@@ -100,7 +52,7 @@
 	let linking = $state<MemberRow | null>(null);
 	let linkOpen = $state(false);
 
-	const nameOf = (row: MemberRow) => row.name ?? t.unnamed;
+	const nameOf = (row: MemberRow) => row.name ?? m('MembersSection.unnamed');
 
 	function choose(action: MemberAction, row: MemberRow) {
 		if (action === 'link') {
@@ -115,15 +67,26 @@
 	async function confirm() {
 		if (!pending) return;
 		const { kind, row } = pending;
-		const text = t[kind];
+		const failed =
+			kind === 'remove'
+				? m('MembersSection.remove.failed')
+				: kind === 'makeOwner'
+					? m('MembersSection.makeOwner.failed')
+					: m('MembersSection.unlink.failed');
 		try {
 			if (kind === 'remove') await removeMember(group.id, row.userId);
 			else if (kind === 'makeOwner') await transferOwnership(group.id, row.userId);
 			else if (row.participantId) await unlinkParticipant(group.id, row.participantId);
 		} catch (err) {
-			throw new Error(memberErrorMessage(err, text.failed));
+			throw new Error(memberErrorMessage(err, failed));
 		}
-		toast.success(typeof text.done === 'function' ? text.done(nameOf(row)) : text.done);
+		toast.success(
+			kind === 'remove'
+				? m('MembersSection.remove.done', { name: nameOf(row) })
+				: kind === 'makeOwner'
+					? m('MembersSection.makeOwner.done', { name: nameOf(row) })
+					: m('MembersSection.unlink.done')
+		);
 		await onChanged();
 	}
 
@@ -132,27 +95,35 @@
 		try {
 			await linkParticipant(group.id, participantId, linking.isYou ? undefined : linking.userId);
 		} catch (err) {
-			throw new Error(memberErrorMessage(err, t.link.failed));
+			throw new Error(memberErrorMessage(err, m('MembersSection.link.failed')));
 		}
-		toast.success(t.link.done);
+		toast.success(m('MembersSection.link.done'));
 		await onChanged();
 	}
 
 	const labelFor = (action: MemberAction, row: MemberRow) =>
-		action === 'unlink' && row.isYou ? t.actions.unlinkSelf : t.actions[action];
+		action === 'unlink' && row.isYou
+			? m('MembersSection.actions.unlinkSelf')
+			: m(`MembersSection.actions.${action}`);
 </script>
 
-<SectionCard title={t.title} description={offline ? t.offline : t.description}>
-	<ul class="divide-y rounded-xl border bg-card" aria-label={t.title}>
+<SectionCard
+	title={m('MembersSection.title')}
+	description={offline ? m('MembersSection.offline') : m('MembersSection.description')}
+>
+	<ul class="divide-y rounded-xl border bg-card" aria-label={m('MembersSection.title')}>
 		{#each rows as row (row.userId)}
 			{@const actions = memberActions(row, viewerIsOwner, guests.length > 0)}
-			<li class="flex min-h-14 items-center gap-3 py-1.5 pr-1.5 pl-4">
+			<li class="flex min-h-14 items-center gap-3 py-1.5 ps-4 pe-1.5">
 				<p class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
 					<span class={row.name ? 'truncate font-medium' : 'truncate text-muted-foreground'}>
-						{row.name ?? t.noParticipant}
+						{row.name ?? m('MembersSection.noParticipant')}
 					</span>
-					{#if row.isOwner}<Badge variant="secondary"><Crown /> {t.owner}</Badge>{/if}
-					{#if row.isYou}<Badge variant="outline">{t.you}</Badge>{/if}
+					{#if row.isOwner}<Badge variant="secondary">
+							<Crown />
+							{m('MembersSection.owner')}
+						</Badge>{/if}
+					{#if row.isYou}<Badge variant="outline">{m('MembersSection.you')}</Badge>{/if}
 				</p>
 				{#if actions.length}
 					<DropdownMenu.DropdownMenu>
@@ -162,7 +133,7 @@
 									{...props}
 									variant="ghost"
 									size="icon"
-									aria-label={t.menu(row.name ?? row.userId)}
+									aria-label={m('MembersSection.menu', { name: row.name ?? row.userId })}
 								>
 									<Ellipsis />
 								</Button>
@@ -194,19 +165,26 @@
 	bind:open={confirmOpen}
 	title={pending
 		? pending.kind === 'remove'
-			? t.remove.title(nameOf(pending.row))
+			? m('MembersSection.remove.title', { name: nameOf(pending.row) })
 			: pending.kind === 'makeOwner'
-				? t.makeOwner.title(nameOf(pending.row))
-				: t.unlink.title(nameOf(pending.row), pending.row.isYou)
+				? m('MembersSection.makeOwner.title', { name: nameOf(pending.row) })
+				: pending.row.isYou
+					? m('MembersSection.unlink.titleYou')
+					: m('MembersSection.unlink.title', { name: nameOf(pending.row) })
 		: ''}
 	description={pending
 		? pending.kind === 'remove'
-			? t.remove.description(nameOf(pending.row), pending.row.participantId !== null)
+			? m('MembersSection.remove.description', {
+					name: nameOf(pending.row),
+					guest: pending.row.participantId !== null ? 'yes' : 'no'
+				})
 			: pending.kind === 'makeOwner'
-				? t.makeOwner.description
-				: t.unlink.description(nameOf(pending.row), pending.row.isYou)
+				? m('MembersSection.makeOwner.description')
+				: pending.row.isYou
+					? m('MembersSection.unlink.descriptionYou', { name: nameOf(pending.row) })
+					: m('MembersSection.unlink.description', { name: nameOf(pending.row) })
 		: ''}
-	confirmLabel={pending ? t[pending.kind].confirm : ''}
+	confirmLabel={pending ? m(`MembersSection.${pending.kind}.confirm`) : ''}
 	variant={pending?.kind === 'remove' ? 'destructive' : 'default'}
 	onConfirm={confirm}
 />

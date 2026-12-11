@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Plus, Users } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { leaveGroup } from '#lib/api/groups.js';
@@ -13,25 +14,6 @@
 	import { inviteUrl, type GroupCard } from '#lib/groups/group-list.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
-
-	const t = {
-		title: 'Groups',
-		create: 'Create group',
-		createOffline: 'Creating a group needs a connection.',
-		emptyTitle: 'No groups yet',
-		emptyHint: 'Create a group to start splitting costs, or open an invite link a friend sent you.',
-		unavailableTitle: "Couldn't load your groups",
-		unavailableHint: 'Check your connection and try again.',
-		inviteCopied: 'Invite link copied',
-		inviteFailed: "Couldn't copy the link. Copy it from the group's settings instead.",
-		ownerCannotLeave: 'You cannot leave groups you have created.',
-		leaveTitle: (name: string) => `Leave ${name}?`,
-		leaveDescription:
-			'You will lose access to this group. Your expenses stay, and you can rejoin with an invite link.',
-		leaveConfirm: 'Leave group',
-		left: (name: string) => `You left ${name}`,
-		leaveFailed: "Couldn't leave the group. Try again."
-	};
 
 	const groups = $derived(repo.groups);
 	const sync = $derived(groups.sync);
@@ -54,15 +36,15 @@
 	async function copyInvite(card: GroupCard) {
 		try {
 			await navigator.clipboard.writeText(inviteUrl(location.origin, card.inviteKey));
-			toast.success(t.inviteCopied);
+			toast.success(m('GroupsPage.inviteCopied'));
 		} catch {
-			toast.error(t.inviteFailed);
+			toast.error(m('GroupsPage.inviteFailed'));
 		}
 	}
 
 	function askToLeave(card: GroupCard) {
 		if (card.isOwner) {
-			toast.error(t.ownerCannotLeave);
+			toast.error(m('GroupsPage.ownerCannotLeave'));
 			return;
 		}
 		leaving = card;
@@ -75,20 +57,20 @@
 		try {
 			await leaveGroup(card.id);
 		} catch (err) {
-			throw new Error(memberErrorMessage(err, t.leaveFailed));
+			throw new Error(memberErrorMessage(err, m('GroupsPage.leaveFailed')));
 		}
-		toast.success(t.left(card.name));
+		toast.success(m('GroupsPage.left', { name: card.name }));
 		await groups.refresh();
 	}
 </script>
 
-<svelte:head><title>Groups · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.groups')}</title></svelte:head>
 
-<PageHeader title={t.title}>
+<PageHeader title={m('Header.groups')}>
 	{#snippet actions()}
-		<OnlineOnly reason={t.createOffline}>
+		<OnlineOnly reason={m('GroupsPage.createOffline')}>
 			{#snippet children({ disabled })}
-				<Button href="/groups/new" {disabled}><Plus /> {t.create}</Button>
+				<Button href="/groups/new" {disabled}><Plus /> {m('Groups.createGroup')}</Button>
 			{/snippet}
 		</OnlineOnly>
 	{/snippet}
@@ -98,20 +80,24 @@
 	<Shimmer rows={3} />
 {:else if unavailable}
 	<ErrorState
-		title={t.unavailableTitle}
-		error={t.unavailableHint}
+		title={m('GroupsPage.unavailableTitle')}
+		error={m('GroupsPage.unavailableHint')}
 		retry={() => void groups.refresh()}
 	/>
 {:else if groups.cards.length === 0}
-	<EmptyState title={t.emptyTitle} description={t.emptyHint} icon={Users}>
-		<OnlineOnly reason={t.createOffline}>
+	<EmptyState
+		title={m('GroupsPage.emptyTitle')}
+		description={m('GroupsPage.emptyHint')}
+		icon={Users}
+	>
+		<OnlineOnly reason={m('GroupsPage.createOffline')}>
 			{#snippet children({ disabled })}
-				<Button href="/groups/new" {disabled}><Plus /> {t.create}</Button>
+				<Button href="/groups/new" {disabled}><Plus /> {m('Groups.createGroup')}</Button>
 			{/snippet}
 		</OnlineOnly>
 	</EmptyState>
 {:else}
-	<ul class="divide-y rounded-xl border bg-card" aria-label={t.title}>
+	<ul class="divide-y rounded-xl border bg-card" aria-label={m('Header.groups')}>
 		{#each groups.cards as card (card.id)}
 			<GroupRow
 				{card}
@@ -125,8 +111,8 @@
 
 <ConfirmDialog
 	bind:open={leaveOpen}
-	title={leaving ? t.leaveTitle(leaving.name) : ''}
-	description={t.leaveDescription}
-	confirmLabel={t.leaveConfirm}
+	title={leaving ? m('GroupsPage.leaveTitle', { name: leaving.name }) : ''}
+	description={m('GroupsPage.leaveDescription')}
+	confirmLabel={m('GroupsPage.leaveConfirm')}
 	onConfirm={confirmLeave}
 />

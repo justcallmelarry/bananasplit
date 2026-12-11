@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "残高",
+		"Reimbursements": {
+			"title": "提案される払い戻し"
+		}
+	},
+	"Common": {
+		"cancel": "キャンセル",
+		"delete": "削除"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "金額",
+			"category": "カテゴリー",
+			"paid_by": "支払者",
+			"is_reimbursement": "払い戻し",
+			"paid_for": "支払い対象",
+			"notes": "メモ"
+		},
+		"split": {
+			"EVENLY": "均等に"
+		},
+		"yes": "はい"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "続ける"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "全員"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "金額"
+		},
+		"isReimbursementField": {
+			"label": "これは払い戻しです"
+		},
+		"categoryField": {
+			"label": "カテゴリー"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "支払者"
+			},
+			"paidFor": {
+				"title": "支払い対象"
+			},
+			"edit": "支出を編集"
+		},
+		"notesField": {
+			"label": "メモ"
+		},
+		"rules": {
+			"DAILY": "毎日",
+			"WEEKLY": "毎週",
+			"MONTHLY": "毎月",
+			"YEARLY": "毎年"
+		},
+		"DeletePopup": {
+			"label": "削除",
+			"title": "この支出を削除しますか？"
+		},
+		"selectAll": "すべて選択",
+		"selectNone": "選択解除",
+		"reimbursement": "払い戻し"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "今後",
+			"thisWeek": "今週",
+			"earlierThisMonth": "今月初め",
+			"lastMonth": "先月",
+			"earlierThisYear": "今年初め",
+			"lastYear": "昨年",
+			"older": "それ以前"
+		}
+	},
+	"Expenses": {
+		"title": "支出",
+		"ActiveUserModal": {
+			"save": "変更を保存"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "キャンセル"
+		},
+		"CurrencyCodeField": {
+			"customOption": "カスタム"
+		},
+		"NameField": {
+			"label": "グループ名"
+		},
+		"CurrencyField": {
+			"label": "通貨記号"
+		},
+		"errors": {
+			"duplicateParticipantName": "別の参加者がすでにこの名前を使用しています。"
+		},
+		"Participants": {
+			"title": "参加者",
+			"add": "参加者を追加"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "受け取る金額",
+			"youOwe": "支払う金額"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "支出",
+		"balances": "残高",
+		"stats": "統計",
+		"activity": "アクティビティ",
+		"information": "情報",
+		"settings": "設定"
+	},
+	"Header": {
+		"groups": "グループ"
+	},
+	"Information": {
+		"title": "情報"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "定期的な支出"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "グループ"
+	},
+	"PwaHost": {
+		"reload": "再読み込み"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "金額"
+		}
+	},
+	"Share": {
+		"copyLink": "リンクをコピー"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "均等に"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "負担分"
+		}
+	}
+}

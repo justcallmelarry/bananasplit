@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { buttonVariants } from '#lib/components/ui/button/index.js';
 	import InlineError from './inline-error.svelte';
@@ -11,8 +12,8 @@
 		open = $bindable(false),
 		title,
 		description,
-		confirmLabel = 'Delete',
-		cancelLabel = 'Cancel',
+		confirmLabel,
+		cancelLabel,
 		variant = 'destructive',
 		onConfirm
 	}: {
@@ -37,7 +38,7 @@
 			await onConfirm();
 			open = false;
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Something went wrong';
+			error = e instanceof Error ? e.message : m('Common.somethingWrong');
 		} finally {
 			busy = false;
 		}
@@ -52,9 +53,9 @@
 		</AlertDialog.Header>
 		{#if error}<InlineError message={error} />{/if}
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel disabled={busy}>{cancelLabel}</AlertDialog.Cancel>
+			<AlertDialog.Cancel disabled={busy}>{cancelLabel ?? m('Common.cancel')}</AlertDialog.Cancel>
 			<AlertDialog.Action class={buttonVariants({ variant })} disabled={busy} onclick={confirm}>
-				{confirmLabel}
+				{confirmLabel ?? m('Common.delete')}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>

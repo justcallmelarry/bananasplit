@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { toast } from 'svelte-sonner';
 	import { changePassword } from '#lib/api/account.js';
 	import { auth } from '#lib/auth.svelte.js';
@@ -13,33 +14,13 @@
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 	import { PASSWORD } from '#lib/rules.js';
 
-	const t = {
-		title: 'Password',
-		description: 'Changing it signs you out on your other devices.',
-		current: 'Current password',
-		next: 'New password',
-		nextHelp: `${PASSWORD.min} to ${PASSWORD.max} characters.`,
-		confirm: 'Confirm new password',
-		submit: 'Change password',
-		done: 'Password changed. Your other devices were signed out.',
-		offline: 'Changing your password needs a connection.',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many attempts. Wait a minute and try again.',
-		failed: "Couldn't change the password. Try again.",
-		errors: {
-			passwordRequired: 'Enter your current password.',
-			passwordTooShort: `Use at least ${PASSWORD.min} characters.`,
-			passwordTooLong: `Use at most ${PASSWORD.max} characters.`,
-			passwordMismatch: "The passwords don't match.",
-			wrongPassword: 'Wrong password.'
-		} as Record<string, string>
-	};
-
 	let values = $state({ currentPassword: '', password: '', passwordConfirm: '' });
 	let errors = $state<Record<string, string>>({});
 	let submitting = $state(false);
 
-	const message = (key: string | undefined) => (key ? (t.errors[key] ?? '') : '');
+	const LIMITS = { min: PASSWORD.min, max: PASSWORD.max };
+	const message = (key: string | undefined) =>
+		key ? (mTry(`PasswordSection.errors.${key}`, LIMITS) ?? '') : '';
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -56,25 +37,29 @@
 			// password, which keeps the data on this device.
 			await auth.reauthenticate(parsed.data.password);
 			values = { currentPassword: '', password: '', passwordConfirm: '' };
-			toast.success(t.done);
+			toast.success(m('PasswordSection.done'));
 		} catch (err) {
 			const codes = pbFieldCodes(err);
 			if (codes.oldPassword) {
 				errors = { currentPassword: 'wrongPassword' };
 				values.currentPassword = '';
 			} else if (codes.password) errors = { password: 'passwordTooShort' };
-			else if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			else if (isNetworkError(err)) toast.error(m('PasswordSection.network'));
+			else if (isRateLimited(err)) toast.error(m('PasswordSection.rateLimited'));
+			else toast.error(m('PasswordSection.failed'));
 		} finally {
 			submitting = false;
 		}
 	}
 </script>
 
-<SectionCard title={t.title} description={t.description}>
+<SectionCard title={m('PasswordSection.title')} description={m('PasswordSection.description')}>
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-		<FormField id="current-password" label={t.current} error={message(errors.currentPassword)}>
+		<FormField
+			id="current-password"
+			label={m('PasswordSection.current')}
+			error={message(errors.currentPassword)}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -89,8 +74,8 @@
 		</FormField>
 		<FormField
 			id="new-password"
-			label={t.next}
-			description={t.nextHelp}
+			label={m('PasswordSection.next')}
+			description={m('PasswordSection.nextHelp', { min: PASSWORD.min, max: PASSWORD.max })}
 			error={message(errors.password)}
 		>
 			{#snippet children({ id, invalid, describedBy })}
@@ -105,7 +90,11 @@
 				/>
 			{/snippet}
 		</FormField>
-		<FormField id="new-password-confirm" label={t.confirm} error={message(errors.passwordConfirm)}>
+		<FormField
+			id="new-password-confirm"
+			label={m('PasswordSection.confirm')}
+			error={message(errors.passwordConfirm)}
+		>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input
 					{id}
@@ -119,11 +108,11 @@
 			{/snippet}
 		</FormField>
 		<div>
-			<OnlineOnly reason={t.offline} note>
+			<OnlineOnly reason={m('PasswordSection.offline')} note>
 				{#snippet children({ disabled })}
 					<Button type="submit" disabled={submitting || disabled}>
 						{#if submitting}<Spinner />{/if}
-						{t.submit}
+						{m('PasswordSection.submit')}
 					</Button>
 				{/snippet}
 			</OnlineOnly>

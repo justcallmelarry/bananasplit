@@ -1,0 +1,141 @@
+{
+	"Balances": {
+		"title": "Saldoak",
+		"Reimbursements": {
+			"title": "Proposatutako diru-itzulketak"
+		}
+	},
+	"Common": {
+		"cancel": "Utzi",
+		"delete": "Ezabatu"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Zenbatekoa",
+			"category": "Kategoria",
+			"paid_by": "Zeinek ordaindu du",
+			"is_reimbursement": "Diru-itzultzea",
+			"paid_for": "Honentzat ordaindu da",
+			"notes": "Oharrak"
+		},
+		"split": {
+			"EVENLY": "Zati berdinetan"
+		},
+		"yes": "Bai"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Jarraitu"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "denak"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Zenbatekoa"
+		},
+		"isReimbursementField": {
+			"label": "Hau diru-itzultzea da"
+		},
+		"categoryField": {
+			"label": "Kategoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Zeinek ordaindu du"
+			},
+			"paidFor": {
+				"title": "Honentzat ordaindu da"
+			},
+			"edit": "Editatu gastua"
+		},
+		"notesField": {
+			"label": "Oharrak"
+		},
+		"rules": {
+			"DAILY": "Egunero",
+			"WEEKLY": "Astero",
+			"MONTHLY": "Hilabetero",
+			"YEARLY": "Urtero"
+		},
+		"DeletePopup": {
+			"label": "Ezabatu",
+			"title": "Ezabatu gastu hau?"
+		},
+		"selectAll": "Hautatu denak",
+		"selectNone": "Hautatu bat ere ez",
+		"reimbursement": "Diru-itzultzea"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Laster",
+			"thisWeek": "Aste honetan",
+			"earlierThisMonth": "Hilabete hasieran",
+			"lastMonth": "Aurreko hilabetean",
+			"earlierThisYear": "Urte hasieran",
+			"lastYear": "Iaz",
+			"older": "Zaharrena"
+		}
+	},
+	"Expenses": {
+		"title": "Gastuak",
+		"ActiveUserModal": {
+			"save": "Gorde aldaketak"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Utzi"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Pertsonalizatua"
+		},
+		"NameField": {
+			"label": "Taldearen izena"
+		},
+		"CurrencyField": {
+			"label": "Monetaren ikurra"
+		},
+		"errors": {
+			"duplicateParticipantName": "Badago izen hori duen beste kide bat."
+		},
+		"Participants": {
+			"title": "Kideak",
+			"add": "Gehitu kidea"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Gastuak",
+		"balances": "Saldoak",
+		"stats": "Estatistikak",
+		"activity": "Jarduera",
+		"information": "Informazioa",
+		"settings": "Ezarpenak"
+	},
+	"Header": {
+		"groups": "Taldeak"
+	},
+	"Information": {
+		"title": "Informazioa"
+	},
+	"Navbar": {
+		"groups": "Taldeak"
+	},
+	"PwaHost": {
+		"reload": "Birkargatu"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Zenbatekoa"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopiatu esteka"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Zati berdinetan"
+		}
+	}
+}

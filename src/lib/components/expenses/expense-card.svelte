@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Paperclip } from '@lucide/svelte';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
 	import ListRow from '#lib/components/app/list-row.svelte';
@@ -34,23 +35,14 @@
 		mark?: PendingMark;
 	} = $props();
 
-	const t = {
-		paidBy: (payer: string, paidFor: string) => `Paid by ${payer} for ${paidFor}`,
-		receivedBy: (payer: string, paidFor: string) => `Received by ${payer} for ${paidFor}`,
-		everyone: 'everyone',
-		recurring: 'Recurring',
-		yourBalance: 'Your balance',
-		notInvolved: 'Not involved',
-		documents: (count: number) => `${count} ${count === 1 ? 'document' : 'documents'}`
-	};
-
 	const summary = $derived(summarizePaidFor(expense, participants));
-	const subtitle = $derived(
-		t[summary.kind](
-			summary.payer,
-			summary.paidFor === 'everyone' ? t.everyone : summary.paidFor.join(', ')
-		)
-	);
+	const subtitle = $derived.by(() => {
+		const paidFor =
+			summary.paidFor === 'everyone' ? m('ExpenseCard.everyone') : summary.paidFor.join(', ');
+		return summary.kind === 'paidBy'
+			? m('ExpenseCard.paidBy', { payer: summary.payer, paidFor })
+			: m('ExpenseCard.receivedBy', { payer: summary.payer, paidFor });
+	});
 	const balance = $derived(
 		activeParticipantId ? expenseBalanceFor(expense, activeParticipantId) : null
 	);
@@ -85,14 +77,14 @@
 			</span>
 		{/if}
 		{#if expense.series}
-			<StatusChip status="automatic" label={t.recurring} />
+			<StatusChip status="automatic" label={m('ExpenseCard.recurring')} />
 		{/if}
 	{/snippet}
 	{#snippet detail()}
 		{#if activeParticipantId}
 			<p class="truncate text-xs text-muted-foreground">
 				{#if balance}
-					{t.yourBalance}
+					{m('ExpenseCard.yourBalance')}
 					<Money amount={balance.total} {currency} bold colored />
 					{#if balance.paid > 0 && balance.paidFor > 0}
 						(<Money amount={balance.paid} {currency} /> - <Money
@@ -101,7 +93,7 @@
 						/>)
 					{/if}
 				{:else}
-					{t.notInvolved}
+					{m('ExpenseCard.notInvolved')}
 				{/if}
 			</p>
 		{/if}
@@ -118,7 +110,10 @@
 				<Money amount={expense.original_amount} currency={originalCurrency} />
 			{/if}
 			{#if documentCount > 0}
-				<span class="inline-flex items-center gap-1" aria-label={t.documents(documentCount)}>
+				<span
+					class="inline-flex items-center gap-1"
+					aria-label={m('ExpenseCard.documents', { count: documentCount })}
+				>
 					<Paperclip class="size-3.5" aria-hidden="true" />
 					{documentCount}
 				</span>

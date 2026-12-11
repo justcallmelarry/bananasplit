@@ -1,0 +1,165 @@
+{
+	"Balances": {
+		"title": "Salda",
+		"Reimbursements": {
+			"title": "Sugerowane zwroty"
+		}
+	},
+	"Common": {
+		"cancel": "Anuluj",
+		"delete": "Usuń",
+		"tryAgain": "Spróbuj ponownie",
+		"somethingWrong": "Coś poszło nie tak"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Suma",
+			"category": "Kategoria",
+			"paid_by": "Opłacone przez",
+			"is_reimbursement": "Zwrot środków",
+			"paid_for": "Opłacone dla",
+			"notes": "Notatki"
+		},
+		"split": {
+			"EVENLY": "Równy"
+		},
+		"yes": "Tak"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Kontynuuj"
+		}
+	},
+	"Errors": {
+		"retry": "Spróbuj ponownie"
+	},
+	"ExpenseCard": {
+		"everyone": "wszyscy"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Suma"
+		},
+		"isReimbursementField": {
+			"label": "Oznacz jako zwrot kosztów"
+		},
+		"categoryField": {
+			"label": "Kategoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Opłacone przez"
+			},
+			"paidFor": {
+				"title": "Opłacone dla"
+			},
+			"edit": "Edytuj wydatek"
+		},
+		"notesField": {
+			"label": "Notatki"
+		},
+		"rules": {
+			"DAILY": "Codziennie",
+			"WEEKLY": "Co tydzień",
+			"MONTHLY": "Co miesiąc",
+			"YEARLY": "Co rok"
+		},
+		"DeletePopup": {
+			"label": "Usuń",
+			"title": "Usunąć ten wydatek?"
+		},
+		"selectAll": "Wybierz wszystkich",
+		"selectNone": "Nie wybieraj nikogo",
+		"reimbursement": "Zwrot środków"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Nadchodzące",
+			"thisWeek": "Ten tydzień",
+			"earlierThisMonth": "Wcześniej w tym miesiącu",
+			"lastMonth": "Ostatni miesiąc",
+			"earlierThisYear": "Wcześniej w tym roku",
+			"lastYear": "Poprzedni rok",
+			"older": "Starsze"
+		}
+	},
+	"Expenses": {
+		"title": "Wydatki",
+		"ActiveUserModal": {
+			"save": "Zapisz zmiany"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Anuluj"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Niestandardowe"
+		},
+		"NameField": {
+			"label": "Nazwa grupy"
+		},
+		"CurrencyField": {
+			"label": "Symbol waluty"
+		},
+		"errors": {
+			"duplicateParticipantName": "Ta nazwa jest już zajęta."
+		},
+		"Participants": {
+			"title": "Członkowie",
+			"add": "Dodaj członka"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Należy Ci się",
+			"youOwe": "Jesteś winien"
+		},
+		"createGroup": "Utwórz grupę"
+	},
+	"GroupTabs": {
+		"expenses": "Wydatki",
+		"balances": "Salda",
+		"stats": "Statystyki",
+		"activity": "Aktywność",
+		"information": "Informacje",
+		"settings": "Ustawienia"
+	},
+	"Header": {
+		"groups": "Grupy"
+	},
+	"Information": {
+		"title": "Informacje"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Wydatki cykliczne"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grupy"
+	},
+	"PwaHost": {
+		"reload": "Załaduj ponownie"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Suma"
+		}
+	},
+	"Share": {
+		"copyLink": "Kopiuj link"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Równy"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Udział"
+		}
+	}
+}

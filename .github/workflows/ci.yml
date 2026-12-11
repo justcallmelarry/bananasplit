@@ -29,6 +29,8 @@ jobs:
         run: npm run prettier
       - name: Colour contrast and colour-blind-safe charts
         run: npm run check:contrast
+      - name: Message files (keys, ICU syntax and arguments against en-US)
+        run: npm run i18n:check
       - name: Hook bundles are rebuilt from the TypeScript source
         run: |
           npm run build:hooks

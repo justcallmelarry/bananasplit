@@ -1,0 +1,39 @@
+{
+	"ExpenseCard": {
+		"everyone": "όλοι"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Επερχόμενα",
+			"thisWeek": "Αυτή τη βδομάδα",
+			"earlierThisMonth": "Νωρίτερα αυτό το μήνα",
+			"lastMonth": "Προηγούμενος μήνας",
+			"earlierThisYear": "Νωρίτερα αυτόν τον χρόνο",
+			"lastYear": "Προηγούμενο χρόνο",
+			"older": "Παλαιότερα"
+		}
+	},
+	"Expenses": {
+		"title": "Έξοδα",
+		"ActiveUserModal": {
+			"save": "Αποθήκευση αλλαγών"
+		}
+	},
+	"GroupForm": {
+		"NameField": {
+			"label": "Όνομα ομάδας"
+		},
+		"CurrencyField": {
+			"label": "Σύμβολο νομίσματος"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Έξοδα"
+	},
+	"Header": {
+		"groups": "Ομάδες"
+	},
+	"Navbar": {
+		"groups": "Ομάδες"
+	}
+}

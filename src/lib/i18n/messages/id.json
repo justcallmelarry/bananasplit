@@ -1,0 +1,141 @@
+{
+	"Balances": {
+		"title": "Saldo",
+		"Reimbursements": {
+			"title": "Saran reimburse"
+		}
+	},
+	"Common": {
+		"cancel": "Batalkan",
+		"delete": "Hapus"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Jumlah",
+			"category": "Kategori",
+			"paid_by": "Dibayar oleh",
+			"is_reimbursement": "Reimburse",
+			"paid_for": "Dibayar oleh",
+			"notes": "Catatan"
+		},
+		"split": {
+			"EVENLY": "Bagi merata"
+		},
+		"yes": "Iya"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Lanjutkan"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "semua orang"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Jumlah"
+		},
+		"isReimbursementField": {
+			"label": "Ini adalah reimburse"
+		},
+		"categoryField": {
+			"label": "Kategori"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Dibayar oleh"
+			},
+			"paidFor": {
+				"title": "Dibayar oleh"
+			},
+			"edit": "Ubah pengeluaran"
+		},
+		"notesField": {
+			"label": "Catatan"
+		},
+		"rules": {
+			"DAILY": "Setiap hari",
+			"WEEKLY": "Setiap minggu",
+			"MONTHLY": "Setiap bulan",
+			"YEARLY": "Setiap tahun"
+		},
+		"DeletePopup": {
+			"label": "Hapus",
+			"title": "Hapus pengeluaran?"
+		},
+		"selectAll": "Pilih semua",
+		"selectNone": "Pilih tidak ada",
+		"reimbursement": "Reimburse"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Mendatang",
+			"thisWeek": "Minggu ini",
+			"earlierThisMonth": "Awal bulan ini",
+			"lastMonth": "Bulan lalu",
+			"earlierThisYear": "Awal tahun ini",
+			"lastYear": "Tahun lalu",
+			"older": "Lebih tua"
+		}
+	},
+	"Expenses": {
+		"title": "Pengeluaran",
+		"ActiveUserModal": {
+			"save": "Simpan perubahan"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Batalkan"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Kustom"
+		},
+		"NameField": {
+			"label": "Nama grup"
+		},
+		"CurrencyField": {
+			"label": "Simbol mata uang"
+		},
+		"errors": {
+			"duplicateParticipantName": "Peserta lain sudah menggunakan nama ini."
+		},
+		"Participants": {
+			"title": "Peserta",
+			"add": "Tambahkan peserta"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "Pengeluaran",
+		"balances": "Saldo",
+		"stats": "Statistik",
+		"activity": "Aktivitas",
+		"information": "Informasi",
+		"settings": "Pengaturan"
+	},
+	"Header": {
+		"groups": "Grup"
+	},
+	"Information": {
+		"title": "Informasi"
+	},
+	"Navbar": {
+		"groups": "Grup"
+	},
+	"PwaHost": {
+		"reload": "Muat ulang"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Jumlah"
+		}
+	},
+	"Share": {
+		"copyLink": "Salin tautan"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Bagi merata"
+		}
+	}
+}

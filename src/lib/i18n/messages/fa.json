@@ -1,0 +1,102 @@
+{
+	"Balances": {
+		"title": "تراز ها",
+		"Reimbursements": {
+			"title": "بازپرداخت‌های پیشنهادی"
+		}
+	},
+	"Common": {
+		"cancel": "لغو",
+		"delete": "حذف"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "مقدار",
+			"category": "دسته بندی",
+			"paid_for": "پرداخت شده برای"
+		},
+		"yes": "آره"
+	},
+	"ExpenseCard": {
+		"everyone": "همه"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "مقدار"
+		},
+		"categoryField": {
+			"label": "دسته بندی"
+		},
+		"Expense": {
+			"paidFor": {
+				"title": "پرداخت شده برای"
+			},
+			"edit": "اصلاح هزینه"
+		},
+		"rules": {
+			"DAILY": "روزانه",
+			"WEEKLY": "هفتگی",
+			"MONTHLY": "ماهانه",
+			"YEARLY": "سالانه"
+		},
+		"DeletePopup": {
+			"label": "حذف",
+			"title": "این هزینه را حذف کنیم؟"
+		}
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "هزینه های آتی",
+			"thisWeek": "این هفته",
+			"earlierThisMonth": "اوایل این ماه",
+			"lastMonth": "ماه گذشته",
+			"earlierThisYear": "اویل امسال",
+			"lastYear": "سال گذشته",
+			"older": "قدیمی تر"
+		}
+	},
+	"Expenses": {
+		"title": "مخارج",
+		"ActiveUserModal": {
+			"save": "تغییرات را ذخیره کن"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "لغو"
+		},
+		"CurrencyCodeField": {
+			"customOption": "دلخواه"
+		},
+		"NameField": {
+			"label": "نام گروه"
+		},
+		"CurrencyField": {
+			"label": "سمبل واحد پولی"
+		},
+		"errors": {
+			"duplicateParticipantName": "یکی دیگر از اعضا این نام را دارد."
+		},
+		"Participants": {
+			"title": "اعضا",
+			"add": "افزودن عضو"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "مخارج",
+		"balances": "تراز ها",
+		"stats": "‍آمار‌ها",
+		"activity": "فعالیت‌ها"
+	},
+	"Header": {
+		"groups": "گروه ها"
+	},
+	"Navbar": {
+		"groups": "گروه ها"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "مقدار"
+		}
+	}
+}

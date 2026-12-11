@@ -1,0 +1,159 @@
+{
+	"Balances": {
+		"title": "余额",
+		"Reimbursements": {
+			"title": "建议报销"
+		}
+	},
+	"Common": {
+		"cancel": "取消",
+		"delete": "删除"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "金额",
+			"category": "类别",
+			"paid_by": "支付自",
+			"is_reimbursement": "报销",
+			"paid_for": "支付给",
+			"notes": "附注"
+		},
+		"split": {
+			"EVENLY": "平均分配"
+		},
+		"yes": "确定"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "继续"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "所有人"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "金额"
+		},
+		"isReimbursementField": {
+			"label": "这是一笔报销款"
+		},
+		"categoryField": {
+			"label": "类别"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "支付自"
+			},
+			"paidFor": {
+				"title": "支付给"
+			},
+			"edit": "编辑消费"
+		},
+		"notesField": {
+			"label": "附注"
+		},
+		"rules": {
+			"DAILY": "每天",
+			"WEEKLY": "每周",
+			"MONTHLY": "每月",
+			"YEARLY": "每年"
+		},
+		"DeletePopup": {
+			"label": "删除",
+			"title": "要删除这项消费吗？"
+		},
+		"selectAll": "全选",
+		"selectNone": "取消选中",
+		"reimbursement": "报销"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "即将到来",
+			"thisWeek": "本周",
+			"earlierThisMonth": "本月早些时候",
+			"lastMonth": "上个月",
+			"earlierThisYear": "本年早些时候",
+			"lastYear": "去年",
+			"older": "更早"
+		}
+	},
+	"Expenses": {
+		"title": "消费",
+		"ActiveUserModal": {
+			"save": "保存变更"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "取消"
+		},
+		"CurrencyCodeField": {
+			"customOption": "自定义"
+		},
+		"NameField": {
+			"label": "群组名"
+		},
+		"CurrencyField": {
+			"label": "货币标志"
+		},
+		"errors": {
+			"duplicateParticipantName": "此名字已被另一位群组成员占用。"
+		},
+		"Participants": {
+			"title": "群组成员",
+			"add": "添加群组成员"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "应收",
+			"youOwe": "应付"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "消费",
+		"balances": "余额",
+		"stats": "统计",
+		"activity": "活动",
+		"information": "信息",
+		"settings": "设定"
+	},
+	"Header": {
+		"groups": "群组"
+	},
+	"Information": {
+		"title": "信息"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "周期性支出"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "群组"
+	},
+	"PwaHost": {
+		"reload": "重新加载"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "金额"
+		}
+	},
+	"Share": {
+		"copyLink": "复制链接"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "平均分配"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "分摊"
+		}
+	}
+}

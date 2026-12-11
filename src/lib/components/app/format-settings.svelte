@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { CloudOff } from '@lucide/svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
@@ -18,21 +19,6 @@
 	 */
 	let { idPrefix = 'format' }: { idPrefix?: string } = $props();
 
-	const t = {
-		locale: 'Regional format',
-		localeHelp: 'How numbers, currency and dates are written. It is separate from the language.',
-		auto: (name: string) => `Auto (${name})`,
-		autoUnknown: 'Auto',
-		display: 'Currency display',
-		displayLabel: 'How to show currencies',
-		symbol: 'Symbol',
-		symbolHint: 'The local symbol where the currency is home, the code elsewhere.',
-		code: 'Code',
-		codeHint: 'Always the ISO code, such as EUR. Clearer in groups with several currencies.',
-		preview: 'Preview',
-		unsynced: 'Saved on this device. It reaches your account when you are online.'
-	};
-
 	const AUTO = '__auto__';
 
 	const choice = $derived(formatPrefs.choice);
@@ -46,8 +32,8 @@
 		choice.formatLocale
 			? formatLocaleLabel(choice.formatLocale)
 			: formatPrefs.auto
-				? t.auto(formatLocaleLabel(formatPrefs.auto))
-				: t.autoUnknown
+				? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto) })
+				: m('FormatSettings.autoUnknown')
 	);
 
 	const update = (change: Partial<FormatChoice>) => formatPrefs.set({ ...choice, ...change });
@@ -55,7 +41,7 @@
 
 <div class="flex flex-col gap-5">
 	<div class="flex flex-col gap-1.5">
-		<Label for={`${idPrefix}-locale`}>{t.locale}</Label>
+		<Label for={`${idPrefix}-locale`}>{m('FormatSettings.locale')}</Label>
 		<Select.Root
 			type="single"
 			value={choice.formatLocale || AUTO}
@@ -67,25 +53,27 @@
 			<Select.Content class="max-h-80">
 				<Select.Item
 					value={AUTO}
-					label={formatPrefs.auto ? t.auto(formatLocaleLabel(formatPrefs.auto)) : t.autoUnknown}
+					label={formatPrefs.auto
+						? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto) })
+						: m('FormatSettings.autoUnknown')}
 				/>
 				{#each options as tag (tag)}
 					<Select.Item value={tag} label={`${formatLocaleLabel(tag)} · ${tag}`} />
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<p class="text-sm text-muted-foreground">{t.localeHelp}</p>
+		<p class="text-sm text-muted-foreground">{m('FormatSettings.localeHelp')}</p>
 	</div>
 
 	<fieldset class="flex flex-col gap-2">
-		<legend class="mb-1 text-sm font-medium">{t.display}</legend>
+		<legend class="mb-1 text-sm font-medium">{m('FormatSettings.display')}</legend>
 		<RadioGroup.Root
 			value={choice.display}
 			onValueChange={(value) => update({ display: value as MoneyDisplay })}
-			aria-label={t.displayLabel}
+			aria-label={m('FormatSettings.displayLabel')}
 			class="gap-3"
 		>
-			{#each [{ value: 'symbol', label: t.symbol, hint: t.symbolHint }, { value: 'code', label: t.code, hint: t.codeHint }] as option (option.value)}
+			{#each [{ value: 'symbol', label: m('FormatSettings.symbol'), hint: m('FormatSettings.symbolHint') }, { value: 'code', label: m('FormatSettings.code'), hint: m('FormatSettings.codeHint') }] as option (option.value)}
 				<div class="flex items-start gap-3">
 					<RadioGroup.Item
 						value={option.value}
@@ -102,7 +90,7 @@
 	</fieldset>
 
 	<div class="rounded-lg border bg-muted/40 px-4 py-3" data-testid="format-preview">
-		<p class="text-sm text-muted-foreground">{t.preview}</p>
+		<p class="text-sm text-muted-foreground">{m('FormatSettings.preview')}</p>
 		<p class="text-lg font-semibold tabular-nums" data-testid="format-preview-money">
 			{preview.money}
 		</p>
@@ -112,7 +100,7 @@
 	{#if formatPrefs.unsynced}
 		<p class="flex items-center gap-2 text-sm text-muted-foreground" data-testid="format-unsynced">
 			<CloudOff class="size-4" aria-hidden="true" />
-			{t.unsynced}
+			{m('FormatSettings.unsynced')}
 		</p>
 	{/if}
 </div>

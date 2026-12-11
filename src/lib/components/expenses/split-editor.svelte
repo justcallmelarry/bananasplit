@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import Money from '#lib/components/app/money.svelte';
 	import MoneyInput from '#lib/components/app/money-input.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -38,26 +39,6 @@
 		errorAt: (index: number) => string | undefined;
 	} = $props();
 
-	const t = {
-		modes: {
-			EVENLY: 'Evenly',
-			BY_SHARES: 'By shares',
-			BY_PERCENTAGE: 'By percentage',
-			BY_AMOUNT: 'By amount'
-		} as Record<SplitMode, string>,
-		splitMode: 'Split',
-		everyone: 'Select all',
-		nobody: 'Select none',
-		splitEvenly: 'Split evenly',
-		owes: 'Owes',
-		shares: (name: string) => `Shares for ${name}`,
-		percentage: (name: string) => `Percentage for ${name}`,
-		amount: (name: string) => `Amount for ${name}`,
-		percentTotal: 'Total',
-		remaining: 'Left to assign',
-		over: 'Over by'
-	};
-
 	const context = $derived({ currency, formatLocale: formatPrefs.formatLocale });
 	const names = $derived(new Map(participants.map((p) => [p.id, p.name])));
 	const owed = $derived(previewOwed(draft, expenseId, context));
@@ -76,7 +57,7 @@
 		value={draft.splitMode}
 		onValueChange={(mode) =>
 			(draft = changeSplitMode(draft, mode as SplitMode, expenseId, context))}
-		aria-label={t.splitMode}
+		aria-label={m('SplitEditor.splitMode')}
 		class="grid grid-cols-2 gap-2 sm:grid-cols-4"
 	>
 		{#each SPLIT_MODES as mode (mode)}
@@ -85,7 +66,7 @@
 				class="flex items-center gap-2 rounded-md border p-2.5 has-data-checked:border-primary has-data-checked:bg-accent"
 			>
 				<RadioGroup.Item value={mode} id={`split-mode-${mode}`} />
-				{t.modes[mode]}
+				{m(`SplitEditor.modes.${mode}`)}
 			</Label>
 		{/each}
 	</RadioGroup.Root>
@@ -97,7 +78,7 @@
 			size="sm"
 			onclick={() => (draft = setAllIncluded(draft, !allIncluded, expenseId, context))}
 		>
-			{allIncluded ? t.nobody : t.everyone}
+			{allIncluded ? m('ExpenseForm.selectNone') : m('ExpenseForm.selectAll')}
 		</Button>
 		{#if draft.splitMode === 'BY_PERCENTAGE'}
 			<Button
@@ -106,7 +87,7 @@
 				size="sm"
 				onclick={() => (draft = splitEvenly(draft, expenseId, context))}
 			>
-				{t.splitEvenly}
+				{m('SplitEditor.splitEvenly')}
 			</Button>
 		{/if}
 	</div>
@@ -131,7 +112,7 @@
 								id={`shares-${row.participant}`}
 								bind:value={draft.rows[i].shares}
 								{currency}
-								label={t.amount(name)}
+								label={m('SplitEditor.amount', { name })}
 								invalid={!!error}
 							/>
 						{:else}
@@ -141,7 +122,9 @@
 									bind:value={draft.rows[i].shares}
 									inputmode="decimal"
 									autocomplete="off"
-									aria-label={draft.splitMode === 'BY_SHARES' ? t.shares(name) : t.percentage(name)}
+									aria-label={draft.splitMode === 'BY_SHARES'
+										? m('SplitEditor.shares', { name })
+										: m('SplitEditor.percentage', { name })}
 									aria-invalid={!!error}
 								/>
 								{#if draft.splitMode === 'BY_PERCENTAGE'}
@@ -155,8 +138,8 @@
 				{/if}
 
 				{#if row.included && owed}
-					<span class="w-24 text-right text-sm text-muted-foreground" data-testid="owed">
-						<span class="sr-only">{t.owes}</span>
+					<span class="w-24 text-end text-sm text-muted-foreground" data-testid="owed">
+						<span class="sr-only">{m('SplitEditor.owes')}</span>
 						<Money amount={owed.get(row.participant) ?? 0} {currency} />
 					</span>
 				{/if}
@@ -171,11 +154,11 @@
 			aria-live="polite"
 		>
 			{#if draft.splitMode === 'BY_PERCENTAGE'}
-				{t.percentTotal}: {percentText(totals.sum)} %
+				{m('SplitEditor.percentTotal')}: {percentText(totals.sum)} %
 			{:else if difference >= 0}
-				{t.remaining}: <Money amount={difference} {currency} />
+				{m('SplitEditor.remaining')}: <Money amount={difference} {currency} />
 			{:else}
-				{t.over}: <Money amount={-difference} {currency} />
+				{m('SplitEditor.over')}: <Money amount={-difference} {currency} />
 			{/if}
 		</p>
 	{/if}

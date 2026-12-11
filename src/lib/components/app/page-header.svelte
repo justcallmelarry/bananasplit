@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { ArrowLeft } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -15,8 +16,8 @@
 <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
 	<div class="flex min-w-0 flex-1 items-center gap-2">
 		{#if back}
-			<Button variant="ghost" size="icon" href={back} aria-label="Back" class="-ml-2">
-				<ArrowLeft />
+			<Button variant="ghost" size="icon" href={back} aria-label={m('Common.back')} class="-ms-2">
+				<ArrowLeft class="rtl:-scale-x-100" />
 			</Button>
 		{/if}
 		<div class="min-w-0">

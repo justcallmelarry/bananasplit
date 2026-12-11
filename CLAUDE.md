@@ -35,6 +35,11 @@ current when your task changes any of them.
   classes; a guard test enforces it). Follow `docs/design.md` and reuse the patterns in
   `src/lib/components/app/`; the live reference is `/dev/styleguide` in `npm run dev`.
 - UI reads/writes of synced data go through `src/lib/repo`, never `pb.collection(...)` directly.
+- User-facing text goes through `m('Scope.key', args)` from `#lib/i18n/index.svelte.js` with the
+  English in `src/lib/i18n/messages/en-US.json`; no plain-English strings in components and no
+  per-page `t` objects. Plurals are ICU in the message. Layout uses logical classes (`ms-`, `pe-`,
+  `start-`, `text-start`), never `ml-`, `pr-`, `left-` or `text-left`. See ARCHITECTURE.md
+  "Internationalisation".
 - No superfluous or narrational comments; comment only non-obvious reasoning.
 - Every file ends with a newline.
 
@@ -50,6 +55,8 @@ current when your task changes any of them.
   stale. Read `docs/splits.md` before touching the split engine.
 - `npm run check`: svelte-check (types).
 - `npm run check:contrast`: WCAG AA for every colour token pair plus colour-blind-safe charts.
+- `npm run i18n:check`: keys used in code exist in `en-US.json`, other locales hold no key `en-US.json`
+  lacks, and every message is valid ICU with the same arguments as English.
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.
 - `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the

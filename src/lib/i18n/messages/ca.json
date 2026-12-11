@@ -1,0 +1,160 @@
+{
+	"Balances": {
+		"title": "Balanç",
+		"Reimbursements": {
+			"title": "Proposta de reemborsaments"
+		}
+	},
+	"Common": {
+		"cancel": "Cancel·la",
+		"delete": "Suprimeix"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "Import",
+			"category": "Categoria",
+			"paid_by": "Pagat per",
+			"is_reimbursement": "Reemborsament",
+			"paid_for": "Pagat per a",
+			"notes": "Notes"
+		},
+		"split": {
+			"EVENLY": "Uniforme"
+		},
+		"yes": "Sí"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "Continua"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "tothom"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "Import"
+		},
+		"isReimbursementField": {
+			"label": "Això és un reemborsament"
+		},
+		"categoryField": {
+			"label": "Categoria"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "Pagat per"
+			},
+			"paidFor": {
+				"title": "Pagat per a"
+			},
+			"edit": "Edita la despesa"
+		},
+		"notesField": {
+			"label": "Notes"
+		},
+		"rules": {
+			"DAILY": "Diàriament",
+			"WEEKLY": "Setmanalment",
+			"MONTHLY": "Mensualment",
+			"YEARLY": "Anualment"
+		},
+		"DeletePopup": {
+			"label": "Suprimeix",
+			"title": "Vols suprimir aquesta despesa?"
+		},
+		"selectAll": "Selecciona-ho tot",
+		"selectNone": "No en seleccionis cap",
+		"reimbursement": "Reemborsament"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Pròximament",
+			"thisWeek": "Aquesta setmana",
+			"earlierThisMonth": "Al principi d'aquest mes",
+			"lastMonth": "El mes anterior",
+			"earlierThisYear": "A principi d'aquest any",
+			"lastYear": "L'any passat",
+			"older": "Més antics"
+		}
+	},
+	"Expenses": {
+		"title": "Despeses",
+		"ActiveUserModal": {
+			"save": "Desa els canvis"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "Cancel·la"
+		},
+		"CurrencyCodeField": {
+			"customOption": "Personalitzat"
+		},
+		"NameField": {
+			"label": "Nom del grup"
+		},
+		"CurrencyField": {
+			"label": "Símbol de la divisa"
+		},
+		"errors": {
+			"duplicateParticipantName": "Un altre participant ja té el mateix nom."
+		},
+		"Participants": {
+			"title": "Participants",
+			"add": "Afegeix un participant"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Et deuen",
+			"youOwe": "Deus"
+		},
+		"createGroup": "Crea un grup"
+	},
+	"GroupTabs": {
+		"expenses": "Despeses",
+		"balances": "Balanç",
+		"stats": "Estadístiques",
+		"activity": "Activitat",
+		"information": "Informació",
+		"settings": "Configuració"
+	},
+	"Header": {
+		"groups": "Grups"
+	},
+	"Information": {
+		"title": "Informació"
+	},
+	"Landing": {
+		"features": {
+			"recurring": {
+				"title": "Despeses recurrents"
+			}
+		}
+	},
+	"Navbar": {
+		"groups": "Grups"
+	},
+	"PwaHost": {
+		"reload": "Torna a carregar"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "Import"
+		}
+	},
+	"Share": {
+		"copyLink": "Copia l'enllaç"
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "Uniforme"
+		}
+	},
+	"Stats": {
+		"ByParticipant": {
+			"share": "Part"
+		}
+	}
+}

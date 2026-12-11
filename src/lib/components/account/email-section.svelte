@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { MailCheck } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { requestEmailChange } from '#lib/api/account.js';
@@ -13,29 +14,6 @@
 	import { Cooldown } from '#lib/cooldown.svelte.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
-
-	const t = {
-		title: 'Email',
-		current: 'Your sign-in address is',
-		newEmail: 'New email address',
-		submit: 'Send confirmation link',
-		offline: 'Changing your email needs a connection.',
-		sent: (email: string) =>
-			`We sent a link to ${email}. Your address changes when you open it, and you sign in with the new one from then on.`,
-		resend: 'Send the link again',
-		resendIn: (s: number) => `Send again in ${s}s`,
-		otherAddress: 'Use a different address',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many emails sent. Wait a few minutes and try again.',
-		failed: "Couldn't send the email. Try again.",
-		errors: {
-			emailRequired: 'Enter the new email address.',
-			emailInvalid: 'Enter a valid email address, like name@example.com.',
-			validation_invalid_new_email: 'Another account already uses this address.',
-			validation_is_email: 'Enter a valid email address, like name@example.com.',
-			sameAddress: 'This is already your address.'
-		} as Record<string, string>
-	};
 
 	let values = $state({ newEmail: '' });
 	let errors = $state<Record<string, string>>({});
@@ -56,9 +34,9 @@
 		} catch (err) {
 			const code = pbFieldCodes(err).newEmail;
 			if (code) errors = { newEmail: code };
-			else if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			else if (isNetworkError(err)) toast.error(m('EmailSection.network'));
+			else if (isRateLimited(err)) toast.error(m('EmailSection.rateLimited'));
+			else toast.error(m('EmailSection.failed'));
 		} finally {
 			submitting = false;
 		}
@@ -82,19 +60,19 @@
 	}
 </script>
 
-<SectionCard title={t.title}>
+<SectionCard title={m('EmailSection.title')}>
 	<p class="mb-4 text-sm text-muted-foreground">
-		{t.current}
+		{m('EmailSection.current')}
 		<span class="font-medium text-foreground" data-testid="account-email">{auth.user?.email}</span>.
 	</p>
 	{#if sentTo}
 		<div class="flex flex-col gap-3" data-testid="email-change-sent">
 			<p class="flex items-start gap-2">
 				<MailCheck class="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
-				<span>{t.sent(sentTo)}</span>
+				<span>{m('EmailSection.sent', { email: sentTo })}</span>
 			</p>
 			<div class="flex flex-wrap gap-2">
-				<OnlineOnly reason={t.offline}>
+				<OnlineOnly reason={m('EmailSection.offline')}>
 					{#snippet children({ disabled })}
 						<Button
 							variant="outline"
@@ -102,16 +80,24 @@
 							disabled={submitting || cooldown.active || disabled}
 						>
 							{#if submitting}<Spinner />{/if}
-							{cooldown.active ? t.resendIn(cooldown.remaining) : t.resend}
+							{cooldown.active
+								? m('EmailSection.resendIn', { s: cooldown.remaining })
+								: m('EmailSection.resend')}
 						</Button>
 					{/snippet}
 				</OnlineOnly>
-				<Button variant="ghost" onclick={() => (sentTo = null)}>{t.otherAddress}</Button>
+				<Button variant="ghost" onclick={() => (sentTo = null)}>
+					{m('EmailSection.otherAddress')}
+				</Button>
 			</div>
 		</div>
 	{:else}
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
-			<FormField id="new-email" label={t.newEmail} error={t.errors[errors.newEmail] ?? ''}>
+			<FormField
+				id="new-email"
+				label={m('EmailSection.newEmail')}
+				error={mTry(`EmailSection.errors.${errors.newEmail}`) ?? ''}
+			>
 				{#snippet children({ id, invalid, describedBy })}
 					<Input
 						{id}
@@ -125,11 +111,11 @@
 				{/snippet}
 			</FormField>
 			<div>
-				<OnlineOnly reason={t.offline} note>
+				<OnlineOnly reason={m('EmailSection.offline')} note>
 					{#snippet children({ disabled })}
 						<Button type="submit" disabled={submitting || disabled}>
 							{#if submitting}<Spinner />{/if}
-							{t.submit}
+							{m('EmailSection.submit')}
 						</Button>
 					{/snippet}
 				</OnlineOnly>

@@ -1,3 +1,4 @@
+import { m } from '../i18n/index.svelte.js';
 import type { ExpenseRow, ParticipantRow } from '../db/types.js';
 
 export type ParticipantNote = { label: string; keepReason?: string };
@@ -27,14 +28,12 @@ export function participantNote(
 	if (!participant) return undefined;
 	if (participant.user) {
 		return {
-			label: participant.user === userId ? 'You' : 'Member',
-			keepReason: 'Linked to an account, so it cannot be removed.'
+			label: participant.user === userId ? m('ParticipantNote.you') : m('ParticipantNote.member'),
+			keepReason: m('ParticipantNote.linked')
 		};
 	}
 	return {
-		label: 'Guest',
-		keepReason: withExpenses.has(participant.id)
-			? 'Has expenses, so it cannot be removed.'
-			: undefined
+		label: m('ParticipantNote.guest'),
+		keepReason: withExpenses.has(participant.id) ? m('ParticipantNote.hasExpenses') : undefined
 	};
 }

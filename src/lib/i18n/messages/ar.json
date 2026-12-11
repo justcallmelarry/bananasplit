@@ -1,0 +1,135 @@
+{
+	"Balances": {
+		"title": "الأرصدة",
+		"Reimbursements": {
+			"title": "التسويات المقترحة"
+		}
+	},
+	"Common": {
+		"cancel": "إلغاء",
+		"delete": "حذف"
+	},
+	"ConflictView": {
+		"fields": {
+			"amount": "المبلغ",
+			"category": "الفئة",
+			"paid_by": "دفعه",
+			"is_reimbursement": "تسوية",
+			"paid_for": "مدفوع لـ",
+			"notes": "ملاحظات"
+		},
+		"split": {
+			"EVENLY": "بالتساوي"
+		},
+		"yes": "نعم"
+	},
+	"CreateFromReceipt": {
+		"Dialog": {
+			"continue": "متابعة"
+		}
+	},
+	"ExpenseCard": {
+		"everyone": "الجميع"
+	},
+	"ExpenseForm": {
+		"amountField": {
+			"label": "المبلغ"
+		},
+		"isReimbursementField": {
+			"label": "هذا سداد/تسوية دين"
+		},
+		"categoryField": {
+			"label": "الفئة"
+		},
+		"Expense": {
+			"paidByField": {
+				"label": "دفعه"
+			},
+			"paidFor": {
+				"title": "مدفوع لـ"
+			},
+			"edit": "تعديل المصروف"
+		},
+		"notesField": {
+			"label": "ملاحظات"
+		},
+		"rules": {
+			"DAILY": "يوميًا",
+			"WEEKLY": "أسبوعيًا",
+			"MONTHLY": "شهريًا",
+			"YEARLY": "سنويًا"
+		},
+		"DeletePopup": {
+			"label": "حذف",
+			"title": "حذف هذا المصروف؟"
+		},
+		"selectAll": "تحديد الكل",
+		"selectNone": "إلغاء التحديد",
+		"reimbursement": "تسوية"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "القادمة",
+			"thisWeek": "هذا الأسبوع",
+			"earlierThisMonth": "في وقت سابق من هذا الشهر",
+			"lastMonth": "الشهر الماضي",
+			"earlierThisYear": "في وقت سابق من هذا العام",
+			"lastYear": "العام الماضي",
+			"older": "أقدم"
+		}
+	},
+	"Expenses": {
+		"title": "المصاريف",
+		"ActiveUserModal": {
+			"save": "حفظ التغييرات"
+		}
+	},
+	"GroupForm": {
+		"Settings": {
+			"cancel": "إلغاء"
+		},
+		"CurrencyCodeField": {
+			"customOption": "مخصص"
+		},
+		"NameField": {
+			"label": "اسم المجموعة"
+		},
+		"CurrencyField": {
+			"label": "رمز العملة"
+		},
+		"errors": {
+			"duplicateParticipantName": "يوجد مشارك آخر يحمل هذا الاسم بالفعل."
+		},
+		"Participants": {
+			"title": "المشاركون",
+			"add": "إضافة مشارك"
+		}
+	},
+	"GroupTabs": {
+		"expenses": "المصاريف",
+		"balances": "الأرصدة",
+		"stats": "الإحصائيات",
+		"activity": "النشاط",
+		"information": "المعلومات",
+		"settings": "الإعدادات"
+	},
+	"Header": {
+		"groups": "المجموعات"
+	},
+	"Information": {
+		"title": "المعلومات"
+	},
+	"Navbar": {
+		"groups": "المجموعات"
+	},
+	"RecurringPage": {
+		"sorts": {
+			"amount": "المبلغ"
+		}
+	},
+	"SplitEditor": {
+		"modes": {
+			"EVENLY": "بالتساوي"
+		}
+	}
+}

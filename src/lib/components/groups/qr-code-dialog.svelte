@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import InlineError from '#lib/components/app/inline-error.svelte';
@@ -10,13 +11,6 @@
 		url,
 		groupName
 	}: { open?: boolean; url: string; groupName: string } = $props();
-
-	const t = {
-		title: 'Invite with a QR code',
-		description: (name: string) => `Scan this with a phone camera to join ${name}.`,
-		alt: (name: string) => `QR code of the invite link for ${name}`,
-		failed: "Couldn't create the QR code. Copy the link instead."
-	};
 
 	let image = $state<string | null>(null);
 	let failed = $state(false);
@@ -45,14 +39,18 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-sm">
 		<Dialog.Header>
-			<Dialog.Title>{t.title}</Dialog.Title>
-			<Dialog.Description>{t.description(groupName)}</Dialog.Description>
+			<Dialog.Title>{m('QrCodeDialog.title')}</Dialog.Title>
+			<Dialog.Description>{m('QrCodeDialog.description', { name: groupName })}</Dialog.Description>
 		</Dialog.Header>
 		<div class="flex min-h-64 items-center justify-center">
 			{#if image}
-				<img src={image} alt={t.alt(groupName)} class="size-64 rounded-lg" />
+				<img
+					src={image}
+					alt={m('QrCodeDialog.alt', { name: groupName })}
+					class="size-64 rounded-lg"
+				/>
 			{:else if failed}
-				<InlineError message={t.failed} />
+				<InlineError message={m('QrCodeDialog.failed')} />
 			{:else}
 				<Spinner class="size-6" />
 			{/if}

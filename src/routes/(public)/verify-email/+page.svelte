@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { MailCheck } from '@lucide/svelte';
@@ -10,24 +11,6 @@
 	import { Cooldown } from '#lib/cooldown.svelte.js';
 	import { safeNext, signInUrl, takeNext, urlWith } from '#lib/navigation.js';
 	import { isNetworkError, isRateLimited } from '#lib/pb-errors.js';
-
-	const t = {
-		title: 'Check your inbox',
-		sentTo: (email: string) =>
-			`We sent a link to ${email}. Open it to finish setting up your account.`,
-		sentGeneric: 'We sent you a link. Open it to finish setting up your account.',
-		spam: "Can't find it? Check your spam folder, or send it again.",
-		resend: 'Send the link again',
-		resendIn: (s: number) => `Send again in ${s}s`,
-		resent: 'Sent. It can take a minute to arrive.',
-		continue: "I've confirmed my email",
-		notYet: "Your email isn't confirmed yet. Open the link in the email first.",
-		otherAccount: 'Use a different account',
-		backToSignIn: 'Back to sign in',
-		network: "Couldn't reach the server. Check your connection and try again.",
-		rateLimited: 'Too many emails sent. Wait a few minutes and try again.',
-		failed: "Couldn't send the email. Try again."
-	};
 
 	const next = $derived(page.url.searchParams.get('next'));
 	const email = $derived(page.url.searchParams.get('email') || auth.user?.email || '');
@@ -54,11 +37,11 @@
 		try {
 			await auth.requestVerification(email);
 			cooldown.start();
-			toast.success(t.resent);
+			toast.success(m('VerifyEmailPage.resent'));
 		} catch (err) {
-			if (isNetworkError(err)) toast.error(t.network);
-			else if (isRateLimited(err)) toast.error(t.rateLimited);
-			else toast.error(t.failed);
+			if (isNetworkError(err)) toast.error(m('VerifyEmailPage.network'));
+			else if (isRateLimited(err)) toast.error(m('VerifyEmailPage.rateLimited'));
+			else toast.error(m('VerifyEmailPage.failed'));
 		} finally {
 			sending = false;
 		}
@@ -68,9 +51,9 @@
 		checking = true;
 		const result = await auth.refresh();
 		checking = false;
-		if (result === 'offline') toast.error(t.network);
+		if (result === 'offline') toast.error(m('VerifyEmailPage.network'));
 		else if (result === 'signed-out') goto(signInUrl(next ?? ''));
-		else if (!auth.verified) toast.info(t.notYet);
+		else if (!auth.verified) toast.info(m('VerifyEmailPage.notYet'));
 	}
 
 	function switchAccount() {
@@ -79,20 +62,20 @@
 	}
 </script>
 
-<svelte:head><title>Check your inbox · bananasplit</title></svelte:head>
+<svelte:head><title>{m('PageTitle.checkYourInbox')}</title></svelte:head>
 
-<AuthCard title={t.title}>
+<AuthCard title={m('VerifyEmailPage.title')}>
 	<div class="flex flex-col items-center gap-4 text-center">
 		<span class="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground">
 			<MailCheck class="size-6" aria-hidden="true" />
 		</span>
-		<p>{email ? t.sentTo(email) : t.sentGeneric}</p>
-		<p class="text-sm text-muted-foreground">{t.spam}</p>
+		<p>{email ? m('VerifyEmailPage.sentTo', { email }) : m('VerifyEmailPage.sentGeneric')}</p>
+		<p class="text-sm text-muted-foreground">{m('VerifyEmailPage.spam')}</p>
 		<div class="flex w-full flex-col gap-2">
 			{#if auth.hasSession}
 				<Button size="lg" class="w-full" onclick={check} disabled={checking}>
 					{#if checking}<Spinner />{/if}
-					{t.continue}
+					{m('VerifyEmailPage.continue')}
 				</Button>
 			{/if}
 			{#if email}
@@ -104,7 +87,9 @@
 					disabled={sending || cooldown.active}
 				>
 					{#if sending}<Spinner />{/if}
-					{cooldown.active ? t.resendIn(cooldown.remaining) : t.resend}
+					{cooldown.active
+						? m('VerifyEmailPage.resendIn', { s: cooldown.remaining })
+						: m('VerifyEmailPage.resend')}
 				</Button>
 			{/if}
 		</div>
@@ -117,14 +102,14 @@
 				class="font-medium text-link underline-offset-4 hover:underline"
 				onclick={switchAccount}
 			>
-				{t.otherAccount}
+				{m('VerifyEmailPage.otherAccount')}
 			</button>
 		{:else}
 			<a
 				class="font-medium text-link underline-offset-4 hover:underline"
 				href={signInUrl(next ?? '')}
 			>
-				{t.backToSignIn}
+				{m('VerifyEmailPage.backToSignIn')}
 			</a>
 		{/if}
 	{/snippet}

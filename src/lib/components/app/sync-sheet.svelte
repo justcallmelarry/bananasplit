@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { CircleAlert, CloudOff, RefreshCw } from '@lucide/svelte';
 	import { formatAgo } from '#lib/format.js';
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
@@ -41,29 +42,6 @@
 		onResolve?: (item: PendingChange) => void;
 	} = $props();
 
-	const t = {
-		title: 'Sync status',
-		description: 'Changes made on this device are kept here until the server has them.',
-		online: 'Connected',
-		offline: "You're offline. Changes are saved on this device and sync when you're back online.",
-		reauth: 'Sign in again to sync your changes.',
-		signIn: 'Sign in',
-		lastSynced: 'Last synced',
-		never: 'Not yet',
-		waiting: 'Waiting to sync',
-		nothing: 'Nothing is waiting. Everything on this device is on the server.',
-		syncNow: 'Sync now',
-		syncing: 'Syncing…',
-		retryNow: 'Retry now',
-		discard: 'Discard',
-		resolve: 'Resolve',
-		fix: 'Fix in form',
-		willRetry: 'Will try again.',
-		discardTitle: 'Discard this change?',
-		discardDescription: (label: string) =>
-			`“${label}” will be removed from this device and never reach the server.`
-	};
-
 	const mode = $derived(
 		needsReauth ? 'reauth' : !online ? 'offline' : syncing ? 'syncing' : 'online'
 	);
@@ -80,20 +58,20 @@
 <Sheet.Root bind:open>
 	<Sheet.Content side="right">
 		<Sheet.Header>
-			<Sheet.Title>{t.title}</Sheet.Title>
-			<Sheet.Description>{t.description}</Sheet.Description>
+			<Sheet.Title>{m('SyncSheet.title')}</Sheet.Title>
+			<Sheet.Description>{m('SyncSheet.description')}</Sheet.Description>
 		</Sheet.Header>
 
 		<div class="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
 			<div class="flex items-start gap-2 text-sm" data-testid="sync-state" data-state={mode}>
 				{#if mode === 'offline'}
 					<CloudOff class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-					<p>{t.offline}</p>
+					<p>{m('SyncSheet.offline')}</p>
 				{:else if mode === 'reauth'}
 					<CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
 					<div class="flex flex-col items-start gap-2">
-						<p>{t.reauth}</p>
-						<Button size="sm" onclick={onSignIn}>{t.signIn}</Button>
+						<p>{m('SyncSheet.reauth')}</p>
+						<Button size="sm" onclick={onSignIn}>{m('SyncSheet.signIn')}</Button>
 					</div>
 				{:else}
 					<RefreshCw
@@ -102,26 +80,28 @@
 							: ''}"
 						aria-hidden="true"
 					/>
-					<p>{mode === 'syncing' ? t.syncing : t.online}</p>
+					<p>{mode === 'syncing' ? m('SyncSheet.syncing') : m('SyncSheet.online')}</p>
 				{/if}
 			</div>
 
 			<p class="text-sm text-muted-foreground">
-				{t.lastSynced}:
+				{m('SyncSheet.lastSynced')}:
 				<span class="text-foreground" data-testid="last-synced">
-					{lastSyncedAt === null ? t.never : formatAgo(lastSyncedAt, now, locale ?? 'en')}
+					{lastSyncedAt === null
+						? m('SyncSheet.never')
+						: formatAgo(lastSyncedAt, now, locale ?? 'en')}
 				</span>
 			</p>
 
 			<section aria-labelledby="pending-heading" class="flex flex-col gap-2">
 				<h3 id="pending-heading" class="text-sm font-semibold">
-					{t.waiting}
+					{m('SyncSheet.waiting')}
 					{#if items.length}<span class="font-normal text-muted-foreground">
 							({items.length})
 						</span>{/if}
 				</h3>
 				{#if items.length === 0}
-					<p class="text-sm text-muted-foreground">{t.nothing}</p>
+					<p class="text-sm text-muted-foreground">{m('SyncSheet.nothing')}</p>
 				{:else}
 					<ul class="flex flex-col divide-y rounded-lg border" data-testid="pending-list">
 						{#each items as item (item.id)}
@@ -135,12 +115,14 @@
 									<span
 										class={item.state === 'pending' ? 'text-muted-foreground' : 'text-destructive'}
 									>
-										{item.error}{item.state === 'pending' ? ` ${t.willRetry}` : ''}
+										{item.error}{item.state === 'pending' ? ` ${m('SyncSheet.willRetry')}` : ''}
 									</span>
 								{/if}
 								<div class="flex flex-wrap gap-2 pt-1">
 									{#if item.state === 'conflict' && onResolve}
-										<Button size="sm" onclick={() => onResolve?.(item)}>{t.resolve}</Button>
+										<Button size="sm" onclick={() => onResolve?.(item)}>
+											{m('SyncSheet.resolve')}
+										</Button>
 									{/if}
 									{#if item.state === 'failed' && item.failure === 'invalid' && item.groupId && item.expenseId}
 										<Button
@@ -149,7 +131,7 @@
 											onclick={() => (open = false)}
 											data-testid="fix-op"
 										>
-											{t.fix}
+											{m('SyncSheet.fix')}
 										</Button>
 									{/if}
 									{#if (item.state === 'failed' || (item.state === 'pending' && item.error)) && onRetry}
@@ -159,7 +141,7 @@
 											disabled={!online || needsReauth}
 											onclick={() => onRetry?.(item)}
 										>
-											{t.retryNow}
+											{m('SyncSheet.retryNow')}
 										</Button>
 									{/if}
 									{#if onDiscard && item.state !== 'conflict'}
@@ -171,7 +153,7 @@
 												discardOpen = true;
 											}}
 										>
-											{t.discard}
+											{m('SyncSheet.discard')}
 										</Button>
 									{/if}
 								</div>
@@ -183,7 +165,7 @@
 
 			{#if onSyncNow}
 				<Button variant="outline" disabled={!online || syncing || needsReauth} onclick={onSyncNow}>
-					{t.syncNow}
+					{m('SyncSheet.syncNow')}
 				</Button>
 			{/if}
 		</div>
@@ -192,8 +174,8 @@
 
 <ConfirmDialog
 	bind:open={discardOpen}
-	title={t.discardTitle}
-	description={discarding ? t.discardDescription(discarding.label) : ''}
-	confirmLabel={t.discard}
+	title={m('SyncSheet.discardTitle')}
+	description={discarding ? m('SyncSheet.discardDescription', { label: discarding.label }) : ''}
+	confirmLabel={m('SyncSheet.discard')}
 	onConfirm={() => (discarding ? onDiscard?.(discarding) : undefined)}
 />

@@ -1,0 +1,43 @@
+{
+	"ExpenseCard": {
+		"everyone": "todos"
+	},
+	"ExpenseList": {
+		"headings": {
+			"upcoming": "Próximamente",
+			"thisWeek": "Esta semana",
+			"earlierThisMonth": "A principios de este mes",
+			"lastMonth": "O mes pasado",
+			"earlierThisYear": "A principios de este ano",
+			"lastYear": "O ano pasado",
+			"older": "Máis antigo"
+		}
+	},
+	"Expenses": {
+		"title": "Gastos",
+		"ActiveUserModal": {
+			"save": "Gardar cambios"
+		}
+	},
+	"GroupForm": {
+		"NameField": {
+			"label": "Nome do grupo"
+		}
+	},
+	"Groups": {
+		"GlobalBalance": {
+			"owedToYou": "Débenche",
+			"youOwe": "Debes"
+		},
+		"createGroup": "Crear grupo"
+	},
+	"GroupTabs": {
+		"expenses": "Gastos"
+	},
+	"Header": {
+		"groups": "Grupos"
+	},
+	"Navbar": {
+		"groups": "Grupos"
+	}
+}

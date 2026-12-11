@@ -8,7 +8,8 @@ const src = fileURLToPath(new URL('..', import.meta.url));
 
 /** Where the browser's language may be read: the one place that decides the regional format. */
 const ALLOWED: Record<string, string> = {
-	'lib/format-prefs.svelte.ts': 'turns the browser languages into the Auto regional format'
+	'lib/format-prefs.svelte.ts': 'turns the browser languages into the Auto regional format',
+	'lib/i18n/index.svelte.ts': 'picks the interface language, which is separate from the format'
 };
 
 const RULES: [RegExp, string][] = [

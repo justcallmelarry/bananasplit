@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import dayjs from 'dayjs';
 	import { Plus, SearchX } from '@lucide/svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
@@ -36,23 +37,6 @@
 		/** The mirror has been read; before that the list shows placeholders, not "no expenses". */
 		ready: boolean;
 	} = $props();
-
-	const t = {
-		headings: {
-			upcoming: 'Upcoming',
-			thisWeek: 'This week',
-			earlierThisMonth: 'Earlier this month',
-			lastMonth: 'Last month',
-			earlierThisYear: 'Earlier this year',
-			lastYear: 'Last year',
-			older: 'Older'
-		},
-		noExpenses: 'No expenses yet',
-		noExpensesHint: 'Add the first one and see who owes whom.',
-		create: 'Add expense',
-		noMatches: (query: string) => `No expenses match “${query}”`,
-		noMatchesHint: 'Check the spelling or try a shorter search.'
-	};
 
 	const SEARCH_DELAY_MS = 300;
 
@@ -119,18 +103,22 @@
 {#if !ready}
 	<Shimmer rows={6} class="h-16" />
 {:else if expenses.length === 0}
-	<EmptyState title={t.noExpenses} description={t.noExpensesHint}>
-		<Button href={createHref}><Plus /> {t.create}</Button>
+	<EmptyState title={m('ExpenseList.noExpenses')} description={m('ExpenseList.noExpensesHint')}>
+		<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-4">
 		<div class="flex items-center gap-2">
 			<ExpenseSearch bind:value={query} />
-			<Button href={createHref}><Plus /> {t.create}</Button>
+			<Button href={createHref}><Plus /> {m('ExpenseList.create')}</Button>
 		</div>
 
 		{#if matches.length === 0}
-			<EmptyState title={t.noMatches(debounced)} description={t.noMatchesHint} icon={SearchX} />
+			<EmptyState
+				title={m('ExpenseList.noMatches', { query: debounced })}
+				description={m('ExpenseList.noMatchesHint')}
+				icon={SearchX}
+			/>
 		{:else}
 			<div class="flex flex-col gap-5">
 				{#each sections as { group, rows } (group)}
@@ -139,7 +127,7 @@
 							id={`expenses-${group}`}
 							class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
 						>
-							{t.headings[group]}
+							{m(`ExpenseList.headings.${group}`)}
 						</h2>
 						<ul class="divide-y rounded-xl border bg-card">
 							{#each rows as expense (expense.id)}

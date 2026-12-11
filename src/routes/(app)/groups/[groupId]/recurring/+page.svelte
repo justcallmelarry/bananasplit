@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import { Repeat } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -35,58 +36,6 @@
 	import { repo } from '#lib/repo/index.js';
 	import { cn } from '#lib/utils.js';
 
-	const t = {
-		title: 'Recurring · bananasplit',
-		unknownTitle: 'Deleted expense',
-		summary: {
-			label: 'Active recurring cost',
-			month: 'per month',
-			year: 'per year',
-			series: (n: number) => `${n} active ${n === 1 ? 'series' : 'series'}`
-		},
-		filterLabel: 'Show',
-		filters: { active: 'Active', paused: 'Paused', ended: 'Ended', all: 'All' } satisfies Record<
-			SeriesFilter,
-			string
-		>,
-		sortLabel: 'Sort by',
-		sorts: {
-			next: 'Next occurrence',
-			name: 'Name',
-			amount: 'Amount'
-		} satisfies Record<SeriesSort, string>,
-		offline:
-			"You're offline. You can read this list, but pausing, resuming and stopping need a connection.",
-		empty: {
-			active: {
-				title: 'No active recurring expenses',
-				hint: 'Open the Advanced section of an expense and choose how often it repeats.'
-			},
-			paused: { title: 'Nothing is paused', hint: 'Paused recurring expenses show up here.' },
-			ended: { title: 'Nothing has ended', hint: 'Recurring expenses you stop show up here.' },
-			all: {
-				title: 'No recurring expenses yet',
-				hint: 'Open the Advanced section of an expense and choose how often it repeats.'
-			}
-		} satisfies Record<SeriesFilter, { title: string; hint: string }>,
-		pause: {
-			done: (name: string) => `${name} is paused`,
-			failed: "Couldn't pause it. Try again."
-		},
-		resume: {
-			done: (name: string) => `${name} is active again`,
-			failed: "Couldn't resume it. Try again."
-		},
-		stop: {
-			title: (name: string) => `Stop ${name} for good?`,
-			description:
-				'No more expenses will be made and it cannot be resumed. The expenses already made stay in the group.',
-			confirm: 'Stop for good',
-			done: (name: string) => `${name} was stopped`,
-			failed: "Couldn't stop it. Try again."
-		}
-	};
-
 	const context = getGroupContext();
 	const store = $derived(context.store);
 	const group = $derived(context.group);
@@ -101,7 +50,7 @@
 			expenses: store.expenses,
 			participants: store.participants,
 			today,
-			unknownTitle: t.unknownTitle
+			unknownTitle: m('RecurringPage.unknownTitle')
 		})
 	);
 	const counts = $derived(seriesCounts(rows));
@@ -142,7 +91,11 @@
 				goto(occurrencesPath(groupId, row.series.id));
 				break;
 			case 'pause':
-				run(() => pauseSeries(groupId, row.series.id), t.pause.done(row.title), t.pause.failed);
+				run(
+					() => pauseSeries(groupId, row.series.id),
+					m('RecurringPage.pause.done', { name: row.title }),
+					m('RecurringPage.pause.failed')
+				);
 				break;
 			case 'resume':
 				if (hasMissedPeriods(row, today)) {
@@ -151,8 +104,8 @@
 				} else {
 					run(
 						() => resumeSeries(groupId, row.series.id, true),
-						t.resume.done(row.title),
-						t.resume.failed
+						m('RecurringPage.resume.done', { name: row.title }),
+						m('RecurringPage.resume.failed')
 					);
 				}
 				break;
@@ -169,9 +122,9 @@
 		try {
 			await stopSeries(store.groupId, row.series.id);
 		} catch (err) {
-			throw new Error(seriesErrorMessage(err, t.stop.failed));
+			throw new Error(seriesErrorMessage(err, m('RecurringPage.stop.failed')));
 		}
-		toast.success(t.stop.done(row.title));
+		toast.success(m('RecurringPage.stop.done', { name: row.title }));
 		await store.refresh();
 	}
 
@@ -181,43 +134,49 @@
 		try {
 			await resumeSeries(store.groupId, row.series.id, skipMissed);
 		} catch (err) {
-			throw new Error(seriesErrorMessage(err, t.resume.failed));
+			throw new Error(seriesErrorMessage(err, m('RecurringPage.resume.failed')));
 		}
-		toast.success(t.resume.done(row.title));
+		toast.success(m('RecurringPage.resume.done', { name: row.title }));
 		await store.refresh();
 	}
 </script>
 
-<svelte:head><title>{t.title}</title></svelte:head>
+<svelte:head><title>{m('RecurringPage.title')}</title></svelte:head>
 
 {#if group && currency}
 	<div class="flex flex-col gap-4">
 		<ExpensesSwitch groupId={store.groupId} active="recurring" activeSeries={counts.active} />
 
 		{#if offline}
-			<p class="text-sm text-muted-foreground" data-testid="recurring-offline">{t.offline}</p>
+			<p class="text-sm text-muted-foreground" data-testid="recurring-offline">
+				{m('RecurringPage.offline')}
+			</p>
 		{/if}
 
 		{#if summary.count > 0}
 			<section
 				class="rounded-xl border bg-card px-4 py-3"
-				aria-label={t.summary.label}
+				aria-label={m('RecurringPage.summary.label')}
 				data-testid="recurring-summary"
 			>
-				<p class="text-sm text-muted-foreground">{t.summary.label}</p>
+				<p class="text-sm text-muted-foreground">{m('RecurringPage.summary.label')}</p>
 				<p class="text-2xl font-bold">
 					<Money amount={summary.monthly} {currency} />
-					<span class="text-base font-normal text-muted-foreground">{t.summary.month}</span>
+					<span class="text-base font-normal text-muted-foreground">
+						{m('RecurringPage.summary.month')}
+					</span>
 				</p>
 				<p class="text-sm text-muted-foreground">
 					<Money amount={summary.yearly} {currency} />
-					{t.summary.year} · {t.summary.series(summary.count)}
+					{m('RecurringPage.summary.year')} · {m('RecurringPage.summary.series', {
+						n: summary.count
+					})}
 				</p>
 			</section>
 		{/if}
 
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class="flex flex-wrap gap-1" role="group" aria-label={t.filterLabel}>
+			<div class="flex flex-wrap gap-1" role="group" aria-label={m('RecurringPage.filterLabel')}>
 				{#each SERIES_FILTERS as option (option)}
 					<Button
 						variant={filter === option ? 'default' : 'outline'}
@@ -226,7 +185,7 @@
 						data-testid={`filter-${option}`}
 						onclick={() => (filter = option)}
 					>
-						{t.filters[option]}
+						{m(`RecurringPage.filters.${option}`)}
 						<span class={cn('tabular-nums', filter !== option && 'text-muted-foreground')}>
 							{counts[option]}
 						</span>
@@ -234,14 +193,14 @@
 				{/each}
 			</div>
 			<label class="flex items-center gap-2 text-sm text-muted-foreground">
-				{t.sortLabel}
+				{m('RecurringPage.sortLabel')}
 				<select
 					class="h-8 rounded-md border bg-background px-2 text-sm text-foreground"
 					bind:value={sort}
 					data-testid="series-sort"
 				>
 					{#each SERIES_SORTS as option (option)}
-						<option value={option}>{t.sorts[option]}</option>
+						<option value={option}>{m(`RecurringPage.sorts.${option}`)}</option>
 					{/each}
 				</select>
 			</label>
@@ -250,7 +209,11 @@
 		{#if !store.ready}
 			<Shimmer rows={2} />
 		{:else if visible.length === 0}
-			<EmptyState title={t.empty[filter].title} description={t.empty[filter].hint} icon={Repeat} />
+			<EmptyState
+				title={m(`RecurringPage.empty.${filter}.title`)}
+				description={m(`RecurringPage.empty.${filter}.hint`)}
+				icon={Repeat}
+			/>
 		{:else}
 			<ul class="divide-y overflow-hidden rounded-xl border bg-card" data-testid="series-list">
 				{#each visible as row (row.series.id)}
@@ -269,9 +232,9 @@
 
 	<ConfirmDialog
 		bind:open={stopOpen}
-		title={t.stop.title(stopping?.title ?? '')}
-		description={t.stop.description}
-		confirmLabel={t.stop.confirm}
+		title={m('RecurringPage.stop.title', { name: stopping?.title ?? '' })}
+		description={m('RecurringPage.stop.description')}
+		confirmLabel={m('RecurringPage.stop.confirm')}
 		onConfirm={confirmStop}
 	/>
 	<ResumeSeriesDialog

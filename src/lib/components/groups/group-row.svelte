@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
 	import { Copy, Ellipsis, LogOut, Star } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -28,49 +29,39 @@
 		balance?: Snippet;
 	} = $props();
 
-	const t = {
-		people: (n: number) => (n === 1 ? '1 person' : `${n} people`),
-		lastExpense: (date: string) => `Last expense ${date}`,
-		noExpenses: 'No expenses yet',
-		favorite: (name: string) => `Add ${name} to favorites`,
-		unfavorite: (name: string) => `Remove ${name} from favorites`,
-		menu: (name: string) => `Actions for ${name}`,
-		copyInvite: 'Copy invite link',
-		leave: 'Leave group',
-		leaveOffline: 'Leaving a group needs a connection.'
-	};
-
 	const lastExpense = $derived(
 		card.lastExpenseDate
-			? t.lastExpense(
-					formatDateOnly(card.lastExpenseDate, formatPrefs.formatLocale ?? 'en', {
+			? m('GroupRow.lastExpense', {
+					date: formatDateOnly(card.lastExpenseDate, formatPrefs.formatLocale ?? 'en', {
 						dateStyle: 'medium'
 					})
-				)
-			: t.noExpenses
+				})
+			: m('GroupRow.noExpenses')
 	);
 	const offline = $derived(!connectivity.online);
 </script>
 
-<li class="flex min-h-16 items-center gap-1 pr-2 pl-1">
+<li class="flex min-h-16 items-center gap-1 ps-1 pe-2">
 	<Button
 		variant="ghost"
 		size="icon"
 		onclick={onToggleFavorite}
 		aria-pressed={card.favorite}
-		aria-label={card.favorite ? t.unfavorite(card.name) : t.favorite(card.name)}
+		aria-label={card.favorite
+			? m('GroupRow.unfavorite', { name: card.name })
+			: m('GroupRow.favorite', { name: card.name })}
 	>
 		<Star class={cn(card.favorite && 'fill-current')} />
 	</Button>
 
 	<a
 		href="/groups/{card.id}"
-		class="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2.5 pl-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+		class="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2.5 ps-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 	>
 		<div class="min-w-0 flex-1">
 			<p class="truncate font-medium">{card.name}</p>
 			<p class="truncate text-sm text-muted-foreground">
-				{t.people(card.participantCount)} · {lastExpense}
+				{m('GroupRow.people', { n: card.participantCount })} · {lastExpense}
 			</p>
 		</div>
 		{@render balance?.()}
@@ -79,7 +70,12 @@
 	<DropdownMenu.DropdownMenu>
 		<DropdownMenu.DropdownMenuTrigger>
 			{#snippet child({ props })}
-				<Button {...props} variant="ghost" size="icon" aria-label={t.menu(card.name)}>
+				<Button
+					{...props}
+					variant="ghost"
+					size="icon"
+					aria-label={m('GroupRow.menu', { name: card.name })}
+				>
 					<Ellipsis />
 				</Button>
 			{/snippet}
@@ -87,17 +83,17 @@
 		<DropdownMenu.DropdownMenuContent align="end" class="w-52">
 			<DropdownMenu.DropdownMenuItem onSelect={onCopyInvite} disabled={!card.inviteKey}>
 				<Copy />
-				{t.copyInvite}
+				{m('GroupRow.copyInvite')}
 			</DropdownMenu.DropdownMenuItem>
 			<DropdownMenu.DropdownMenuSeparator />
 			<DropdownMenu.DropdownMenuItem
 				variant="destructive"
 				onSelect={onLeave}
 				disabled={offline}
-				title={offline ? t.leaveOffline : undefined}
+				title={offline ? m('GroupRow.leaveOffline') : undefined}
 			>
 				<LogOut />
-				{t.leave}
+				{m('GroupRow.leave')}
 			</DropdownMenu.DropdownMenuItem>
 		</DropdownMenu.DropdownMenuContent>
 	</DropdownMenu.DropdownMenu>
