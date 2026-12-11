@@ -171,6 +171,19 @@ class Auth {
 		await pb.collection('users').confirmVerification(token);
 	}
 
+	/**
+	 * Mails a reset link. The server answers the same for an address it does not know, so the
+	 * caller must not tell the two apart either.
+	 */
+	async requestPasswordReset(email: string) {
+		await pb.collection('users').requestPasswordReset(email);
+	}
+
+	/** Sets a new password from a mailed token; every existing session of the account ends. */
+	async confirmPasswordReset(token: string, password: string, passwordConfirm: string) {
+		await pb.collection('users').confirmPasswordReset(token, password, passwordConfirm);
+	}
+
 	signOut() {
 		pb.authStore.clear();
 	}

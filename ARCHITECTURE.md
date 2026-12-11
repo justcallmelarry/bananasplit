@@ -196,6 +196,15 @@ Update this table when a ticket installs a package or bumps a version.
   device it offers sign-in). Re-confirming an already verified account succeeds (PocketBase is
   idempotent). Form validation uses the zod schemas in `#lib/auth-schemas.js` with limits from
   `#lib/rules.js`; PocketBase errors are classified by `#lib/pb-errors.js`.
+- Password reset (bananasplit#16): `/forgot-password` (linked from sign-in, which passes the typed
+  address) asks for the link and always shows the same "if there is an account" message, so
+  it does not reveal which addresses are registered (PocketBase answers 204 either way); resend
+  has the same per-address `Cooldown`. The mailed `/confirm-password-reset/{TOKEN}` takes a new
+  password (8 to 71 characters, the bcrypt limit PocketBase enforces) and confirmation, then goes
+  to `/sign-in` with a toast; a rejected token shows "This link has expired" with a link back. A
+  reset ends every existing session server-side; a device that still holds one finds out on its
+  next refresh and shows the re-authentication dialog (#56) instead of discarding local data.
+  `npm run test:browser-password-reset` runs the whole flow in Chromium against a mail sink.
 - Group shell (bananasplit#21): `/groups/[groupId]` has a layout that reads `repo.group(id)` and
   renders from the mirror at once; the route `/groups/[groupId]` redirects to `expenses`. Tabs
   (Expenses, Balances, Stats, Activity, Information, Settings) are real links under

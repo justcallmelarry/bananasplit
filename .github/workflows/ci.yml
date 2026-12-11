@@ -86,6 +86,8 @@ jobs:
         run: npm run test:browser-recurring
       - name: Regional format and currency display in Chromium (en-FI, account sync, offline, 12,5 vs 12.5)
         run: npm run test:browser-format
+      - name: Forgot and reset password in Chromium (mail, old password, old session)
+        run: npm run test:browser-password-reset
 
   integration:
     runs-on: ubuntu-latest

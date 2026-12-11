@@ -32,3 +32,12 @@ export const signInSchema = z.object({
 	email: emailSchema,
 	password: z.string().min(1, 'passwordRequired')
 });
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z
+	.object({ password: newPasswordSchema, passwordConfirm: z.string() })
+	.refine((v) => v.password === v.passwordConfirm, {
+		message: 'passwordMismatch',
+		path: ['passwordConfirm']
+	});

@@ -9,6 +9,7 @@ import {
 	setRateLimitBypass,
 	tokenFromMail,
 	uniqueEmail,
+	USER_PASSWORD,
 	waitForMail
 } from './harness.js';
 
@@ -166,6 +167,42 @@ describe('users: email templates link to the SPA', () => {
 			.confirmPasswordReset(token, 'brand-new-password', 'brand-new-password');
 		await pb.collection('users').authWithPassword(email, 'brand-new-password');
 		expect(pb.authStore.isValid).toBe(true);
+	});
+
+	it('ends the old password and every old session, and the link works once', async () => {
+		const { email, pb: oldSession } = await createUser();
+		const pb = client();
+		await pb.collection('users').requestPasswordReset(email);
+		const mail = await waitForMail((m) => m.to.includes(email) && /Reset/.test(m.subject));
+		const token = tokenFromMail(mail, 'confirm-password-reset');
+		await pb
+			.collection('users')
+			.confirmPasswordReset(token, 'second-password-1', 'second-password-1');
+
+		expect(await status(client().collection('users').authWithPassword(email, USER_PASSWORD))).toBe(
+			400
+		);
+		await client().collection('users').authWithPassword(email, 'second-password-1');
+		expect(await status(oldSession.collection('users').authRefresh())).toBe(401);
+
+		const again = await client()
+			.collection('users')
+			.confirmPasswordReset(token, 'third-password-1', 'third-password-1')
+			.catch((err: ClientResponseError) => err);
+		expect(again).toBeInstanceOf(ClientResponseError);
+		expect((again as ClientResponseError).status).toBe(400);
+		expect((again as ClientResponseError).response.data.token).toBeTruthy();
+	});
+
+	it('answers a reset request the same for an address with no account', async () => {
+		const known = await createUser();
+		const ask = (email: string) =>
+			client().send('/api/collections/users/request-password-reset', {
+				method: 'POST',
+				body: { email }
+			});
+		expect(await status(ask(known.email))).toBe(200);
+		expect(await status(ask(uniqueEmail('ghost')))).toBe(200);
 	});
 
 	it('sends an email change link to the new address', async () => {

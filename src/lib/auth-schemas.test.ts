@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { registerSchema, signInSchema } from './auth-schemas.js';
+import {
+	forgotPasswordSchema,
+	registerSchema,
+	resetPasswordSchema,
+	signInSchema
+} from './auth-schemas.js';
 import { fieldErrors } from './form-errors.js';
 
 const valid = {
@@ -66,5 +71,39 @@ describe('signInSchema', () => {
 
 	it('rejects a malformed email', () => {
 		expect(errors({ email: 'nope', password: 'x' })).toEqual({ email: 'emailInvalid' });
+	});
+});
+
+describe('forgotPasswordSchema', () => {
+	const check = (email: string) => {
+		const result = forgotPasswordSchema.safeParse({ email });
+		return result.success ? {} : fieldErrors(result.error);
+	};
+
+	it('accepts an address, trimmed', () => {
+		expect(forgotPasswordSchema.parse({ email: ' a@example.com ' }).email).toBe('a@example.com');
+	});
+
+	it('asks for a valid address', () => {
+		expect(check('  ')).toEqual({ email: 'emailRequired' });
+		expect(check('nope')).toEqual({ email: 'emailInvalid' });
+	});
+});
+
+describe('resetPasswordSchema', () => {
+	const check = (password: string, passwordConfirm: string) => {
+		const result = resetPasswordSchema.safeParse({ password, passwordConfirm });
+		return result.success ? {} : fieldErrors(result.error);
+	};
+
+	it('accepts matching passwords of 8 to 71 characters', () => {
+		expect(check('12345678', '12345678')).toEqual({});
+		expect(check('x'.repeat(71), 'x'.repeat(71))).toEqual({});
+	});
+
+	it('rejects short, long and mismatched passwords', () => {
+		expect(check('short', 'short')).toEqual({ password: 'passwordTooShort' });
+		expect(check('x'.repeat(72), 'x'.repeat(72))).toEqual({ password: 'passwordTooLong' });
+		expect(check('12345678', '12345679')).toEqual({ passwordConfirm: 'passwordMismatch' });
 	});
 });
