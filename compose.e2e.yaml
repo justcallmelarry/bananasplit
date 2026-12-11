@@ -1,0 +1,25 @@
+# The image the end-to-end suite (e2e/, `npm run e2e`) runs against: a fresh database in memory, a
+# known superuser, and mail sent to the sink the suite starts on the host (e2e/mail-sink.ts).
+# Never use this file for anything but tests.
+name: bananasplit-e2e
+services:
+  app:
+    build: .
+    ports:
+      - '${E2E_PORT:-8190}:8090'
+    environment:
+      APP_URL: http://127.0.0.1:${E2E_PORT:-8190}
+      SMTP_HOST: host.docker.internal
+      SMTP_PORT: ${E2E_SMTP_PORT:-2525}
+      MAIL_SENDER_ADDRESS: noreply@e2e.test
+      SUPERUSER_EMAIL: ${E2E_SUPERUSER_EMAIL:-e2e-root@example.test}
+      SUPERUSER_PASSWORD: ${E2E_SUPERUSER_PASSWORD:-e2e-root-password-1}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    tmpfs:
+      - /pb/pb_data
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:8090/api/health']
+      interval: 2s
+      timeout: 3s
+      retries: 30

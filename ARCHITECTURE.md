@@ -99,8 +99,8 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `vitest`                         | 5.1.2        |                                                                          |
 | `fast-check`                     | 4.11.0       | property tests of the split engine                                       |
 | `esbuild`                        | 0.28.2       | builds the `hooks/lib/` bundles (`npm run build:hooks`)                  |
-| `@playwright/test`               | 1.65.2       |                                                                          |
-| `playwright-core`                | 1.65.2       | runs the split parity corpus in Chromium (`npm run test:browser-parity`) |
+| `@playwright/test`               | 1.66.0       | the end-to-end suite in `e2e/` (`npm run e2e`)                           |
+| `playwright-core`                | 1.66.0       | runs the split parity corpus in Chromium (`npm run test:browser-parity`) |
 | `@stryker-mutator/core`          | 10.1.1       | mutation testing of the splits, shares and balances modules              |
 | `@stryker-mutator/vitest-runner` | 10.1.1       |                                                                          |
 | `prettier`                       | 3.10.2       |                                                                          |
@@ -1140,7 +1140,20 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     from the database; a route or a collection without a row (or a row for one that is gone) fails.
     A ticket that adds either adds its row here: a `ROUTES` entry (with `expect` for every actor)
     or a `READS` and `WRITES` entry.
-- **Playwright** e2e suites (bananasplit#46, #47, #61).
+- **Playwright** e2e suites (bananasplit#46, #47, #61), in `e2e/`, against the production image:
+  - `npm run e2e` builds the image, starts it with `compose.e2e.yaml` (data on tmpfs, port 8190,
+    first-run superuser from `SUPERUSER_EMAIL/PASSWORD`), runs the suite and tears it down.
+    `npm run e2e:up`, `e2e:test` and `e2e:down` keep the app up between runs; locally set
+    `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`.
+  - The app sends mail over SMTP to `e2e/mail-sink.ts` (Playwright's `webServer`), which keeps
+    every message and serves them on :2526; `e2e/mail.ts` waits for one and takes the link out.
+  - `e2e/global-setup.ts` turns the rate limits off through the settings API. Tests create their
+    users and groups through the superuser and group APIs (`e2e/api.ts`) with unique names, so
+    they run in parallel and never share state, and use the UI only for what they test.
+  - The `as(user)` fixture opens a page in its own browser context, already signed in; use one
+    per person in a multi-user test. Open groups from the list (`e2e/pages.ts`) rather than by
+    URL where the page needs the local mirror, until a deep link into an empty mirror works.
+  - No fixed sleeps and no retries: assertions are web-first, and a flaky test is a bug.
 
 ### CI (`.github/`)
 
@@ -1155,8 +1168,8 @@ button usage, touch targets, motion and brand assets. The rules that apply every
 - `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
   amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
-- `e2e.yml` (manual, `v*` tags): runs the Playwright suite against the production image, and
-  skips with a notice until `playwright.config.ts` exists (bananasplit#46).
+- `e2e.yml` (manual, `v*` tags): `npm run e2e`, the Playwright suite against the production image
+  through `compose.e2e.yaml`; `test-results/` is uploaded when it fails.
 - `nightly.yml`: the split engine against the oracle at full volume (`SPLITS_ORACLE_RUNS=2000000`).
 - `pocketbase-bump.yml` (weekly, manual with a `dry_run` input):
   - reads the release feed `ganigeorgiev.com/meta/pocketbase/pocketbase/releases.atom` through

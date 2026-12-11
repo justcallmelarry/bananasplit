@@ -60,6 +60,12 @@ current when your task changes any of them.
   `restartPocketBase(env)` (fresh instance with extra env vars), `setRateLimitBypass()`.
   `PB_TEST_LOG=1` streams PocketBase output.
   Node-side test files add `/// <reference types="node" />`.
+- `npm run e2e`: Playwright suite in `e2e/` against the production image (`compose.e2e.yaml`,
+  built, started and removed by `scripts/e2e.sh`; needs Docker). Extra arguments go to Playwright
+  (`npm run e2e -- auth`); `e2e:up`, `e2e:test` and `e2e:down` keep the app running between runs.
+  Locally set `CHROME_PATH` to an installed Chrome, or run `npx playwright install chromium`.
+  Tests make their own users and groups through the APIs (`e2e/api.ts`), use the `as(user)`
+  fixture for each person, and never sleep.
 - `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
 - Superuser for local dev:
 

@@ -23,6 +23,10 @@
 		"test:browser-landing": "node scripts/landing-browser-check.mjs",
 		"test:browser-recurring": "node scripts/recurring-browser-check.mjs",
 		"test:browser-format": "node scripts/format-browser-check.mjs",
+		"e2e": "scripts/e2e.sh",
+		"e2e:up": "scripts/e2e.sh up",
+		"e2e:down": "scripts/e2e.sh down",
+		"e2e:test": "scripts/e2e.sh test",
 		"test:browser-password-reset": "node scripts/password-reset-browser-check.mjs",
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs"
@@ -30,6 +34,7 @@
 	"devDependencies": {
 		"@fontsource-variable/outfit": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
+		"@playwright/test": "^1.66.0",
 		"@stryker-mutator/core": "^10.1.1",
 		"@stryker-mutator/vitest-runner": "^10.1.1",
 		"@sveltejs/adapter-static": "^4.0.1",
@@ -47,7 +52,7 @@
 		"fake-indexeddb": "^6.2.9",
 		"fast-check": "^4.11.0",
 		"mode-watcher": "^1.1.0",
-		"playwright-core": "^1.65.2",
+		"playwright-core": "^1.66.0",
 		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",

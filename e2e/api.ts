@@ -1,0 +1,135 @@
+import { baseURL, PASSWORD, superuser } from './env.js';
+
+type Json = Record<string, unknown>;
+
+async function request<T>(
+	path: string,
+	init: { method?: string; token?: string; body?: Json } = {}
+) {
+	const response = await fetch(`${baseURL}${path}`, {
+		method: init.method ?? 'GET',
+		headers: {
+			'content-type': 'application/json',
+			...(init.token ? { authorization: init.token } : {})
+		},
+		body: init.body ? JSON.stringify(init.body) : undefined
+	});
+	const text = await response.text();
+	if (!response.ok)
+		throw new Error(`${init.method ?? 'GET'} ${path} -> ${response.status}: ${text}`);
+	return (text ? JSON.parse(text) : null) as T;
+}
+
+let superuserToken: Promise<string> | null = null;
+function adminToken() {
+	superuserToken ??= request<{ token: string }>('/api/collections/_superusers/auth-with-password', {
+		method: 'POST',
+		body: { identity: superuser.email, password: superuser.password }
+	}).then((auth) => auth.token);
+	return superuserToken;
+}
+
+let counter = 0;
+const run = Date.now().toString(36);
+/** Unique across workers and runs, so parallel tests never share a name or an address. */
+export const unique = (prefix: string) =>
+	`${prefix}-${run}-${process.pid.toString(36)}-${(counter++).toString(36)}`;
+
+export type TestUser = {
+	id: string;
+	name: string;
+	email: string;
+	password: string;
+	token: string;
+	record: Json;
+};
+
+/** A user created through the superuser API, verified unless `verified: false`. */
+export async function createUser(
+	options: { name?: string; verified?: boolean; password?: string } = {}
+): Promise<TestUser> {
+	const name = options.name ?? unique('Tester');
+	const email = `${unique('user')}@e2e.test`;
+	const password = options.password ?? PASSWORD;
+	const created = await request<{ id: string }>('/api/collections/users/records', {
+		method: 'POST',
+		token: await adminToken(),
+		body: { email, name, password, passwordConfirm: password, verified: options.verified ?? true }
+	});
+	return { ...(await signInApi(email, password)), id: created.id, name, email, password };
+}
+
+async function signInApi(email: string, password: string) {
+	const auth = await request<{ token: string; record: Json }>(
+		'/api/collections/users/auth-with-password',
+		{ method: 'POST', body: { identity: email, password } }
+	);
+	return { token: auth.token, record: auth.record };
+}
+
+export type TestGroup = {
+	id: string;
+	name: string;
+	inviteKey: string;
+	participants: { id: string; name: string; user: string }[];
+};
+
+/** A group created through the API. `participants` are names; `me` indexes the owner's own. */
+export async function createGroup(
+	owner: TestUser,
+	options: { name?: string; participants?: string[]; me?: number } = {}
+): Promise<TestGroup> {
+	const name = options.name ?? unique('Group');
+	const names = options.participants ?? [owner.name, 'Guest'];
+	const { id } = await request<{ id: string }>('/api/bananasplit/groups', {
+		method: 'POST',
+		token: owner.token,
+		body: {
+			name,
+			currency: '€',
+			currencyCode: 'EUR',
+			participants: names.map((participant) => ({ name: participant })),
+			me: options.me ?? 0
+		}
+	});
+	const group = await request<{ invite_key: string }>(`/api/collections/groups/records/${id}`, {
+		token: owner.token
+	});
+	const rows = await request<{ items: TestGroup['participants'] }>(
+		`/api/collections/participants/records?perPage=200&filter=${encodeURIComponent(`group="${id}"`)}`,
+		{ token: owner.token }
+	);
+	return { id, name, inviteKey: group.invite_key, participants: rows.items };
+}
+
+/** Adds an expense paid and shared by the given participants, so they cannot be removed. */
+export async function createExpense(
+	user: TestUser,
+	group: TestGroup,
+	options: { title?: string; amount?: number; paidBy: string; paidFor: string[] }
+) {
+	return request<{ id: string }>(`/api/bananasplit/groups/${group.id}/expenses`, {
+		method: 'POST',
+		token: user.token,
+		body: {
+			title: options.title ?? 'Dinner',
+			amount: options.amount ?? 3000,
+			expenseDate: '2026-01-01',
+			paidBy: options.paidBy,
+			paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
+			splitMode: 'EVENLY'
+		}
+	});
+}
+
+/** The group record as the user sees it, or null when they cannot read it. */
+export async function groupOf(user: TestUser, groupId: string) {
+	try {
+		return await request<{ owner: string; members: string[]; invite_key: string; name: string }>(
+			`/api/collections/groups/records/${groupId}`,
+			{ token: user.token }
+		);
+	} catch {
+		return null;
+	}
+}
