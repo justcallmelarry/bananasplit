@@ -349,6 +349,9 @@ describe('client-chosen ids', () => {
 	});
 });
 
+/** The group's currency is EUR, so USD is another one. */
+const ABROAD = { originalAmount: 1000, originalCurrency: 'USD', conversionRate: 1.2 };
+
 describe('validation', () => {
 	it.each([
 		[{ title: 'x' }, { title: 'min2' }],
@@ -358,9 +361,22 @@ describe('validation', () => {
 		[{ amount: 1_000_000_001 }, { amount: 'amountTenMillion' }],
 		[{ amount: 12.5 }, { amount: 'invalidNumber' }],
 		[{ amount: '10.00' }, { amount: 'invalid' }],
-		[{ conversionRate: 0 }, { conversionRate: 'ratePositive' }],
-		[{ originalAmount: 0 }, { originalAmount: 'amountNotZero' }],
-		[{ originalCurrency: 'usd' }, { originalCurrency: 'currencyCode' }],
+		[{ ...ABROAD, conversionRate: 0 }, { conversionRate: 'ratePositive' }],
+		[{ ...ABROAD, originalAmount: 0 }, { originalAmount: 'amountNotZero' }],
+		[{ ...ABROAD, originalCurrency: 'usd' }, { originalCurrency: 'currencyCode' }],
+		[{ ...ABROAD, originalCurrency: 'EUR' }, { originalCurrency: 'sameCurrency' }],
+		[
+			{ originalAmount: 1000 },
+			{ originalCurrency: 'originalCurrencyRequired', conversionRate: 'conversionRateRequired' }
+		],
+		[
+			{ originalCurrency: 'USD' },
+			{ originalAmount: 'originalAmountRequired', conversionRate: 'conversionRateRequired' }
+		],
+		[
+			{ conversionRate: 1.2 },
+			{ originalAmount: 'originalAmountRequired', originalCurrency: 'originalCurrencyRequired' }
+		],
 		[{ expenseDate: '1.9.2026' }, { expenseDate: 'invalidDate' }],
 		[{ paidBy: '' }, { paidBy: 'paidByRequired' }],
 		[{ paidFor: [] }, { paidFor: 'paidForMin1' }],

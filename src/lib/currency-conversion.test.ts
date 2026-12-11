@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getCurrency } from './currency.js';
-import { convertToGroupCurrency, convertToOriginalCurrency } from './currency-conversion.js';
+import {
+	convertMinorToGroup,
+	convertMinorToOriginal,
+	convertToGroupCurrency,
+	convertToOriginalCurrency
+} from './currency-conversion.js';
 
 const EUR = getCurrency('EUR');
 const THB = getCurrency('THB');
@@ -68,5 +73,38 @@ describe('round trip', () => {
 		expect(roundTripped).not.toBeNull();
 		const drift = Math.abs(Number(roundTripped) - groupAmount);
 		expect(drift).toBeLessThanOrEqual((rate / 10 ** EUR.decimal_digits / 2) * 1.000001);
+	});
+});
+
+describe('conversion in minor units', () => {
+	const USD = getCurrency('USD');
+
+	it('converts what was typed abroad into the group currency', () => {
+		// 130.21 EUR at 1 EUR = 38.4 THB
+		expect(convertMinorToGroup(13021, 38.4, EUR, THB)).toBe(500006);
+		// 1500 JPY at 1 JPY = 0.0064 EUR
+		expect(convertMinorToGroup(1500, 0.0064, JPY, EUR)).toBe(960);
+	});
+
+	it('converts a fixed group amount into the currency to transfer', () => {
+		expect(convertMinorToOriginal(500000, 38.4, EUR, THB)).toBe(13021);
+		expect(convertMinorToOriginal(960, 0.0064, JPY, EUR)).toBe(1500);
+	});
+
+	it('keeps the sign of an income', () => {
+		expect(convertMinorToGroup(-1000, 1.1, EUR, USD)).toBe(-1100);
+	});
+
+	it('gives null for a rate that is not usable', () => {
+		expect(convertMinorToGroup(1000, 0, EUR, USD)).toBeNull();
+		expect(convertMinorToOriginal(1000, -1, EUR, USD)).toBeNull();
+	});
+
+	it('round-trips an amount typed abroad through the converted group amount', () => {
+		for (const minor of [1, 99, 12345, 1_000_000]) {
+			const group = convertMinorToGroup(minor, 1.0834, EUR, USD)!;
+			const back = convertMinorToOriginal(group, 1.0834, EUR, USD)!;
+			expect(Math.abs(back - minor)).toBeLessThanOrEqual(1);
+		}
 	});
 });

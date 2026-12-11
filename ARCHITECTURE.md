@@ -425,6 +425,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
 | `GROUP_DELETION_GRACE_DAYS`               | days between scheduling and the purge (default 30; a whole number 1 to 3650)              |
 | `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
+| `RATES_API_BASE_URL`                      | exchange rate provider, Frankfurter v2 (default `https://api.frankfurter.dev`)            |
 | `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
 | `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
 | `TRUSTED_PROXY_HEADERS`                   | `trustedProxy.headers`, comma-separated; the client IP for rate limits                    |
@@ -816,9 +817,8 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - `/groups/[groupId]/expenses/create` (with `?duplicate=<id>`) and `.../[expenseId]/edit` share
   `components/expenses/expense-form.svelte`. The form edits an `ExpenseDraft`
   (`#lib/groups/expense-draft.ts`, framework-free): the text the user sees, one row per
-  participant (`included` plus the typed share), and a `carried` part for what the form has no
-  field for yet (original amount, currency and rate, document ids), so saving an edit never drops
-  them. `draftInput` turns it into `expenseFormSchema` input; nothing is parsed twice.
+  participant (`included` plus the typed share), a `foreign` part for the other currency (below) and a `carried` part for what the form has no
+  field for yet (document ids), so saving an edit never drops them. `draftInput` turns it into `expenseFormSchema` input; nothing is parsed twice.
 - **The preview is the stored result.** The client mints the expense's record id up front
   (`newRecordId()` in `#lib/records.ts`, 15 characters of `[a-z0-9]`), `previewOwed` runs
   `computeOwed` with that id as the seed, and the create route accepts the optional `id`
@@ -838,9 +838,44 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   recurrence error and shows a dot when set and collapsed. The "next expense on" line is
   `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
-  fields by `serverFieldErrors`. Marked slots remain for multi-currency (bananasplit#40),
-  documents (#41) and "Suggest category" (#42). Saving queues the change in the outbox, so it
+  fields by `serverFieldErrors`. Marked slots remain for documents (#41) and "Suggest category" (#42). Saving queues the change in the outbox, so it
   works offline and the form never sees a network error.
+
+### Multi-currency (bananasplit#40)
+
+- Rates are always "1 original currency = `rate` group currency" (the other currency is the base).
+  `original_amount`, `original_currency` and `conversion_rate` are all set or all empty (the form
+  schema and the route validator both say so, with `originalAmountRequired`,
+  `originalCurrencyRequired` and `conversionRateRequired`), the rate is above 0, and the other
+  currency is not the group's (`sameCurrency`; the route checks it against the group, the form
+  against its own currency). The group-currency `amount` stays authoritative; balances never read
+  the original amount.
+- **Rates route** `GET /api/bananasplit/rates?date=&base=&quote=` (`hooks/rates.pb.js`,
+  `hooks/lib/rates.js`): verified accounts, 400 field errors for a bad date or code, otherwise
+  Frankfurter v2's `[{ date, base, quote, rate }]` through `$http.send` (5 s timeout) from
+  `RATES_API_BASE_URL`. A provider 404 is "no rate" (an empty list); a failure or an answer that
+  is not a list of rates is a 502 (`rates: ratesUnavailable`), never cached. Answers are cached in
+  the server-only `rate_cache` collection (`key` = `date|base|quote`, `body`, `fetched_at`): a
+  rate for a past date is kept for good, today, the future and empty answers for an hour; a daily
+  cron (`pruneRateCache`, 03:31) drops entries untouched for 90 days. Per-IP limit 60 a minute. The
+  browser never calls the provider, so there is no CORS or third-party traffic from it and the
+  provider can change in one place.
+- **Form** (`foreign-currency.svelte`): the "Spent in another currency" checkbox opens a currency
+  picker (every supported code but the group's), the amount in that currency and the rate. The
+  draft keeps all three as text in `ExpenseDraft.foreign`; `convertedForeign` gives the part that
+  follows. An expense is typed in the other currency and the group amount (disabled) follows
+  (`convertMinorToGroup`); a reimbursement keeps its group amount and the amount to transfer follows
+  (`convertMinorToOriginal`), which is how a repayment in another currency is recorded (Balances,
+  Review, "Pay in another currency"). Nothing is recalculated until an input changes, so editing
+  an expense never rewrites a stored amount from a rounded rate.
+- **Lookup**: when a currency is chosen or the date changes, 300 ms later the form asks the route
+  (`#lib/api/rates.ts`; a newer call cancels the older through the SDK's request key) and fills the
+  rate, unless the user typed one (`rateTyped`) or the device is offline. "Look up the rate again"
+  clears that. No rate, a failure, offline and a rate from an earlier day each say so under the
+  field, and the rate can always be typed. The typed rate is parsed in the format locale
+  (`parseRateInput`, 8 decimals); a rate is shown as an amount of the group currency with up to
+  six significant digits (`formatRate`), so "1,00 kr = 0,0912 €" is placed by `Intl`, never by
+  hand.
 
 ### Balances page (bananasplit#32)
 

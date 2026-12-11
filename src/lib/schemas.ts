@@ -1,7 +1,12 @@
 import './zod-config.js';
 import * as z from 'zod';
 import { getCurrency, type Currency } from './currency.js';
-import { parseDecimalInput, parseMoneyInput, type ParseMoneyError } from './money.js';
+import {
+	parseDecimalInput,
+	parseMoneyInput,
+	parseRateInput,
+	type ParseMoneyError
+} from './money.js';
 import {
 	CURRENCY_CODE_PATTERN,
 	EXPENSE_DOCUMENTS_MAX,
@@ -176,12 +181,12 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 				.transform((value, ctx) => {
 					if (typeof value !== 'string') return value;
 					if (value.trim() === '') return undefined;
-					const rate = Number(value.trim().replace(',', '.'));
-					if (Number.isNaN(rate)) {
+					const parsed = parseRateInput(value, formatLocale);
+					if (!parsed.ok) {
 						ctx.addIssue({ code: 'custom', message: 'invalidNumber' });
 						return z.NEVER;
 					}
-					return rate;
+					return parsed.rate;
 				})
 				.refine((rate) => rate === undefined || rate > 0, 'ratePositive'),
 			paidBy: z
@@ -266,6 +271,37 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 				if (sum !== PERCENT_TOTAL) {
 					ctx.addIssue({ code: 'custom', message: 'percentageSum', path: ['paidFor'] });
 				}
+			}
+			const hasOriginalCurrency = Boolean(expense.originalCurrency);
+			if (
+				expense.originalAmount !== undefined ||
+				hasOriginalCurrency ||
+				expense.conversionRate !== undefined
+			) {
+				if (expense.originalAmount === undefined) {
+					ctx.addIssue({
+						code: 'custom',
+						message: 'originalAmountRequired',
+						path: ['originalAmount']
+					});
+				}
+				if (!hasOriginalCurrency) {
+					ctx.addIssue({
+						code: 'custom',
+						message: 'originalCurrencyRequired',
+						path: ['originalCurrency']
+					});
+				}
+				if (expense.conversionRate === undefined) {
+					ctx.addIssue({
+						code: 'custom',
+						message: 'conversionRateRequired',
+						path: ['conversionRate']
+					});
+				}
+			}
+			if (hasOriginalCurrency && expense.originalCurrency === currency.code) {
+				ctx.addIssue({ code: 'custom', message: 'sameCurrency', path: ['originalCurrency'] });
 			}
 			if (expense.originalAmount !== undefined) {
 				const parsed = parseAmount(

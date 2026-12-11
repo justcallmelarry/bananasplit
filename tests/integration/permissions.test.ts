@@ -42,6 +42,7 @@ import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from '
  *   recurring_series     owner, member              nobody                 nobody          nobody
  *   activities           owner, member              nobody                 nobody          nobody
  *   tombstones           nobody (superuser only)    nobody                 nobody          nobody
+ *   rate_cache           nobody (superuser only)    nobody                 nobody          nobody
  *   expense_documents    owner, member              owner, member          nobody          owner, member
  *                                                   (unattached only)                      (unattached only)
  *   user_group_prefs     their own row, while       own row, own groups    own row         own row
@@ -135,6 +136,11 @@ const READS: ReadSpec[] = [
 	{
 		name: 'tombstones',
 		universe: () => [A.tombstone.id, B.tombstone.id],
+		visible: () => []
+	},
+	{
+		name: 'rate_cache',
+		universe: () => [A.rateCache.id, B.rateCache.id],
 		visible: () => []
 	},
 	{
@@ -458,6 +464,28 @@ const WRITES: WriteCase[] = [
 		allow: NOBODY,
 		target: (_, w) => ({ collection: 'activities', id: w.activity.id }),
 		run: (who, w) => col(who, 'activities').delete(w.activity.id)
+	},
+
+	{
+		collection: 'rate_cache',
+		op: 'create',
+		allow: NOBODY,
+		run: (who) =>
+			col(who, 'rate_cache').create({ key: '2026-01-01|USD|EUR', body: '[]', fetched_at: 1 })
+	},
+	{
+		collection: 'rate_cache',
+		op: 'update',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'rate_cache', id: w.rateCache.id }),
+		run: (who, w) => col(who, 'rate_cache').update(w.rateCache.id, { body: '[1]' })
+	},
+	{
+		collection: 'rate_cache',
+		op: 'delete',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'rate_cache', id: w.rateCache.id }),
+		run: (who, w) => col(who, 'rate_cache').delete(w.rateCache.id)
 	},
 
 	{
@@ -845,6 +873,13 @@ const ROUTES: RouteCase[] = [
 		call: (who) => send(who, '/api/bananasplit/config'),
 		expect: PUBLIC,
 		superuser: 'ok'
+	},
+	{
+		// No rate is asked from the provider: the call is refused for its parameters before that.
+		route: 'GET /api/bananasplit/rates',
+		call: (who) => send(who, '/api/bananasplit/rates'),
+		expect: { ...ANY_VERIFIED, owner: 400, member: 400, former: 400, outsider: 400 },
+		superuser: [401, 403]
 	},
 	...['/landing', '/robots.txt', '/sitemap.xml'].map((path): RouteCase => {
 		// Open to everyone. The test server has no built app, so /landing is a 404 here.

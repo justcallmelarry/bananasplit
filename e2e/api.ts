@@ -117,6 +117,8 @@ export async function createExpense(
 		/** A category key such as `food-and-drink.groceries`. */
 		category?: string;
 		recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
+		/** Spent in another currency: minor units of `currency`, and group currency per unit of it. */
+		original?: { amount: number; currency: string; rate: number };
 	}
 ) {
 	const category = options.category ? await categoryId(user, options.category) : undefined;
@@ -129,6 +131,9 @@ export async function createExpense(
 			expenseDate: options.expenseDate ?? '2026-01-01',
 			notes: options.notes,
 			category,
+			originalAmount: options.original?.amount,
+			originalCurrency: options.original?.currency,
+			conversionRate: options.original?.rate,
 			recurrence: options.recurrence,
 			paidBy: options.paidBy,
 			paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
@@ -155,6 +160,9 @@ export type ServerExpense = {
 	amount: number;
 	paid_by: string;
 	rev: number;
+	original_amount: number;
+	original_currency: string;
+	conversion_rate: number;
 	is_reimbursement: boolean;
 	split_mode: string;
 	paidFor: { participant: string; shares: number; amount: number }[];

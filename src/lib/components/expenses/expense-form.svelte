@@ -28,10 +28,11 @@
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
-	import { draftInput, type ExpenseDraft } from '#lib/groups/expense-draft.js';
+	import { draftInput, withForeignCauses, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
+	import ForeignCurrency from './foreign-currency.svelte';
 	import SplitEditor from './split-editor.svelte';
 
 	/** Create and edit form for an expense (bananasplit#31). */
@@ -90,6 +91,8 @@
 		)
 	);
 	const categoryName = $derived(categories.find((c) => c.id === draft.category)?.name);
+	// An expense typed in another currency gets its group amount from that amount and the rate.
+	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
 	const next = $derived(
 		draft.recurrenceRule === 'NONE' ? null : nextOccurrence(draft.expenseDate, draft.recurrenceRule)
 	);
@@ -133,6 +136,9 @@
 			'expense-title': 'title',
 			'expense-date': 'expenseDate',
 			'expense-amount': 'amount',
+			'expense-original-currency': 'originalCurrency',
+			'expense-original-amount': 'originalAmount',
+			'expense-rate': 'conversionRate',
 			'expense-notes': 'notes'
 		}[id];
 		if (path && path in errors) delete errors[path];
@@ -145,7 +151,7 @@
 		event.preventDefault();
 		const parsed = schema.safeParse(draftInput(draft));
 		if (!parsed.success) {
-			showErrors(fieldErrors(parsed.error));
+			showErrors(withForeignCauses(draft, fieldErrors(parsed.error)));
 			return;
 		}
 		errors = {};
@@ -190,7 +196,14 @@
 			error={message('amount')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				<MoneyInput {id} bind:value={draft.amount} {currency} {invalid} {describedBy} />
+				<MoneyInput
+					{id}
+					bind:value={draft.amount}
+					{currency}
+					{invalid}
+					{describedBy}
+					disabled={amountFollows}
+				/>
 			{/snippet}
 		</FormField>
 		<FormField id="expense-date" label={m('ExpenseForm.date')} error={message('expenseDate')}>
@@ -206,7 +219,7 @@
 		</FormField>
 	</div>
 
-	<!-- Slot: original amount and conversion rate (bananasplit#40). -->
+	<ForeignCurrency bind:draft {currency} {message} />
 
 	<div class="flex items-start gap-3">
 		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />

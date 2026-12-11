@@ -144,9 +144,11 @@ describe('expenseFormSchema, output', () => {
 			originalCurrency: 'JPY',
 			conversionRate: 0.0064
 		});
-		expect(issueMessages(expense({ originalAmount: '1500.5', originalCurrency: 'JPY' }))).toEqual([
-			'tooManyDecimals'
-		]);
+		expect(
+			issueMessages(
+				expense({ originalAmount: '1500.5', originalCurrency: 'JPY', conversionRate: '0.0064' })
+			)
+		).toEqual(['tooManyDecimals']);
 		expect(schema.parse(expense({ originalAmount: '', conversionRate: '' }))).toMatchObject({
 			originalAmount: undefined,
 			conversionRate: undefined
@@ -164,6 +166,8 @@ describe('expenseFormSchema, output', () => {
 	});
 });
 
+const OTHER = { originalAmount: '1500', originalCurrency: 'JPY', conversionRate: '0.0064' };
+
 describe('expenseFormSchema, errors', () => {
 	it.each([
 		[{ title: undefined }, 'titleRequired'],
@@ -177,9 +181,9 @@ describe('expenseFormSchema, errors', () => {
 		[{ amount: '10000000.01' }, 'amountTenMillion'],
 		[{ amount: '-10000000.01' }, 'amountTenMillion'],
 		[{ amount: 1.5 }, 'invalidNumber'],
-		[{ originalAmount: '0' }, 'amountNotZero'],
-		[{ conversionRate: '0' }, 'ratePositive'],
-		[{ conversionRate: 'x' }, 'invalidNumber'],
+		[{ ...OTHER, originalAmount: '0' }, 'amountNotZero'],
+		[{ ...OTHER, conversionRate: '0' }, 'ratePositive'],
+		[{ ...OTHER, conversionRate: 'x' }, 'invalidNumber'],
 		[{ paidBy: undefined }, 'paidByRequired'],
 		[{ paidBy: '' }, 'paidByRequired'],
 		[{ paidFor: [] }, 'paidForMin1'],
@@ -187,10 +191,22 @@ describe('expenseFormSchema, errors', () => {
 		[{ paidFor: [{ participant: 'a', shares: 'many' }] }, 'invalidNumber'],
 		[{ notes: 'x'.repeat(5001) }, 'max5000'],
 		[{ expenseDate: '1.1.2026' }, 'invalidDate'],
-		[{ originalCurrency: 'eur' }, 'currencyCode']
+		[{ ...OTHER, originalCurrency: 'eur' }, 'currencyCode'],
+		[{ ...OTHER, originalCurrency: 'USD' }, 'sameCurrency']
 	] as [Partial<ExpenseFormInput>, string][])('%j -> %s', (overrides, message) => {
 		expect(issueMessages(expense(overrides))).toEqual([message]);
 	});
+
+	it.each([
+		[{ originalAmount: '1500' }, ['originalCurrencyRequired', 'conversionRateRequired']],
+		[{ originalCurrency: 'JPY' }, ['originalAmountRequired', 'conversionRateRequired']],
+		[{ conversionRate: '0.0064' }, ['originalAmountRequired', 'originalCurrencyRequired']]
+	] as [Partial<ExpenseFormInput>, string[]][])(
+		'all three of the original amount, currency and rate or none: %j',
+		(overrides, messages) => {
+			expect(issueMessages(expense(overrides)).sort()).toEqual(messages.sort());
+		}
+	);
 
 	it('limits the total number of shares to what the split engine accepts', () => {
 		const bySharesExpense = (shares: string[]) =>

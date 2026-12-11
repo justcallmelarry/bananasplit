@@ -285,3 +285,44 @@ export function parseDecimalInput(
 	if (minor === null) return { ok: false, error: 'too-large' };
 	return { ok: true, amount: negative && minor !== 0 ? -minor : minor };
 }
+
+/** Rates are kept to this many decimals, which covers a currency that is worth 1e-8 of another. */
+const RATE_DIGITS = 8;
+
+export type ParseRateResult = { ok: true; rate: number } | { ok: false; error: ParseMoneyError };
+
+/** A typed exchange rate (an amount of the group currency per unit of the other one). */
+export function parseRateInput(text: string, formatLocale?: string): ParseRateResult {
+	const result = parseDecimalInput(text, RATE_DIGITS, { formatLocale, round: true });
+	return result.ok ? { ok: true, rate: result.amount / 10 ** RATE_DIGITS } : result;
+}
+
+/** A rate as the text of its field, in the locale's decimal separator and without grouping. */
+export function formatRateInput(rate: number, formatLocale?: string): string {
+	return formatDecimalInput(Math.round(rate * 10 ** RATE_DIGITS), RATE_DIGITS, {
+		formatLocale,
+		trim: true
+	});
+}
+
+/**
+ * A rate for reading, as an amount of `currency` with up to six significant digits (0.0912, not
+ * 0.09): the currency sits where the locale writes it.
+ */
+export function formatRate(
+	rate: number,
+	currency: Currency,
+	{ formatLocale, display }: Pick<MoneyFormatOptions, 'formatLocale' | 'display'> = {}
+): string {
+	return new Intl.NumberFormat(formatLocale, {
+		style: 'currency',
+		currency: currency.code || REFERENCE_CURRENCY,
+		currencyDisplay: currency.code !== '' && display === 'code' ? 'code' : 'symbol',
+		maximumSignificantDigits: 6
+	})
+		.formatToParts(rate)
+		.map((part) =>
+			currency.code === '' && part.type === 'currency' ? currency.symbol : part.value
+		)
+		.join('');
+}

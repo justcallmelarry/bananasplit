@@ -174,6 +174,14 @@ describe('parity with expenseFormSchema', () => {
 		['original amount', { ...valid, originalAmount: 12345, originalCurrency: 'EUR' }],
 		['original currency', { ...valid, originalCurrency: 'eur' }],
 		['null original currency', { ...valid, originalCurrency: null }],
+		['original amount only', { ...valid, originalAmount: 100 }],
+		['original currency only', { ...valid, originalCurrency: 'EUR' }],
+		['rate only', { ...valid, conversionRate: 1.2 }],
+		['currency and rate', { ...valid, originalCurrency: 'EUR', conversionRate: 1.2 }],
+		[
+			'complete original',
+			{ ...valid, originalAmount: 100, originalCurrency: 'EUR', conversionRate: 1.2 }
+		],
 		['zero rate', { ...valid, conversionRate: 0 }],
 		['negative rate', { ...valid, conversionRate: -1 }],
 		['rate type', { ...valid, conversionRate: true }],

@@ -47,6 +47,7 @@ export type World = {
 	looseDoc: RecordModel;
 	attachedDoc: RecordModel;
 	tombstone: RecordModel;
+	rateCache: RecordModel;
 	prefs: Partial<Record<Linked, RecordModel>>;
 };
 
@@ -129,6 +130,10 @@ export async function buildWorld(
 		.collection('tombstones')
 		.getFirstListItem(admin.filter('record_id = {:r}', { r: doomed.expense.id }));
 
+	const rateCache = await admin
+		.collection('rate_cache')
+		.create({ key: `perm-${group.id}`, body: '[]', fetched_at: Date.now() });
+
 	const prefs: Partial<Record<Linked, RecordModel>> = {};
 	await Promise.all(
 		(['owner', 'member', 'former', 'unverified'] as const).map(async (role) => {
@@ -159,6 +164,7 @@ export async function buildWorld(
 		looseDoc,
 		attachedDoc,
 		tombstone,
+		rateCache,
 		prefs
 	};
 }

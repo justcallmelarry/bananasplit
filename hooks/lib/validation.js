@@ -418,6 +418,14 @@ function validateExpenseInput(body, today) {
     const message = amountError(originalAmount);
     if (message) fail("originalAmount", message);
   }
+  const hasOriginalAmount = !absent(body.originalAmount);
+  const hasOriginalCurrency = !absent(body.originalCurrency) && body.originalCurrency !== "";
+  const hasRate = !absent(body.conversionRate);
+  if (!aborted && (hasOriginalAmount || hasOriginalCurrency || hasRate)) {
+    if (!hasOriginalAmount) fail("originalAmount", "originalAmountRequired");
+    if (!hasOriginalCurrency) fail("originalCurrency", "originalCurrencyRequired");
+    if (!hasRate) fail("conversionRate", "conversionRateRequired");
+  }
   if (Object.keys(errors).length) return { value: null, errors };
   return {
     value: {

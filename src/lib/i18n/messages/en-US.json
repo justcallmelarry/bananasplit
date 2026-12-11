@@ -212,7 +212,8 @@
 	"CurrencySelect": {
 		"customHint": "your own symbol",
 		"search": "Search by name, code or symbol",
-		"empty": "No currency found."
+		"empty": "No currency found.",
+		"choose": "Choose a currency"
 	},
 	"DangerSection": {
 		"title": "Delete account",
@@ -348,12 +349,33 @@
 			"sharesTooLarge": "The shares add up to too much.",
 			"ratePositive": "The rate must be above 0.",
 			"taken": "This expense was already saved.",
-			"invalid": "Check this field."
+			"invalid": "Check this field.",
+			"originalAmountRequired": "Enter the amount in the other currency.",
+			"originalCurrencyRequired": "Choose the other currency.",
+			"conversionRateRequired": "Enter the exchange rate.",
+			"sameCurrency": "Choose a currency other than the group’s.",
+			"ratesUnavailable": "Exchange rates are not available right now."
 		},
 		"blankTitle": "Enter a title.",
 		"selectAll": "Select all",
 		"selectNone": "Select none",
-		"reimbursement": "Reimbursement"
+		"reimbursement": "Reimbursement",
+		"foreign": {
+			"toggle": "Spent in another currency",
+			"toggleReimbursement": "Pay in another currency",
+			"currency": "Currency",
+			"originalAmount": "Amount in {currency}",
+			"payAmount": "Amount to pay in {currency}",
+			"rate": "Exchange rate",
+			"rateLine": "1 {from} = {to}",
+			"groupAmountHelp": "Worked out from the amount and the rate in {currency}.",
+			"refresh": "Look up the rate again",
+			"loading": "Looking up the rate…",
+			"offline": "You are offline, so enter the rate yourself.",
+			"none": "There is no rate for this date. Enter it yourself.",
+			"failed": "The rate could not be looked up. Enter it yourself.",
+			"fromDate": "This rate is from {date}."
+		}
 	},
 	"ExpenseList": {
 		"headings": {

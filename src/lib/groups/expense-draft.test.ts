@@ -6,6 +6,7 @@ import { computeOwed } from '../splits/index.js';
 import { newRecordId } from '../records.js';
 import {
 	changeSplitMode,
+	convertedForeign,
 	draftFromExpense,
 	draftInput,
 	newDraft,
@@ -15,6 +16,7 @@ import {
 	splitEvenly,
 	splitTotals,
 	splittingOptionsOf,
+	withForeignCauses,
 	type DraftContext,
 	type ExpenseDraft
 } from './expense-draft.js';
@@ -279,6 +281,30 @@ describe('draftFromExpense', () => {
 		});
 	});
 
+	it('reads the other currency back from a stored expense and parses to the stored values', () => {
+		const abroad = {
+			...expense,
+			original_amount: 1500,
+			original_currency: 'JPY',
+			conversion_rate: 0.0064
+		};
+		const draft = draftFromExpense(abroad, people(3), fi);
+		expect(draft.foreign).toEqual({ currency: 'JPY', amount: '1500', rate: '0,0064' });
+		expect(parse(draft, fi).data).toMatchObject({
+			originalAmount: 1500,
+			originalCurrency: 'JPY',
+			conversionRate: 0.0064
+		});
+	});
+
+	it('is nothing for an expense in the group currency', () => {
+		expect(draftFromExpense(expense, people(3), eur).foreign).toEqual({
+			currency: '',
+			amount: '',
+			rate: ''
+		});
+	});
+
 	it('does not carry documents into a duplicate', () => {
 		const draft = draftFromExpense(expense, people(3), eur, {
 			documents: ['d'.repeat(15)],
@@ -329,5 +355,67 @@ describe('splitTotals', () => {
 		draft = { ...draft, rows: draft.rows.map((r, i) => (i === 1 ? { ...r, shares: 'x' } : r)) };
 		expect(splitTotals(draft, eur)).toEqual({ sum: 500, target: 1000 });
 		expect(splitTotals({ ...draft, amount: '' }, eur)?.target).toBeNull();
+	});
+});
+
+describe('convertedForeign', () => {
+	const abroad = (fields: Partial<ExpenseDraft['foreign']>, reimbursement = false) => ({
+		...blank(2),
+		isReimbursement: reimbursement,
+		foreign: { currency: 'USD', amount: '', rate: '', ...fields }
+	});
+
+	it('is empty for an expense in the group currency', () => {
+		expect(convertedForeign({ ...blank(2), amount: '12' }, eur)).toBe('');
+	});
+
+	it('gives the group amount for what was typed in the other currency', () => {
+		const draft = abroad({ amount: '100', rate: '0.9234' });
+		expect(convertedForeign(draft, eur)).toBe('92.34');
+		expect(convertedForeign(abroad({ amount: '100', rate: '0,9234' }), fi)).toBe('92,34');
+	});
+
+	it('gives the amount to transfer for a reimbursement, whose group amount is fixed', () => {
+		const draft = { ...abroad({ rate: '0.9234' }, true), amount: '92.34' };
+		expect(convertedForeign(draft, eur)).toBe('100.00');
+	});
+
+	it('is empty while the amount or the rate is not usable', () => {
+		expect(convertedForeign(abroad({ amount: '', rate: '0.9' }), eur)).toBe('');
+		expect(convertedForeign(abroad({ amount: '100', rate: '' }), eur)).toBe('');
+		expect(convertedForeign(abroad({ amount: '100', rate: '0' }), eur)).toBe('');
+		expect(convertedForeign(abroad({ amount: 'x', rate: '1' }), eur)).toBe('');
+	});
+
+	it('uses the other currency’s own decimals', () => {
+		const draft = abroad({ currency: 'JPY', amount: '1500', rate: '0.0064' });
+		expect(convertedForeign(draft, eur)).toBe('9.60');
+	});
+});
+
+describe('withForeignCauses', () => {
+	const abroad = (foreign: Partial<ExpenseDraft['foreign']>): ExpenseDraft => ({
+		...blank(2),
+		foreign: { currency: 'USD', amount: '', rate: '', ...foreign }
+	});
+
+	it('moves the amount error to what the amount is calculated from', () => {
+		expect(withForeignCauses(abroad({}), { amount: 'amountRequired', title: 'min2' })).toEqual({
+			originalAmount: 'originalAmountRequired',
+			conversionRate: 'conversionRateRequired',
+			title: 'min2'
+		});
+		expect(withForeignCauses(abroad({ amount: '10' }), { amount: 'amountRequired' })).toEqual({
+			conversionRate: 'conversionRateRequired'
+		});
+	});
+
+	it('leaves an error that is not about a missing input, and other expenses, alone', () => {
+		const errors = { amount: 'amountNotZero' };
+		expect(withForeignCauses(abroad({ amount: '0', rate: '1' }), errors)).toBe(errors);
+		expect(withForeignCauses(blank(2), errors)).toBe(errors);
+		expect(
+			withForeignCauses({ ...abroad({}), isReimbursement: true }, { amount: 'amountRequired' })
+		).toEqual({ amount: 'amountRequired' });
 	});
 });

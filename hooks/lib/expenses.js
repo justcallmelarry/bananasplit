@@ -61,6 +61,9 @@ function checkReferences(app, group, input, expense) {
 			.map((p) => p.id)
 	);
 	if (!participants.has(input.paidBy)) errors.paidBy = 'invalid';
+	if (input.originalCurrency && input.originalCurrency === group.getString('currency_code')) {
+		errors.originalCurrency = 'sameCurrency';
+	}
 	input.paidFor.forEach((row, i) => {
 		if (!participants.has(row.participant)) errors[`paidFor.${i}.participant`] = 'invalid';
 	});

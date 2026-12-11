@@ -6,6 +6,9 @@ import {
 	formatAmountAsDecimal,
 	formatDecimalInput,
 	formatMoney,
+	formatRate,
+	formatRateInput,
+	parseRateInput,
 	formatMoneyParts,
 	getCurrencyAdornment,
 	minorToDecimalString,
@@ -379,5 +382,33 @@ describe('formatDecimalInput', () => {
 				});
 			}
 		}
+	});
+});
+
+describe('rates', () => {
+	it('parses a typed rate in the locale and keeps eight decimals', () => {
+		expect(parseRateInput('0,0912', 'fi-FI')).toEqual({ ok: true, rate: 0.0912 });
+		expect(parseRateInput('1.0834', 'en-US')).toEqual({ ok: true, rate: 1.0834 });
+		expect(parseRateInput('0.00000012', 'en-US')).toEqual({ ok: true, rate: 1.2e-7 });
+		expect(parseRateInput('', 'en-US')).toEqual({ ok: false, error: 'empty' });
+		expect(parseRateInput('abc', 'en-US')).toEqual({ ok: false, error: 'invalid' });
+	});
+
+	it('writes a rate for its field without grouping or trailing zeros', () => {
+		expect(formatRateInput(0.0912, 'fi-FI')).toBe('0,0912');
+		expect(formatRateInput(1.5, 'en-US')).toBe('1.5');
+		expect(formatRateInput(1234.5, 'en-US')).toBe('1234.5');
+		expect(parseRateInput(formatRateInput(0.00072345, 'de-DE'), 'de-DE')).toEqual({
+			ok: true,
+			rate: 0.00072345
+		});
+	});
+
+	it('writes a rate with up to six significant digits, the currency where the locale puts it', () => {
+		const eur = getCurrency('EUR');
+		expect(formatRate(0.0912, eur, { formatLocale: 'fi-FI' })).toBe('0,0912 €');
+		expect(formatRate(0.09123456789, eur, { formatLocale: 'en-US' })).toBe('€0.0912346');
+		expect(formatRate(1.5, eur, { formatLocale: 'en-US' })).toBe('€1.5');
+		expect(formatRate(1.5, eur, { formatLocale: 'en-US', display: 'code' })).toBe('EUR 1.5');
 	});
 });

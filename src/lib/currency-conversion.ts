@@ -1,4 +1,5 @@
 import type { Currency } from './currency.js';
+import { amountAsDecimal, amountAsMinorUnits } from './money.js';
 
 /**
  * Conversion rates are always expressed as "1 original currency = `rate` group currency"
@@ -43,4 +44,40 @@ export function convertToOriginalCurrency(
 	const converted = groupAmount / rate;
 	if (!Number.isFinite(converted)) return null;
 	return converted.toFixed(originalCurrency.decimal_digits);
+}
+
+/**
+ * The group-currency amount in minor units for an amount typed in another currency (both in minor
+ * units), or null when the inputs cannot produce one.
+ */
+export function convertMinorToGroup(
+	originalMinor: number,
+	rate: number,
+	originalCurrency: Currency,
+	groupCurrency: Currency
+): number | null {
+	const converted = convertToGroupCurrency(
+		amountAsDecimal(originalMinor, originalCurrency),
+		rate,
+		groupCurrency
+	);
+	return converted === null ? null : amountAsMinorUnits(Number(converted), groupCurrency);
+}
+
+/**
+ * The amount to transfer in another currency, in its minor units, for a group-currency amount that
+ * is fixed (a repayment). Null when the inputs cannot produce one.
+ */
+export function convertMinorToOriginal(
+	groupMinor: number,
+	rate: number,
+	originalCurrency: Currency,
+	groupCurrency: Currency
+): number | null {
+	const converted = convertToOriginalCurrency(
+		amountAsDecimal(groupMinor, groupCurrency),
+		rate,
+		originalCurrency
+	);
+	return converted === null ? null : amountAsMinorUnits(Number(converted), originalCurrency);
 }

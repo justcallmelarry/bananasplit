@@ -1,6 +1,7 @@
-import type { Currency } from '../currency.js';
+import { getCurrency, type Currency } from '../currency.js';
+import { convertMinorToGroup, convertMinorToOriginal } from '../currency-conversion.js';
 import type { ExpenseRow } from '../db/types.js';
-import { formatDecimalInput, parseMoneyInput } from '../money.js';
+import { formatDecimalInput, formatRateInput, parseMoneyInput, parseRateInput } from '../money.js';
 import { normalizeShare } from '../shares.js';
 import type { ExpenseFormInput, SplittingOptions } from '../schemas.js';
 import { EVEN_SHARE, PERCENT_TOTAL, SHARE_SCALE_DIGITS } from '../rules.js';
@@ -14,7 +15,7 @@ export type DraftRow = { participant: string; included: boolean; shares: string 
 
 /**
  * What the form edits, as the text the user sees. Everything the form has no field for yet
- * (multi-currency, documents) rides along in `carried`, so saving an edit does not drop it.
+ * (documents) rides along in `carried`, so saving an edit does not drop it.
  */
 export type ExpenseDraft = {
 	expenseDate: string;
@@ -28,15 +29,20 @@ export type ExpenseDraft = {
 	notes: string;
 	recurrenceRule: RecurrenceRule;
 	saveDefaultSplittingOptions: boolean;
-	carried: {
-		originalAmount?: number;
-		originalCurrency: string;
-		conversionRate?: number;
-		documents: string[];
-	};
+	foreign: ForeignDraft;
+	carried: { documents: string[] };
 };
 
-const NO_CARRIED: ExpenseDraft['carried'] = { originalCurrency: '', documents: [] };
+/**
+ * The expense in another currency (bananasplit#40), all as typed text. `currency` is an ISO code,
+ * or empty for an expense in the group currency. `rate` is group currency per 1 of `currency`.
+ * Of `ExpenseDraft.amount` and `amount` here, the one the user does not type follows from the
+ * other and the rate (`convertedForeign`).
+ */
+export type ForeignDraft = { currency: string; amount: string; rate: string };
+
+const NO_FOREIGN: ForeignDraft = { currency: '', amount: '', rate: '' };
+const NO_CARRIED: ExpenseDraft['carried'] = { documents: [] };
 
 /** A share weight as the text for its field in `mode`. */
 export function sharesText(mode: SplitMode, shares: number, context: DraftContext): string {
@@ -94,6 +100,7 @@ export function newDraft(input: {
 		notes: '',
 		recurrenceRule: 'NONE',
 		saveDefaultSplittingOptions: false,
+		foreign: { ...NO_FOREIGN },
 		carried: { ...NO_CARRIED, documents: [] }
 	};
 }
@@ -128,6 +135,7 @@ export function reimbursementDraft(input: {
 		notes: '',
 		recurrenceRule: 'NONE',
 		saveDefaultSplittingOptions: false,
+		foreign: { ...NO_FOREIGN },
 		carried: { ...NO_CARRIED, documents: [] }
 	};
 }
@@ -155,13 +163,55 @@ export function draftFromExpense(
 		notes: expense.notes,
 		recurrenceRule: expense.recurrence_rule,
 		saveDefaultSplittingOptions: false,
-		carried: {
-			originalAmount: expense.original_amount === 0 ? undefined : expense.original_amount,
-			originalCurrency: expense.original_currency,
-			conversionRate: expense.conversion_rate === 0 ? undefined : expense.conversion_rate,
-			documents: options.duplicate ? [] : [...(options.documents ?? [])]
-		}
+		foreign: foreignFromExpense(expense, formatLocale),
+		carried: { documents: options.duplicate ? [] : [...(options.documents ?? [])] }
 	};
+}
+
+function foreignFromExpense(expense: ExpenseRow, formatLocale: string | undefined): ForeignDraft {
+	if (!expense.original_currency) return { ...NO_FOREIGN };
+	return {
+		currency: expense.original_currency,
+		amount:
+			expense.original_amount === 0
+				? ''
+				: formatDecimalInput(
+						expense.original_amount,
+						getCurrency(expense.original_currency).decimal_digits,
+						{ formatLocale }
+					),
+		rate:
+			expense.conversion_rate === 0 ? '' : formatRateInput(expense.conversion_rate, formatLocale)
+	};
+}
+
+/**
+ * What the typed side of a foreign expense gives for the other: the group amount for an expense
+ * (typed in the other currency), the amount to transfer for a reimbursement (the group amount is
+ * fixed). Text in the field's own format; empty while the inputs are not a usable amount and rate.
+ */
+export function convertedForeign(draft: ExpenseDraft, context: DraftContext): string {
+	const { foreign } = draft;
+	if (!foreign.currency) return '';
+	const other = getCurrency(foreign.currency);
+	const { currency, formatLocale } = context;
+	const rate = parseRateInput(foreign.rate, formatLocale);
+	if (!rate.ok || !(rate.rate > 0)) return '';
+
+	if (draft.isReimbursement) {
+		const group = parseMoneyInput(draft.amount, currency, { formatLocale });
+		if (!group.ok) return '';
+		const converted = convertMinorToOriginal(group.amount, rate.rate, other, currency);
+		return converted === null
+			? ''
+			: formatDecimalInput(converted, other.decimal_digits, { formatLocale });
+	}
+	const typed = parseMoneyInput(foreign.amount, other, { formatLocale });
+	if (!typed.ok) return '';
+	const converted = convertMinorToGroup(typed.amount, rate.rate, other, currency);
+	return converted === null
+		? ''
+		: formatDecimalInput(converted, currency.decimal_digits, { formatLocale });
 }
 
 /** The draft as the schema's input; the schema parses the text, so nothing is parsed twice. */
@@ -172,9 +222,9 @@ export function draftInput(draft: ExpenseDraft): ExpenseFormInput {
 		title: draft.title,
 		category: draft.category,
 		amount: draft.amount,
-		originalAmount: carried.originalAmount,
-		originalCurrency: carried.originalCurrency,
-		conversionRate: carried.conversionRate,
+		originalAmount: draft.foreign.amount,
+		originalCurrency: draft.foreign.currency,
+		conversionRate: draft.foreign.rate,
 		paidBy: draft.paidBy,
 		paidFor: draft.rows
 			.filter((row) => row.included)
@@ -333,4 +383,21 @@ export function splitTotals(
 		formatLocale: context.formatLocale
 	});
 	return { sum, target: amount.ok ? Math.abs(amount.amount) : null };
+}
+
+/**
+ * An expense typed in another currency gets its group amount from the amount and the rate, so an
+ * "enter an amount" error on that disabled field is really about what it is calculated from.
+ */
+export function withForeignCauses(
+	draft: ExpenseDraft,
+	errors: Record<string, string>
+): Record<string, string> {
+	if (!draft.foreign.currency || draft.isReimbursement || !errors.amount) return errors;
+	const causes: Record<string, string> = {};
+	if (draft.foreign.amount.trim() === '') causes.originalAmount = 'originalAmountRequired';
+	if (draft.foreign.rate.trim() === '') causes.conversionRate = 'conversionRateRequired';
+	if (Object.keys(causes).length === 0) return errors;
+	const { amount: _amount, ...rest } = errors;
+	return { ...causes, ...rest };
 }

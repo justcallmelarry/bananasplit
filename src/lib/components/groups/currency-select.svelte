@@ -10,11 +10,15 @@
 
 	/**
 	 * Picks one of the supported currencies, or "Custom" (code ''), where the group sets its own
-	 * symbol. `onchange` gets the chosen currency so the form can take over its symbol.
+	 * symbol. `onchange` gets the chosen currency so the form can take over its symbol. Without
+	 * `allowCustom` there is no custom entry and nothing is chosen until the user picks; `exclude`
+	 * leaves one code out of the list.
 	 */
 	let {
 		id,
 		code = $bindable(''),
+		allowCustom = true,
+		exclude = '',
 		onchange,
 		invalid = false,
 		describedBy,
@@ -22,6 +26,8 @@
 	}: {
 		id: string;
 		code?: string;
+		allowCustom?: boolean;
+		exclude?: string;
 		onchange?: (currency: Currency) => void;
 		invalid?: boolean;
 		describedBy?: string;
@@ -29,9 +35,14 @@
 	} = $props();
 
 	const currencies = $derived(
-		defaultCurrencyList(undefined, m('GroupForm.CurrencyCodeField.customOption'))
+		defaultCurrencyList(
+			undefined,
+			allowCustom ? m('GroupForm.CurrencyCodeField.customOption') : null
+		).filter((c) => c.code === '' || c.code !== exclude)
 	);
-	const selected = $derived(currencies.find((c) => c.code === code) ?? currencies[0]);
+	const selected = $derived(
+		currencies.find((c) => c.code === code) ?? (allowCustom ? currencies[0] : undefined)
+	);
 
 	let open = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
@@ -59,7 +70,9 @@
 				class={cn('w-full justify-between font-normal', className)}
 			>
 				<span class="truncate">
-					{#if selected.code}
+					{#if !selected}
+						<span class="text-muted-foreground">{m('CurrencySelect.choose')}</span>
+					{:else if selected.code}
 						<span class="font-medium">{selected.code}</span>
 						<span class="text-muted-foreground">· {selected.name} ({selected.symbol})</span>
 					{:else}
