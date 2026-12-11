@@ -243,6 +243,11 @@ Update this table when a ticket installs a package or bumps a version.
   The live view trails a finished sync by a moment, so before redirecting the layout confirms
   "missing" against the database (`GroupStore.isInMirror`); a deep link on an empty mirror used to
   land on `/404` intermittently without that (bananasplit#70, `e2e/offline/deep-link.spec.ts`).
+  The group list mirrors only the group, its members and prefs, not its expenses; the group's own
+  cursor in `meta` says its data was pulled (`GroupStore.synced`). Until then, and while a sync can
+  still run, the shell stays `loading`, so a form opened by link (`?duplicate=`, an edit URL) never
+  builds from an empty store; offline or after a failed sync it renders what the mirror has
+  (bananasplit#85, `e2e/expenses.spec.ts`).
   Pages read `getGroupContext()` (`#lib/groups/group-context.svelte.ts`): `store` (the shared
   `GroupStore`, so switching tabs refetches nothing), `group`, `participants` and
   `activeParticipant`, the participant whose `user` is the signed-in user. A member with no

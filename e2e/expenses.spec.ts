@@ -25,6 +25,12 @@ async function openCreate(page: Page, group: TestGroup) {
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
 }
 
+/** Leaves the mirror with the group but none of its expenses, as the group list does. */
+async function visitOverviewOnly(page: Page, group: TestGroup) {
+	await page.goto('/groups');
+	await expect(page.getByRole('link', { name: group.name })).toBeVisible();
+}
+
 async function chooseCategory(page: Page, name: string) {
 	await page.getByRole('combobox', { name: 'Category' }).click();
 	await page.getByRole('option', { name, exact: true }).click();
@@ -148,8 +154,7 @@ test.describe('expenses', () => {
 			notes: 'Row 5'
 		});
 		const page = await as(owner);
-		await openGroup(page, group);
-		await expect(expenseLink(page, 'Cinema')).toBeVisible();
+		await visitOverviewOnly(page, group);
 		await page.goto(`/groups/${group.id}/expenses/create?duplicate=${original.id}`);
 
 		await expect(page.getByLabel('Title')).toHaveValue('Cinema');
@@ -164,6 +169,26 @@ test.describe('expenses', () => {
 		);
 		expect(copy.id).not.toBe(original.id);
 		expect(copy).toMatchObject({ amount: 2400, paid_by: id('Cy'), notes: 'Row 5' });
+	});
+
+	test('open from a link straight after the group list, before the group was ever opened', async ({
+		as
+	}) => {
+		const { owner, group, me } = await setup();
+		const lunch = await createExpense(owner, group, {
+			title: 'Lunch',
+			amount: 1500,
+			paidBy: me,
+			paidFor: [me],
+			notes: 'Soup'
+		});
+		const page = await as(owner);
+		await visitOverviewOnly(page, group);
+		await page.goto(`/groups/${group.id}/expenses/${lunch.id}/edit`);
+
+		await expect(page.getByLabel('Title')).toHaveValue('Lunch');
+		await expect(page.getByLabel('Notes')).toHaveValue('Soup');
+		await expect(page.getByText('Page not found')).toHaveCount(0);
 	});
 
 	test('a reimbursement is marked as one in the list and the form', async ({ as }) => {

@@ -264,10 +264,9 @@ export async function runCron(id: string) {
 	await request(`/api/crons/${id}`, { method: 'POST', token: await adminToken() });
 }
 
-/** Today in the server's and the browser's time zone, as `YYYY-MM-DD`, minus `days`. */
+/** Today in the e2e server's time zone (UTC, see compose.e2e.yaml) as `YYYY-MM-DD`, minus `days`. */
 export function dateOffset(days: number): string {
 	const date = new Date();
-	date.setDate(date.getDate() - days);
-	const two = (n: number) => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+	date.setUTCDate(date.getUTCDate() - days);
+	return date.toISOString().slice(0, 10);
 }

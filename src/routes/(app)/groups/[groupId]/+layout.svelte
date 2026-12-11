@@ -34,6 +34,7 @@
 	const state = $derived(
 		shellState({
 			hasGroup: store.group !== undefined,
+			groupSynced: store.synced,
 			mirrorReady: store.ready,
 			syncStatus: store.sync.status,
 			lastSyncedAt: store.sync.lastSyncedAt

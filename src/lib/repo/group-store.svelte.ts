@@ -1,5 +1,6 @@
 import { getBalances, type Balances } from '../balances.js';
 import { enqueueOp } from '../db/outbox.js';
+import { getGroupCursor } from '../db/write.js';
 import type {
 	ActivityRow,
 	DocumentRow,
@@ -45,6 +46,8 @@ export type ExpenseMeta = { rateSource?: RateSource | null };
 
 export type GroupView = {
 	group: GroupRow | undefined;
+	/** The group's own data has been pulled at least once; the overview alone brings only the group. */
+	synced: boolean;
 	participants: ParticipantRow[];
 	expenses: ExpenseRow[];
 	series: SeriesRow[];
@@ -59,6 +62,7 @@ export type GroupView = {
 
 const EMPTY_VIEW: GroupView = {
 	group: undefined,
+	synced: false,
 	participants: [],
 	expenses: [],
 	series: [],
@@ -105,23 +109,35 @@ export class GroupStore {
 						db.activities,
 						db.documents,
 						db.prefs,
-						db.outbox
+						db.outbox,
+						db.meta
 					],
 					async (): Promise<GroupView> => {
-						const [group, participants, mirrored, series, activities, documents, prefs, ops] =
-							await Promise.all([
-								db.groups.get(groupId),
-								db.participants.where('group').equals(groupId).toArray(),
-								db.expenses.where('group').equals(groupId).toArray(),
-								db.recurring_series.where('group').equals(groupId).toArray(),
-								db.activities.where('group').equals(groupId).toArray(),
-								db.documents.where('group').equals(groupId).toArray(),
-								db.prefs.where('group').equals(groupId).first(),
-								db.outbox.where('group').equals(groupId).toArray()
-							]);
+						const [
+							group,
+							participants,
+							mirrored,
+							series,
+							activities,
+							documents,
+							prefs,
+							ops,
+							cursor
+						] = await Promise.all([
+							db.groups.get(groupId),
+							db.participants.where('group').equals(groupId).toArray(),
+							db.expenses.where('group').equals(groupId).toArray(),
+							db.recurring_series.where('group').equals(groupId).toArray(),
+							db.activities.where('group').equals(groupId).toArray(),
+							db.documents.where('group').equals(groupId).toArray(),
+							db.prefs.where('group').equals(groupId).first(),
+							db.outbox.where('group').equals(groupId).toArray(),
+							getGroupCursor(db, groupId)
+						]);
 						const { expenses, pending } = overlayExpenses(mirrored, ops, ctx.userId);
 						return {
 							group,
+							synced: cursor !== '',
 							participants: participants.sort((a, b) =>
 								a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1
 							),
@@ -142,6 +158,9 @@ export class GroupStore {
 
 	get group() {
 		return this.view.value.group;
+	}
+	get synced() {
+		return this.view.value.synced;
 	}
 	get participants() {
 		return this.view.value.participants;

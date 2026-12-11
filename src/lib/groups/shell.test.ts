@@ -46,6 +46,7 @@ describe('activeTab', () => {
 describe('shellState', () => {
 	const base = {
 		hasGroup: false,
+		groupSynced: true,
 		mirrorReady: true,
 		syncStatus: 'idle',
 		lastSyncedAt: null
@@ -55,6 +56,15 @@ describe('shellState', () => {
 		for (const syncStatus of ['idle', 'syncing', 'offline', 'error'] as const) {
 			expect(shellState({ ...base, hasGroup: true, syncStatus })).toBe('ready');
 		}
+	});
+
+	it('holds a group whose data was never pulled until the first sync, unless that cannot happen', () => {
+		const overviewOnly = { ...base, hasGroup: true, groupSynced: false };
+		expect(shellState(overviewOnly)).toBe('loading');
+		expect(shellState({ ...overviewOnly, syncStatus: 'syncing' })).toBe('loading');
+		expect(shellState({ ...overviewOnly, lastSyncedAt: 1 })).toBe('loading');
+		expect(shellState({ ...overviewOnly, syncStatus: 'offline' })).toBe('ready');
+		expect(shellState({ ...overviewOnly, syncStatus: 'error' })).toBe('ready');
 	});
 
 	it('waits for the mirror and for the first sync', () => {

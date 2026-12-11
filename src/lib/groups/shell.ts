@@ -30,7 +30,7 @@ export function activeTab(pathname: string, groupId: string): GroupTabKey | null
 }
 
 export type ShellState =
-	/** The group is in the mirror: render it, whatever the network is doing. */
+	/** The group and its data are in the mirror: render it, whatever the network is doing. */
 	| 'ready'
 	/** Waiting for the mirror, or for the first answer from the server. */
 	| 'loading'
@@ -45,11 +45,16 @@ export type ShellState =
  */
 export function shellState(input: {
 	hasGroup: boolean;
+	groupSynced: boolean;
 	mirrorReady: boolean;
 	syncStatus: 'idle' | 'syncing' | 'offline' | 'error';
 	lastSyncedAt: number | null;
 }): ShellState {
-	if (input.hasGroup) return 'ready';
+	if (input.hasGroup) {
+		if (input.groupSynced) return 'ready';
+		// Only the overview has been mirrored: its expenses arrive with the first sync of the group.
+		return input.syncStatus === 'offline' || input.syncStatus === 'error' ? 'ready' : 'loading';
+	}
 	if (!input.mirrorReady) return 'loading';
 	if (input.syncStatus === 'offline' || input.syncStatus === 'error') return 'unavailable';
 	if (input.syncStatus === 'idle' && input.lastSyncedAt !== null) return 'missing';
