@@ -29,7 +29,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { fieldErrors } from '#lib/form-errors.js';
-	import { GROUP_PARTICIPANTS } from '#lib/rules.js';
+	import { GROUP_INFORMATION_MAX, GROUP_PARTICIPANTS } from '#lib/rules.js';
 	import { groupFormSchema } from '#lib/schemas.js';
 	import CurrencySelect from './currency-select.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -228,7 +228,10 @@
 	<FormField
 		id="group-information"
 		label={m('Information.title')}
-		description={m('GroupForm.informationHelp')}
+		description={m('GroupForm.informationHelp', {
+			count: information.length,
+			max: GROUP_INFORMATION_MAX
+		})}
 		error={message('information')}
 	>
 		{#snippet children({ id, invalid, describedBy })}

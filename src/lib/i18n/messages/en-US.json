@@ -413,7 +413,7 @@
 			"label": "Group name"
 		},
 		"namePlaceholder": "e.g. Summer in Lisbon",
-		"informationHelp": "Optional notes everyone in the group can see, like dates or bank details.",
+		"informationHelp": "Optional notes everyone in the group can see, like dates or bank details. {count, number} of {max, number} characters.",
 		"currency": "Currency",
 		"currencyHelp": "Expenses are entered and balances shown in this currency.",
 		"CurrencyField": {
@@ -510,6 +510,11 @@
 	},
 	"Information": {
 		"title": "Information"
+	},
+	"InformationPage": {
+		"emptyTitle": "No information yet",
+		"emptyDescription": "Add notes everyone in the group can see, like dates, addresses or bank details, in the group settings.",
+		"openSettings": "Open settings"
 	},
 	"InviteLink": {
 		"title": "Invite link",
@@ -711,7 +716,8 @@
 		"signOutTitle": "Sign out with unsynced changes?",
 		"signOutDescription": "{count, plural, one {{changes} on this device has not reached the server. Signing out discards it for good.} other {{changes} on this device have not reached the server. Signing out discards them for good.}}",
 		"discard": "Discard and sign out",
-		"stay": "Stay signed in"
+		"stay": "Stay signed in",
+		"language": "Language"
 	},
 	"NewPage": {
 		"title": "New group",
@@ -1061,7 +1067,6 @@
 		"conflict": "Conflict"
 	},
 	"Stub": {
-		"information": "The Information tab comes in bananasplit#28.",
 		"activity": "The Activity tab comes in bananasplit#34.",
 		"stats": "The Stats tab comes in bananasplit#33."
 	},

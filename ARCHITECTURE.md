@@ -219,6 +219,15 @@ Update this table when a ticket installs a package or bumps a version.
   reset ends every existing session server-side; a device that still holds one finds out on its
   next refresh and shows the re-authentication dialog (#56) instead of discarding local data.
   `npm run test:browser-password-reset` runs the whole flow in Chromium against a mail sink.
+- Information page (bananasplit#28): `/groups/[groupId]/information` shows `group.information`
+  from the mirror (so it works offline) in `LinkedText`. Nothing is ever rendered with `{@html}`:
+  `linkify` (`#lib/linkify.ts`) splits the text into plain parts and links, and Svelte escapes both.
+  Only `http(s)://` and `www.` addresses become links, each parsed with `URL` and kept only when
+  the protocol is http or https; links open in a new tab with `rel="noopener noreferrer nofollow"`.
+  Line breaks are kept (`whitespace-pre-wrap`) and long unbroken text wraps. There is no markdown:
+  the field is plain text, as in Spliit, so no sanitiser dependency is needed. An empty field shows
+  an empty state that links to Settings, which owns editing; the settings form shows a live
+  `n of 10,000 characters` count.
 - Group shell (bananasplit#21): `/groups/[groupId]` has a layout that reads `repo.group(id)` and
   renders from the mirror at once; the route `/groups/[groupId]` redirects to `expenses`. Tabs
   (Expenses, Balances, Stats, Activity, Information, Settings) are real links under
@@ -1134,7 +1143,9 @@ date helpers keep using the format locale.
   `matchLocale`, else `en-US`. `setLocale` applies at once, stores it on the device and saves it
   to the account when signed in and online; otherwise it stays pending and goes with the next
   connection. `<html lang>` and `dir` follow (`ar`, `fa`, `he` are right-to-left).
-  `LocaleSwitcher` is in the navbar, the public header and `/account`.
+  `LocaleSwitcher` is in the navbar (from the `sm` breakpoint up; on a phone the user menu has a
+  Language entry that opens `/account`, because the signed-in navbar has no room for it at 360px),
+  the public header and `/account`.
 - **Layout.** Tailwind logical utilities only (`ms-`, `pe-`, `start-`, `text-start`,
   `rounded-s`, ...), never `ml-`, `pr-`, `left-` or `text-left`; arrows that point along the
   reading direction get `rtl:-scale-x-100`.
@@ -1231,8 +1242,8 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     container). A failing test attaches the IndexedDB of every device as JSON.
   - Playwright's `setOffline` does not reach requests the service worker makes itself, so the
     worker's own network fallbacks (`offline.html` for an unknown file) stay covered by the
-    `sw-core` unit tests. The stats, activity and information pages are still placeholders; the
-    reads spec compares them anyway and gains anchors as they ship.
+    `sw-core` unit tests. The stats and activity pages are still placeholders; the reads spec
+    compares them anyway and gains anchors as they ship.
   - `docs/offline-test-checklist.md` is the manual matrix for real devices, run before each
     release.
 

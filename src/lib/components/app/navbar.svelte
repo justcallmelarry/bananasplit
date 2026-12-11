@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
 	import type { Snippet } from 'svelte';
-	import { Download, Globe, Info, LogOut, User as UserIcon } from '@lucide/svelte';
+	import { Download, Globe, Info, Languages, LogOut, User as UserIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { auth } from '#lib/auth.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -42,7 +42,7 @@
 		<Button variant="ghost" href="/groups" class="ms-2">{m('Navbar.groups')}</Button>
 		<div class="ms-auto flex items-center gap-1">
 			{@render status?.()}
-			<LocaleSwitcher compact />
+			<div class="hidden sm:block"><LocaleSwitcher compact /></div>
 			<LightSwitch />
 			{#if auth.user}
 				<DropdownMenu.DropdownMenu>
@@ -64,6 +64,10 @@
 						<DropdownMenu.DropdownMenuItem onSelect={() => goto('/account')}>
 							<UserIcon />
 							{m('Navbar.account')}
+						</DropdownMenu.DropdownMenuItem>
+						<DropdownMenu.DropdownMenuItem class="sm:hidden" onSelect={() => goto('/account')}>
+							<Languages />
+							{m('Navbar.language')}
 						</DropdownMenu.DropdownMenuItem>
 						<DropdownMenu.DropdownMenuItem onSelect={() => (formatOpen = true)}>
 							<Globe />
