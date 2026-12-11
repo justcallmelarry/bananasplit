@@ -20,3 +20,20 @@ export async function memberAction(page: Page, member: string, action: string, c
 	await page.getByRole('menuitem', { name: action }).click();
 	await page.getByRole('alertdialog').getByRole('button', { name: confirm, exact: true }).click();
 }
+
+export const recurringLink = (page: Page, group: Pick<TestGroup, 'id'>) =>
+	page.locator(`a[href="/groups/${group.id}/recurring"]`);
+
+export async function openRecurring(page: Page, group: Pick<TestGroup, 'id' | 'name'>) {
+	await openGroup(page, group);
+	await recurringLink(page, group).click();
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+}
+
+/** Runs an entry of the action menu of a row on the recurring list. */
+export async function seriesAction(page: Page, title: string, action: string) {
+	await page.getByRole('button', { name: `Actions for ${title}` }).click();
+	await page.getByRole('menuitem', { name: action }).click();
+}
+
+export const seriesRows = (page: Page) => page.getByTestId('series-list').locator('li');

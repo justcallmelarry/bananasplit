@@ -5,6 +5,7 @@
 	import { toast } from 'svelte-sonner';
 	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -30,7 +31,7 @@
 	const expenseId = newRecordId();
 
 	const initial = $derived.by(() => {
-		if (!currency) return null;
+		if (!currency || !store.ready) return null;
 		const draftContext = { currency, formatLocale: formatPrefs.formatLocale };
 		const source = store.expenses.find((e) => e.id === page.url.searchParams.get('duplicate'));
 		if (source) {
@@ -90,4 +91,6 @@
 		cancelHref={listHref}
 		onsubmit={submit}
 	/>
+{:else}
+	<Shimmer rows={4} class="h-14" />
 {/if}

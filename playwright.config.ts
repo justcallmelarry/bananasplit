@@ -21,13 +21,20 @@ export default defineConfig({
 		launchOptions: { executablePath: process.env.CHROME_PATH || undefined }
 	},
 	projects: [
-		{ name: 'app', testMatch: '*.spec.ts', testIgnore: 'offline/**' },
+		{ name: 'app', testMatch: '*.spec.ts', testIgnore: ['offline/**', 'cron/**'] },
 		{ name: 'offline', testMatch: 'offline/**/*.spec.ts', testIgnore: 'offline/update.spec.ts' },
+		// The cron job acts on every due series on the server, so these run alone, after the rest.
+		{
+			name: 'cron',
+			testMatch: 'cron/**/*.spec.ts',
+			fullyParallel: false,
+			dependencies: ['app', 'offline']
+		},
 		// Swaps the served build, so it runs alone, after everything else.
 		{
 			name: 'offline-update',
 			testMatch: 'offline/update.spec.ts',
-			dependencies: ['app', 'offline']
+			dependencies: ['app', 'offline', 'cron']
 		}
 	],
 	webServer: {

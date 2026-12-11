@@ -1,0 +1,189 @@
+import type { Page } from '@playwright/test';
+import {
+	categoryId,
+	createExpense,
+	createGroup,
+	createUser,
+	serverExpenses,
+	type TestGroup,
+	type TestUser
+} from './api.js';
+import { expect, test } from './fixtures.js';
+import { deleteExpense, expenseLink, fillExpense } from './offline/actions.js';
+import { openGroup } from './pages.js';
+
+async function setup(participants = ['Ada', 'Bo', 'Cy']) {
+	const owner = await createUser();
+	const group = await createGroup(owner, { participants });
+	const id = (name: string) => group.participants.find((p) => p.name === name)!.id;
+	return { owner, group, id, me: id(participants[0]) };
+}
+
+async function openCreate(page: Page, group: TestGroup) {
+	await openGroup(page, group);
+	await page.getByRole('link', { name: 'Add expense' }).first().click();
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
+}
+
+async function chooseCategory(page: Page, name: string) {
+	await page.getByRole('combobox', { name: 'Category' }).click();
+	await page.getByRole('option', { name, exact: true }).click();
+}
+
+async function onlyExpense(owner: TestUser, group: TestGroup) {
+	await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(1);
+	return (await serverExpenses(owner, group.id))[0];
+}
+
+test.describe('expenses', () => {
+	test('are created with a category and notes, edited, and deleted', async ({ as }) => {
+		const { owner, group, id } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await fillExpense(page, { title: 'Weekly shop', amount: '45.50', paidBy: 'Bo' });
+		await chooseCategory(page, 'Groceries');
+		await page.getByLabel('Notes').fill('Bought at the market');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(expenseLink(page, 'Weekly shop')).toContainText('€45.50');
+
+		const created = await onlyExpense(owner, group);
+		expect(created).toMatchObject({
+			title: 'Weekly shop',
+			amount: 4550,
+			paid_by: id('Bo'),
+			notes: 'Bought at the market',
+			category: await categoryId(owner, 'food-and-drink.groceries'),
+			rev: 1
+		});
+		expect(created.paidFor.map((row) => row.participant).sort()).toEqual(
+			['Ada', 'Bo', 'Cy'].map(id).sort()
+		);
+		expect(created.paidFor.reduce((sum, row) => sum + row.amount, 0)).toBe(4550);
+
+		await expenseLink(page, 'Weekly shop').click();
+		await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+		await expect(page.getByLabel('Title')).toHaveValue('Weekly shop');
+		await expect(page.getByLabel('Notes')).toHaveValue('Bought at the market');
+		await page.getByLabel('Title').fill('Market shop');
+		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('60.00');
+		await chooseCategory(page, 'Dining Out');
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(expenseLink(page, 'Market shop')).toContainText('€60.00');
+		await expect(expenseLink(page, 'Weekly shop')).toHaveCount(0);
+
+		await expect.poll(async () => (await serverExpenses(owner, group.id))[0].rev).toBe(2);
+		const edited = (await serverExpenses(owner, group.id))[0];
+		expect(edited).toMatchObject({
+			title: 'Market shop',
+			amount: 6000,
+			category: await categoryId(owner, 'food-and-drink.dining-out')
+		});
+		expect(edited.paidFor.reduce((sum, row) => sum + row.amount, 0)).toBe(6000);
+
+		await deleteExpense(page, group, 'Market shop');
+		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(0);
+		await expect(page.getByText('No expenses yet')).toBeVisible();
+	});
+
+	test('are refused with the reasons next to the fields, and nothing is created', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname.endsWith('/create'));
+		await expect(page.locator('[aria-invalid="true"]').first()).toBeFocused();
+		await expect(page.getByRole('textbox', { name: 'Amount', exact: true })).toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
+
+		await fillExpense(page, { title: 'A', amount: '10.00' });
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page.getByLabel('Title')).toHaveAttribute('aria-invalid', 'true');
+
+		await page.getByLabel('Title').fill('Fixed');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		expect((await onlyExpense(owner, group)).title).toBe('Fixed');
+	});
+
+	test('are found by their title, and the search can be cleared', async ({ as }) => {
+		const { owner, group, me, id } = await setup();
+		for (const title of ['Pizza night', 'Train tickets', 'Pizza ingredients', 'Rent']) {
+			await createExpense(owner, group, { title, paidBy: me, paidFor: [me, id('Bo')] });
+		}
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(expenseLink(page, 'Rent')).toBeVisible();
+
+		const search = page.getByRole('searchbox', { name: 'Search expenses by title' });
+		await search.fill('pizza');
+		await expect(expenseLink(page, 'Pizza night')).toBeVisible();
+		await expect(expenseLink(page, 'Pizza ingredients')).toBeVisible();
+		await expect(expenseLink(page, 'Train tickets')).toHaveCount(0);
+		await expect(expenseLink(page, 'Rent')).toHaveCount(0);
+
+		await search.fill('nothing like this');
+		await expect(page.getByRole('link', { name: /Pizza/ })).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Clear search' }).click();
+		await expect(search).toHaveValue('');
+		await expect(expenseLink(page, 'Train tickets')).toBeVisible();
+		await expect(expenseLink(page, 'Rent')).toBeVisible();
+	});
+
+	test('can be copied into a new expense that has its own id', async ({ as }) => {
+		const { owner, group, me, id } = await setup();
+		const original = await createExpense(owner, group, {
+			title: 'Cinema',
+			amount: 2400,
+			paidBy: id('Cy'),
+			paidFor: [me, id('Cy')],
+			notes: 'Row 5'
+		});
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(expenseLink(page, 'Cinema')).toBeVisible();
+		await page.goto(`/groups/${group.id}/expenses/create?duplicate=${original.id}`);
+
+		await expect(page.getByLabel('Title')).toHaveValue('Cinema');
+		await expect(page.getByLabel('Notes')).toHaveValue('Row 5');
+		await page.getByLabel('Title').fill('Cinema again');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page, 'Cinema again')).toBeVisible();
+
+		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(2);
+		const [copy] = (await serverExpenses(owner, group.id)).filter(
+			(e) => e.title === 'Cinema again'
+		);
+		expect(copy.id).not.toBe(original.id);
+		expect(copy).toMatchObject({ amount: 2400, paid_by: id('Cy'), notes: 'Row 5' });
+	});
+
+	test('a reimbursement is marked as one in the list and the form', async ({ as }) => {
+		const { owner, group, me } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+		await fillExpense(page, {
+			title: 'Paying back',
+			amount: '12.00',
+			reimbursement: true,
+			split: { mode: 'EVENLY', among: ['Bo'] }
+		});
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page, 'Paying back')).toBeVisible();
+
+		const saved = await onlyExpense(owner, group);
+		expect(saved.is_reimbursement).toBe(true);
+		expect(saved.paid_by).toBe(me);
+
+		await expenseLink(page, 'Paying back').click();
+		await expect(page.getByLabel('This is a reimbursement')).toBeChecked();
+	});
+});

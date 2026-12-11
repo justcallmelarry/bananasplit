@@ -1463,6 +1463,20 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     per person in a multi-user test. Open groups from the list (`e2e/pages.ts`) rather than by
     URL where the page needs the local mirror, until a deep link into an empty mirror works.
   - No fixed sleeps and no retries: assertions are web-first, and a flaky test is a bug.
+  - **App project** (`e2e/*.spec.ts`, bananasplit#46, #47): auth, account, groups, members, invites,
+    group deletion, information, activity (incl. the older-pages cursor), API access, i18n,
+    expenses (create, edit, delete, validation, search, copy, reimbursement), split modes (all four
+    modes with 1.00 over 3 and 2 to 20 participants, comparing the UI preview, the stored owed
+    amounts and the balances page to the cent), balances and settling up (suggestions, the confirm
+    dialog, partial payments), multi-currency (rates stubbed with `page.route`), documents, stats,
+    recurring expenses (Advanced section, list statuses, pause, resume, stop) and the landing page,
+    the `/` redirect, the manifest and the service worker registration.
+  - **Cron project** (`e2e/cron/`, bananasplit#47): `POST /api/crons/materializeRecurring` runs the
+    job for _every_ due series on the server and answers before it finishes, so these specs poll
+    for the expenses they expect and run alone, after `app` and `offline` (a project
+    `dependencies` entry), serially. A test that needs a series left untouched pairs it with a
+    later due "sentinel" series: the job works in due order, so once the sentinel is done the first
+    one was passed over.
   - **Offline project** (`e2e/offline/`, bananasplit#61): the `Device` fixture is a persistent
     Chromium profile (service worker, IndexedDB and localStorage survive `restart()`, which is the
     app being swiped away) with `goOffline()` / `goOnline()` that wait for the connectivity
@@ -1475,7 +1489,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     keeps the outbox, sign-out warning), online-only controls, flaky network (lost requests and
     lost responses during replay), storage (eviction, quota errors), mirror schema upgrade (a
     version 1 database seeded by hand), and the update (`update.spec.ts`, its own project that
-    runs last because it swaps the served `service-worker.js` and `index.html` in the compose
+    runs last, after `cron` too, because it swaps the served `service-worker.js` and `index.html` in the compose
     container). A failing test attaches the IndexedDB of every device as JSON.
   - Playwright's `setOffline` does not reach requests the service worker makes itself, so the
     worker's own network fallbacks (`offline.html` for an unknown file) stay covered by the

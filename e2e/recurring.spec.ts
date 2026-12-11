@@ -1,0 +1,137 @@
+import type { Page } from '@playwright/test';
+import { createExpense, createGroup, createUser, dateOffset, serverExpenses } from './api.js';
+import { expect, test } from './fixtures.js';
+import { openGroup, openRecurring, recurringLink, seriesAction, seriesRows } from './pages.js';
+import { expenseLink, fillExpense } from './offline/actions.js';
+
+const rowOf = (page: Page, title: string) => seriesRows(page).filter({ hasText: title });
+const filter = (page: Page, name: string) => page.getByTestId(`filter-${name}`);
+
+async function setup() {
+	const owner = await createUser();
+	const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
+	const ada = group.participants.find((p) => p.name === 'Ada')!.id;
+	const bo = group.participants.find((p) => p.name === 'Bo')!.id;
+	return { owner, group, ada, bo };
+}
+
+test.describe('recurring expenses', () => {
+	test('the recurrence control sits in the collapsed Advanced section and starts a series', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openGroup(page, group);
+		await page.getByRole('link', { name: 'Add expense' }).first().click();
+
+		const trigger = page.getByTestId('advanced-trigger');
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.getByRole('combobox', { name: 'Repeat' })).toBeHidden();
+		await expect(page.getByTestId('advanced-dot')).toHaveCount(0);
+
+		await fillExpense(page, { title: 'Rent', amount: '800' });
+		await trigger.click();
+		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByTestId('next-occurrence')).toHaveCount(0);
+		await page.getByRole('combobox', { name: 'Repeat' }).click();
+		await page.getByRole('option', { name: 'Monthly' }).click();
+		await expect(page.getByTestId('next-occurrence')).toContainText('Next expense on');
+
+		await trigger.click();
+		await expect(page.getByTestId('advanced-dot')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page, 'Rent')).toBeVisible();
+
+		await expect
+			.poll(async () =>
+				(await serverExpenses(owner, group.id)).map((e) => e.series).filter(Boolean)
+			)
+			.toHaveLength(1);
+		await recurringLink(page, group).click();
+		await expect(rowOf(page, 'Rent')).toBeVisible();
+		await expect(rowOf(page, 'Rent').getByTestId('series-status')).toHaveAttribute(
+			'data-status',
+			'active'
+		);
+	});
+
+	test('an expense without a recurrence has no dot, and an edited recurring one opens expanded', async ({
+		as
+	}) => {
+		const { owner, group, ada } = await setup();
+		await createExpense(owner, group, {
+			title: 'Gym',
+			paidBy: ada,
+			paidFor: [ada],
+			recurrence: { rule: 'MONTHLY' },
+			expenseDate: dateOffset(0)
+		});
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expenseLink(page, 'Gym').click();
+		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByRole('combobox', { name: 'Repeat' })).toContainText('Monthly');
+	});
+
+	test('lists series by status and pauses, resumes and stops them', async ({ as }) => {
+		const { owner, group, ada, bo } = await setup();
+		for (const title of ['Rent', 'Netflix', 'Gym'])
+			await createExpense(owner, group, {
+				title,
+				amount: 1000,
+				paidBy: ada,
+				paidFor: [ada, bo],
+				expenseDate: dateOffset(0),
+				recurrence: { rule: 'MONTHLY' }
+			});
+		const page = await as(owner);
+		await openRecurring(page, group);
+
+		await expect(seriesRows(page)).toHaveCount(3);
+		await expect(filter(page, 'active')).toContainText('3');
+		await expect(filter(page, 'paused')).toContainText('0');
+
+		await seriesAction(page, 'Netflix', 'Pause');
+		await expect(page.getByText('Netflix is paused')).toBeVisible();
+		await expect(seriesRows(page)).toHaveCount(2);
+		await expect(filter(page, 'paused')).toContainText('1');
+
+		await filter(page, 'paused').click();
+		await expect(filter(page, 'paused')).toHaveAttribute('aria-pressed', 'true');
+		await expect(seriesRows(page)).toHaveCount(1);
+		await expect(rowOf(page, 'Netflix').getByTestId('series-status')).toHaveAttribute(
+			'data-status',
+			'paused'
+		);
+
+		await seriesAction(page, 'Netflix', 'Resume');
+		await expect(page.getByText('Netflix is active again')).toBeVisible();
+		await expect(page.getByText('Nothing is paused')).toBeVisible();
+
+		await filter(page, 'active').click();
+		await seriesAction(page, 'Gym', 'Stop for good');
+		await expect(page.getByRole('alertdialog')).toContainText('Stop Gym for good?');
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Stop for good' }).click();
+		await expect(page.getByText('Gym was stopped')).toBeVisible();
+		await expect(seriesRows(page)).toHaveCount(2);
+
+		await filter(page, 'ended').click();
+		await expect(seriesRows(page)).toHaveCount(1);
+		await expect(rowOf(page, 'Gym').getByTestId('series-status')).toHaveAttribute(
+			'data-status',
+			'ended'
+		);
+		await page.getByRole('button', { name: 'Actions for Gym' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Resume' })).toHaveCount(0);
+		await expect(page.getByRole('menuitem', { name: 'Pause' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		await filter(page, 'all').click();
+		await expect(seriesRows(page)).toHaveCount(3);
+
+		await expect
+			.poll(async () => (await serverExpenses(owner, group.id)).filter((e) => e.series).length)
+			.toBe(3);
+	});
+});

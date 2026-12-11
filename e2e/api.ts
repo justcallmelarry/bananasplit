@@ -160,6 +160,10 @@ export type ServerExpense = {
 	amount: number;
 	paid_by: string;
 	rev: number;
+	category: string;
+	notes: string;
+	expense_date: string;
+	series: string;
 	original_amount: number;
 	original_currency: string;
 	conversion_rate: number;
@@ -224,7 +228,8 @@ export async function scheduleDeletion(owner: TestUser, groupId: string) {
 
 const categoryIds = new Map<string, string>();
 
-async function categoryId(user: TestUser, key: string) {
+/** The id of the category with this key, such as `food-and-drink.groceries`. */
+export async function categoryId(user: TestUser, key: string) {
 	const cached = categoryIds.get(key);
 	if (cached) return cached;
 	const rows = await request<{ items: { id: string }[] }>(
@@ -252,4 +257,17 @@ export async function serverDocuments(user: TestUser, groupId: string): Promise<
 		{ token: user.token }
 	);
 	return list.items;
+}
+
+/** Runs one of the server's cron jobs now, as the superuser (`POST /api/crons/{id}`). */
+export async function runCron(id: string) {
+	await request(`/api/crons/${id}`, { method: 'POST', token: await adminToken() });
+}
+
+/** Today in the server's and the browser's time zone, as `YYYY-MM-DD`, minus `days`. */
+export function dateOffset(days: number): string {
+	const date = new Date();
+	date.setDate(date.getDate() - days);
+	const two = (n: number) => String(n).padStart(2, '0');
+	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
