@@ -2,11 +2,18 @@
 
 /**
  * A 400 whose data maps field paths (`participants.2.name`) to PocketBase field errors with the
- * i18n key as code, the shape the client reads with `pbFieldCodes()`.
+ * i18n key as code, the shape the client reads with `pbFieldCodes()`. A value can also be
+ * `{ code, message }` when the message should say more than the key, as for the friendly forms.
  */
 function fieldErrors(errors) {
 	const data = {};
-	for (const path in errors) data[path] = new ValidationError(errors[path], errors[path]);
+	for (const path in errors) {
+		const error = errors[path];
+		data[path] =
+			typeof error === 'string'
+				? new ValidationError(error, error)
+				: new ValidationError(error.code, error.message);
+	}
 	return new BadRequestError('Check the highlighted fields.', data);
 }
 

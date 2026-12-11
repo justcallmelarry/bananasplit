@@ -11,6 +11,7 @@
 		type GroupFormInitial,
 		type GroupFormSubmit
 	} from '#lib/components/groups/group-form.svelte';
+	import ApiAccess from '#lib/components/groups/api-access.svelte';
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
@@ -123,6 +124,15 @@
 				inviteKey={group.invite_key}
 				isOwner={group.owner === userId}
 				onRegenerated={() => store.refresh()}
+			/>
+		{/if}
+
+		{#if !context.readOnly}
+			<ApiAccess
+				groupId={group.id}
+				currency={group.currency}
+				currencyCode={group.currency_code}
+				participantNames={participants.map((p) => p.name)}
 			/>
 		{/if}
 

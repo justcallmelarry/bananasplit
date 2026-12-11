@@ -25,8 +25,9 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **38 languages** ported from Spliit, right-to-left layouts, and a regional format (dates,
   numbers, currency display) you choose separately from the language.
 - An installable **PWA** and a public landing page at `/landing`.
-- An HTTP API for scripts and importers with idempotent creates by external id:
-  [docs/api.md](docs/api.md).
+- An HTTP API for scripts and importers: names and decimal amounts, idempotent creates by external
+  id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
+  [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
 Planned and not built yet: CSV and JSON export, import from Spliit, receipt and category
 suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
@@ -70,6 +71,8 @@ docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/
 | [docs/hardening.md](docs/hardening.md)                           | Rate limits, headers, the admin UI, backups and restore, the container              |
 | [docs/offline.md](docs/offline.md)                               | What works offline, installing, conflicts, storage                                  |
 | [docs/api.md](docs/api.md)                                       | The routes under `/api/bananasplit/`, including external ids                        |
+| [docs/openapi.yaml](docs/openapi.yaml)                           | The integration routes as an OpenAPI 3.1 document, tested against the server        |
+| [examples/](examples/README.md)                                  | Scripts that add expenses and import a CSV through the API                          |
 | [docs/splits.md](docs/splits.md)                                 | How an expense is split, and why the cents always add up                            |
 | [docs/design.md](docs/design.md)                                 | Colour tokens and interface patterns                                                |
 | [docs/offline-test-checklist.md](docs/offline-test-checklist.md) | The real-device checklist to run before a release                                   |

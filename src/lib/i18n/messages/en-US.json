@@ -642,6 +642,17 @@
 		"renewNetwork": "You're offline. Creating a new link needs a connection.",
 		"renewFailed": "Couldn't create a new link. Try again."
 	},
+	"ApiAccess": {
+		"title": "API access",
+		"description": "Let a script add expenses to this group. Use a separate account for it and add that account as a member.",
+		"offline": "Connect to the internet to see the API details.",
+		"baseUrl": "Address",
+		"groupId": "Group ID",
+		"copy": "Copy example",
+		"copied": "Example copied",
+		"copyFailed": "Couldn't copy the example. Select it and copy it by hand.",
+		"docs": "API documentation"
+	},
 	"InvitePage": {
 		"title": "Join {group}",
 		"description": "Your friends added some people already. Are you one of them?",

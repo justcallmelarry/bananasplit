@@ -12,7 +12,9 @@ const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
 const { applyRecurrence, onExpenseDeleting } = require(`${__hooks}/lib/series.js`);
 const { computeOwed, SplitError } = require(`${__hooks}/lib/splits.js`);
 const { findOrNull, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
-const { MAX_AMOUNT_MINOR, validateExpenseInput } = require(`${__hooks}/lib/validation.js`);
+const { MAX_AMOUNT_MINOR, resolveFriendlyBody, validateExpenseInput } = require(
+	`${__hooks}/lib/validation.js`
+);
 
 const PAID_FOR_EXPAND = 'expense_paid_for_via_expense';
 const DOCUMENTS_EXPAND = 'expense_documents_via_expense';
@@ -44,9 +46,30 @@ function writableGroup(app, groupId, userId) {
 	return group;
 }
 
-/** Validates a request body into an expense payload (see validateExpenseInput) or throws a 400. */
-function normalizeExpenseInput(body) {
-	const { value, errors } = validateExpenseInput(body, today());
+/**
+ * What the friendly forms of a payload (names, keys, decimal strings, `split`) may refer to: the
+ * group's participants and every category.
+ */
+function friendlyDirectory(app, group) {
+	return {
+		participants: app
+			.findRecordsByFilter('participants', 'group = {:g}', 'name', 0, 0, { g: group.id })
+			.map((p) => ({ id: p.id, name: p.getString('name') })),
+		categories: app
+			.findAllRecords('categories')
+			.map((c) => ({ id: c.id, key: c.getString('key') })),
+		currencyCode: group.getString('currency_code')
+	};
+}
+
+/**
+ * Validates a request body into an expense payload (see validateExpenseInput) or throws a 400.
+ * The friendly forms are resolved against `group` first (bananasplit#65).
+ */
+function normalizeExpenseInput(app, group, body) {
+	const friendly = resolveFriendlyBody(body, friendlyDirectory(app, group));
+	if (friendly.errors) throw fieldErrors(friendly.errors);
+	const { value, errors } = validateExpenseInput(friendly.body, today());
 	if (errors) throw fieldErrors(errors);
 	return value;
 }

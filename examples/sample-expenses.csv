@@ -1,0 +1,5 @@
+date,description,amount,payer,split
+2026-09-01,Coffee,3.80,Anna,Anna;Bob;Cleo
+2026-09-01,Coffee,3.80,Anna,Anna;Bob;Cleo
+2026-09-02,Groceries,45.10,Bob,
+2026-09-03,Taxi home,12.00,Cleo,Anna;Cleo

@@ -909,6 +909,12 @@ const ROUTES: RouteCase[] = [
 		})
 	),
 	{
+		route: 'GET /api/bananasplit/me',
+		call: (who) => send(who, '/api/bananasplit/me'),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
 		route: 'GET /api/bananasplit/groups/summary',
 		call: (who) => send(who, '/api/bananasplit/groups/summary'),
 		expect: ANY_VERIFIED,
@@ -1291,6 +1297,39 @@ describe('routes: nothing leaks between groups', () => {
 		expect(outsider.groups.map((g) => g.id)).toContain(B.group.id);
 		expect(outsider.groups.map((g) => g.id)).not.toContain(A.group.id);
 		expect(outsider.removedGroups).toEqual([]);
+	});
+
+	it('me describes only the caller’s groups and participants', async () => {
+		type Me = { groups: { id: string; participants: { id: string }[] }[] };
+		const get = (who: Who) => who.pb.send<Me>('/api/bananasplit/me', { method: 'GET' });
+		const member = await get(cast.member);
+		expect(member.groups.map((g) => g.id)).toContain(A.group.id);
+		expect(member.groups.map((g) => g.id)).not.toContain(B.group.id);
+		const ids = member.groups.flatMap((g) => g.participants.map((p) => p.id));
+		const beta = await cast.outsider.pb.collection('participants').getFullList({
+			filter: `group = "${B.group.id}"`
+		});
+		for (const p of beta) expect(ids).not.toContain(p.id);
+		for (const who of [cast.outsider, cast.former]) {
+			expect((await get(who)).groups.map((g) => g.id)).not.toContain(A.group.id);
+		}
+	});
+
+	it('a friendly name from another group resolves to nothing', async () => {
+		const stranger = await cast.outsider.pb
+			.collection('participants')
+			.getFirstListItem(`group = "${B.group.id}"`);
+		await expect(
+			cast.member.pb.send(`/api/bananasplit/groups/${A.group.id}/expenses`, {
+				method: 'POST',
+				body: {
+					title: 'Dinner',
+					amount: 1000,
+					paidBy: stranger.name,
+					split: { mode: 'EVENLY', participants: [stranger.name] }
+				}
+			})
+		).rejects.toMatchObject({ status: 400 });
 	});
 
 	it('the groups summary lists only the caller’s groups', async () => {

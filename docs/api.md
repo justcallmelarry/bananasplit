@@ -15,6 +15,188 @@ validation has `data` keyed by field path (`paidFor.2.participant`) with the i18
 The client reads these with `pbFieldCodes()` (`#lib/pb-errors.ts`). Group creation and invites are
 described in [ARCHITECTURE.md](../ARCHITECTURE.md#access-rules-and-api).
 
+## Using the API from a script (bananasplit#65)
+
+Everything an integration needs is on this page and in [openapi.yaml](openapi.yaml), the
+machine-readable contract. `tests/integration/openapi.test.ts` runs every example in it against a
+real server, so the two cannot drift from the code. Working scripts are in
+[examples/](../examples/README.md): curl, Node, Python and a CSV importer.
+
+### 1. Sign in
+
+PocketBase has no HTTP Basic auth. Sign in as a verified user and send the token on every call:
+
+```sh
+curl -s -X POST "$URL/api/collections/users/auth-with-password" \
+  -H 'content-type: application/json' \
+  -d '{"identity":"importer@example.com","password":"…"}'
+# {"token":"eyJ…","record":{"id":"…","name":"…"}}
+```
+
+Send it as `Authorization: <token>` (`Authorization: Bearer <token>` works too). Then:
+
+- **Sign in once** and keep the token for the run. The sign-in endpoint is rate limited (10 a
+  minute per address), so a script that signs in before every call gets 429.
+- **Renew** a long-running script's token with `POST /api/collections/users/auth-refresh` before
+  it expires; the token lasts `AUTH_TOKEN_DAYS` (30 by default).
+- **Treat the token like a password.** Anyone holding it can act as the account until it expires.
+- The account must be **verified** (it has followed the link in the verification email). Calls
+  from an unverified account get 403.
+
+### 2. Find your group
+
+`GET /api/bananasplit/me` returns the user, their groups with currency and participants, and the
+categories in one call:
+
+```sh
+curl -s "$URL/api/bananasplit/me" -H "Authorization: $TOKEN"
+```
+
+```json
+{
+	"user": { "id": "…", "name": "Anna", "email": "importer@example.com" },
+	"groups": [
+		{
+			"id": "g8f2c7m1d0r5t4y",
+			"name": "Trip",
+			"currencyCode": "EUR",
+			"decimalDigits": 2,
+			"owner": true,
+			"participants": [
+				{ "id": "…", "name": "Anna", "me": true },
+				{ "id": "…", "name": "Bob", "me": false }
+			]
+		}
+	],
+	"categories": [
+		{
+			"id": "…",
+			"key": "food-and-drink.groceries",
+			"grouping": "Food and Drink",
+			"name": "Groceries"
+		}
+	]
+}
+```
+
+The collection API reads the same data (`GET /api/collections/groups/records`,
+`participants/records?filter=group="<id>"`, `categories/records`) if you prefer it.
+
+### 3. Create an expense with names and decimal amounts
+
+Wherever a participant appears you can give its **id or exact name**; a category is an **id or key**;
+`amountDecimal` is the amount as a string; and `split` is a readable split. The raw forms
+(`amount` in minor units, `paidFor` with weights, `splitMode`) still work and are described under
+[Expenses](#expenses-bananasplit22).
+
+```sh
+curl -s -X POST "$URL/api/bananasplit/groups/$GROUP/expenses" \
+  -H "Authorization: $TOKEN" -H 'content-type: application/json' -d '{
+    "externalSource": "bank", "externalId": "tx-1",
+    "expenseDate": "2026-09-01", "title": "Coffee", "amountDecimal": "3.80",
+    "paidBy": "Anna", "category": "food-and-drink.dining-out",
+    "split": { "mode": "EVENLY", "participants": ["Anna", "Bob", "Cleo"] }
+  }'
+```
+
+| Field                                               | Friendly form                                                      | Instead of                |
+| --------------------------------------------------- | ------------------------------------------------------------------ | ------------------------- |
+| `paidBy`, `paidFor.N.participant`, names in `split` | a participant's id **or** exact name, or `{ "id" }` / `{ "name" }` | an id only                |
+| `category`                                          | an id or a key such as `food-and-drink.groceries`                  | an id only                |
+| `amountDecimal`                                     | `"12.30"`                                                          | `amount`: 1230            |
+| `originalAmountDecimal`                             | `"250.00"`, read with the digits of `originalCurrency`             | `originalAmount`          |
+| `split`                                             | see below                                                          | `splitMode` and `paidFor` |
+
+`split` is one of:
+
+```json
+{ "mode": "EVENLY", "participants": ["Anna", "Bob"] }
+{ "mode": "BY_SHARES", "shares": { "Anna": 2, "Bob": 1 } }
+{ "mode": "BY_PERCENTAGE", "percentages": { "Anna": "33.33", "Bob": "66.67" } }
+{ "mode": "BY_AMOUNT", "amounts": { "Anna": "4.10", "Bob": "8.20" } }
+```
+
+Shares are whole numbers or decimal strings (`"1.5"`); percentages must total 100 and amounts the
+expense amount. The result is exactly what the app stores for the same split: the friendly forms
+are turned into the raw ones before anything else runs, and
+`tests/integration/friendly-api.test.ts` checks the stored owed amounts against the raw payload for
+2 to 20 participants in every mode.
+
+**Decimals are read strictly and never rounded.** `amountDecimal` is a string with a dot and at
+most the currency's decimals (two for EUR, none for JPY, three for KWD). `"12.345"` in euros,
+`"1,234.50"`, `" 12"`, `"1e3"` and the number `12.3` are all 400. Percentages and split amounts are
+strings too; a share count may also be a whole number.
+
+**Both forms of one thing are refused.** `split` together with `paidFor` or `splitMode` is a 400
+(`split: conflictsWithRaw`). `amount` together with `amountDecimal` is accepted when they agree and
+a 400 (`amountDecimal: mismatch`) when they do not. A participant name that is not in the group,
+or belongs to two participants (`ambiguous`, use an id), is a 400 whose message names the value and
+lists the valid ones:
+
+```json
+{
+	"status": 400,
+	"message": "Check the highlighted fields.",
+	"data": {
+		"paidBy": {
+			"code": "invalid",
+			"message": "Unknown participant \"Anne\". Valid: Anna, Bob, Cleo."
+		}
+	}
+}
+```
+
+The same forms work on `PUT .../expenses/{expenseId}`. They resolve only against the group in the
+URL, so a name or id from another group never matches.
+
+### 4. Re-run safely
+
+Send an `externalId` (your own identifier; optionally an `externalSource` to namespace it) and the
+create becomes idempotent: the answer is `created` the first time and `exists` after, and nothing
+is duplicated. All the details, including `onConflict`, drift reporting, deleted expenses and
+lookup, are under [External ids](#external-ids-bananasplit64). To build an importer:
+
+1. Derive each row's key from something that does not change: the bank's transaction id, or a
+   hash of the row's content (plus a counter for identical rows), as the CSV importer in
+   [examples/](../examples/README.md) does.
+2. Sign in once, then `POST` each row. Count `created`, `exists` and failures.
+3. Retry network errors, 429 and 5xx with the **same** key; a retry cannot create a duplicate. Do
+   not retry a 4xx unchanged: fix the row. 400 names the field; 404 means the group is not
+   visible to the account; 410 means somebody deleted that expense on purpose.
+4. Run it again whenever. A second run creates nothing.
+
+Delete an expense in the app and the next run answers 410 for its key instead of quietly bringing
+it back; send `recreateDeleted: true` to create it again.
+
+### 5. A dedicated account for the script
+
+Use a separate account only the script uses, not your own:
+
+1. Register it (a plus address such as `you+bank@example.com` works), verify its email, or, as an
+   administrator, create a verified user in the PocketBase admin UI (`users`, tick `verified`).
+2. Add it to the group: open the group's invite link with that account and join as a new
+   participant (for example "Bank import"), or claim an unclaimed guest.
+3. Give the script that account's email and password, from the environment or a secret store.
+
+What that means, plainly: the account is a member, so it can read everything in the group and add,
+change and delete expenses. Its token lasts as long as the configured token lifetime. Revoke the
+access by removing the member (Members in the group's settings) or by changing the account's
+password; the token stops working when the account's password changes.
+
+The group settings page has an **API** section with the address, the group id and a ready curl
+example.
+
+### 6. Limits and stability
+
+- Request bodies are limited to 1 MiB, and PocketBase's rate limits apply per address
+  ([hardening](hardening.md#rate-limits)): sign-in 10 a minute, every other call 300 per 10
+  seconds. A loop of single creates stays well inside that for an import of a few thousand rows;
+  back off on 429.
+- The routes in [openapi.yaml](openapi.yaml) change only by addition: new optional fields and new
+  answers a tolerant client can ignore. A breaking change would be published under
+  `/api/bananasplit/v2/...` and the current routes would keep working.
+- Everything else under `/api/bananasplit/` belongs to the app and may change with it.
+
 ## Expenses (bananasplit#22)
 
 `hooks/expenses.pb.js`, with the shared logic in `hooks/lib/expenses.js`.
@@ -31,7 +213,10 @@ The membership check runs before the body is validated.
 
 ### Request body (create and update)
 
-The body is the output of `expenseFormSchema`: amounts and shares are already integers.
+The body is the output of `expenseFormSchema`: amounts and shares are already integers. Scripts can
+send the friendly forms instead, listed after this table and explained in
+[Using the API from a script](#using-the-api-from-a-script-bananasplit65); they are turned into
+this shape before anything is validated.
 
 | Field              | Type                                                      | Rules (error key)                                                                                                                                       |
 | ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,6 +241,17 @@ The body is the output of `expenseFormSchema`: amounts and shares are already in
 
 A value of the wrong type is `invalid` at its path. Unknown fields are ignored, including
 `created_by`, `rev`, `series` and any `amount` on a `paidFor` row.
+
+Friendly forms (create and update). Each is read before the table's rules apply and replaces its raw
+counterpart; sending both is refused where noted.
+
+| Field                                      | Type                         | Rules (error key)                                                                                                                                                               |
+| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `amountDecimal`                            | string                       | `^-?\d+(\.\d+)?$` with at most the currency's digits (`invalid`, `tooManyDecimals`, `tooLarge`); with `amount` it must agree (`mismatch`)                                       |
+| `originalAmountDecimal`                    | string                       | same, with the digits of `originalCurrency`                                                                                                                                     |
+| `paidBy`, `paidFor.N.participant`, `split` | participant id or exact name | unknown (`invalid`) or shared by two participants (`ambiguous`); the message lists the valid names                                                                              |
+| `category`                                 | category id or key           | unknown (`invalid`)                                                                                                                                                             |
+| `split`                                    | `{ mode, … }`                | `EVENLY` with `participants`; `BY_SHARES` with `shares`; `BY_PERCENTAGE` with `percentages`; `BY_AMOUNT` with `amounts`; with `paidFor` or `splitMode` it is `conflictsWithRaw` |
 
 `paidFor` rows:
 
@@ -182,25 +378,11 @@ recurring occurrences do not copy it.
 
 ### Authenticate first
 
-PocketBase has no HTTP Basic auth. Sign in as a (verified) user and send the token on every call:
-
-```sh
-TOKEN=$(curl -s -X POST "$URL/api/collections/users/auth-with-password" \
-  -H 'content-type: application/json' \
-  -d '{"identity":"importer@example.com","password":"…"}' | jq -r .token)
-
-curl -s "$URL/api/bananasplit/groups/$GROUP/expenses/by-external-id/tx-1?source=bank" \
-  -H "Authorization: $TOKEN"
-```
-
-`Authorization: Bearer <token>` works too. Long-running importers refresh with
-`POST /api/collections/users/auth-refresh` and cache the token until it nears expiry. The token
-lasts as long as the app's offline-friendly sessions (`AUTH_TOKEN_DAYS`, default 30), so treat it as
-a secret. A dedicated "integration" account that is a member of the group is the recommended setup.
+Sign in and send the token as described in [Using the API from a script](#using-the-api-from-a-script-bananasplit65); the examples below use `$TOKEN` and `$URL`.
 
 ### Create with an external id
 
-`POST /api/bananasplit/groups/{groupId}/expenses` with the usual payload plus:
+`POST /api/bananasplit/groups/{groupId}/expenses` with the usual payload (raw or friendly) plus:
 
 | Field             | Meaning                                                                                |
 | ----------------- | -------------------------------------------------------------------------------------- |
@@ -212,9 +394,9 @@ a secret. A dedicated "integration" account that is a member of the group is the
 ```sh
 curl -s -X POST "$URL/api/bananasplit/groups/$GROUP/expenses" -H "Authorization: $TOKEN" \
   -H 'content-type: application/json' -d '{
-    "externalSource": "bank", "externalId": "tx-1", "title": "Coffee", "amount": 380,
-    "expenseDate": "2026-09-01", "paidBy": "<participant id>",
-    "paidFor": [{"participant": "<participant id>", "shares": 100}]
+    "externalSource": "bank", "externalId": "tx-1", "title": "Coffee", "amountDecimal": "3.80",
+    "expenseDate": "2026-09-01", "paidBy": "Anna",
+    "split": {"mode": "EVENLY", "participants": ["Anna", "Bob"]}
   }'
 ```
 
@@ -280,6 +462,16 @@ Deleting the group removes everything.
 
 The three original fields go together: when any is set the others are required
 (`originalAmountRequired`, `originalCurrencyRequired`, `conversionRateRequired`).
+
+## Me (bananasplit#65)
+
+`hooks/me.pb.js`, with the logic in `hooks/lib/me.js`.
+
+`GET /api/bananasplit/me` (verified account; 401 and 403 otherwise) describes the caller: `user`
+(`id`, `name`, `email`), `groups` (every group they are a member of, with `id`, `name`, `currency`,
+`currencyCode`, `decimalDigits`, `owner`, `deleteAt` and `participants` as `{ id, name, me }`) and
+`categories` (`id`, `key`, `grouping`, `name`). It is the one call a script needs to turn names into
+ids, and it shows nothing from groups the caller does not belong to.
 
 ## Exchange rates (bananasplit#40)
 

@@ -30,9 +30,11 @@
 		"test:browser-password-reset": "node scripts/password-reset-browser-check.mjs",
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs",
-		"i18n:check": "node scripts/i18n-check.mjs"
+		"i18n:check": "node scripts/i18n-check.mjs",
+		"lint:openapi": "node scripts/lint-openapi.mjs"
 	},
 	"devDependencies": {
+		"@apidevtools/swagger-parser": "^13.1.0",
 		"@fontsource-variable/outfit": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
 		"@playwright/test": "^1.66.0",
@@ -46,6 +48,7 @@
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.11",
 		"@types/qrcode": "^1.5.6",
+		"ajv": "^8.20.0",
 		"bits-ui": "^2.24.0",
 		"cn": "^0.5.2",
 		"embla-carousel-svelte": "^8.6.0",
@@ -67,7 +70,8 @@
 		"typescript": "^6.0.3",
 		"vaul-svelte": "^1.0.0-next.7",
 		"vite": "^8.4.2",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"yaml": "^2.9.1"
 	},
 	"dependencies": {
 		"@formatjs/intl-localematcher": "^0.10.4",

@@ -14,7 +14,7 @@ routerAdd(
 		requireVerified(e);
 		const group = expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const body = jsonBody(e);
-		const input = expenses.normalizeExpenseInput(body);
+		const input = expenses.normalizeExpenseInput(e.app, group, body);
 		const id = expenses.clientRecordId(body);
 
 		// With an external id the create is idempotent and answers with an envelope
@@ -48,9 +48,9 @@ routerAdd(
 		const expenses = require(`${__hooks}/lib/expenses.js`);
 
 		requireVerified(e);
-		expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const found = expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		const body = jsonBody(e);
-		const input = expenses.normalizeExpenseInput(body);
+		const input = expenses.normalizeExpenseInput(e.app, found, body);
 		const baseRev = expenses.parseBaseRev(body.baseRev);
 		const outcome = transaction(e.app, (txApp) => {
 			const group = expenses.writableGroup(txApp, e.request.pathValue('groupId'), e.auth.id);

@@ -1,0 +1,837 @@
+openapi: 3.1.0
+info:
+  title: bananasplit API for integrations
+  version: 1.0.0
+  summary: Create, find and change expenses from scripts, importers and automations.
+  description: |
+    Everything an integration needs: sign in, find the ids of your groups and participants, create
+    expenses (idempotently, with your own identifier), look one up, change and delete it. The
+    routes the app itself uses beyond these are not part of this contract.
+
+    **Authentication.** PocketBase has no HTTP Basic auth. Sign in with `auth-with-password` as a
+    verified user, then send the returned token as `Authorization: <token>` (a `Bearer ` prefix
+    works too). Cache it and renew it with `auth-refresh`; a script that signs in on every call
+    will hit the rate limit. The token lives as long as the app's sessions (`AUTH_TOKEN_DAYS`,
+    30 days by default): treat it as a secret. A dedicated account that is a member of the group
+    is the recommended setup.
+
+    **Amounts.** `amount` is an integer in minor units (1230 is 12.30 in a two-decimal
+    currency). `amountDecimal` is the same as a string (`"12.30"`), read strictly against the
+    group currency's decimals: more decimals, thousands separators and numbers instead of
+    strings are refused, never rounded.
+
+    **Friendly forms.** Anywhere a participant is named you can give its id or its exact name; a
+    category is an id or a key such as `food-and-drink.groceries`; and `split` replaces `paidFor`
+    and `splitMode`. A friendly and a raw form of the same thing cannot be combined (`split` with
+    `paidFor` or `splitMode` is a 400; `amount` with `amountDecimal` must agree).
+
+    **Errors.** A 400 from validation is `{ status, message, data }` where `data` maps each field
+    path to `{ code, message }`. For an unknown participant or category the message names the
+    value and lists the valid ones. Retry on network errors, 429 and 5xx with the same external
+    id; never retry a 4xx unchanged.
+
+    **Stability.** Changes are additive. A breaking change would ship under a new prefix
+    (`/api/bananasplit/v2/...`) and leave this one working.
+  license:
+    name: See the repository
+    url: https://github.com/justcallmelarry/bananasplit
+servers:
+  - url: http://localhost:8090
+    description: A local instance
+security:
+  - pocketbaseToken: []
+tags:
+  - name: Authentication
+  - name: Discovery
+  - name: Expenses
+
+# Executed in order by tests/integration/openapi.test.ts against a real server: each step sends
+# the named example of the operation and expects the status. Path parameters named groupId and
+# expenseId are filled from the fixture group and the latest expense the run created.
+x-contract-sequence:
+  - { example: authWithPassword/signIn, status: 200 }
+  - { example: authRefresh/refresh, status: 200 }
+  - { example: getMe/describe, status: 200 }
+  - { example: createExpense/friendlyEvenly, status: 201 }
+  - { example: createExpense/rerun, status: 200 }
+  - { example: createExpense/drift, status: 200 }
+  - { example: createExpense/onConflictUpdate, status: 200 }
+  - { example: createExpense/onConflictError, status: 409 }
+  - { example: createExpense/percentages, status: 201 }
+  - { example: createExpense/unknownParticipant, status: 400 }
+  - { example: createExpense/tooManyDecimals, status: 400 }
+  - { example: lookupExpense/found, status: 200 }
+  - { example: lookupExpense/neverUsed, status: 404 }
+  - { example: updateExpense/sharesSplit, status: 200 }
+  - { example: deleteExpense/remove, status: 204 }
+  - { example: lookupExpense/deleted, status: 410 }
+  - { example: createExpense/deletedKey, status: 410 }
+  - { example: createExpense/recreateDeleted, status: 201 }
+
+paths:
+  /api/collections/users/auth-with-password:
+    post:
+      operationId: authWithPassword
+      tags: [Authentication]
+      summary: Sign in
+      description: PocketBase's own endpoint. The account must have verified its email address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+            examples:
+              signIn:
+                value:
+                  identity: importer@example.com
+                  password: correct-horse-battery
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Wrong identity or password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/collections/users/auth-refresh:
+    post:
+      operationId: authRefresh
+      tags: [Authentication]
+      summary: Renew the token
+      description: Returns a new token for the same account. Call it before the current one expires.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              refresh:
+                value: {}
+      responses:
+        '200':
+          description: A fresh token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: The token is missing, invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bananasplit/me:
+    get:
+      operationId: getMe
+      tags: [Discovery]
+      summary: Who am I, and what can I write to
+      description: |
+        The signed-in user, their groups with each group's currency and participants, and the
+        categories. One call gives a script every id it might need; with names and keys in the
+        friendly forms it often does not need them at all.
+      parameters: []
+      responses:
+        '200':
+          description: The user, their groups and the categories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              examples:
+                describe:
+                  value:
+                    user: { id: k3o9z1p0aq7w2xe, name: Anna, email: importer@example.com }
+                    groups:
+                      - id: g8f2c7m1d0r5t4y
+                        name: Trip
+                        currency: €
+                        currencyCode: EUR
+                        decimalDigits: 2
+                        owner: true
+                        deleteAt: ''
+                        participants:
+                          - { id: p1a2b3c4d5e6f7g, name: Anna, me: true }
+                          - { id: p2a2b3c4d5e6f7g, name: Bob, me: false }
+                    categories:
+                      - {
+                          id: c1a2b3c4d5e6f7g,
+                          key: food-and-drink.groceries,
+                          grouping: Food and Drink,
+                          name: Groceries
+                        }
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account has not verified its email address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bananasplit/groups/{groupId}/expenses:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+    post:
+      operationId: createExpense
+      tags: [Expenses]
+      summary: Create an expense
+      description: |
+        Without `externalId` this creates the expense and returns it (200). With `externalId` the
+        create is idempotent: the key is `(group, externalSource, externalId)`, a re-run finds the
+        expense that exists and answers `exists` instead of creating a second one, and the answer
+        is the envelope below. Re-running a whole import is safe, and every answer is `created` or
+        `exists`.
+
+        `onConflict` decides what happens when the key already has an expense: `skip` (default)
+        leaves it, `update` rewrites it when the payload differs, `error` answers 409. `matches`
+        and `diff` report whether the stored expense equals what you sent, so a re-run can notice
+        that the source changed. An expense a user deleted stays remembered: its key answers 410
+        unless `recreateDeleted` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+            examples:
+              friendlyEvenly:
+                summary: Names, a decimal amount and an even split
+                value:
+                  externalSource: bank
+                  externalId: tx-1
+                  expenseDate: '2026-09-01'
+                  title: Coffee
+                  amountDecimal: '3.80'
+                  paidBy: Anna
+                  category: food-and-drink.dining-out
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+              rerun:
+                summary: The same request again finds the expense
+                value:
+                  externalSource: bank
+                  externalId: tx-1
+                  expenseDate: '2026-09-01'
+                  title: Coffee
+                  amountDecimal: '3.80'
+                  paidBy: Anna
+                  category: food-and-drink.dining-out
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+              drift:
+                summary: The source changed the amount; the stored expense is left alone and the difference is reported
+                value:
+                  externalSource: bank
+                  externalId: tx-1
+                  expenseDate: '2026-09-01'
+                  title: Coffee
+                  amountDecimal: '4.20'
+                  paidBy: Anna
+                  category: food-and-drink.dining-out
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+              onConflictUpdate:
+                summary: Apply the changed payload to the existing expense
+                value:
+                  externalSource: bank
+                  externalId: tx-1
+                  onConflict: update
+                  expenseDate: '2026-09-01'
+                  title: Coffee
+                  amountDecimal: '4.20'
+                  paidBy: Anna
+                  category: food-and-drink.dining-out
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+              onConflictError:
+                summary: Refuse when the key is taken
+                value:
+                  externalSource: bank
+                  externalId: tx-1
+                  onConflict: error
+                  expenseDate: '2026-09-01'
+                  title: Coffee
+                  amountDecimal: '4.20'
+                  paidBy: Anna
+                  split:
+                    mode: EVENLY
+                    participants: [Anna]
+              percentages:
+                summary: Split by percentage
+                value:
+                  externalSource: bank
+                  externalId: tx-2
+                  expenseDate: '2026-09-02'
+                  title: Groceries
+                  amountDecimal: '45.10'
+                  paidBy: Bob
+                  category: food-and-drink.groceries
+                  split:
+                    mode: BY_PERCENTAGE
+                    percentages: { Anna: '33.33', Bob: '33.33', Cleo: '33.34' }
+              unknownParticipant:
+                summary: A name that is not in the group is a 400 that lists the valid ones
+                value:
+                  title: Taxi
+                  amountDecimal: '12.00'
+                  paidBy: Anne
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob]
+              tooManyDecimals:
+                summary: Never rounded
+                value:
+                  title: Taxi
+                  amountDecimal: '12.345'
+                  paidBy: Anna
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob]
+              deletedKey:
+                summary: The expense for this key was deleted by a user
+                value:
+                  externalSource: bank
+                  externalId: tx-2
+                  expenseDate: '2026-09-02'
+                  title: Groceries
+                  amountDecimal: '45.10'
+                  paidBy: Bob
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+              recreateDeleted:
+                summary: Create it again on purpose
+                value:
+                  externalSource: bank
+                  externalId: tx-2
+                  recreateDeleted: true
+                  expenseDate: '2026-09-02'
+                  title: Groceries
+                  amountDecimal: '45.10'
+                  paidBy: Bob
+                  split:
+                    mode: EVENLY
+                    participants: [Anna, Bob, Cleo]
+      responses:
+        '200':
+          description: |
+            An expense without an external id (the expense itself), or `exists` / `updated` for one
+            that has an external id (the envelope).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/KeyedResult'
+                  - $ref: '#/components/schemas/Expense'
+        '201':
+          description: 'Created, with an external id. The envelope has `status: created`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyedResult'
+        '400':
+          description: Validation failed. `data` maps each field to what is wrong.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account has not verified its email address, or the group is read-only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, or you are not a member (the two are not told apart).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'With `onConflict: error`, the key already has an expense (`data.externalId.code` is `exists`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyConflict'
+        '410':
+          description: The key had an expense that was deleted, and `recreateDeleted` was not set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedKey'
+  /api/bananasplit/groups/{groupId}/expenses/{expenseId}:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+      - $ref: '#/components/parameters/expenseId'
+    put:
+      operationId: updateExpense
+      tags: [Expenses]
+      summary: Replace an expense
+      description: |
+        Takes the same body as create and replaces the expense's fields and owed amounts, so send
+        the whole expense. The external key may be omitted or repeated but not changed. Pass
+        `baseRev` (the `rev` you read) to be refused with 409 when somebody changed it meanwhile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+            examples:
+              sharesSplit:
+                summary: Rewrite the expense with shares
+                value:
+                  externalSource: bank
+                  externalId: tx-2
+                  expenseDate: '2026-09-02'
+                  title: Groceries
+                  amountDecimal: '45.10'
+                  paidBy: Bob
+                  category: food-and-drink.groceries
+                  split:
+                    mode: BY_SHARES
+                    shares: { Anna: 1, Bob: 2, Cleo: 1 }
+      responses:
+        '200':
+          description: The updated expense.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '400':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: No such group or expense, or you are not a member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Your `baseRev` is stale, or the expense was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deleteExpense
+      tags: [Expenses]
+      summary: Delete an expense
+      description: Its key is remembered, so a re-run of an import does not bring it back.
+      parameters:
+        - name: baseRev
+          in: query
+          required: false
+          description: Refuse (409) when the expense changed since this revision.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '204':
+          description: Deleted.
+        '404':
+          description: No such group or expense, or you are not a member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Your `baseRev` is stale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/bananasplit/groups/{groupId}/expenses/by-external-id/{externalId}:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+      - name: externalId
+        in: path
+        required: true
+        description: Your identifier, URL-encoded.
+        schema:
+          type: string
+          maxLength: 128
+        examples:
+          found: { value: tx-2 }
+          neverUsed: { value: nothing-like-this }
+          deleted: { value: tx-2 }
+      - name: source
+        in: query
+        required: false
+        description: The `externalSource` the expense was created with; empty when it had none.
+        schema:
+          type: string
+          maxLength: 64
+        examples:
+          found: { value: bank }
+          neverUsed: { value: bank }
+          deleted: { value: bank }
+    get:
+      operationId: lookupExpense
+      tags: [Expenses]
+      summary: Was this created before?
+      description: Finds an expense by your identifier.
+      responses:
+        '200':
+          description: The expense.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+              examples:
+                found:
+                  summary: Found
+                  value: { id: k3o9z1p0aq7w2xe, external_id: tx-2 }
+        '404':
+          description: The key was never used.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                neverUsed:
+                  summary: Never used
+                  value: { status: 404, message: not found, data: {} }
+        '410':
+          description: The key had an expense that was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedKey'
+              examples:
+                deleted:
+                  summary: Deleted
+                  value:
+                    {
+                      status: deleted,
+                      deletedAt: '2026-09-03 10:00:00.000Z',
+                      expenseId: k3o9z1p0aq7w2xe
+                    }
+
+components:
+  securitySchemes:
+    pocketbaseToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: The `token` from `auth-with-password`, with or without a `Bearer ` prefix.
+  parameters:
+    groupId:
+      name: groupId
+      in: path
+      required: true
+      description: The group's id, from `GET /api/bananasplit/me`.
+      schema:
+        type: string
+    expenseId:
+      name: expenseId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    SignIn:
+      type: object
+      required: [identity, password]
+      properties:
+        identity: { type: string, description: "The account's email address." }
+        password: { type: string }
+    Session:
+      type: object
+      required: [token, record]
+      properties:
+        token: { type: string }
+        record:
+          type: object
+          required: [id]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            verified: { type: boolean }
+    Error:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer }
+        message: { type: string }
+        data: { type: object }
+    FieldError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          {
+            type: string,
+            description: 'A stable key such as `invalid`, `tooManyDecimals` or `mismatch`.'
+          }
+        message:
+          { type: string, description: 'For people. For an unknown name it lists the valid ones.' }
+    ValidationError:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { const: 400 }
+        message: { type: string }
+        data:
+          type: object
+          description: Field path (`paidBy`, `split.shares.Anna`, `paidFor.0.shares`) to its error.
+          additionalProperties:
+            $ref: '#/components/schemas/FieldError'
+    Me:
+      type: object
+      required: [user, groups, categories]
+      properties:
+        user:
+          type: object
+          required: [id, name, email]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            email: { type: string }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [id, name, currency, currencyCode, decimalDigits, owner, participants]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              currency: { type: string, description: 'The symbol shown.' }
+              currencyCode:
+                { type: string, description: 'ISO 4217 code, empty for a custom currency.' }
+              decimalDigits:
+                {
+                  type: integer,
+                  description: 'Decimals of the currency; `amountDecimal` is read with this many.'
+                }
+              owner: { type: boolean }
+              deleteAt:
+                { type: string, description: 'Empty unless the group is scheduled for deletion.' }
+              participants:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, me]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    me:
+                      { type: boolean, description: 'This participant is linked to your account.' }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [id, key, grouping, name]
+            properties:
+              id: { type: string }
+              key: { type: string, description: 'Stable, such as `food-and-drink.groceries`.' }
+              grouping: { type: string }
+              name: { type: string }
+    ExpenseInput:
+      type: object
+      description: |
+        An expense. Amounts have a raw form (`amount`, integer minor units) and a friendly form
+        (`amountDecimal`); the split has a raw form (`splitMode` and `paidFor`) and a friendly one
+        (`split`). Give one of each pair.
+      properties:
+        expenseDate:
+          {
+            type: string,
+            pattern: '^\d{4}-\d{2}-\d{2}$',
+            description: "Default: today in the server's timezone."
+          }
+        title: { type: string, minLength: 2, maxLength: 200 }
+        category: { type: string, description: 'An id or a key. Empty or absent: Uncategorized.' }
+        amount: { type: integer, description: 'Minor units. Negative for an income.' }
+        amountDecimal:
+          {
+            type: string,
+            examples: ['12.30'],
+            description: "The amount as a string, read with the currency's decimals."
+          }
+        originalAmount:
+          { type: [integer, 'null'], description: 'Minor units of `originalCurrency`.' }
+        originalAmountDecimal:
+          { type: string, description: 'As `amountDecimal`, in `originalCurrency`.' }
+        originalCurrency: { type: string, pattern: '^[A-Z]{3}$' }
+        conversionRate:
+          {
+            type: [number, 'null'],
+            description: 'Group currency per 1 unit of the original currency.'
+          }
+        paidBy: { type: string, description: "A participant's id or exact name." }
+        isReimbursement: { type: boolean }
+        notes: { type: string, maxLength: 5000 }
+        splitMode: { enum: [EVENLY, BY_SHARES, BY_PERCENTAGE, BY_AMOUNT] }
+        paidFor:
+          type: array
+          items:
+            type: object
+            required: [participant, shares]
+            properties:
+              participant: { type: string, description: 'An id or exact name.' }
+              shares:
+                {
+                  type: integer,
+                  description: 'Weight: 100 each when EVENLY, shares x 100, percent x 100, or minor units.'
+                }
+        split:
+          $ref: '#/components/schemas/Split'
+        recurrence:
+          type: [object, 'null']
+          properties:
+            rule: { enum: [DAILY, WEEKLY, MONTHLY, YEARLY] }
+        externalSource: { type: string, maxLength: 64 }
+        externalId: { type: string, maxLength: 128, description: 'Makes a create idempotent.' }
+        onConflict: { enum: [skip, update, error], default: skip }
+        recreateDeleted: { type: boolean, default: false }
+        baseRev: { type: integer, minimum: 1, description: 'Update only.' }
+      required: [title, paidBy]
+    Split:
+      description: A readable split. Participants are ids or exact names.
+      oneOf:
+        - type: object
+          required: [mode, participants]
+          additionalProperties: false
+          properties:
+            mode: { const: EVENLY }
+            participants: { type: array, minItems: 1, items: { type: string } }
+        - type: object
+          required: [mode, shares]
+          additionalProperties: false
+          properties:
+            mode: { const: BY_SHARES }
+            shares:
+              type: object
+              description: 'Participant to share count: a whole number or a decimal string with up to 2 decimals.'
+              additionalProperties:
+                type: [integer, string]
+        - type: object
+          required: [mode, percentages]
+          additionalProperties: false
+          properties:
+            mode: { const: BY_PERCENTAGE }
+            percentages:
+              type: object
+              description: 'Participant to a decimal string with up to 2 decimals. Must total 100.'
+              additionalProperties: { type: string }
+        - type: object
+          required: [mode, amounts]
+          additionalProperties: false
+          properties:
+            mode: { const: BY_AMOUNT }
+            amounts:
+              type: object
+              description: 'Participant to an amount string in the group currency. Must total the amount.'
+              additionalProperties: { type: string }
+    PaidForRow:
+      type: object
+      required: [participant, shares, amount]
+      properties:
+        id: { type: string }
+        expense: { type: string }
+        participant: { type: string }
+        shares: { type: integer }
+        amount:
+          {
+            type: integer,
+            description: 'Minor units this participant owes. They add up to the expense amount.'
+          }
+    Expense:
+      type: object
+      required: [id, group, expense_date, title, amount, paid_by, split_mode, is_reimbursement, rev]
+      properties:
+        id: { type: string }
+        group: { type: string }
+        expense_date: { type: string }
+        title: { type: string }
+        category: { type: string }
+        amount: { type: integer, description: 'Minor units.' }
+        original_amount: { type: integer }
+        original_currency: { type: string }
+        conversion_rate: { type: number }
+        paid_by: { type: string }
+        is_reimbursement: { type: boolean }
+        split_mode: { enum: [EVENLY, BY_SHARES, BY_PERCENTAGE, BY_AMOUNT] }
+        notes: { type: string }
+        recurrence_rule: { type: string }
+        series: { type: string }
+        created_by: { type: string }
+        rev: { type: integer, description: 'Goes up by one on every update.' }
+        external_source: { type: string }
+        external_id: { type: string }
+        expand:
+          type: object
+          properties:
+            expense_paid_for_via_expense:
+              type: array
+              items:
+                $ref: '#/components/schemas/PaidForRow'
+            expense_documents_via_expense:
+              type: array
+              items:
+                type: object
+    KeyedResult:
+      type: object
+      required: [status, expense, matches]
+      properties:
+        status: { enum: [created, exists, updated] }
+        expense:
+          $ref: '#/components/schemas/Expense'
+        matches: { type: boolean, description: 'The stored expense equals what you sent.' }
+        diff:
+          type: array
+          description: What differs, present when it does.
+          items:
+            type: object
+            required: [field, stored, submitted]
+            properties:
+              field: { type: string }
+              stored: {}
+              submitted: {}
+    KeyConflict:
+      type: object
+      required: [status, message, data, expense, matches]
+      properties:
+        status: { const: 409 }
+        message: { type: string }
+        data:
+          type: object
+          required: [externalId]
+          properties:
+            externalId:
+              $ref: '#/components/schemas/FieldError'
+        expense:
+          $ref: '#/components/schemas/Expense'
+        matches: { type: boolean }
+        diff: { type: array, items: { type: object } }
+    DeletedKey:
+      type: object
+      required: [status, deletedAt, expenseId]
+      properties:
+        status: { const: deleted }
+        deletedAt: { type: string }
+        expenseId: { type: string }

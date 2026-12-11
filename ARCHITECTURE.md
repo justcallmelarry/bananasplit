@@ -98,6 +98,9 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `@formatjs/intl-localematcher`   | 0.10.4       | matches `navigator.languages` to the 38 supported locales                |
 | `zod`                            | 4.6.7        |                                                                          |
 | `vitest`                         | 5.1.2        |                                                                          |
+| `@apidevtools/swagger-parser`    | 13.1.0       | validates `docs/openapi.yaml` (dev only)                                 |
+| `ajv`                            | 8.20.0       | checks the API's answers against the spec's schemas in tests (dev only)  |
+| `yaml`                           | 2.9.1        | reads the spec in tests (dev only)                                       |
 | `fast-check`                     | 4.11.0       | property tests of the split engine                                       |
 | `esbuild`                        | 0.28.2       | builds the `hooks/lib/` bundles (`npm run build:hooks`)                  |
 | `@playwright/test`               | 1.66.0       | the end-to-end suite in `e2e/` (`npm run e2e`)                           |
@@ -1221,8 +1224,35 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
     409 with the server's copy (edit vs delete reported as `expense: deleted`).
   - Removing a user from `groups.members` (or deleting the group) writes `members` tombstones, so
     the user hears about it and the feed answers them with 403 instead of the plain 404.
-- Integration API (external ids, idempotent create, lookup, OpenAPI spec): bananasplit#64
-  and #65.
+- **Integration API** (bananasplit#65; guide in
+  [docs/api.md](docs/api.md#using-the-api-from-a-script-bananasplit65), contract in
+  [docs/openapi.yaml](docs/openapi.yaml)):
+  - **Friendly inputs** are resolved by `resolveFriendlyBody` (`src/lib/validation/friendly-input.ts`,
+    bundled into `hooks/lib/validation.js`), which `normalizeExpenseInput` runs before
+    `validateExpenseInput` on create, keyed create and update. It only rewrites the body into the raw
+    shape (participant names to ids, category keys to ids, `amountDecimal` to minor units, `split` to
+    `splitMode` and `paidFor`), so the validator, the split engine and every stored byte stay the
+    same. The directory it resolves against is the group's own participants and the categories, so
+    a name from another group never matches. `parseStrictDecimal` never rounds. A friendly form
+    next to its raw counterpart is a 400 (`conflictsWithRaw`, or `mismatch` for amounts that
+    disagree). Errors keep PocketBase's shape; the unknown-name error is code `invalid` with a
+    message listing the valid names.
+  - `GET /api/bananasplit/me` (`hooks/me.pb.js`, `hooks/lib/me.js`): the caller, their groups with
+    participants and the category keys, so a script does one lookup.
+  - **The spec is tested, not just written.** `docs/openapi.yaml` (OpenAPI 3.1) lists its examples
+    in `x-contract-sequence`. `tests/integration/openapi.test.ts` runs that sequence against a real
+    server, checks each status and validates each answer with Ajv against the spec's schemas, and
+    fails when an operation or example is missing from the sequence. `npm run lint:openapi` (CI)
+    validates the document.
+  - `examples/` (curl, Node, Python via `uv`, and a CSV importer in TypeScript and Python) are run
+    by `tests/integration/examples.test.ts`, including a second run that must create nothing.
+    Locally a runner whose tool is missing (curl, jq, uv) is skipped; with `CI` set it must exist,
+    and the integration job installs `uv`.
+  - Group settings has an online-only **API access** section (`api-access.svelte`,
+    `#lib/api/api-example.ts`): the address, the group id and a curl example with placeholders
+    for the credentials.
+  - Stability: the documented routes only change by addition; a breaking change goes under
+    `/api/bananasplit/v2/`.
 
 ## Routing
 
