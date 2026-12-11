@@ -65,7 +65,8 @@ current when your task changes any of them.
   (`npm run e2e -- auth`); `e2e:up`, `e2e:test` and `e2e:down` keep the app running between runs.
   Locally set `CHROME_PATH` to an installed Chrome, or run `npx playwright install chromium`.
   Tests make their own users and groups through the APIs (`e2e/api.ts`), use the `as(user)`
-  fixture for each person, and never sleep.
+  fixture for each person, and never sleep. `e2e/offline/` is the offline project (`device`
+  fixture, see ARCHITECTURE.md); `npm run e2e -- --project=offline` runs just that.
 - `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
 - Superuser for local dev:
 

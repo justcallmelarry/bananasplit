@@ -77,7 +77,7 @@ export type TestGroup = {
 /** A group created through the API. `participants` are names; `me` indexes the owner's own. */
 export async function createGroup(
 	owner: TestUser,
-	options: { name?: string; participants?: string[]; me?: number } = {}
+	options: { name?: string; information?: string; participants?: string[]; me?: number } = {}
 ): Promise<TestGroup> {
 	const name = options.name ?? unique('Group');
 	const names = options.participants ?? [owner.name, 'Guest'];
@@ -86,6 +86,7 @@ export async function createGroup(
 		token: owner.token,
 		body: {
 			name,
+			information: options.information,
 			currency: '€',
 			currencyCode: 'EUR',
 			participants: names.map((participant) => ({ name: participant })),
@@ -106,7 +107,15 @@ export async function createGroup(
 export async function createExpense(
 	user: TestUser,
 	group: TestGroup,
-	options: { title?: string; amount?: number; paidBy: string; paidFor: string[] }
+	options: {
+		title?: string;
+		amount?: number;
+		paidBy: string;
+		paidFor: string[];
+		expenseDate?: string;
+		notes?: string;
+		recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
+	}
 ) {
 	return request<{ id: string }>(`/api/bananasplit/groups/${group.id}/expenses`, {
 		method: 'POST',
@@ -114,7 +123,9 @@ export async function createExpense(
 		body: {
 			title: options.title ?? 'Dinner',
 			amount: options.amount ?? 3000,
-			expenseDate: '2026-01-01',
+			expenseDate: options.expenseDate ?? '2026-01-01',
+			notes: options.notes,
+			recurrence: options.recurrence,
 			paidBy: options.paidBy,
 			paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
 			splitMode: 'EVENLY'
@@ -132,4 +143,28 @@ export async function groupOf(user: TestUser, groupId: string) {
 	} catch {
 		return null;
 	}
+}
+
+export type ServerExpense = {
+	id: string;
+	title: string;
+	amount: number;
+	paid_by: string;
+	rev: number;
+	is_reimbursement: boolean;
+	split_mode: string;
+	paidFor: { participant: string; shares: number; amount: number }[];
+};
+
+/** The expenses of a group as the server holds them, with each participant's stored owed amount. */
+export async function serverExpenses(user: TestUser, groupId: string): Promise<ServerExpense[]> {
+	const feed = await request<{
+		expenses: (Omit<ServerExpense, 'paidFor'> & {
+			expand?: { expense_paid_for_via_expense?: ServerExpense['paidFor'] };
+		})[];
+	}>(`/api/bananasplit/groups/${groupId}/changes?limit=500`, { token: user.token });
+	return feed.expenses.map(({ expand, ...expense }) => ({
+		...expense,
+		paidFor: expand?.expense_paid_for_via_expense ?? []
+	}));
 }

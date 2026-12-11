@@ -707,7 +707,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - Verified in Chrome against the built app served by PocketBase: cold offline loads of `/`,
   `/landing` and deep links; an unknown file path shows `offline.html`; the update prompt, switch
   and cache cleanup keep localStorage and IndexedDB; Chrome reports no installability errors. The
-  permanent Playwright coverage is bananasplit#61.
+  permanent Playwright coverage is the `offline` project (bananasplit#61).
 
 ### Mirror and repositories (bananasplit#54)
 
@@ -1154,6 +1154,26 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     per person in a multi-user test. Open groups from the list (`e2e/pages.ts`) rather than by
     URL where the page needs the local mirror, until a deep link into an empty mirror works.
   - No fixed sleeps and no retries: assertions are web-first, and a flaky test is a bug.
+  - **Offline project** (`e2e/offline/`, bananasplit#61): the `Device` fixture is a persistent
+    Chromium profile (service worker, IndexedDB and localStorage survive `restart()`, which is the
+    app being swiped away) with `goOffline()` / `goOnline()` that wait for the connectivity
+    indicator (`data-testid="connectivity-status"`, `data-mode`). `installed()` waits for the
+    service worker and reloads, because the first page load is not controlled (no
+    `clients.claim()`), and a page that is not controlled cannot fetch its lazy route chunks
+    offline. Specs: cold start, reads (every group page compared online against offline), writes
+    (all four split modes, reimbursement, edit, delete, restart, exactly-once replay, server
+    amounts and balances), conflicts (each resolution), session (expired token, re-authentication
+    keeps the outbox, sign-out warning), online-only controls, flaky network (lost requests and
+    lost responses during replay), storage (eviction, quota errors), mirror schema upgrade (a
+    version 1 database seeded by hand), and the update (`update.spec.ts`, its own project that
+    runs last because it swaps the served `service-worker.js` and `index.html` in the compose
+    container). A failing test attaches the IndexedDB of every device as JSON.
+  - Playwright's `setOffline` does not reach requests the service worker makes itself, so the
+    worker's own network fallbacks (`offline.html` for an unknown file) stay covered by the
+    `sw-core` unit tests. The stats, activity and information pages are still placeholders; the
+    reads spec compares them anyway and gains anchors as they ship.
+  - `docs/offline-test-checklist.md` is the manual matrix for real devices, run before each
+    release.
 
 ### CI (`.github/`)
 

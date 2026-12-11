@@ -7,7 +7,6 @@ const mailPort = process.env.E2E_MAIL_API_PORT ?? '2526';
 // create their own users and groups with unique names, so they run in parallel on one server.
 export default defineConfig({
 	testDir: 'e2e',
-	testMatch: '**/*.spec.ts',
 	globalSetup: './e2e/global-setup.ts',
 	fullyParallel: true,
 	workers: process.env.CI ? 2 : 4,
@@ -21,6 +20,16 @@ export default defineConfig({
 		trace: 'retain-on-failure',
 		launchOptions: { executablePath: process.env.CHROME_PATH || undefined }
 	},
+	projects: [
+		{ name: 'app', testMatch: '*.spec.ts', testIgnore: 'offline/**' },
+		{ name: 'offline', testMatch: 'offline/**/*.spec.ts', testIgnore: 'offline/update.spec.ts' },
+		// Swaps the served build, so it runs alone, after everything else.
+		{
+			name: 'offline-update',
+			testMatch: 'offline/update.spec.ts',
+			dependencies: ['app', 'offline']
+		}
+	],
 	webServer: {
 		command: 'node e2e/mail-sink.ts',
 		url: `http://127.0.0.1:${mailPort}/health`,
