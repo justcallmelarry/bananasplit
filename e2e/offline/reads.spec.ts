@@ -2,13 +2,12 @@ import { createExpense, createGroup, createUser } from '../api.js';
 import { expect, test } from './fixtures.js';
 import { expenseLink, openGroup } from './actions.js';
 
-// What each page must show before its text is taken as the online reference. Pages that are still
-// placeholders (activity) are compared as they are and gain an anchor when they ship.
-const SECTIONS: Record<string, string | null> = {
+// What each page must show before its text is taken as the online reference.
+const SECTIONS: Record<string, string> = {
 	expenses: 'Campsite',
 	balances: 'Settle up',
 	stats: 'Largest expense',
-	activity: null,
+	activity: 'created the expense',
 	information: 'Bring the tent',
 	recurring: 'Firewood'
 };
@@ -60,7 +59,7 @@ test.describe('reading offline', () => {
 				'data-mode',
 				'idle'
 			);
-			if (anchor) await expect(phone.page.locator('main')).toContainText(anchor);
+			await expect(phone.page.locator('main')).toContainText(anchor);
 			online[section] = await phone.page.locator('main').innerText();
 		}
 

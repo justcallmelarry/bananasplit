@@ -1,0 +1,116 @@
+import type { Page } from '@playwright/test';
+import {
+	createExpense,
+	createGroup,
+	createUser,
+	deleteExpense,
+	joinGroup,
+	type TestGroup
+} from './api.js';
+import { expect, test } from './fixtures.js';
+import { openGroup } from './pages.js';
+
+async function openActivity(page: Page, group: TestGroup) {
+	await openGroup(page, group);
+	await page.getByRole('link', { name: 'Activity' }).click();
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/activity`);
+}
+
+const entry = (page: Page, text: string) =>
+	page.getByTestId('activity-list').locator('li', { hasText: text });
+
+test.describe('activity', () => {
+	test('shows who did what, newest first, with links only to what still exists', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		const camp = await createExpense(owner, group, {
+			title: 'Campsite',
+			paidBy: me,
+			paidFor: [me]
+		});
+		const lunch = await createExpense(owner, group, {
+			title: 'Lunch',
+			paidBy: me,
+			paidFor: [me]
+		});
+		await deleteExpense(owner, group, lunch.id);
+		await createExpense(owner, group, {
+			title: 'Firewood',
+			paidBy: me,
+			paidFor: [me],
+			expenseDate: '2026-02-05',
+			recurrence: { rule: 'MONTHLY' }
+		});
+		const guest = await createUser();
+		await joinGroup(guest, group, 'Pat');
+
+		const page = await as(owner);
+		await openActivity(page, group);
+
+		const rows = page.getByTestId('activity-list').locator('li');
+		await expect(rows.first()).toContainText('Pat joined the group');
+
+		const created = entry(page, 'created the expense Campsite');
+		await expect(created).toContainText(owner.name);
+		await expect(created.getByRole('link', { name: 'Campsite' })).toHaveAttribute(
+			'href',
+			`/groups/${group.id}/expenses/${camp.id}/edit`
+		);
+
+		const deleted = entry(page, 'deleted the expense Lunch');
+		await expect(deleted).toBeVisible();
+		await expect(deleted.getByRole('link', { name: 'Lunch' })).toHaveCount(0);
+		await expect(entry(page, 'created the expense Lunch')).toBeVisible();
+
+		const started = entry(page, 'started the recurring expense Firewood');
+		await expect(started).toContainText('Every month on the 5th');
+		await started.getByRole('link', { name: 'Recurring expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+	});
+
+	test('a new group has an empty state', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await openActivity(page, group);
+		await expect(page.getByText('No activity yet')).toBeVisible();
+	});
+
+	test('loads more as it is scrolled', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		for (let i = 1; i <= 30; i++) {
+			await createExpense(owner, group, { title: `Item ${i}`, paidBy: me, paidFor: [me] });
+		}
+		const page = await as(owner);
+		await openActivity(page, group);
+
+		const rows = page.getByTestId('activity-list').locator('li');
+		await expect(rows.first()).toContainText('Item 30');
+		await expect(rows).toHaveCount(25);
+		await page.mouse.wheel(0, 100_000);
+		await expect(rows).toHaveCount(30);
+		await expect(rows.last()).toContainText('Item 1');
+	});
+
+	test('fits a 360px phone', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		await createExpense(owner, group, {
+			title: 'A very long title that has to wrap somewhere on a small screen without overflowing',
+			paidBy: me,
+			paidFor: [me]
+		});
+		const page = await as(owner);
+		await page.setViewportSize({ width: 360, height: 740 });
+		await openActivity(page, group);
+		await expect(entry(page, 'created the expense')).toBeVisible();
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(overflow).toBeLessThanOrEqual(0);
+	});
+});

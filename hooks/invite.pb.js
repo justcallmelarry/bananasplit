@@ -44,6 +44,7 @@ routerAdd(
 	'/api/bananasplit/invite/{code}/join',
 	(e) => {
 		const { fieldErrors, jsonBody, requireVerified } = require(`${__hooks}/lib/http.js`);
+		const { logActivity } = require(`${__hooks}/lib/activity.js`);
 		const { findInviteGroup, linkedParticipant } = require(`${__hooks}/lib/invite.js`);
 		const { GROUP_PARTICIPANTS, validateJoinGroup } = require(`${__hooks}/lib/validation.js`);
 
@@ -123,6 +124,12 @@ routerAdd(
 			if (!isMember) {
 				group.set('members', members.concat([userId]));
 				txApp.save(group);
+				logActivity(txApp, {
+					groupId: group.id,
+					userId,
+					type: 'MEMBER_JOINED',
+					participantId: participant.id
+				});
 			}
 			result = { groupId: group.id, participantId: participant.id, alreadyMember: isMember };
 		});

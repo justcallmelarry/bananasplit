@@ -5,6 +5,7 @@
 const { memberGroup } = require(`${__hooks}/lib/expenses.js`);
 const { fieldErrors, jsonBody, requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
 const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
+const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { findOrNull } = require(`${__hooks}/lib/sync.js`);
 
 /**
@@ -30,6 +31,25 @@ function requireOwner(group, userId) {
 	}
 }
 
+/** What a member is called in the log: their participant's name, else their account's. */
+function memberName(app, group, userId) {
+	const own = linkedParticipant(app, group, userId);
+	if (own) return own.getString('name');
+	const user = findOrNull(app, 'users', userId);
+	return user ? user.getString('name') : '';
+}
+
+function logMember(app, group, userId, type, data) {
+	const own = linkedParticipant(app, group, userId);
+	logActivity(app, {
+		groupId: group.id,
+		userId,
+		type,
+		participantId: own ? own.id : '',
+		data: data || ''
+	});
+}
+
 /** Takes `userId` out of `members`. Their participant stays, as a guest, so history is intact. */
 function removeMember(app, group, userId) {
 	group.set(
@@ -44,6 +64,12 @@ function removeMember(app, group, userId) {
 	}
 }
 
+/** The member leaves of their own accord: logged first, while their participant is still theirs. */
+function memberLeaves(app, group, userId) {
+	logMember(app, group, userId, 'MEMBER_LEFT');
+	removeMember(app, group, userId);
+}
+
 /** A user leaves. The owner cannot: ownership moves first, or the group is deleted instead. */
 function leaveGroup(app, group, userId) {
 	const members = group.getStringSlice('members');
@@ -54,7 +80,7 @@ function leaveGroup(app, group, userId) {
 		}
 		throw conflict('You are the only member. Delete the group instead.', 'owner', 'soleOwner');
 	}
-	removeMember(app, group, userId);
+	memberLeaves(app, group, userId);
 }
 
 /** The owner removes another member. */
@@ -66,6 +92,7 @@ function removeOtherMember(app, group, callerId, userId) {
 	if (!group.getStringSlice('members').includes(userId)) {
 		throw new NotFoundError('Member not found.');
 	}
+	logMember(app, group, callerId, 'MEMBER_REMOVED', memberName(app, group, userId));
 	removeMember(app, group, userId);
 }
 
@@ -77,6 +104,7 @@ function transferOwnership(app, group, callerId, body) {
 	if (!group.getStringSlice('members').includes(userId)) {
 		throw fieldErrors({ userId: 'notMember' });
 	}
+	logMember(app, group, callerId, 'OWNERSHIP_TRANSFERRED', memberName(app, group, userId));
 	group.set('owner', userId);
 	app.save(group);
 }
@@ -133,6 +161,9 @@ module.exports = {
 	inGroup,
 	removeMember,
 	leaveGroup,
+	logMember,
+	memberName,
+	memberLeaves,
 	linkParticipant,
 	removeOtherMember,
 	transferOwnership,

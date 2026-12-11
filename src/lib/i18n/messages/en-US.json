@@ -7,6 +7,36 @@
 	"ActiveUserBalance": {
 		"settled": "You're all settled up"
 	},
+	"ActivityPage": {
+		"empty": {
+			"title": "No activity yet",
+			"hint": "Changes to expenses, recurring expenses and members show up here."
+		},
+		"someone": "Someone",
+		"automatic": "Automatic",
+		"series": "Recurring expense",
+		"latest": "Showing the latest {count} entries.",
+		"sentences": {
+			"UPDATE_GROUP": "{actor} changed the group settings",
+			"CREATE_EXPENSE": "{actor} created the expense {title}",
+			"UPDATE_EXPENSE": "{actor} updated the expense {title}",
+			"DELETE_EXPENSE": "{actor} deleted the expense {title}",
+			"SCHEDULE_GROUP_DELETION": "{actor} scheduled the group for deletion",
+			"SCHEDULE_GROUP_DELETION_ON": "{actor} scheduled the group for deletion on {date}",
+			"RESTORE_GROUP": "{actor} restored the group, so it will not be deleted",
+			"RECURRING_CREATED": "{actor} started the recurring expense {title}",
+			"RECURRING_OCCURRENCE": "{title} was added automatically",
+			"RECURRING_UPDATED": "{actor} changed the recurring expense {title}",
+			"RECURRING_PAUSED": "{actor} paused the recurring expense {title}",
+			"RECURRING_RESUMED": "{actor} resumed the recurring expense {title}",
+			"RECURRING_ENDED": "{actor} ended the recurring expense {title}",
+			"MEMBER_JOINED": "{actor} joined the group",
+			"MEMBER_LEFT": "{actor} left the group",
+			"MEMBER_REMOVED": "{actor} removed {person} from the group",
+			"OWNERSHIP_TRANSFERRED": "{actor} made {person} the owner of the group",
+			"unknown": "{actor} made a change"
+		}
+	},
 	"AuthGuard": {
 		"expired": "Your session has expired. Sign in again to continue."
 	},
@@ -1174,9 +1204,6 @@
 		"automatic": "Automatic",
 		"failed": "Needs attention",
 		"conflict": "Conflict"
-	},
-	"Stub": {
-		"activity": "The Activity tab comes in bananasplit#34."
 	},
 	"Sync": {
 		"unsyncedChanges": "{count, plural, one {# unsynced change} other {# unsynced changes}}"

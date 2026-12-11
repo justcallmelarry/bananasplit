@@ -227,3 +227,10 @@ async function categoryId(user: TestUser, key: string) {
 	categoryIds.set(key, rows.items[0].id);
 	return rows.items[0].id;
 }
+
+export async function deleteExpense(user: TestUser, group: TestGroup, expenseId: string) {
+	await request(`/api/bananasplit/groups/${group.id}/expenses/${expenseId}`, {
+		method: 'DELETE',
+		token: user.token
+	});
+}

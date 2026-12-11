@@ -375,6 +375,10 @@ participant in the group with `user` cleared, so expenses and balances do not ch
 | `POST` | `/api/bananasplit/groups/{groupId}/participants/{id}/link`   | member for themselves, owner for any |
 | `POST` | `/api/bananasplit/groups/{groupId}/participants/{id}/unlink` | member for their own, owner for any  |
 
+`leave`, `remove` and `transfer-ownership` each log one activity (`MEMBER_LEFT`; `MEMBER_REMOVED`
+and `OWNERSHIP_TRANSFERRED` with the other person's name in `data`), acting as the caller's
+participant; joining through an invite logs `MEMBER_JOINED`. `link` and `unlink` log nothing.
+
 `link` takes an optional body `{ "userId": "…" }` (default: the caller). Errors:
 
 | Status | Code (path)                                                                                             |

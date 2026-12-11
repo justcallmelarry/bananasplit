@@ -888,6 +888,21 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - **Drill-down**: clicking a category row, a bar or a table row opens `ExpensesDialog` with the
   expense cards behind it (`getExpensesByCategory`, `getExpensesByMonth`, within the period).
 
+### Activity page (bananasplit#34)
+
+- `/groups/[groupId]/activity` reads `store.activities` (the newest 100 of the mirror, so it works
+  offline) and shows them newest first under the expense list's date headings, 25 at a time as it
+  is scrolled. A note says so when the mirror is at its 100.
+- `#lib/groups/activity-view.ts`: `buildActivityEntries` joins each row with the participant that
+  acted (none when it is gone: "Someone"), whether its expense and series still exist (the title
+  links only while the expense does), and a series' cadence. `RECURRING_OCCURRENCE` has no actor
+  and shows an "Automatic" chip.
+- Every type has one ICU sentence under `ActivityPage.sentences` with the arguments `actor`,
+  `title`, `person` and `date`. `activitySentence` hands the message markers instead of the
+  names and splits the result back into parts, so the page can bold people and link the title
+  wherever a language puts them, and a title can never be read as markup. `data` is the title (or
+  group name, or the other person's name in a member event) as it was at the time.
+
 Rules:
 
 - All UI reads and writes of synced data go through `src/lib/repo`. Components never call
@@ -974,7 +989,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
   `SCHEDULE_GROUP_DELETION` | `RESTORE_GROUP` | `RECURRING_CREATED` | `RECURRING_OCCURRENCE` |
   `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
-  `EXPENSES_BATCH_CREATED` (reserved, nothing writes it); member events are added by their tickets, also in `#lib/types.ts`),
+  `EXPENSES_BATCH_CREATED` (reserved, nothing writes it) | `MEMBER_JOINED` | `MEMBER_LEFT` |
+  `MEMBER_REMOVED` | `OWNERSHIP_TRANSFERRED`; the same list is in `#lib/types.ts`),
   `participant` (rel, no cascade), `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text). Written server-side only.
 - **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
@@ -1079,8 +1095,11 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
     owner for anyone, a member for their own (403 otherwise, 409 `notLinked`).
   - Each action runs in a transaction. A former member rejoins through the invite and claims
     their old participant like any guest. Prefs (`user_group_prefs`) are left in place; their rule
-    hides them from someone who is no longer a member. Activity entries for these actions
-    (`MEMBER_LEFT`, ...) are part of bananasplit#34.
+    hides them from someone who is no longer a member. Each of leave, remove and
+    transfer logs one activity (`MEMBER_LEFT`, `MEMBER_REMOVED`, `OWNERSHIP_TRANSFERRED`), joining
+    through an invite logs `MEMBER_JOINED` (not when an existing member claims a participant), and
+    deleting an account logs the `MEMBER_LEFT` (and the `OWNERSHIP_TRANSFERRED` of a group it owned)
+    per group. Linking, unlinking and regenerating the invite are not logged.
 - Expense write routes (bananasplit#22, `hooks/expenses.pb.js`): `POST
 /api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
   Verified members only; anyone else, an unknown group and an expense of another group get the
@@ -1303,8 +1322,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     container). A failing test attaches the IndexedDB of every device as JSON.
   - Playwright's `setOffline` does not reach requests the service worker makes itself, so the
     worker's own network fallbacks (`offline.html` for an unknown file) stay covered by the
-    `sw-core` unit tests. The activity page is still a placeholder; the reads spec
-    compares it anyway and gains an anchor when it ships.
+    `sw-core` unit tests. Every group page has an anchor in the reads spec.
   - `docs/offline-test-checklist.md` is the manual matrix for real devices, run before each
     release.
 

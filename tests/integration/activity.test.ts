@@ -1,0 +1,249 @@
+/// <reference types="node" />
+import { ClientResponseError, type RecordModel } from 'pocketbase';
+import { describe, expect, it } from 'vitest';
+import { addGuest, createGroup, type TestUser } from './fixtures.js';
+import { adminClient, createUser, USER_PASSWORD } from './harness.js';
+
+const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
+const post = (user: TestUser, path: string, body?: Record<string, unknown>) =>
+	user.pb.send<RecordModel>(path, { method: 'POST', body });
+
+async function logOf(groupId: string): Promise<RecordModel[]> {
+	const admin = await adminClient();
+	return admin.collection('activities').getFullList({
+		filter: admin.filter('group = {:g}', { g: groupId }),
+		sort: 'time,id'
+	});
+}
+
+/** Runs `action` and returns the rows it wrote. */
+async function written(groupId: string, action: () => Promise<unknown>): Promise<RecordModel[]> {
+	const before = new Set((await logOf(groupId)).map((row) => row.id));
+	await action();
+	return (await logOf(groupId)).filter((row) => !before.has(row.id));
+}
+
+async function setup() {
+	const owner = await createUser(undefined, { name: 'Olive' });
+	const member = await createUser(undefined, { name: 'Mia' });
+	const { group, participantOf } = await createGroup(owner, [member], { name: 'Trip' });
+	const gus = await addGuest(group, 'Gus');
+	const olive = participantOf[owner.user.id];
+	const mia = participantOf[member.user.id];
+	const expenseBody = (overrides: Record<string, unknown> = {}) => ({
+		expenseDate: '2026-02-03',
+		title: 'Dinner',
+		amount: 3000,
+		paidBy: olive.id,
+		paidFor: [olive, mia, gus].map((p) => ({ participant: p.id, shares: 100 })),
+		splitMode: 'EVENLY',
+		...overrides
+	});
+	return { owner, member, group, olive, mia, gus, expenseBody };
+}
+
+describe('every mutating route logs exactly one activity', () => {
+	it('expenses, recurring series and the group itself', async () => {
+		const s = await setup();
+		const expensesUrl = `${base(s.group.id)}/expenses`;
+
+		const [created] = await written(s.group.id, async () => {
+			await post(s.member, expensesUrl, s.expenseBody());
+		}).then((rows) => {
+			expect(rows.map((row) => row.activity_type)).toEqual(['CREATE_EXPENSE']);
+			return rows;
+		});
+		expect(created).toMatchObject({
+			user: s.member.user.id,
+			participant: s.mia.id,
+			expense: expect.any(String),
+			data: 'Dinner'
+		});
+
+		const updated = await written(s.group.id, () =>
+			s.owner.pb.send(`${expensesUrl}/${created.expense}`, {
+				method: 'PUT',
+				body: s.expenseBody({ title: 'Dinner out' })
+			})
+		);
+		expect(updated).toHaveLength(1);
+		expect(updated[0]).toMatchObject({
+			activity_type: 'UPDATE_EXPENSE',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			expense: created.expense,
+			data: 'Dinner out'
+		});
+
+		const deleted = await written(s.group.id, () =>
+			s.owner.pb.send(`${expensesUrl}/${created.expense}`, { method: 'DELETE' })
+		);
+		expect(deleted).toHaveLength(1);
+		expect(deleted[0]).toMatchObject({
+			activity_type: 'DELETE_EXPENSE',
+			expense: created.expense,
+			data: 'Dinner out'
+		});
+		const history = await logOf(s.group.id);
+		expect(history.filter((row) => row.expense === created.expense)).toHaveLength(3);
+
+		const recurring = await written(s.group.id, () =>
+			post(s.owner, expensesUrl, {
+				...s.expenseBody({ title: 'Rent' }),
+				recurrence: { rule: 'MONTHLY' }
+			})
+		);
+		expect(recurring.map((row) => row.activity_type).sort()).toEqual([
+			'CREATE_EXPENSE',
+			'RECURRING_CREATED'
+		]);
+		const seriesId = recurring.find((row) => row.activity_type === 'RECURRING_CREATED')!.series;
+		for (const [action, type] of [
+			['pause', 'RECURRING_PAUSED'],
+			['resume', 'RECURRING_RESUMED'],
+			['stop', 'RECURRING_ENDED']
+		] as const) {
+			const rows = await written(s.group.id, () =>
+				post(s.member, `${base(s.group.id)}/series/${seriesId}/${action}`)
+			);
+			expect(rows.map((row) => row.activity_type)).toEqual([type]);
+			expect(rows[0]).toMatchObject({ series: seriesId, participant: s.mia.id, data: 'Rent' });
+		}
+
+		const edited = await written(s.group.id, () =>
+			s.owner.pb.send(base(s.group.id), {
+				method: 'PUT',
+				body: {
+					name: 'Trip 2',
+					information: '',
+					currency: '€',
+					currencyCode: 'EUR',
+					participants: [s.olive, s.mia, s.gus].map((p) => ({ id: p.id, name: p.name }))
+				}
+			})
+		);
+		expect(edited.map((row) => row.activity_type)).toEqual(['UPDATE_GROUP']);
+	});
+
+	it('joining, leaving, removing and handing over ownership', async () => {
+		const s = await setup();
+		const joiner = await createUser(undefined, { name: 'Jo' });
+
+		const joined = await written(s.group.id, () =>
+			post(joiner, `/api/bananasplit/invite/${s.group.invite_key}/join`, {
+				participantId: s.gus.id
+			})
+		);
+		expect(joined).toHaveLength(1);
+		expect(joined[0]).toMatchObject({
+			activity_type: 'MEMBER_JOINED',
+			user: joiner.user.id,
+			participant: s.gus.id
+		});
+
+		const again = await written(s.group.id, () =>
+			post(joiner, `/api/bananasplit/invite/${s.group.invite_key}/join`, {})
+		);
+		expect(again).toEqual([]);
+
+		const handed = await written(s.group.id, () =>
+			post(s.owner, `${base(s.group.id)}/transfer-ownership`, { userId: s.member.user.id })
+		);
+		expect(handed).toHaveLength(1);
+		expect(handed[0]).toMatchObject({
+			activity_type: 'OWNERSHIP_TRANSFERRED',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			data: 'Mia'
+		});
+
+		const removed = await written(s.group.id, () =>
+			post(s.member, `${base(s.group.id)}/members/${joiner.user.id}/remove`)
+		);
+		expect(removed).toHaveLength(1);
+		expect(removed[0]).toMatchObject({
+			activity_type: 'MEMBER_REMOVED',
+			user: s.member.user.id,
+			participant: s.mia.id,
+			data: 'Gus'
+		});
+
+		const left = await written(s.group.id, () => post(s.owner, `${base(s.group.id)}/leave`));
+		expect(left).toHaveLength(1);
+		expect(left[0]).toMatchObject({
+			activity_type: 'MEMBER_LEFT',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			data: ''
+		});
+	});
+
+	it('rejected requests log nothing', async () => {
+		const s = await setup();
+		const stranger = await createUser();
+		const rows = await written(s.group.id, async () => {
+			for (const attempt of [
+				() => post(s.member, `${base(s.group.id)}/members/${s.owner.user.id}/remove`),
+				() =>
+					post(s.member, `${base(s.group.id)}/transfer-ownership`, { userId: s.member.user.id }),
+				() => post(s.owner, `${base(s.group.id)}/leave`),
+				() => post(stranger, `${base(s.group.id)}/leave`),
+				() => post(stranger, `${base(s.group.id)}/expenses`, s.expenseBody())
+			]) {
+				await attempt().then(
+					() => {
+						throw new Error('expected a rejection');
+					},
+					(err) => expect(err).toBeInstanceOf(ClientResponseError)
+				);
+			}
+		});
+		expect(rows).toEqual([]);
+	});
+
+	it('deleting an account logs the leave and the handover of a group it owned', async () => {
+		const s = await setup();
+		await s.owner.pb.send('/api/bananasplit/account', {
+			method: 'DELETE',
+			body: { password: USER_PASSWORD }
+		});
+		const rows = await logOf(s.group.id);
+		expect(rows.map((row) => row.activity_type).sort()).toEqual([
+			'MEMBER_LEFT',
+			'OWNERSHIP_TRANSFERRED'
+		]);
+		for (const row of rows) expect(row.participant).toBe(s.olive.id);
+		expect(rows.find((row) => row.activity_type === 'OWNERSHIP_TRANSFERRED')!.data).toBe('Mia');
+	});
+});
+
+describe('the log itself', () => {
+	it('is readable by members only and cannot be written by anyone through the API', async () => {
+		const s = await setup();
+		await post(s.owner, `${base(s.group.id)}/expenses`, s.expenseBody());
+		const stranger = await createUser();
+
+		const seen = await s.member.pb.collection('activities').getFullList({
+			filter: s.member.pb.filter('group = {:g}', { g: s.group.id })
+		});
+		expect(seen).toHaveLength(1);
+		const hidden = await stranger.pb.collection('activities').getFullList({
+			filter: stranger.pb.filter('group = {:g}', { g: s.group.id })
+		});
+		expect(hidden).toEqual([]);
+
+		const row = seen[0];
+		await expect(
+			s.owner.pb.collection('activities').create({
+				group: s.group.id,
+				activity_type: 'CREATE_EXPENSE'
+			})
+		).rejects.toBeInstanceOf(ClientResponseError);
+		await expect(
+			s.owner.pb.collection('activities').update(row.id, { data: 'x' })
+		).rejects.toBeInstanceOf(ClientResponseError);
+		await expect(s.owner.pb.collection('activities').delete(row.id)).rejects.toBeInstanceOf(
+			ClientResponseError
+		);
+	});
+});

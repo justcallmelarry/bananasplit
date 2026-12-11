@@ -4,7 +4,7 @@
 // docs/api.md.
 
 const { fieldErrors, jsonBody, transaction } = require(`${__hooks}/lib/http.js`);
-const { removeMember } = require(`${__hooks}/lib/members.js`);
+const { logMember, memberLeaves, memberName } = require(`${__hooks}/lib/members.js`);
 
 /** Throws the field error the client shows under the password field unless the body's password is right. */
 function requirePassword(e) {
@@ -49,8 +49,17 @@ function deleteAccount(app, userId) {
 				txApp.delete(group);
 				continue;
 			}
-			if (group.getString('owner') === userId) group.set('owner', others[0]);
-			removeMember(txApp, group, userId);
+			if (group.getString('owner') === userId) {
+				logMember(
+					txApp,
+					group,
+					userId,
+					'OWNERSHIP_TRANSFERRED',
+					memberName(txApp, group, others[0])
+				);
+				group.set('owner', others[0]);
+			}
+			memberLeaves(txApp, group, userId);
 		}
 		txApp.delete(user);
 	});

@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import type { ActivityRow, SeriesRow } from '../db/types.js';
+import { ACTIVITY_TYPES } from '../types.js';
+import { activitySentence, activityTime, buildActivityEntries } from './activity-view.js';
+
+const activity = (fields: Partial<ActivityRow>): ActivityRow => ({
+	id: 'a1',
+	group: 'g1',
+	user: 'u1',
+	time: '2026-12-11 15:23:00.123Z',
+	activity_type: 'CREATE_EXPENSE',
+	participant: 'p1',
+	expense: '',
+	series: '',
+	data: '',
+	...fields
+});
+
+const participants = [
+	{ id: 'p1', name: 'Mia' },
+	{ id: 'p2', name: 'Gus' }
+];
+
+const series: SeriesRow = {
+	id: 's1',
+	group: 'g1',
+	rule: 'MONTHLY',
+	anchor_day: 5,
+	next_date: '2026-03-05',
+	status: 'active',
+	last_expense: 'e1',
+	occurrences: 1,
+	created_by: 'u1',
+	ended_at: '',
+	rev: 1,
+	created: '',
+	updated: ''
+};
+
+const build = (rows: ActivityRow[], withSeries = true) =>
+	buildActivityEntries({
+		activities: rows,
+		participants,
+		expenses: [{ id: 'e1', expense_date: '2026-02-05' }],
+		series: withSeries ? [series] : []
+	});
+
+const text = (parts: { text: string }[]) => parts.map((part) => part.text).join('');
+
+describe('activityTime', () => {
+	it("reads PocketBase's timestamp", () => {
+		expect(activityTime('2026-12-11 15:23:00.123Z').toISOString()).toBe('2026-12-11T15:23:00.123Z');
+	});
+});
+
+describe('buildActivityEntries', () => {
+	it('names the acting participant and links an expense only while it exists', () => {
+		const [alive, gone] = build([
+			activity({ expense: 'e1', data: 'Dinner' }),
+			activity({ id: 'a2', activity_type: 'DELETE_EXPENSE', expense: 'e9', data: 'Lunch' })
+		]);
+		expect(alive).toMatchObject({ actor: 'Mia', title: 'Dinner', expenseId: 'e1' });
+		expect(gone).toMatchObject({ actor: 'Mia', title: 'Lunch', expenseId: null });
+	});
+
+	it('has no actor for a participant that is gone, and marks automatic occurrences', () => {
+		const [orphan, automatic] = build([
+			activity({ participant: 'p9' }),
+			activity({
+				id: 'a2',
+				activity_type: 'RECURRING_OCCURRENCE',
+				user: '',
+				participant: '',
+				expense: 'e1',
+				series: 's1',
+				data: 'Rent'
+			})
+		]);
+		expect(orphan.actor).toBeNull();
+		expect(orphan.automatic).toBe(false);
+		expect(automatic).toMatchObject({ actor: null, automatic: true, seriesId: 's1' });
+	});
+
+	it('gives a started series its cadence and links the series while it exists', () => {
+		const [started] = build([
+			activity({ activity_type: 'RECURRING_CREATED', series: 's1', expense: 'e1', data: 'Rent' })
+		]);
+		expect(started.cadence).toBe('Every month on the 5th');
+		expect(started.seriesId).toBe('s1');
+		const [without] = build(
+			[activity({ activity_type: 'RECURRING_CREATED', series: 's1', data: 'Rent' })],
+			false
+		);
+		expect(without).toMatchObject({ cadence: null, seriesId: null });
+	});
+
+	it('reads the other person of a member event from the data, not the title', () => {
+		const [removed] = build([activity({ activity_type: 'MEMBER_REMOVED', data: 'Gus' })]);
+		expect(removed).toMatchObject({ person: 'Gus', title: '' });
+	});
+});
+
+describe('activitySentence', () => {
+	it('has a sentence for every type', () => {
+		const sentences = ACTIVITY_TYPES.map((type) => {
+			const [entry] = build([
+				activity({ activity_type: type, data: 'Gus', expense: 'e1', series: 's1' })
+			]);
+			return text(activitySentence(entry, 'en-US'));
+		});
+		for (const sentence of sentences) {
+			expect(sentence).not.toMatch(/[{}]/);
+			expect(sentence.trim()).not.toBe('');
+		}
+	});
+
+	it('splits the names out so they can be styled or linked', () => {
+		const [entry] = build([activity({ expense: 'e1', data: 'Dinner' })]);
+		expect(activitySentence(entry, 'en-US')).toEqual([
+			{ kind: 'actor', text: 'Mia' },
+			{ kind: 'text', text: ' created the expense ' },
+			{ kind: 'title', text: 'Dinner' }
+		]);
+	});
+
+	it('never takes a title for markup', () => {
+		const [entry] = build([activity({ data: '{actor} <b>x</b> {title}' })]);
+		const parts = activitySentence(entry, 'en-US');
+		expect(parts.at(-1)).toEqual({ kind: 'title', text: '{actor} <b>x</b> {title}' });
+	});
+
+	it('says someone when the participant is gone, and the system for automatic entries', () => {
+		const [orphan, automatic] = build([
+			activity({ participant: 'p9', data: 'Dinner' }),
+			activity({
+				id: 'a2',
+				activity_type: 'RECURRING_OCCURRENCE',
+				user: '',
+				participant: '',
+				data: 'Rent'
+			})
+		]);
+		expect(text(activitySentence(orphan, 'en-US'))).toBe('Someone created the expense Dinner');
+		expect(text(activitySentence(automatic, 'en-US'))).toBe('Rent was added automatically');
+	});
+
+	it('names the other person in member events', () => {
+		const [removed, handed] = build([
+			activity({ activity_type: 'MEMBER_REMOVED', data: 'Gus' }),
+			activity({ id: 'a2', activity_type: 'OWNERSHIP_TRANSFERRED', data: 'Gus' })
+		]);
+		expect(text(activitySentence(removed, 'en-US'))).toBe('Mia removed Gus from the group');
+		expect(text(activitySentence(handed, 'en-US'))).toBe('Mia made Gus the owner of the group');
+	});
+
+	it('says when a deletion is planned, if the date is known', () => {
+		const [dated, undated] = build([
+			activity({ activity_type: 'SCHEDULE_GROUP_DELETION', data: '2027-01-10 00:00:00.000Z' }),
+			activity({ id: 'a2', activity_type: 'SCHEDULE_GROUP_DELETION', data: '' })
+		]);
+		expect(text(activitySentence(dated, 'en-US'))).toMatch(
+			/^Mia scheduled the group for deletion on /
+		);
+		expect(text(activitySentence(undated, 'en-US'))).toBe('Mia scheduled the group for deletion');
+	});
+});
