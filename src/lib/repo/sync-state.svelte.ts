@@ -68,6 +68,7 @@ export class SyncState {
 				return 'skipped';
 			}
 			signals.reachable(true);
+			health.noteWriteOk();
 			this.status = 'idle';
 			this.error = null;
 			this.lastSyncedAt = now();

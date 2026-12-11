@@ -15,7 +15,7 @@ import {
 	overlayExpenses,
 	type PendingMark
 } from '../outbox/optimistic.js';
-import type { OutboxOp } from '../outbox/types.js';
+import type { NewOp, OutboxOp } from '../outbox/types.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
 import type { RateSource } from '../rates/rate-cache.js';
 import { newRecordId } from '../records.js';
@@ -189,7 +189,7 @@ export class GroupStore {
 		meta: ExpenseMeta = {}
 	): Promise<ExpenseRow> {
 		const at = this.ctx.now();
-		await enqueueOp(this.ctx.db, {
+		await this.queue({
 			opId: newRecordId(),
 			type: 'create',
 			group: this.groupId,
@@ -211,7 +211,7 @@ export class GroupStore {
 	): Promise<ExpenseRow> {
 		const at = this.ctx.now();
 		const base = await this.ctx.db.expenses.get(expenseId);
-		await enqueueOp(this.ctx.db, {
+		await this.queue({
 			opId: newRecordId(),
 			type: 'update',
 			group: this.groupId,
@@ -236,7 +236,7 @@ export class GroupStore {
 	async deleteExpense(expenseId: string): Promise<void> {
 		const base = await this.ctx.db.expenses.get(expenseId);
 		const shown = this.expenses.find((e) => e.id === expenseId);
-		await enqueueOp(this.ctx.db, {
+		await this.queue({
 			opId: newRecordId(),
 			type: 'delete',
 			group: this.groupId,
@@ -248,6 +248,17 @@ export class GroupStore {
 			createdAt: this.ctx.now()
 		});
 		this.ctx.kickOutbox();
+	}
+
+	/** Queues a change; one that cannot be stored is reported to the user, not lost silently. */
+	private async queue(op: NewOp): Promise<void> {
+		try {
+			await enqueueOp(this.ctx.db, op);
+		} catch (err) {
+			this.ctx.health.noteQueueFailure(err);
+			throw err;
+		}
+		this.ctx.health.noteQueued();
 	}
 
 	dispose() {

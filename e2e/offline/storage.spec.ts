@@ -22,9 +22,14 @@ test.describe('storage', () => {
 		await phone.evictStorage();
 		await phone.restart('/groups');
 		await expect(phone.page.getByRole('link', { name: group.name })).toHaveCount(0);
+		const notice = phone.page.getByTestId('evicted-notice');
+		await expect(notice).toContainText('Your browser cleared the copy of your data');
 
 		await phone.goOnline();
 		await expect(phone.page.getByRole('link', { name: group.name })).toBeVisible();
+		await expect(notice).toBeVisible();
+		await notice.getByRole('button', { name: 'Dismiss' }).click();
+		await expect(notice).toHaveCount(0);
 		await phone.page.getByRole('link', { name: group.name }).click();
 		await expect(expenseLink(phone.page, 'Campsite')).toBeVisible();
 		await expect
@@ -80,6 +85,8 @@ test.describe('storage', () => {
 		await phone.page.getByRole('button', { name: 'Close' }).click();
 		await expect(expenseLink(phone.page, 'Campsite')).toBeVisible();
 		await expect(expenseLink(phone.page, 'Firewood')).toHaveCount(0);
+		const warning = phone.page.getByTestId('storage-warning');
+		await expect(warning).toContainText('This device is out of storage');
 
 		await phone.page.evaluate(() => {
 			(window as unknown as { __diskFull: boolean }).__diskFull = false;
@@ -88,6 +95,35 @@ test.describe('storage', () => {
 		await phone.page.getByRole('button', { name: 'Sync now' }).click();
 		await phone.page.getByRole('button', { name: 'Close' }).click();
 		await expect(expenseLink(phone.page, 'Firewood')).toBeVisible();
+		await expect(warning).toHaveCount(0);
 		expect(errors).toEqual([]);
+	});
+
+	test('a change that cannot be stored is reported, not silently dropped', async ({ device }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const phone = await device(owner);
+		await openGroup(phone.page, group);
+		await phone.installed();
+		await phone.goOffline();
+
+		await phone.page.evaluate(() => {
+			const original = IDBObjectStore.prototype.add;
+			IDBObjectStore.prototype.add = function (...args: [unknown, IDBValidKey?]) {
+				if (this.name === 'outbox')
+					throw new DOMException('The disk is full', 'QuotaExceededError');
+				return original.apply(this, args);
+			};
+		});
+		await phone.page.getByRole('link', { name: 'Add expense' }).first().click();
+		await phone.page.getByLabel('Title').fill('Firewood');
+		await phone.page.getByRole('textbox', { name: 'Amount', exact: true }).fill('12');
+		await phone.page.getByRole('button', { name: 'Add expense' }).click();
+
+		await expect(phone.page.getByTestId('storage-warning')).toContainText(
+			'Your last change could not be saved on this device'
+		);
+		await expect(phone.page.getByText('The expense could not be saved')).toBeVisible();
+		await expect(expenseLink(phone.page, 'Firewood')).toHaveCount(0);
 	});
 });

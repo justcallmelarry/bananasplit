@@ -254,6 +254,36 @@ describe('writes through the outbox', () => {
 		expect(remote.groups.get('g1')!.expenses[0]).toMatchObject({ title: 'Mine', rev: 3 });
 	});
 
+	it('tells the user when a change cannot be stored, and stops when one can', async () => {
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'group sync');
+
+		const original = IDBObjectStore.prototype.add;
+		IDBObjectStore.prototype.add = () => {
+			throw new DOMException('The disk is full', 'QuotaExceededError');
+		};
+		try {
+			await expect(
+				store.createExpense(formValues('Lost', 'alice', 1000, ['alice', 'bob']))
+			).rejects.toBeDefined();
+		} finally {
+			IDBObjectStore.prototype.add = original;
+		}
+		expect(repo.health.warning).toBe('unsaved');
+		expect(store.unsyncedCount).toBe(0);
+
+		await store.createExpense(formValues('Kept', 'alice', 1000, ['alice', 'bob']));
+		expect(repo.health.changesNotSaved).toBe(false);
+	});
+
+	it('dismisses the evicted notice', async () => {
+		const repo = createRepo();
+		repo.notice = 'evicted';
+		repo.dismissNotice();
+		expect(repo.notice).toBeNull();
+	});
+
 	it('discards a change on request and shows the server version again', async () => {
 		const repo = await signedIn(createRepo({ signals: reachable() }));
 		const store = repo.group('g1');

@@ -1112,6 +1112,25 @@
 		"rateLimited": "Too many requests. Wait a moment and try again.",
 		"notFound": "That recurring expense no longer exists. Reload and try again."
 	},
+	"StorageNotice": {
+		"dismiss": "Dismiss",
+		"evicted": {
+			"message": "Your browser cleared the copy of your data on this device.",
+			"detail": "It is being downloaded again. Changes that had not synced yet are gone."
+		},
+		"near": {
+			"message": "This device is almost out of storage.",
+			"detail": "Free up some space so your changes can keep being saved here."
+		},
+		"full": {
+			"message": "This device is out of storage.",
+			"detail": "Changes may not be saved here until you free up some space."
+		},
+		"unsaved": {
+			"message": "Your last change could not be saved on this device.",
+			"detail": "Free up some space and try again."
+		}
+	},
 	"SessionBanner": {
 		"message": "Sign in again to sync your changes.",
 		"detail": "You can keep working. Changes stay on this device until you do.",

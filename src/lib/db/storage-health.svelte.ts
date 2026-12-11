@@ -18,6 +18,8 @@ export class StorageHealth {
 	usage = $state<number | null>(null);
 	quota = $state<number | null>(null);
 	quotaExceeded = $state(false);
+	/** The last change could not be written to the outbox, so it exists only on screen. */
+	changesNotSaved = $state(false);
 
 	constructor(
 		private readonly storage: StorageApi | undefined = typeof navigator === 'undefined'
@@ -33,6 +35,16 @@ export class StorageHealth {
 				this.quota > 0 &&
 				this.usage * 10 >= this.quota * NEAR_QUOTA_TENTHS)
 		);
+	}
+
+	/**
+	 * What the user should be told about storage, worst first: a change that was not saved, a write
+	 * that ran out of room, or room that is nearly gone.
+	 */
+	get warning(): 'unsaved' | 'full' | 'near' | null {
+		if (this.changesNotSaved) return 'unsaved';
+		if (this.quotaExceeded) return 'full';
+		return this.nearQuota ? 'near' : null;
 	}
 
 	/** Asks the browser not to evict the mirror; call after the first successful sync. */
@@ -56,6 +68,21 @@ export class StorageHealth {
 		} catch {
 			// no estimate available
 		}
+	}
+
+	/** A change could not be queued; true when the cause was a quota error. */
+	noteQueueFailure(err: unknown): boolean {
+		this.changesNotSaved = true;
+		return this.noteWriteError(err);
+	}
+
+	noteQueued() {
+		this.changesNotSaved = false;
+	}
+
+	/** A write went through, so whatever ran out of room has been freed. */
+	noteWriteOk() {
+		this.quotaExceeded = false;
 	}
 
 	/** Records a failed mirror write; true when it was a quota error. */

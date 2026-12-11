@@ -813,7 +813,12 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   that does not get the lock skips and relies on the live query.
 - Storage health (`repo.health`): `navigator.storage.persist()` is requested after the first
   successful sync, `estimate()` feeds `nearQuota` (80 % used), and a `QuotaExceededError` on a
-  mirror write sets `quotaExceeded` instead of failing the user's action.
+  mirror write sets `quotaExceeded` instead of failing the user's action. `health.warning` is the
+  one thing the user is told, worst first: `unsaved` (a change could not be queued: `GroupStore`
+  reports it through `noteQueueFailure` and rethrows, so the form shows its failure too), `full`
+  (a write ran out of room; cleared by the next successful sync write) or `near`. `StorageBanner`
+  (in the app layout, next to `SessionBanner`) renders it persistently, plus the dismissible
+  evicted notice (`repo.dismissNotice()`).
 - **Eviction**: after the first sync a small flag per user is set in localStorage. A mirror with no
   `initialized` marker next to that flag means the browser deleted IndexedDB; `repo.notice`
   becomes `'evicted'` and a full resync starts. Safari removes site data after about seven days

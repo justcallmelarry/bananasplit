@@ -66,7 +66,9 @@ without use, but not for an app on the home screen.
   Signing out with changes still waiting asks first.
 - If the browser removes that data (Safari's seven-day rule, or "clear site data"), the app tells
   you and downloads everything again. Changes still waiting in the queue are lost with it, which
-  is the reason to install the app.
+  is the reason to install the app. The notice stays until you dismiss it.
+- When the device is almost out of storage, or a change could not be saved on it, a warning at the
+  top of the app says so and stays until there is room again.
 
 ## Testing it
 

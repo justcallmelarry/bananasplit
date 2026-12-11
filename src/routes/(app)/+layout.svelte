@@ -4,6 +4,7 @@
 	import Navbar from '#lib/components/app/navbar.svelte';
 	import ReauthDialog from '#lib/components/app/reauth-dialog.svelte';
 	import SessionBanner from '#lib/components/app/session-banner.svelte';
+	import StorageBanner from '#lib/components/app/storage-banner.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -16,6 +17,7 @@
 		{#snippet status()}<ConnectivityStatus />{/snippet}
 	</Navbar>
 	<SessionBanner />
+	<StorageBanner />
 	<ReauthDialog />
 	<main class="mx-auto max-w-4xl px-4 py-6">
 		{@render children()}

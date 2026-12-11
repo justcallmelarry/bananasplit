@@ -61,6 +61,11 @@ export class Repo {
 		this.health = new StorageHealth(deps.storage);
 	}
 
+	/** Dismisses the notice that the browser cleared the device's copy. */
+	dismissNotice(): void {
+		this.notice = null;
+	}
+
 	get currentUserId() {
 		return this.userId;
 	}
