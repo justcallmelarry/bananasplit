@@ -165,6 +165,14 @@ export class GroupStore {
 		return this.view.ready;
 	}
 
+	/**
+	 * Whether the mirror holds the group right now, read from the database rather than from the
+	 * live view, which trails a finished sync by a moment.
+	 */
+	async isInMirror(): Promise<boolean> {
+		return (await this.ctx.db.groups.get(this.groupId)) !== undefined;
+	}
+
 	/** Pulls what changed from the server's change feed; a group that is gone is removed locally. */
 	refresh(): Promise<SyncOutcome> {
 		return this.sync.run(() => syncGroup(this.ctx.db, this.ctx.remote, this.groupId));

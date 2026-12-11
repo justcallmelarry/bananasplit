@@ -43,6 +43,12 @@ async function signedIn(repo = createRepo(), userId = 'u1') {
 }
 
 describe('hydrate', () => {
+	it('tells whether the mirror holds a group, straight from the database', async () => {
+		const repo = await signedIn();
+		expect(await repo.group('g1').isInMirror()).toBe(true);
+		expect(await repo.group('nope').isInMirror()).toBe(false);
+	});
+
 	it('loads the overview into the mirror and exposes it reactively', async () => {
 		const repo = await signedIn();
 		await until(

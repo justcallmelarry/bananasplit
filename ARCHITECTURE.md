@@ -240,6 +240,9 @@ Update this table when a ticket installs a package or bumps a version.
   always rendered, and `/404` happens only after a **successful** sync that does not contain the
   group (the server answers 404 or 403, or the user was removed), never because the network is
   down; with no mirror copy and no network the shell says the group is not available offline.
+  The live view trails a finished sync by a moment, so before redirecting the layout confirms
+  "missing" against the database (`GroupStore.isInMirror`); a deep link on an empty mirror used to
+  land on `/404` intermittently without that (bananasplit#70, `e2e/offline/deep-link.spec.ts`).
   Pages read `getGroupContext()` (`#lib/groups/group-context.svelte.ts`): `store` (the shared
   `GroupStore`, so switching tabs refetches nothing), `group`, `participants` and
   `activeParticipant`, the participant whose `user` is the signed-in user. A member with no

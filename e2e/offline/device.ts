@@ -15,6 +15,8 @@ const statusButton = (page: Page) => page.getByTestId('connectivity-status');
 export type OpenOptions = {
 	/** Runs on the origin after the session is stored and before the app first opens its database. */
 	beforeFirstLoad?: (page: Page) => Promise<void>;
+	/** The first page the app opens (a deep link on a device that has never synced); default `/groups`. */
+	path?: string;
 };
 
 export class Device {
@@ -30,7 +32,7 @@ export class Device {
 		const dir = mkdtempSync(join(tmpdir(), 'bananasplit-device-'));
 		const { context, page } = await Device.launch(dir);
 		const device = new Device(dir, user, context, page);
-		await device.signIn(options.beforeFirstLoad);
+		await device.signIn(options.beforeFirstLoad, options.path);
 		return device;
 	}
 
@@ -44,7 +46,7 @@ export class Device {
 		return { context, page };
 	}
 
-	private async signIn(beforeFirstLoad?: (page: Page) => Promise<void>) {
+	private async signIn(beforeFirstLoad?: (page: Page) => Promise<void>, path = '/groups') {
 		await this.page.goto('/offline.html');
 		await this.page.evaluate(
 			([token, record]) =>
@@ -52,7 +54,7 @@ export class Device {
 			[this.user.token, this.user.record] as const
 		);
 		await beforeFirstLoad?.(this.page);
-		await this.page.goto('/groups');
+		await this.page.goto(path);
 		await expect(statusButton(this.page)).toBeVisible();
 	}
 

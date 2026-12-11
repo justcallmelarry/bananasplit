@@ -40,8 +40,16 @@
 		})
 	);
 
+	// The view trails a finished sync by a moment, so "missing" is confirmed against the mirror.
 	$effect(() => {
-		if (state === 'missing') void goto('/404', { replaceState: true });
+		if (state !== 'missing') return;
+		let current = true;
+		void store.isInMirror().then((found) => {
+			if (current && !found) void goto('/404', { replaceState: true });
+		});
+		return () => {
+			current = false;
+		};
 	});
 
 	// A sync another tab is running answers "skipped" here, so ask again until one lands.
