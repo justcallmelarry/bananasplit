@@ -28,6 +28,12 @@ export class RemoteConflictError extends Error {
 	}
 }
 
+/** How many of the newest activity entries each group keeps in the mirror, and per older page. */
+export const ACTIVITY_LIMIT = 100;
+
+/** Where the next older page starts: strictly before this entry in `(time, id)` order. */
+export type ActivityCursor = { time: string; id: string };
+
 /** The server refused a picture; the expense waiting for it cannot be sent until that is fixed. */
 export class RemoteUploadError extends Error {
 	constructor(readonly problem: UploadRefusal) {
@@ -88,6 +94,12 @@ export interface RemoteSource {
 	pullChanges(groupId: string, cursor: string): Promise<GroupChanges | null>;
 	/** The newest activity entries; not part of the feed. */
 	loadActivities(groupId: string): Promise<ActivityRow[]>;
+	/** Entries older than `cursor`, newest first, at most `limit`; fewer means there are no more. */
+	loadActivitiesBefore(
+		groupId: string,
+		cursor: ActivityCursor,
+		limit?: number
+	): Promise<ActivityRow[]>;
 	/** `id` is the record id the client minted, so its preview of the split is the stored one. */
 	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseWrite>;
 	/** With `baseRev` the server refuses (409) when the expense changed since that revision. */

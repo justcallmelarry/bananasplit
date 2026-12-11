@@ -1011,9 +1011,18 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 
 ### Activity page (bananasplit#34)
 
-- `/groups/[groupId]/activity` reads `store.activities` (the newest 100 of the mirror, so it works
-  offline) and shows them newest first under the expense list's date headings, 25 at a time as it
-  is scrolled. A note says so when the mirror is at its 100.
+- `/groups/[groupId]/activity` reads `store.activities` and shows them newest first under the expense
+  list's date headings, 25 at a time as it is scrolled. The mirror holds the newest 100 (so the page
+  works offline); the rest is fetched when the scroll reaches the end of what is on the device
+  (bananasplit#74): `GroupStore.loadOlderActivities` calls `RemoteSource.loadActivitiesBefore`
+  with the oldest known `(time, id)` as the cursor (`time < t or (time = t and id < id)`, sorted
+  `-time,-id`, so new entries and equal timestamps neither shift pages nor skip rows) and appends
+  the page. **Older pages live in the store's memory only**: each sync replaces the mirrored 100,
+  and offline the page falls back to them. When a sync moves the edge of the mirrored window
+  (new entries push the old 100th out of it) the fetched pages are dropped and the first is
+  fetched again from the new edge, so nothing falls into a gap. Offline, or after a failed fetch,
+  the end of the list shows "Older entries need a connection" / "Couldn't load older entries" with
+  Try again, and a page that waited for a connection loads when it returns.
 - `#lib/groups/activity-view.ts`: `buildActivityEntries` joins each row with the participant that
   acted (none when it is gone: "Someone"), whether its expense and series still exist (the title
   links only while the expense does), and a series' cadence. `RECURRING_OCCURRENCE` has no actor

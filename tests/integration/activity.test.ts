@@ -1,8 +1,9 @@
 /// <reference types="node" />
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
+import { PocketBaseRemote } from '../../src/lib/repo/pb-remote.js';
 import { addGuest, createGroup, type TestUser } from './fixtures.js';
-import { adminClient, createUser, USER_PASSWORD } from './harness.js';
+import { adminClient, createUser, sql, USER_PASSWORD } from './harness.js';
 
 const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 const post = (user: TestUser, path: string, body?: Record<string, unknown>) =>
@@ -245,5 +246,61 @@ describe('the log itself', () => {
 		await expect(s.owner.pb.collection('activities').delete(row.id)).rejects.toBeInstanceOf(
 			ClientResponseError
 		);
+	});
+});
+
+describe('older pages of the log (bananasplit#74)', () => {
+	async function pagesOf(user: TestUser, groupId: string, limit: number) {
+		const remote = new PocketBaseRemote(user.pb);
+		const [newest] = await remote.loadActivities(groupId);
+		const seen = [newest];
+		for (;;) {
+			const page = await remote.loadActivitiesBefore(
+				groupId,
+				{ time: seen.at(-1)!.time, id: seen.at(-1)!.id },
+				limit
+			);
+			seen.push(...page);
+			if (page.length < limit) return seen;
+		}
+	}
+
+	it('walks the whole log newest first, once each, in pages', async () => {
+		const s = await setup();
+		for (let i = 0; i < 6; i++)
+			await post(s.owner, `${base(s.group.id)}/expenses`, s.expenseBody({ title: `E${i}` }));
+		const all = await new PocketBaseRemote(s.owner.pb).loadActivities(s.group.id);
+		expect(all.length).toBeGreaterThanOrEqual(6);
+
+		const walked = await pagesOf(s.owner, s.group.id, 2);
+		expect(walked.map((a) => a.id)).toEqual(all.map((a) => a.id));
+	});
+
+	it('does not skip or repeat entries that share a timestamp', async () => {
+		const s = await setup();
+		const admin = await adminClient();
+		const time = '2026-01-02 03:04:05.000Z';
+		for (let i = 0; i < 7; i++) {
+			await admin.collection('activities').create({
+				group: s.group.id,
+				activity_type: 'UPDATE_GROUP',
+				data: `same ${i}`
+			});
+		}
+		sql('UPDATE activities SET time = ? WHERE data LIKE ?', time, 'same %');
+		const all = await new PocketBaseRemote(s.owner.pb).loadActivities(s.group.id);
+		const walked = await pagesOf(s.owner, s.group.id, 3);
+		expect(walked.map((a) => a.id)).toEqual(all.map((a) => a.id));
+		expect(new Set(walked.map((a) => a.id)).size).toBe(walked.length);
+		expect(walked.filter((a) => a.time.startsWith('2026-01-02'))).toHaveLength(7);
+	});
+
+	it('shows a group only to its members', async () => {
+		const s = await setup();
+		const stranger = await createUser();
+		const remote = new PocketBaseRemote(stranger.pb);
+		expect(
+			await remote.loadActivitiesBefore(s.group.id, { time: '2999-01-01 00:00:00.000Z', id: 'z' })
+		).toEqual([]);
 	});
 });

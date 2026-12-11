@@ -21,7 +21,9 @@ import { uploadProblemOf } from '../documents/upload-problem.js';
 import { errorStatus, isNetworkError, pbFieldCodes } from '../pb-errors.js';
 import { expensePayload } from './pb-payload.js';
 import {
+	ACTIVITY_LIMIT,
 	RemoteConflictError,
+	type ActivityCursor,
 	RemoteUploadError,
 	type DocumentUpload,
 	type ExpenseWrite,
@@ -29,9 +31,6 @@ import {
 	type PrefsInput,
 	type RemoteSource
 } from './remote.js';
-
-/** How many of the newest activity entries each group keeps locally. */
-export const ACTIVITY_LIMIT = 100;
 
 /** Rows per feed page. */
 export const FEED_PAGE_SIZE = 200;
@@ -134,7 +133,24 @@ export class PocketBaseRemote implements RemoteSource {
 		const activities = await this.pb.collection('activities').getList(1, ACTIVITY_LIMIT, {
 			...independent,
 			filter: this.pb.filter('group = {:id}', { id: groupId }),
-			sort: '-time',
+			sort: '-time,-id',
+			skipTotal: true
+		});
+		return activities.items.map(activityRow);
+	}
+
+	async loadActivitiesBefore(
+		groupId: string,
+		cursor: ActivityCursor,
+		limit = ACTIVITY_LIMIT
+	): Promise<ActivityRow[]> {
+		const activities = await this.pb.collection('activities').getList(1, limit, {
+			...independent,
+			filter: this.pb.filter(
+				'group = {:group} && (time < {:time} || (time = {:time} && id < {:id}))',
+				{ group: groupId, time: cursor.time, id: cursor.id }
+			),
+			sort: '-time,-id',
 			skipTotal: true
 		});
 		return activities.items.map(activityRow);

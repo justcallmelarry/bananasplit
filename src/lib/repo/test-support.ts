@@ -13,6 +13,8 @@ import type {
 import type { ExpenseFormValues } from '../schemas.js';
 import {
 	RemoteConflictError,
+	ACTIVITY_LIMIT,
+	type ActivityCursor,
 	type DocumentUpload,
 	type ExpenseWrite,
 	type GroupChanges,
@@ -232,7 +234,25 @@ export class FakeRemote implements RemoteSource {
 
 	async loadActivities(groupId: string): Promise<ActivityRow[]> {
 		this.check(`loadActivities:${groupId}`);
-		return structuredClone(this.groups.get(groupId)?.activities ?? []);
+		return structuredClone(this.newestFirst(groupId).slice(0, ACTIVITY_LIMIT));
+	}
+
+	async loadActivitiesBefore(
+		groupId: string,
+		cursor: ActivityCursor,
+		limit = ACTIVITY_LIMIT
+	): Promise<ActivityRow[]> {
+		this.check(`loadActivitiesBefore:${groupId}`);
+		const older = this.newestFirst(groupId).filter(
+			(a) => a.time < cursor.time || (a.time === cursor.time && a.id < cursor.id)
+		);
+		return structuredClone(older.slice(0, limit));
+	}
+
+	private newestFirst(groupId: string): ActivityRow[] {
+		return [...(this.groups.get(groupId)?.activities ?? [])].sort((a, b) =>
+			a.time === b.time ? (a.id < b.id ? 1 : -1) : a.time < b.time ? 1 : -1
+		);
 	}
 
 	async createExpense(

@@ -95,6 +95,39 @@ test.describe('activity', () => {
 		await expect(rows.last()).toContainText('Item 1');
 	});
 
+	test('reaches entries older than the newest 100 by scrolling, newest first, once each', async ({
+		as
+	}) => {
+		test.setTimeout(180_000);
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		for (let i = 1; i <= 250; i++) {
+			await createExpense(owner, group, { title: `Item ${i}`, paidBy: me, paidFor: [me] });
+		}
+		const page = await as(owner);
+		await openActivity(page, group);
+
+		const rows = page.getByTestId('activity-list').locator('li');
+		await expect(rows.first()).toContainText('Item 250');
+		await expect
+			.poll(
+				async () => {
+					await page.mouse.wheel(0, 100_000);
+					return rows.count();
+				},
+				{ timeout: 60_000 }
+			)
+			.toBe(250);
+		await expect(rows.last()).toContainText('Item 1');
+
+		const titles = await rows.evaluateAll((items) =>
+			items.map((item) => /Item (\d+)/.exec(item.textContent ?? '')?.[1])
+		);
+		expect(titles).toEqual(Array.from({ length: 250 }, (_, i) => String(250 - i)));
+		await expect(page.getByTestId('activity-more')).toHaveCount(0);
+	});
+
 	test('fits a 360px phone', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);

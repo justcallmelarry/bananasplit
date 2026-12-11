@@ -626,3 +626,111 @@ describe('sync locks', () => {
 		expect(outcomes).toEqual(['synced', 'synced']);
 	});
 });
+
+describe('older activity entries', () => {
+	const seed = (count: number) => {
+		remote.groups.get('g1')!.activities = Array.from({ length: count }, (_, i) => ({
+			id: `a${String(i).padStart(4, '0')}`,
+			group: 'g1',
+			user: 'u1',
+			time: `2026-03-${String(1 + (i % 28)).padStart(2, '0')} 10:00:00.000Z`,
+			activity_type: 'CREATE_EXPENSE' as const,
+			participant: 'alice',
+			expense: '',
+			series: '',
+			data: `Entry ${i}`
+		}));
+	};
+	const reachable = () => ({
+		canSync: () => true,
+		online: () => remote.online,
+		reachable: () => {},
+		authRejected: () => {}
+	});
+
+	async function opened(count: number) {
+		seed(count);
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.activities.length > 0, 'activities');
+		return store;
+	}
+
+	it('keeps only the newest 100 in the mirror and fetches the rest on demand, once each', async () => {
+		const store = await opened(250);
+		expect(store.activities).toHaveLength(100);
+		expect(store.hasOlderActivities).toBe(true);
+
+		await store.loadOlderActivities();
+		expect(store.activities).toHaveLength(200);
+		await store.loadOlderActivities();
+		expect(store.activities).toHaveLength(250);
+		expect(store.hasOlderActivities).toBe(false);
+
+		const ids = store.activities.map((a) => a.id);
+		expect(new Set(ids).size).toBe(250);
+		const sorted = [...store.activities].sort((a, b) =>
+			a.time === b.time ? (a.id < b.id ? 1 : -1) : a.time < b.time ? 1 : -1
+		);
+		expect(ids).toEqual(sorted.map((a) => a.id));
+		expect(remote.calls.filter((c) => c.startsWith('loadActivitiesBefore'))).toHaveLength(2);
+
+		await store.loadOlderActivities();
+		expect(remote.calls.filter((c) => c.startsWith('loadActivitiesBefore'))).toHaveLength(2);
+	});
+
+	it('does not look for older entries when everything is already in the mirror', async () => {
+		const store = await opened(40);
+		expect(store.hasOlderActivities).toBe(false);
+		await store.loadOlderActivities();
+		expect(remote.calls.some((c) => c.startsWith('loadActivitiesBefore'))).toBe(false);
+	});
+
+	it('pages by cursor, so entries that arrive meanwhile do not repeat or hide any', async () => {
+		const store = await opened(150);
+		remote.groups.get('g1')!.activities.push({
+			id: 'zzzz',
+			group: 'g1',
+			user: 'u1',
+			time: '2027-01-01 10:00:00.000Z',
+			activity_type: 'CREATE_EXPENSE',
+			participant: 'alice',
+			expense: '',
+			series: '',
+			data: 'New'
+		});
+		await store.loadOlderActivities();
+		await store.refresh();
+		await until(() => store.activities.some((a) => a.id === 'zzzz'), 'new entry');
+
+		const ids = store.activities.map((a) => a.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(ids).toHaveLength(151);
+	});
+
+	it('says it needs a connection when offline, then continues when it is back', async () => {
+		const store = await opened(250);
+		remote.online = false;
+		await store.loadOlderActivities();
+		expect(store.olderStatus).toBe('offline');
+		expect(store.activities).toHaveLength(100);
+		expect(remote.calls.some((c) => c.startsWith('loadActivitiesBefore'))).toBe(false);
+
+		remote.online = true;
+		await store.loadOlderActivities();
+		expect(store.olderStatus).toBe('idle');
+		expect(store.activities).toHaveLength(200);
+	});
+
+	it('reports a failed or cut-off fetch so it can be retried', async () => {
+		const store = await opened(250);
+		remote.failures.set('loadActivitiesBefore', [networkError(), new Error('boom')]);
+		await store.loadOlderActivities();
+		expect(store.olderStatus).toBe('offline');
+		await store.loadOlderActivities();
+		expect(store.olderStatus).toBe('error');
+		await store.loadOlderActivities();
+		expect(store.olderStatus).toBe('idle');
+		expect(store.activities).toHaveLength(200);
+	});
+});

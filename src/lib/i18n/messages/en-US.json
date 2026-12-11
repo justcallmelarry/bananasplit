@@ -15,7 +15,8 @@
 		"someone": "Someone",
 		"automatic": "Automatic",
 		"series": "Recurring expense",
-		"latest": "Showing the latest {count} entries.",
+		"olderOffline": "Older entries need a connection.",
+		"olderFailed": "Couldn't load older entries.",
 		"sentences": {
 			"UPDATE_GROUP": "{actor} changed the group settings",
 			"CREATE_EXPENSE": "{actor} created the expense {title}",

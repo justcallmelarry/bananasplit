@@ -20,10 +20,18 @@ import { expenseRowToLedger } from '../pb-mappers.js';
 import type { RateSource } from '../rates/rate-cache.js';
 import { newRecordId } from '../records.js';
 import type { ExpenseFormValues } from '../schemas.js';
+import { isNetworkError } from '../pb-errors.js';
 import type { StoreContext } from './context.js';
+import { ACTIVITY_LIMIT } from './remote.js';
 import { syncGroup } from './group-sync.js';
 import { Live } from './live.svelte.js';
 import { SyncState, type SyncOutcome } from './sync-state.svelte.js';
+
+/** Newest first; entries with the same time by id, so the order never flickers. */
+export function compareActivities(a: ActivityRow, b: ActivityRow): number {
+	if (a.time !== b.time) return a.time < b.time ? 1 : -1;
+	return a.id < b.id ? 1 : -1;
+}
 
 /** Newest date first; ties by creation time, then id, so the order never flickers. */
 export function compareExpenses(a: ExpenseRow, b: ExpenseRow): number {
@@ -70,6 +78,14 @@ export class GroupStore {
 	/** Computed on the mirror from the stored owed amounts, so it works offline. */
 	readonly balances: Balances;
 	private readonly view: Live<GroupView>;
+	/**
+	 * Entries older than the newest 100 kept in the mirror, fetched on demand and held in memory
+	 * only: each sync replaces the mirrored 100, and offline the page falls back to those.
+	 */
+	private older = $state.raw<ActivityRow[]>([]);
+	private olderExhausted = $state(false);
+	/** `offline`: the next page needs a connection; `error`: the server failed; both can be retried. */
+	olderStatus = $state<'idle' | 'loading' | 'offline' | 'error'>('idle');
 
 	constructor(
 		readonly groupId: string,
@@ -111,7 +127,7 @@ export class GroupStore {
 							),
 							expenses: expenses.sort(compareExpenses),
 							series,
-							activities: activities.sort((a, b) => (a.time < b.time ? 1 : -1)),
+							activities: activities.sort(compareActivities),
 							documents: overlayDocuments(documents, ops),
 							prefs,
 							ops,
@@ -136,8 +152,43 @@ export class GroupStore {
 	get series() {
 		return this.view.value.series;
 	}
+	/** The mirrored newest entries followed by any older ones fetched since, newest first. */
 	get activities() {
-		return this.view.value.activities;
+		const newest = this.view.value.activities;
+		if (this.older.length === 0) return newest;
+		const known = new Set(newest.map((a) => a.id));
+		return [...newest, ...this.older.filter((a) => !known.has(a.id))].sort(compareActivities);
+	}
+
+	/** The mirror is full, so the server may hold older entries that have not been fetched. */
+	get hasOlderActivities() {
+		return this.view.value.activities.length >= ACTIVITY_LIMIT && !this.olderExhausted;
+	}
+
+	/** Fetches the next page of older entries, from the oldest one known. */
+	async loadOlderActivities(): Promise<void> {
+		if (this.olderStatus === 'loading' || !this.hasOlderActivities) return;
+		if (this.ctx.signals.online && !this.ctx.signals.online()) {
+			this.olderStatus = 'offline';
+			return;
+		}
+		this.olderStatus = 'loading';
+		try {
+			const oldest = this.older.at(-1) ?? (await this.oldestMirroredActivity());
+			if (!oldest) {
+				this.olderStatus = 'idle';
+				return;
+			}
+			const page = await this.ctx.remote.loadActivitiesBefore(this.groupId, {
+				time: oldest.time,
+				id: oldest.id
+			});
+			this.older = [...this.older, ...page];
+			if (page.length < ACTIVITY_LIMIT) this.olderExhausted = true;
+			this.olderStatus = 'idle';
+		} catch (err) {
+			this.olderStatus = isNetworkError(err) ? 'offline' : 'error';
+		}
 	}
 	get documents() {
 		return this.view.value.documents;
@@ -173,9 +224,28 @@ export class GroupStore {
 		return (await this.ctx.db.groups.get(this.groupId)) !== undefined;
 	}
 
-	/** Pulls what changed from the server's change feed; a group that is gone is removed locally. */
-	refresh(): Promise<SyncOutcome> {
-		return this.sync.run(() => syncGroup(this.ctx.db, this.ctx.remote, this.groupId));
+	/** The last entry of the mirrored window, read from the database (the live view trails it). */
+	private async oldestMirroredActivity(): Promise<ActivityRow | undefined> {
+		const rows = await this.ctx.db.activities.where('group').equals(this.groupId).toArray();
+		return rows.sort(compareActivities).at(-1);
+	}
+
+	/**
+	 * Pulls what changed from the server's change feed; a group that is gone is removed locally.
+	 * New entries push the mirrored window down, so older pages that were fetched no longer join
+	 * it: they are dropped and the first of them fetched again from the new edge.
+	 */
+	async refresh(): Promise<SyncOutcome> {
+		const edge = this.older.length > 0 ? (await this.oldestMirroredActivity())?.id : undefined;
+		const outcome = await this.sync.run(() =>
+			syncGroup(this.ctx.db, this.ctx.remote, this.groupId)
+		);
+		if (edge !== undefined && (await this.oldestMirroredActivity())?.id !== edge) {
+			this.older = [];
+			this.olderExhausted = false;
+			await this.loadOlderActivities();
+		}
+		return outcome;
 	}
 
 	/**
