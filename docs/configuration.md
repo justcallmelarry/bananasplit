@@ -1,0 +1,96 @@
+# Configuration reference
+
+Everything is configured through environment variables. With Docker Compose, put them in a `.env`
+file next to `compose.yml` (start from [`.env.example`](../.env.example)); `compose.yml` passes each
+of them through. Nothing needs the admin UI.
+
+Two kinds of variable:
+
+- **Applied to PocketBase on every start** (`hooks/settings.pb.js`): the variable wins over a value
+  edited in the admin UI, and an unset or blank variable leaves the stored setting alone. Restart
+  the container to change them.
+- **Read by the app's own code** (`hooks/lib/*.js`, `docker-entrypoint.sh`): read when needed, so
+  they also take effect on restart only, but no setting is stored.
+
+Booleans accept `true`, `yes`, `1` and `on` in any case; anything else, including blank, is false.
+`scripts/check-env-docs.sh` (run in CI) fails when the code reads a variable that is missing here
+or from `compose.yml`.
+
+## Server
+
+| Variable  | Default                 | Effect                                                                                                                                         |
+| --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TZ`      | UTC                     | Timezone of the server (an IANA name such as `Europe/Helsinki`). "Today" for an expense created without a date, and the recurring job, use it. |
+| `APP_URL` | `http://localhost:8090` | The public address, no trailing slash. Used in the links of emails and in `/sitemap.xml` and `robots.txt`. Set it to your `https://` URL.      |
+
+## Email
+
+Sign-up needs working email: an account must verify its address before it can see anything (see
+[deployment](deployment.md#email)).
+
+| Variable              | Default       | Effect                                                                                 |
+| --------------------- | ------------- | -------------------------------------------------------------------------------------- |
+| `SMTP_HOST`           | none          | Turns SMTP on with this host. Without it, mail goes to the local `sendmail` and fails. |
+| `SMTP_PORT`           | `587`         | Port. A non-numeric or non-positive value stops the start.                             |
+| `SMTP_USERNAME`       | empty         | SMTP user.                                                                             |
+| `SMTP_PASSWORD`       | empty         | SMTP password.                                                                         |
+| `SMTP_TLS`            | `false`       | `true` (or `1`) for implicit TLS, usually port 465. Otherwise STARTTLS is negotiated.  |
+| `MAIL_SENDER_ADDRESS` | stored value  | The From address.                                                                      |
+| `MAIL_SENDER_NAME`    | `bananasplit` | The From name.                                                                         |
+
+## Accounts and sessions
+
+| Variable                                | Default | Effect                                                                                                                             |
+| --------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_TOKEN_DAYS`                       | `30`    | How long a sign-in lasts, in whole days. Long enough for stretches offline; the app renews it whenever it is online.               |
+| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD` | none    | Creates an administrator on start, only when there is none yet. Never changes an existing one; remove the password once it exists. |
+
+## Features
+
+| Variable                    | Default                       | Effect                                                                                                                                                |
+| --------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_EXPENSE_DOCUMENTS`  | off                           | Receipt photos on expenses. Off hides the section and refuses uploads (403).                                                                          |
+| `MAX_DOCUMENTS_PER_GROUP`   | no cap                        | Most photos a group may hold, counting unattached uploads. Blank or `0` for none. A whole number above 0.                                             |
+| `ENABLE_GROUP_DELETION`     | off                           | Lets an owner schedule a group for deletion. Off hides it and refuses (403); restoring still works.                                                   |
+| `GROUP_DELETION_GRACE_DAYS` | `30`                          | Days between scheduling a deletion and the purge, during which the owner can restore. A whole number from 1 to 3650; anything else means the default. |
+| `DEFAULT_CURRENCY_CODE`     | `USD`                         | The currency preselected when creating a group (ISO 4217, three letters; anything else means the default).                                            |
+| `RATES_API_BASE_URL`        | `https://api.frankfurter.dev` | Where exchange rates come from (Frankfurter v2 API). Browsers never call it; the server does, and caches the answers.                                 |
+| `ENABLE_RECEIPT_EXTRACT`    | off                           | Reserved for creating an expense from a receipt photo (bananasplit#43). Served to the app, which has no such feature yet.                             |
+| `ENABLE_CATEGORY_EXTRACT`   | off                           | Reserved for category suggestions from a title (bananasplit#42). Served to the app, which has no such feature yet.                                    |
+
+The flags and the default currency reach the app through the public `GET /api/bananasplit/config`
+route, which never carries a secret.
+
+## Sync and integrations
+
+| Variable                     | Default | Effect                                                                                                                                                   |
+| ---------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOMBSTONE_RETENTION_DAYS`   | `90`    | How long a deletion is remembered so offline devices can learn of it. A device away for longer downloads the group again instead of merging. At least 1. |
+| `EXTERNAL_ID_RETENTION_DAYS` | `365`   | The same for expenses created with an external id, so a re-run import does not recreate a deleted one. `0` keeps them forever.                           |
+
+## Behind a proxy, and the admin UI
+
+See [hardening](hardening.md) for what each of these protects.
+
+| Variable                | Default                       | Effect                                                                                                                                           |
+| ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TRUSTED_PROXY_HEADERS` | none                          | Header(s) carrying the client's IP, comma-separated (`X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`). Set only if the proxy overwrites them. |
+| `FORCE_HSTS`            | off                           | Send `Strict-Transport-Security` for a year. Turn on when served over HTTPS.                                                                     |
+| `CORS_ORIGINS`          | none (no cross-origin access) | Origins (comma-separated) that may call the API from another site. Read by `docker-entrypoint.sh`.                                               |
+| `HIDE_ADMIN_CONTROLS`   | `true` in `compose.yml`       | Hides the collection editor in the admin UI. Schema changes belong in `migrations/`.                                                             |
+| `LOGS_MAX_DAYS`         | `7`                           | Days to keep request logs (they contain IP addresses). A whole number above 0.                                                                   |
+
+## Backups
+
+Scheduled backups are PocketBase's own; see [hardening](hardening.md#backups) for restoring.
+
+| Variable                     | Default            | Effect                                                                                    |
+| ---------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `BACKUP_CRON`                | none (no schedule) | Cron expression, for example `0 3 * * *`.                                                 |
+| `BACKUP_MAX_KEEP`            | stored setting     | How many backups to keep.                                                                 |
+| `BACKUP_S3_BUCKET`           | none               | Turns on S3 storage for backups with this bucket; otherwise they go to `pb_data/backups`. |
+| `BACKUP_S3_REGION`           | empty              | S3 region.                                                                                |
+| `BACKUP_S3_ENDPOINT`         | empty              | Endpoint, for S3-compatible services.                                                     |
+| `BACKUP_S3_ACCESS_KEY`       | empty              | Access key.                                                                               |
+| `BACKUP_S3_SECRET`           | empty              | Secret.                                                                                   |
+| `BACKUP_S3_FORCE_PATH_STYLE` | off                | Path-style addressing, for MinIO and similar.                                             |

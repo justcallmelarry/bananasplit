@@ -1,19 +1,58 @@
 # bananasplit
 
-Split expenses with friends: [Spliit](https://github.com/spliit-app/spliit)'s features on a
-[PocketBase](https://pocketbase.io) backend with a SvelteKit single-page app, plus real accounts,
-email verification and group invite links.
+Split expenses with friends, family and flatmates. Bananasplit has [Spliit](https://github.com/spliit-app/spliit)'s
+features on a [PocketBase](https://pocketbase.io) backend with a SvelteKit single-page app, and
+adds real accounts with email verification, group invite links, and an app that keeps working
+offline. It is self-hosted, one container, and ships no analytics or tracking.
 
-## Running it
+## Features
+
+- **Groups** with participants, invite links and QR codes, member management, ownership transfer,
+  an information page for notes, and scheduled group deletion with a grace period (opt-in).
+- **Expenses** with four split modes (evenly, by shares, by percentage, by amount), reimbursements,
+  categories, notes, and search. Amounts are integer minor units, and the split is exact and
+  fair: see [docs/splits.md](docs/splits.md) for the guarantees and how they are tested.
+- **Recurring expenses**: daily, weekly, monthly or yearly, with active, paused and ended series. A
+  server job creates the occurrences; resuming a paused series can skip the missed periods or
+  back-fill them.
+- **Multi-currency**: spend in another currency at the day's exchange rate (looked up through the
+  server, editable, or typed by hand) and settle in another currency.
+- **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded.
+- **Balances** and suggested reimbursements, **statistics** (totals, categories, spending over time)
+  and an **activity log**.
+- **Offline first**: read everything and add, edit and delete expenses without a connection;
+  changes sync when you are back, with conflict resolution. See [docs/offline.md](docs/offline.md).
+- **38 languages** ported from Spliit, right-to-left layouts, and a regional format (dates,
+  numbers, currency display) you choose separately from the language.
+- An installable **PWA** and a public landing page at `/landing`.
+- An HTTP API for scripts and importers with idempotent creates by external id:
+  [docs/api.md](docs/api.md).
+
+Planned and not built yet: CSV and JSON export, import from Spliit, receipt and category
+suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
+
+## Quick start
+
+You need Docker. Email must work for people to be able to verify their accounts, so decide on an
+SMTP account first (the [deployment guide](docs/deployment.md#email) explains why and what to do
+without one).
 
 ```sh
-cp .env.example .env   # adjust as needed
+git clone https://github.com/justcallmelarry/bananasplit.git
+cd bananasplit
+cp .env.example .env
+```
+
+Edit `.env`: at least `APP_URL`, `SMTP_HOST` with its port, user and password, and
+`MAIL_SENDER_ADDRESS`, and `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` for the administrator. Then:
+
+```sh
 docker compose up --build
 ```
 
-The app is served at <http://localhost:8090>, the PocketBase admin UI at <http://localhost:8090/_/>.
-On first start, create the admin (superuser) with the link PocketBase prints in the logs, or set
-`SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD` to have one created.
+The app is at <http://localhost:8090> and the administration UI at <http://localhost:8090/_/>.
+Register, follow the link in the verification email, and create a group. For a server with a
+domain, HTTPS and backups, follow the [deployment guide](docs/deployment.md).
 
 Prebuilt multi-arch images (amd64, arm64) are published to GitHub Container Registry for every
 release tag:
@@ -22,23 +61,73 @@ release tag:
 docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/bananasplit:latest
 ```
 
-To publish one, push a tag `vX.Y.Z`: the `Docker image` workflow builds both architectures,
-smoke-tests the image (`/api/health`, the SPA and the config route) and pushes `X.Y.Z`, `X.Y` and
-`latest`. Pull requests build and smoke-test without pushing.
+## Documentation
 
-## Configuration
+| Document                                                         | What is in it                                                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [docs/deployment.md](docs/deployment.md)                         | Compose for a server, email, reverse proxy, backups, upgrading, health              |
+| [docs/configuration.md](docs/configuration.md)                   | Every environment variable, with defaults                                           |
+| [docs/hardening.md](docs/hardening.md)                           | Rate limits, headers, the admin UI, backups and restore, the container              |
+| [docs/offline.md](docs/offline.md)                               | What works offline, installing, conflicts, storage                                  |
+| [docs/api.md](docs/api.md)                                       | The routes under `/api/bananasplit/`, including external ids                        |
+| [docs/splits.md](docs/splits.md)                                 | How an expense is split, and why the cents always add up                            |
+| [docs/design.md](docs/design.md)                                 | Colour tokens and interface patterns                                                |
+| [docs/offline-test-checklist.md](docs/offline-test-checklist.md) | The real-device checklist to run before a release                                   |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                               | The decisions, the data model, the offline design; read it before changing anything |
 
-All configuration is through environment variables, listed with comments in
-[`.env.example`](.env.example) and passed through by [`compose.yml`](compose.yml):
+## Stack
 
-- `APP_URL`, `SMTP_*`, `MAIL_SENDER_*`, `AUTH_TOKEN_DAYS`: applied to PocketBase's settings on
-  every start; unset or blank leaves the stored setting alone.
-- `ENABLE_*`, `DEFAULT_CURRENCY_CODE`: served to the app at `/api/bananasplit/config`.
-
-Details: [ARCHITECTURE.md](ARCHITECTURE.md#deployment-config-env-vars). For a public deployment
-(reverse proxy, rate limits, backups, the admin UI) read [docs/hardening.md](docs/hardening.md).
+PocketBase (SQLite, auth, the collection API, JavaScript hooks for the custom routes and jobs) and
+a SvelteKit 3 single-page app with Svelte 5, Tailwind 4 and TypeScript. The app keeps a per-user
+IndexedDB mirror with Dexie. In production PocketBase serves the built app and the API from one
+container on one origin. Versions are recorded in [ARCHITECTURE.md](ARCHITECTURE.md#resolved-versions-2026-12-09).
 
 ## Development
 
-See [CLAUDE.md](CLAUDE.md#commands) for the commands and [ARCHITECTURE.md](ARCHITECTURE.md) for
-the design.
+Node 26 and a shell. The pinned PocketBase binary is downloaded on first use.
+
+```sh
+npm install
+scripts/dev.sh          # PocketBase on :8090 and the app on :5173
+```
+
+Open <http://localhost:5173>. Create a superuser for the admin UI with
+`pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert EMAIL PASSWORD --dir=pocketbase/pb_data`.
+Without SMTP, verification mail cannot be sent; mark the user `verified` in the admin UI.
+
+| Command                     | What it does                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run build`             | Static app into `build/`                                                                            |
+| `npm run check`             | Type checks (svelte-check)                                                                          |
+| `npm run prettier`          | Formatting check (`npm run format` fixes it)                                                        |
+| `npm test`                  | Unit tests                                                                                          |
+| `npm run test:integration`  | Tests against the pinned PocketBase, one instance per file                                          |
+| `npm run e2e`               | Playwright against the production image (needs Docker; Chrome or `npx playwright install chromium`) |
+| `npm run i18n:check`        | Message keys, ICU syntax and arguments                                                              |
+| `npm run check:contrast`    | WCAG contrast of every colour token pair                                                            |
+| `npm run build:hooks`       | Rebuild the bundles shared by the app and the PocketBase hooks                                      |
+| `scripts/check-env-docs.sh` | Every environment variable the code reads is documented                                             |
+
+[CLAUDE.md](CLAUDE.md#commands) has the full list with the details, and
+[ARCHITECTURE.md](ARCHITECTURE.md#tests) describes the test layers. On Windows, check out the
+repository with LF line endings (`git config core.autocrlf false`); the shell scripts and the
+entrypoint fail with CRLF.
+
+## Layout
+
+| Path                 | What is there                                                                   |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `src/routes/`        | SvelteKit pages: `(public)` for sign-in and landing, `(app)` for the app        |
+| `src/lib/`           | Components, the mirror and repositories, the outbox, the split engine, i18n     |
+| `hooks/`             | PocketBase JavaScript hooks: custom routes, jobs, settings from the environment |
+| `migrations/`        | The database schema, as PocketBase migrations                                   |
+| `tests/integration/` | Integration tests, including the permission matrix                              |
+| `e2e/`               | Playwright tests, with an `offline/` project                                    |
+| `scripts/`           | Dev, backup, build and check scripts                                            |
+| `docs/`              | The documents above                                                             |
+
+## Credits and licence
+
+Bananasplit is built on the ideas, rules and translations of [Spliit](https://github.com/spliit-app/spliit)
+by Sebastien Castiel, which is MIT licensed; its notice is in [LICENSE-SPLIIT](LICENSE-SPLIIT).
+Bananasplit's own licence has not been chosen yet.

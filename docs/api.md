@@ -33,67 +33,26 @@ The membership check runs before the body is validated.
 
 The body is the output of `expenseFormSchema`: amounts and shares are already integers.
 
-| Field              | Type                      | Rules (error key)                                                                                                                                       |
-| ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expenseDate`      | `YYYY-MM-DD`              | pattern (`invalidDate`); omitted = today in the server's `TZ`                                                                                           |
-| `title`            | string                    | required (`titleRequired`), trimmed, 2-200 characters (`min2`, `max200`)                                                                                |
-| `category`         | category id, `''` or null | must exist (`invalid`); empty = `uncategorized.general`                                                                                                 |
-| `amount`           | integer, minor units      | required (`amountRequired`), integer (`invalidNumber`), non-zero (`amountNotZero`), \|amount\| <= 1,000,000,000 (`amountTenMillion`); negative = income |
-| `originalAmount`   | integer or null           | minor units of `originalCurrency`, same rules as `amount`                                                                                               |
-| `originalCurrency` | ISO code, `''` or null    | `^[A-Z]{3}# Custom API routes                                                                                                                           |
-
-Routes under `/api/bananasplit/...` that the PocketBase collection API doesn't cover. All take and
-return JSON. Errors use PocketBase's error shape: `{ status, message, data }`, where a 400 from
-validation has `data` keyed by field path (`paidFor.2.participant`) with the i18n key as `code`:
-
-```json
-{
-	"status": 400,
-	"message": "Check the highlighted fields.",
-	"data": { "title": { "code": "min2", "message": "min2" } }
-}
-```
-
-The client reads these with `pbFieldCodes()` (`#lib/pb-errors.ts`). Group creation and invites are
-described in [ARCHITECTURE.md](../ARCHITECTURE.md#access-rules-and-api).
-
-## Expenses (bananasplit#22)
-
-`hooks/expenses.pb.js`, with the shared logic in `hooks/lib/expenses.js`.
-
-| Method   | Path                                                     | Success          |
-| -------- | -------------------------------------------------------- | ---------------- |
-| `POST`   | `/api/bananasplit/groups/{groupId}/expenses`             | 200, the expense |
-| `PUT`    | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 200, the expense |
-| `DELETE` | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 204, no body     |
-
-Access: 401 without a session, 403 for an unverified account, 404 when the group doesn't exist,
-the caller isn't a member, or the expense isn't in that group (these three are not told apart).
-The membership check runs before the body is validated.
-
-### Request body (create and update)
-
-The body is the output of `expenseFormSchema`: amounts and shares are already integers.
-
-| Field                                                       | Type                                                      | Rules (error key)                                                                                                                                       |
-| ----------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expenseDate`                                               | `YYYY-MM-DD`                                              | pattern (`invalidDate`); omitted = today in the server's `TZ`                                                                                           |
-| `title`                                                     | string                                                    | required (`titleRequired`), trimmed, 2-200 characters (`min2`, `max200`)                                                                                |
-| `category`                                                  | category id, `''` or null                                 | must exist (`invalid`); empty = `uncategorized.general`                                                                                                 |
-| `amount`                                                    | integer, minor units                                      | required (`amountRequired`), integer (`invalidNumber`), non-zero (`amountNotZero`), \|amount\| <= 1,000,000,000 (`amountTenMillion`); negative = income |
-| (`currencyCode`); not the group's currency (`sameCurrency`) |
-| `conversionRate`                                            | number or null                                            | > 0 (`ratePositive`); group currency per 1 `originalCurrency`                                                                                           |
-| `paidBy`                                                    | participant id                                            | required (`paidByRequired`), a participant of this group (`invalid`)                                                                                    |
-| `paidFor`                                                   | `[{ participant, shares }]`                               | 1-100 rows (`paidForMin1`, `max100`); see below                                                                                                         |
-| `splitMode`                                                 | `EVENLY` \| `BY_SHARES` \| `BY_PERCENTAGE` \| `BY_AMOUNT` | default `EVENLY`                                                                                                                                        |
-| `isReimbursement`                                           | boolean                                                   | default false                                                                                                                                           |
-| `notes`                                                     | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
-| `recurrence`                                                | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
-| `documents`                                                 | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
-| `id`                                                        | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); omitted = the server mints one. Replays and conflicts: see below                             |
-| `baseRev`                                                   | integer >= 1, update only                                 | the `rev` the edit was based on (`invalid`); a stale one is a 409. Omitted = overwrite. See below                                                       |
-| `externalId`                                                | string or null                                            | <= 128 characters (`max128`); see below                                                                                                                 |
-| `externalSource`                                            | string or null                                            | <= 64 characters (`max64`)                                                                                                                              |
+| Field              | Type                                                      | Rules (error key)                                                                                                                                       |
+| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expenseDate`      | `YYYY-MM-DD`                                              | pattern (`invalidDate`); omitted = today in the server's `TZ`                                                                                           |
+| `title`            | string                                                    | required (`titleRequired`), trimmed, 2-200 characters (`min2`, `max200`)                                                                                |
+| `category`         | category id, `''` or null                                 | must exist (`invalid`); empty = `uncategorized.general`                                                                                                 |
+| `amount`           | integer, minor units                                      | required (`amountRequired`), integer (`invalidNumber`), non-zero (`amountNotZero`), \|amount\| <= 1,000,000,000 (`amountTenMillion`); negative = income |
+| `originalAmount`   | integer or null                                           | minor units of `originalCurrency`, same rules as `amount`                                                                                               |
+| `originalCurrency` | ISO code, `''` or null                                    | `^[A-Z]{3}$` (`currencyCode`); not the group's currency (`sameCurrency`)                                                                                |
+| `conversionRate`   | number or null                                            | > 0 (`ratePositive`); group currency per 1 `originalCurrency`                                                                                           |
+| `paidBy`           | participant id                                            | required (`paidByRequired`), a participant of this group (`invalid`)                                                                                    |
+| `paidFor`          | `[{ participant, shares }]`                               | 1-100 rows (`paidForMin1`, `max100`); see below                                                                                                         |
+| `splitMode`        | `EVENLY` \| `BY_SHARES` \| `BY_PERCENTAGE` \| `BY_AMOUNT` | default `EVENLY`                                                                                                                                        |
+| `isReimbursement`  | boolean                                                   | default false                                                                                                                                           |
+| `notes`            | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
+| `recurrence`       | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
+| `documents`        | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
+| `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); omitted = the server mints one. Replays and conflicts: see below                             |
+| `baseRev`          | integer >= 1, update only                                 | the `rev` the edit was based on (`invalid`); a stale one is a 409. Omitted = overwrite. See below                                                       |
+| `externalId`       | string or null                                            | <= 128 characters (`max128`); see below                                                                                                                 |
+| `externalSource`   | string or null                                            | <= 64 characters (`max64`)                                                                                                                              |
 
 A value of the wrong type is `invalid` at its path. Unknown fields are ignored, including
 `created_by`, `rev`, `series` and any `amount` on a `paidFor` row.

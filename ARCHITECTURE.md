@@ -439,6 +439,11 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `BACKUP_S3_*`                             | `backups.s3` (`BUCKET`, `REGION`, `ENDPOINT`, `ACCESS_KEY`, `SECRET`, `FORCE_PATH_STYLE`) |
 
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
+[docs/configuration.md](docs/configuration.md) is the user-facing reference for these variables
+(defaults, effects) and [docs/deployment.md](docs/deployment.md) the deployment guide. A ticket that
+reads a new variable adds it to `compose.yml`, `.env.example` and `docs/configuration.md`;
+`scripts/check-env-docs.sh` (run in CI) fails when the code reads one that is missing from the
+reference or from `compose.yml`.
 Feature flags and the default currency reach the SPA through the runtime-config route below.
 
 ### Money and dates
@@ -1388,7 +1393,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
 
 ### CI (`.github/`)
 
-- `ci.yml` (push to main, PRs): svelte-check, Prettier, a rebuild-and-diff of the `hooks/lib`
+- `ci.yml` (push to main, PRs): svelte-check, Prettier, the environment variable docs check, a rebuild-and-diff of the `hooks/lib`
   bundles, unit tests (split engine, parity corpus under Node, fairness simulation, version
   guard), the SPA build, the browser parity job (Chromium through `playwright-core`), and the
   integration tests with the PocketBase binary cached by `.pb-version` (these include parity in
