@@ -366,8 +366,6 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
 | `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
 | `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
-| `MAX_BATCH_ITEMS`                         | items per `expenses/batch` call (default 500)                                             |
-| `BATCH_RATE_LIMIT`                        | `expenses/batch` calls per user per 10 minutes (default 30, 0 = off)                      |
 | `TRUSTED_PROXY_HEADERS`                   | `trustedProxy.headers`, comma-separated; the client IP for rate limits                    |
 | `FORCE_HSTS`                              | send `Strict-Transport-Security` (read per request by security.pb.js)                     |
 | `CORS_ORIGINS`                            | `--origins` of `serve`, set by `docker-entrypoint.sh` (default: none)                     |
@@ -859,7 +857,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   defaults in PocketBase; the write routes set `split_mode`, `recurrence_rule`, `rev` (1) and
   `expense_date` (today).
   - `(group, external_source, external_id)` is unique when `external_id` is non-empty, so
-    integrations can re-run batches without duplicates and look up earlier creations, also after
+    integrations can re-run their imports without duplicates and look up earlier creations, also after
     deletion (tombstones keep the external key, with longer retention). Written only by the API
     routes (bananasplit#64). Distinct from the client-generated record `id` used for offline
     replay.
@@ -882,7 +880,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
   `SCHEDULE_GROUP_DELETION` | `RESTORE_GROUP` | `RECURRING_CREATED` | `RECURRING_OCCURRENCE` |
   `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
-  `EXPENSES_BATCH_CREATED`; member events are added by their tickets, also in `#lib/types.ts`),
+  `EXPENSES_BATCH_CREATED` (reserved, nothing writes it); member events are added by their tickets, also in `#lib/types.ts`),
   `participant` (rel, no cascade), `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text). Written server-side only.
 - **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
@@ -983,7 +981,7 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
 /api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
   Verified members only; anyone else, an unknown group and an expense of another group get the
   same 404. The request/response contract is in [docs/api.md](docs/api.md).
-  - `hooks/lib/expenses.js` holds the logic shared with the batch route and Spliit import
+  - `hooks/lib/expenses.js` holds the logic shared with the external-id create and the Spliit import
     (bananasplit#64, #45): `normalizeExpenseInput` (validation, no DB), `memberGroup`,
     `updateWithBaseRev` / `deleteWithBaseRev` (the `baseRev` check and the replay handling) and
     `createExpenseTx`, which check references (participants of this group,
@@ -1015,12 +1013,10 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   then `createExpenseTx`. It answers with an envelope `{status, expense, matches, diff}`; a create
   without a key keeps the bare expense, which is what the offline client's outbox expects. A lost
   race (unique index, database lock) is caught outside the transaction, the winner is re-read and
-  answered as `exists`, otherwise the transaction is retried. Batch items reuse the same function,
-  one transaction each (default) or one for all with a sentinel rollback (`atomic`); the batch
-  logs a single `EXPENSES_BATCH_CREATED`, only when something changed (item-level activity is
-  switched off with `options.log = false`). `drift` is `compareWithPayload`. The batch rate limit
-  is a per-user counter in `$app.store()` because PocketBase's rate-limit labels cannot match a
-  path with a group id in it. The UI shows the key read-only with a copy button on the edit page.
+  answered as `exists`, otherwise the transaction is retried. `drift` is `compareWithPayload`.
+  There is deliberately no batch or bulk-lookup route: this is self-hosted software, so an
+  integration loops over the single endpoints and rate limiting stays minimal (user decision). The
+  UI shows the key read-only with a copy button on the edit page.
 - **Sync protocol** (bananasplit#55, `hooks/sync.pb.js`, `hooks/lib/sync.js`; contract in
   [docs/api.md](docs/api.md#sync-bananasplit55)):
   - `GET /api/bananasplit/groups/{groupId}/changes?cursor&limit` is the change feed. The cursor is
@@ -1037,7 +1033,7 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
     409 with the server's copy (edit vs delete reported as `expense: deleted`).
   - Removing a user from `groups.members` (or deleting the group) writes `members` tombstones, so
     the user hears about it and the feed answers them with 403 instead of the plain 404.
-- Integration API (external ids, idempotent create, lookup, batch, OpenAPI spec): bananasplit#64
+- Integration API (external ids, idempotent create, lookup, OpenAPI spec): bananasplit#64
   and #65.
 
 ## Routing

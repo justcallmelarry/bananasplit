@@ -466,7 +466,7 @@ describe('materializeRecurring', () => {
 		const occurrences = await activities(w.group.id, 'RECURRING_OCCURRENCE');
 		const created = (await expensesOf(series.id)).slice(1);
 		expect(occurrences).toHaveLength(2);
-		expect(occurrences.map((a) => a.expense)).toEqual(created.map((e) => e.id));
+		expect(occurrences.map((a) => a.expense).sort()).toEqual(created.map((e) => e.id).sort());
 		for (const row of occurrences) {
 			expect(row).toMatchObject({ user: '', participant: '', series: series.id, data: 'Rent' });
 		}

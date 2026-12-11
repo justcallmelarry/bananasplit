@@ -23,8 +23,7 @@ routerAdd(
 			const external = require(`${__hooks}/lib/external.js`);
 			const outcome = external.keyedCreate(e.app, group, e.auth, input, id, {
 				onConflict: external.parseOnConflict(body.onConflict),
-				recreateDeleted: external.parseFlag(body, 'recreateDeleted'),
-				log: true
+				recreateDeleted: external.parseFlag(body, 'recreateDeleted')
 			});
 			return external.respond(e, outcome);
 		}

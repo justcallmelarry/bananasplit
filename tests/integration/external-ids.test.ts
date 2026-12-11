@@ -3,7 +3,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { newRecordId } from '#lib/records.js';
 import { addGuest, createGroup, type TestUser } from './fixtures.js';
-import { adminClient, createUser, pbUrl, restartPocketBase } from './harness.js';
+import { adminClient, createUser, pbUrl } from './harness.js';
 
 const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 
@@ -11,21 +11,6 @@ type PaidForRow = RecordModel & { participant: string; shares: number; amount: n
 type Expense = RecordModel & { expand?: { expense_paid_for_via_expense?: PaidForRow[] } };
 type Diff = { field: string; stored: unknown; submitted: unknown }[];
 type Envelope = { status: string; expense: Expense; matches: boolean; diff?: Diff };
-type BatchItem = {
-	index: number;
-	externalId: string;
-	status: string;
-	expenseId?: string;
-	errors?: Record<string, string>;
-	matches?: boolean;
-	deletedAt?: string;
-};
-type BatchResult = {
-	committed: boolean;
-	items: BatchItem[];
-	counts: Record<string, number>;
-};
-
 type Failure = { status: number; data: Record<string, { code: string }>; body: any };
 
 async function fails(promise: Promise<unknown>): Promise<Failure> {
@@ -69,9 +54,6 @@ const post = <T = Envelope>(user: TestUser, groupId: string, path: string, body:
 
 const createKeyed = (user: TestUser, groupId: string, body: Record<string, unknown>) =>
 	post(user, groupId, '/expenses', body);
-
-const batch = (user: TestUser, groupId: string, body: Record<string, unknown>) =>
-	post<BatchResult>(user, groupId, '/expenses/batch', body);
 
 const lookup = (user: TestUser, groupId: string, id: string, source = '') =>
 	user.pb.send<Expense>(`${base(groupId)}/expenses/by-external-id/${encodeURIComponent(id)}`, {
@@ -348,46 +330,6 @@ describe('lookup', () => {
 		expect((await fails(lookup(s.alice, s.group.id, 'x'.repeat(129)))).status).toBe(400);
 	});
 
-	it('answers a bulk lookup per item', async () => {
-		const s = await setup();
-		const kept = await createKeyed(s.alice, s.group.id, s.body({ externalId: 'a' }));
-		const doomed = await createKeyed(s.alice, s.group.id, s.body({ externalId: 'b' }));
-		await remove(s.alice, s.group.id, doomed.expense.id);
-		const result = await post<{ items: Record<string, unknown>[] }>(
-			s.alice,
-			s.group.id,
-			'/expenses/lookup',
-			{
-				items: [
-					{ externalId: 'a' },
-					{ externalId: 'b' },
-					{ externalId: 'c' },
-					{ source: 'other', externalId: 'a' }
-				]
-			}
-		);
-		expect(result.items.map((i) => i.status)).toEqual(['exists', 'deleted', 'unknown', 'unknown']);
-		expect(result.items[0]).toMatchObject({ expenseId: kept.expense.id, rev: 1 });
-		expect(result.items[1]).toMatchObject({ expenseId: doomed.expense.id });
-		expect(typeof result.items[1].deletedAt).toBe('string');
-	});
-
-	it('limits a bulk lookup to 1000 items and checks each one', async () => {
-		const s = await setup();
-		const tooMany = await fails(
-			post(s.alice, s.group.id, '/expenses/lookup', {
-				items: Array.from({ length: 1001 }, (_, i) => ({ externalId: `k${i}` }))
-			})
-		);
-		expect(codes(tooMany)).toEqual({ items: 'tooMany' });
-		const bad = await fails(
-			post(s.alice, s.group.id, '/expenses/lookup', { items: [{ externalId: 'ok' }, {}] })
-		);
-		expect(codes(bad)).toEqual({ 'items.1.externalId': 'required' });
-		const none = await fails(post(s.alice, s.group.id, '/expenses/lookup', { items: [] }));
-		expect(codes(none)).toEqual({ items: 'invalid' });
-	});
-
 	it('filters the change feed by external key', async () => {
 		const s = await setup();
 		const a = await createKeyed(
@@ -448,205 +390,6 @@ describe('deleted expenses are remembered', () => {
 		expect(again.status).toBe('created');
 		expect(again.expense.id).not.toBe(created.expense.id);
 		expect((await lookup(s.alice, s.group.id, 'del-1')).id).toBe(again.expense.id);
-	});
-});
-
-describe('batch', () => {
-	const items = (s: Awaited<ReturnType<typeof setup>>, n: number, extra = {}) =>
-		Array.from({ length: n }, (_, i) =>
-			s.body({
-				externalId: `row-${i}`,
-				externalSource: 'csv',
-				title: `Row ${i}`,
-				amount: 100 + i,
-				...extra
-			})
-		);
-
-	it('creates 500 items, then re-running reports 500 exists', async () => {
-		const s = await setup();
-		const body = { expenses: items(s, 500) };
-		const first = await batch(s.alice, s.group.id, body);
-		expect(first.committed).toBe(true);
-		expect(first.counts).toMatchObject({ created: 500, exists: 0, invalid: 0 });
-		expect(first.items[0]).toMatchObject({ index: 0, externalId: 'row-0', status: 'created' });
-		expect(first.items.map((i) => i.index)).toEqual(Array.from({ length: 500 }, (_, i) => i));
-
-		const second = await batch(s.alice, s.group.id, body);
-		expect(second.counts).toMatchObject({ created: 0, exists: 500 });
-		expect(second.items.every((i) => i.status === 'exists' && i.matches === true)).toBe(true);
-
-		const admin = await adminClient();
-		const stored = await admin.collection('expenses').getFullList({
-			filter: admin.filter('group = {:g}', { g: s.group.id }),
-			expand: 'expense_paid_for_via_expense',
-			batch: 500
-		});
-		expect(stored).toHaveLength(500);
-		for (const expense of stored) {
-			const rows = (expense.expand?.expense_paid_for_via_expense ?? []) as PaidForRow[];
-			expect(rows.reduce((sum, row) => sum + row.amount, 0)).toBe(expense.amount);
-		}
-
-		const activities = await admin.collection('activities').getFullList({
-			filter: admin.filter('group = {:g}', { g: s.group.id })
-		});
-		expect(activities.map((a) => a.activity_type)).toEqual(['EXPENSES_BATCH_CREATED']);
-		expect(JSON.parse(activities[0].data)).toEqual({
-			source: 'csv',
-			created: 500,
-			exists: 0,
-			updated: 0,
-			failed: 0
-		});
-	}, 120_000);
-
-	it('keeps valid items when others are invalid, and says why', async () => {
-		const s = await setup();
-		const good = items(s, 3);
-		const result = await batch(s.alice, s.group.id, {
-			expenses: [
-				good[0],
-				{ ...good[1], amount: 'lots' },
-				s.body({ title: 'no key' }),
-				{ ...good[2], externalId: 'row-0' },
-				{ ...good[2], externalId: 'row-ref', paidBy: 'nobody' },
-				good[2]
-			]
-		});
-		expect(result.committed).toBe(true);
-		expect(result.items.map((i) => i.status)).toEqual([
-			'created',
-			'invalid',
-			'invalid',
-			'invalid',
-			'invalid',
-			'created'
-		]);
-		expect(result.items[1].errors).toEqual({ amount: 'invalid' });
-		expect(result.items[2].errors).toEqual({ externalId: 'required' });
-		expect(result.items[3].errors).toEqual({ externalId: 'duplicateExternalId' });
-		expect(result.items[4].errors).toMatchObject({ paidBy: 'invalid' });
-		expect(result.counts).toMatchObject({ created: 2, invalid: 4 });
-
-		const rerun = await batch(s.alice, s.group.id, { expenses: [good[0], good[2]] });
-		expect(rerun.items.map((i) => i.status)).toEqual(['exists', 'exists']);
-	});
-
-	it('honours onConflict for existing items', async () => {
-		const s = await setup();
-		await batch(s.alice, s.group.id, { expenses: items(s, 2) });
-		const changed = items(s, 2).map((e) => ({ ...e, amount: 9999 }));
-
-		const skip = await batch(s.alice, s.group.id, { expenses: changed });
-		expect(skip.items.map((i) => [i.status, i.matches])).toEqual([
-			['exists', false],
-			['exists', false]
-		]);
-		const error = await batch(s.alice, s.group.id, { onConflict: 'error', expenses: changed });
-		expect(error.items.map((i) => [i.status, i.errors])).toEqual([
-			['error', { externalId: 'exists' }],
-			['error', { externalId: 'exists' }]
-		]);
-		const update = await batch(s.alice, s.group.id, { onConflict: 'update', expenses: changed });
-		expect(update.counts).toMatchObject({ updated: 2 });
-		expect((await lookup(s.alice, s.group.id, 'row-0', 'csv')).amount).toBe(9999);
-	});
-
-	it('reports a deleted key and recreates it on request', async () => {
-		const s = await setup();
-		const first = await batch(s.alice, s.group.id, { expenses: items(s, 2) });
-		await remove(s.alice, s.group.id, first.items[0].expenseId!);
-
-		const rerun = await batch(s.alice, s.group.id, { expenses: items(s, 2) });
-		expect(rerun.items.map((i) => i.status)).toEqual(['deleted', 'exists']);
-		expect(typeof rerun.items[0].deletedAt).toBe('string');
-
-		const forced = await batch(s.alice, s.group.id, {
-			recreateDeleted: true,
-			expenses: items(s, 2)
-		});
-		expect(forced.items.map((i) => i.status)).toEqual(['created', 'exists']);
-	});
-
-	it('writes nothing in an atomic batch with an invalid item', async () => {
-		const s = await setup();
-		const failure = await fails(
-			batch(s.alice, s.group.id, {
-				atomic: true,
-				expenses: [...items(s, 3), { ...items(s, 1)[0], externalId: 'bad', amount: 0 }]
-			})
-		);
-		expect(failure.status).toBe(400);
-		const body = failure.body as BatchResult;
-		expect(body.committed).toBe(false);
-		expect(body.items.map((i) => i.status)).toEqual([
-			'rolledBack',
-			'rolledBack',
-			'rolledBack',
-			'invalid'
-		]);
-		expect(body.items[3].errors).toEqual({ amount: 'amountNotZero' });
-
-		const admin = await adminClient();
-		expect(
-			await admin.collection('expenses').getFullList({
-				filter: admin.filter('group = {:g}', { g: s.group.id })
-			})
-		).toHaveLength(0);
-		expect(
-			await admin.collection('activities').getFullList({
-				filter: admin.filter('group = {:g}', { g: s.group.id })
-			})
-		).toHaveLength(0);
-	});
-
-	it('commits an atomic batch that is fine, and re-running it is a no-op', async () => {
-		const s = await setup();
-		const body = { atomic: true, expenses: items(s, 5) };
-		expect((await batch(s.alice, s.group.id, body)).counts).toMatchObject({ created: 5 });
-		const again = await batch(s.alice, s.group.id, body);
-		expect(again.committed).toBe(true);
-		expect(again.counts).toMatchObject({ exists: 5 });
-		const admin = await adminClient();
-		const activities = await admin.collection('activities').getFullList({
-			filter: admin.filter('group = {:g}', { g: s.group.id })
-		});
-		expect(activities).toHaveLength(1);
-	});
-
-	it('refuses an empty batch, a non-array and a flag of the wrong type', async () => {
-		const s = await setup();
-		for (const [body, expected] of [
-			[{ expenses: [] }, { expenses: 'invalid' }],
-			[{ expenses: 'x' }, { expenses: 'invalid' }],
-			[{ expenses: items(s, 1), atomic: 'yes' }, { atomic: 'invalid' }],
-			[{ expenses: items(s, 1), onConflict: 'merge' }, { onConflict: 'invalid' }]
-		] as const) {
-			const failure = await fails(batch(s.alice, s.group.id, body as never));
-			expect([failure.status, codes(failure)]).toEqual([400, expected]);
-		}
-	});
-
-	it('is for verified members only', async () => {
-		const s = await setup();
-		const outsider = await createUser();
-		expect((await fails(batch(outsider, s.group.id, { expenses: items(s, 1) }))).status).toBe(404);
-	});
-});
-
-describe('limits', () => {
-	it('caps the batch size and rate from the environment', async () => {
-		await restartPocketBase({ MAX_BATCH_ITEMS: '3', BATCH_RATE_LIMIT: '2' });
-		const s = await setup();
-		const make = (n: number) =>
-			Array.from({ length: n }, (_, i) => s.body({ externalId: `lim-${i}` }));
-		const tooMany = await fails(batch(s.alice, s.group.id, { expenses: make(4) }));
-		expect(codes(tooMany)).toEqual({ expenses: 'tooMany' });
-		expect((await batch(s.alice, s.group.id, { expenses: make(3) })).counts.created).toBe(3);
-		const limited = await fails(batch(s.alice, s.group.id, { expenses: make(1) }));
-		expect(limited.status).toBe(429);
-		await restartPocketBase();
 	});
 });
 

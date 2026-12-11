@@ -39,7 +39,7 @@ function normalizeExpenseInput(body) {
  * category, and documents of this group that are unattached or already on this expense.
  * Returns the category id and the document records.
  */
-function referenceErrors(app, group, input, expense) {
+function checkReferences(app, group, input, expense) {
 	const errors = {};
 	const participants = new Set(
 		app
@@ -72,11 +72,6 @@ function referenceErrors(app, group, input, expense) {
 		return doc;
 	});
 
-	return { errors, categoryId, documents };
-}
-
-function checkReferences(app, group, input, expense) {
-	const { errors, categoryId, documents } = referenceErrors(app, group, input, expense);
 	if (Object.keys(errors).length) throw fieldErrors(errors);
 	return { categoryId, documents };
 }
@@ -216,7 +211,7 @@ function writeHash(baseRev, input) {
  * Creates an expense with its paid-for rows (owed amounts from the split engine), documents,
  * recurrence and activity entry. `input` comes from normalizeExpenseInput.
  */
-function createExpenseTx(app, group, user, input, id = '', options = {}) {
+function createExpenseTx(app, group, user, input, id = '') {
 	const hash = writeHash(0, input);
 	if (id) {
 		const existing = findOrNull(app, 'expenses', id);
@@ -258,16 +253,14 @@ function createExpenseTx(app, group, user, input, id = '', options = {}) {
 	writePaidFor(app, expense, input);
 	writeDocuments(app, expense, documents);
 	applyRecurrence(app, { group, user, expense, recurrence: input.recurrence, previous: null });
-	if (options.log !== false) {
-		logActivity(app, {
-			groupId: group.id,
-			userId: user.id,
-			type: 'CREATE_EXPENSE',
-			participantId: participantIdOf(app, group, user.id),
-			expenseId: expense.id,
-			data: input.title
-		});
-	}
+	logActivity(app, {
+		groupId: group.id,
+		userId: user.id,
+		type: 'CREATE_EXPENSE',
+		participantId: participantIdOf(app, group, user.id),
+		expenseId: expense.id,
+		data: input.title
+	});
 	return expense;
 }
 
@@ -275,7 +268,7 @@ function createExpenseTx(app, group, user, input, id = '', options = {}) {
  * Replaces an expense's fields, paid-for rows and documents, keeping `created_by` and bumping
  * `rev`. External ids are set once: the payload may omit or repeat them, never change them.
  */
-function updateExpenseTx(app, group, user, expense, input, baseRev = null, options = {}) {
+function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 	const { categoryId, documents } = checkReferences(app, group, input, expense);
 	const externalErrors = {};
 	if (input.externalId && input.externalId !== expense.getString('external_id')) {
@@ -295,16 +288,14 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null, optio
 	writePaidFor(app, expense, input);
 	writeDocuments(app, expense, documents);
 	applyRecurrence(app, { group, user, expense, recurrence: input.recurrence, previous });
-	if (options.log !== false) {
-		logActivity(app, {
-			groupId: group.id,
-			userId: user.id,
-			type: 'UPDATE_EXPENSE',
-			participantId: participantIdOf(app, group, user.id),
-			expenseId: expense.id,
-			data: input.title
-		});
-	}
+	logActivity(app, {
+		groupId: group.id,
+		userId: user.id,
+		type: 'UPDATE_EXPENSE',
+		participantId: participantIdOf(app, group, user.id),
+		expenseId: expense.id,
+		data: input.title
+	});
 	return expense;
 }
 
@@ -399,8 +390,6 @@ module.exports = {
 	memberGroup,
 	normalizeExpenseInput,
 	parseBaseRev,
-	participantIdOf,
-	referenceErrors,
 	updateExpenseTx,
 	updateWithBaseRev,
 	writePaidFor

@@ -914,23 +914,6 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER
 	},
 	{
-		route: 'POST /api/bananasplit/groups/{groupId}/expenses/lookup',
-		call: (who, w) =>
-			send(who, `${base(w)}/expenses/lookup`, 'POST', { items: [{ externalId: 'matrix-1' }] }),
-		expect: GROUP_MEMBERS,
-		superuser: USER_ROUTE_SUPERUSER
-	},
-	{
-		route: 'POST /api/bananasplit/groups/{groupId}/expenses/batch',
-		call: (who, w) =>
-			send(who, `${base(w)}/expenses/batch`, 'POST', {
-				expenses: [expenseBody(w, { externalId: 'matrix-batch' })]
-			}),
-		expect: GROUP_MEMBERS,
-		superuser: USER_ROUTE_SUPERUSER,
-		fresh: true
-	},
-	{
 		route: 'PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}',
 		call: (who, w) => send(who, `${base(w)}/expenses/${w.expense.id}`, 'PUT', expenseBody(w)),
 		expect: GROUP_MEMBERS,

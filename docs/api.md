@@ -169,7 +169,7 @@ and ask "was this created before?". The identifier is the integrator's own, not 
 (which is the one our own clients mint for offline replay; if a request carries both they must
 refer to the same expense, else 409 `id: mismatch`).
 
-`hooks/external.pb.js` (lookup, batch), `hooks/expenses.pb.js` (single create), logic in
+`hooks/external.pb.js` (lookup), `hooks/expenses.pb.js` (create), logic in
 `hooks/lib/external.js`.
 
 The key is `(group, externalSource, externalId)`. Both parts are trimmed, case-sensitive and
@@ -265,76 +265,16 @@ curl -s "$URL/api/bananasplit/groups/$GROUP/expenses/by-external-id/tx-1?source=
 expanded), 404 when the key was never used, or 410 `{ "status": "deleted", "deletedAt", "expenseId" }`
 when it was created and later deleted. Encode the id (`/` is `%2F`).
 
-Bulk: `POST .../expenses/lookup` with `{ "items": [{ "source": "bank", "externalId": "tx-1" }] }`, at
-most 1000, answers `{ "items": [{ "source", "externalId", "status": "exists" | "deleted" |
-"unknown", "expenseId?", "rev?", "deletedAt?" }] }` in the order sent.
-
 The change feed (`GET .../changes?externalId=&source=`) and the collection list
 (`?filter=external_id = "tx-1"`) filter by key too. On the feed, `externalId` alone means source
 `''`, and `source` alone matches every expense of that source; groups, participants and series are
 left out, deletions of matching expenses are included.
 
-### Batch
-
-`POST /api/bananasplit/groups/{groupId}/expenses/batch`:
-
-```json
-{
-	"onConflict": "skip",
-	"atomic": false,
-	"recreateDeleted": false,
-	"expenses": [{ "externalSource": "bank", "externalId": "tx-1", "title": "Coffee", "…": "…" }]
-}
-```
-
-Each item is the single-create payload with a required `externalId` (`required`). At most 500
-items (`MAX_BATCH_ITEMS`; `expenses: tooMany`), and at most `BATCH_RATE_LIMIT` calls per user per 10
-minutes (default 30, `0` = off; 429). Response, one entry per item in order:
-
-```json
-{
-	"committed": true,
-	"counts": {
-		"created": 2,
-		"exists": 0,
-		"updated": 0,
-		"deleted": 0,
-		"invalid": 1,
-		"error": 0,
-		"rolledBack": 0
-	},
-	"items": [
-		{ "index": 0, "externalId": "tx-1", "status": "created", "expenseId": "k3o9…" },
-		{
-			"index": 1,
-			"externalId": "tx-2",
-			"status": "invalid",
-			"errors": { "amount": "amountNotZero" }
-		}
-	]
-}
-```
-
-Item `status`: `created`, `exists` (with `matches` and `diff`), `updated`, `deleted` (the key's
-expense was deleted; skipped unless `recreateDeleted`, with `deletedAt`), `invalid` (the same error
-keys as the single create, or `externalId: duplicateExternalId` for a repeated key inside the
-batch, the first one wins), `error` (`onConflict: "error"` hit an existing key, or a failure
-that is worth retrying).
-
-**Not atomic (default).** Every item runs in its own transaction, so valid items are saved and the
-whole call can simply be re-run until everything reports `exists`. **Atomic.** One transaction: any
-`invalid` or `error` item undoes everything, the response is 400 with `committed: false`, the failing
-items carry their errors and the others are `rolledBack`.
-
-**Activity.** One `EXPENSES_BATCH_CREATED` entry per call that created or updated something, with
-`data` `{"source", "created", "exists", "updated", "failed"}` (`source` is `null` for mixed sources);
-a re-run that only finds `exists` logs nothing. A single create keeps `CREATE_EXPENSE`.
-
 ### Deleted expenses are remembered
 
 Deleting an expense writes a tombstone that carries its key, kept for `EXTERNAL_ID_RETENTION_DAYS`
 (default 365, `0` = forever; plain tombstones follow `TOMBSTONE_RETENTION_DAYS`). So a re-run does not
-silently bring back something a user deleted: it gets `deleted` / 410 unless `recreateDeleted` is set.
+silently bring back something a user deleted: it gets 410 unless `recreateDeleted` is set.
 Deleting the group removes everything.
 
 ## Groups list (bananasplit#20)
