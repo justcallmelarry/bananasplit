@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { m } from '#lib/i18n/index.svelte.js';
+	import { i18n, m } from '#lib/i18n/index.svelte.js';
 	import { CloudOff } from '@lucide/svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
@@ -30,9 +30,9 @@
 	const preview = $derived(formatPreview(choice, formatPrefs.auto));
 	const triggerText = $derived(
 		choice.formatLocale
-			? formatLocaleLabel(choice.formatLocale)
+			? formatLocaleLabel(choice.formatLocale, i18n.locale)
 			: formatPrefs.auto
-				? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto) })
+				? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto, i18n.locale) })
 				: m('FormatSettings.autoUnknown')
 	);
 
@@ -54,11 +54,11 @@
 				<Select.Item
 					value={AUTO}
 					label={formatPrefs.auto
-						? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto) })
+						? m('FormatSettings.auto', { name: formatLocaleLabel(formatPrefs.auto, i18n.locale) })
 						: m('FormatSettings.autoUnknown')}
 				/>
 				{#each options as tag (tag)}
-					<Select.Item value={tag} label={`${formatLocaleLabel(tag)} · ${tag}`} />
+					<Select.Item value={tag} label={`${formatLocaleLabel(tag, i18n.locale)} · ${tag}`} />
 				{/each}
 			</Select.Content>
 		</Select.Root>

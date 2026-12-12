@@ -3,7 +3,6 @@
 	import { CloudCheck, CloudOff } from '@lucide/svelte';
 	import { auth } from '#lib/auth.svelte.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
-	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { pendingChanges, unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { repo } from '#lib/repo/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -91,7 +90,6 @@
 	syncing={repo.syncing}
 	lastSyncedAt={repo.lastSyncedAt}
 	{now}
-	locale={formatPrefs.formatLocale}
 	items={pendingChanges.items}
 	needsReauth={auth.needsReauth}
 	onSyncNow={() => void repo.refreshAll()}

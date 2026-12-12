@@ -1,4 +1,4 @@
-import { m, mTry } from '../i18n/index.svelte.js';
+import { i18n, m, mTry } from '../i18n/index.svelte.js';
 import type { ExpenseRow, SeriesRow } from '../db/types.js';
 import { errorStatus, isNetworkError, isRateLimited, pbFieldCodes } from '../pb-errors.js';
 import { getRecurringSpending } from '../totals.js';
@@ -175,18 +175,11 @@ export function cadenceOf(
 	};
 }
 
-/** English ordinal: 1st, 2nd, 3rd, 4th, 11th, 22nd. */
-export function ordinal(n: number, locale = 'en'): string {
-	const suffixes: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
-	const category = new Intl.PluralRules(locale, { type: 'ordinal' }).select(n);
-	return `${n}${suffixes[category] ?? 'th'}`;
-}
-
 /**
- * "Every day", "Every week", "Every month on the 31st", "Every year on 29 Feb". Phrases are
- * English until the i18n ticket moves them into message files; `locale` only names the month.
+ * "Every day", "Every week", "Every month on the 31st", "Every year on 29 Feb". A sentence, so the
+ * words, the ordinal and the month name all follow the interface language, not the regional format.
  */
-export function cadenceText(cadence: Cadence, locale = 'en'): string {
+export function cadenceText(cadence: Cadence): string {
 	switch (cadence.rule) {
 		case 'DAILY':
 			return m('Cadence.DAILY');
@@ -196,9 +189,10 @@ export function cadenceText(cadence: Cadence, locale = 'en'): string {
 			return cadence.day ? m('Cadence.monthlyOn', { day: cadence.day }) : m('Cadence.MONTHLY');
 		case 'YEARLY': {
 			if (!cadence.day || !cadence.month) return m('Cadence.YEARLY');
-			const month = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
-				new Date(Date.UTC(2001, cadence.month - 1, 1))
-			);
+			const month = new Intl.DateTimeFormat(i18n.locale, {
+				month: 'short',
+				timeZone: 'UTC'
+			}).format(new Date(Date.UTC(2001, cadence.month - 1, 1)));
 			return m('Cadence.yearlyOn', { day: cadence.day, month });
 		}
 	}

@@ -1520,6 +1520,28 @@ date helpers keep using the format locale.
   `LocaleSwitcher` is in the navbar (from the `sm` breakpoint up; on a phone the user menu has a
   Language entry that opens `/account`, because the signed-in navbar has no room for it at 360px),
   the public header and `/account`.
+- **Interface language and regional format** (bananasplit#69). Two settings, one rule: _words
+  follow the interface language, values follow the regional format_.
+  - Words and phrases are the interface language's: every message, plural and ordinal (ICU in the
+    message), relative times (`formatAgo`: "5 minutes ago"), the month name inside a sentence
+    (`cadenceText`: "Every year on 29 Feb"), currency names and the names of regional formats
+    (`Intl.DisplayNames`). Callers pass `i18n.locale`; nothing that makes words may take
+    `formatPrefs.formatLocale`.
+  - Values are the format locale's: amounts and percentages, dates and times (`12.3.2026`,
+    `Mar 12, 2026`), month labels on chart axes, file sizes, digits, and the first day of the week.
+    A value inside a sentence stays a value ("Last expense {date}" keeps the format's date), so a
+    Finnish interface with an English format can read `Mar 12, 2026` in a Finnish sentence. That
+    is the price of the two settings being independent, and the format can be changed in one tap
+    (user menu, `/account`).
+  - **Auto** format stays the browser's regional locale and does _not_ follow the chosen
+    interface language, including when the browser's language list does not contain it. The
+    device's region is the best signal for numbers and dates (an English interface on a Finnish
+    phone still wants `12,30 €`), and switching the interface language is often about reading
+    comfort, not about moving. Someone who wants Finnish numbers with a US browser picks the
+    format once.
+  - `design-guard.test.ts` keeps `Intl.RelativeTimeFormat`, `ListFormat`, `DisplayNames` and
+    `PluralRules` to the modules that take the language from the caller, and requires `formatAgo`
+    to be called with `i18n.locale`.
 - **Layout.** Tailwind logical utilities only (`ms-`, `pe-`, `start-`, `text-start`,
   `rounded-s`, ...), never `ml-`, `pr-`, `left-` or `text-left`; arrows that point along the
   reading direction get `rtl:-scale-x-100`.

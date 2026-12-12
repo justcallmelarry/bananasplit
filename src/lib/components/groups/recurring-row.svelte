@@ -43,7 +43,7 @@
 
 	const locale = $derived(formatPrefs.formatLocale ?? 'en');
 	const date = (value: string) => formatDateOnly(value, locale, { dateStyle: 'medium' });
-	const cadence = $derived(cadenceText(cadenceOf(row.series, row.lastDate), locale));
+	const cadence = $derived(cadenceText(cadenceOf(row.series, row.lastDate)));
 	const actions = $derived(
 		seriesActions(row).filter((action) => !readOnly || !isOnlineOnly(action))
 	);

@@ -91,3 +91,11 @@ describe('formatAgo', () => {
 		expect(formatAgo(minutes(5), now, 'fi')).not.toBe(formatAgo(minutes(5), now, 'en'));
 	});
 });
+
+describe('formatAgo in another language', () => {
+	it('is words, so it takes the language it is given', () => {
+		const now = Date.UTC(2026, 11, 10, 12);
+		expect(formatAgo(now - 5 * 60_000, now, 'fi')).toBe('5 minuuttia sitten');
+		expect(formatAgo(now - 5 * 60_000, now, 'de')).toBe('vor 5 Minuten');
+	});
+});

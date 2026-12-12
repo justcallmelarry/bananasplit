@@ -1,5 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
+import { i18n } from '../i18n/index.svelte.js';
 import type { ExpenseRow, SeriesRow } from '../db/types.js';
 import { expenseRow } from '../repo/test-support.js';
 import {
@@ -9,7 +10,6 @@ import {
 	filterSeries,
 	hasMissedPeriods,
 	isOnlineOnly,
-	ordinal,
 	recurringCostSummary,
 	seriesActions,
 	seriesCounts,
@@ -236,19 +236,6 @@ describe('seriesActions', () => {
 });
 
 describe('cadence', () => {
-	it.each([
-		[1, '1st'],
-		[2, '2nd'],
-		[3, '3rd'],
-		[4, '4th'],
-		[11, '11th'],
-		[12, '12th'],
-		[13, '13th'],
-		[21, '21st'],
-		[22, '22nd'],
-		[31, '31st']
-	])('writes %i as %s', (n, text) => expect(ordinal(n)).toBe(text));
-
 	it('says it in words', () => {
 		const text = (rule: SeriesRow['rule'], anchor: number, last: string) =>
 			cadenceText(cadenceOf({ rule, anchor_day: anchor }, last));
@@ -256,6 +243,17 @@ describe('cadence', () => {
 		expect(text('WEEKLY', 0, '2026-12-05')).toBe('Every week');
 		expect(text('MONTHLY', 31, '2026-11-30')).toBe('Every month on the 31st');
 		expect(text('YEARLY', 29, '2028-02-29')).toBe('Every year on 29 Feb');
+	});
+
+	it('names the month in the interface language, whatever the regional format is', async () => {
+		await i18n.activate('fi');
+		try {
+			expect(cadenceText(cadenceOf({ rule: 'YEARLY', anchor_day: 29 }, '2028-02-29'))).toContain(
+				'helmi'
+			);
+		} finally {
+			await i18n.activate('en-US');
+		}
 	});
 
 	it('falls back to the plain phrase when the anchor is missing', () => {

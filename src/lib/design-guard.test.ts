@@ -81,3 +81,38 @@ it('lays out with logical properties, so right-to-left languages mirror', () => 
 	}
 	expect(violations).toEqual([]);
 });
+
+/**
+ * Words follow the interface language, values follow the regional format (ARCHITECTURE.md,
+ * "Interface language and regional format"). Constructors that produce words may only appear
+ * where the language is passed in by the caller.
+ */
+const WORD_INTL_ALLOWED: Record<string, string> = {
+	'lib/format.ts': 'formatAgo takes the interface language from its caller',
+	'lib/currency.ts': 'currency names take the interface language from the caller',
+	'lib/format-prefs.ts': 'format names take the interface language from the caller'
+};
+
+it('produces words with the interface language only', () => {
+	const violations: string[] = [];
+	for (const file of files(src)) {
+		const rel = relative(src, file);
+		if (!/\.(ts|svelte)$/.test(rel) || rel.startsWith('routes/dev/')) continue;
+		readFileSync(file, 'utf8')
+			.split('\n')
+			.forEach((line, i) => {
+				const at = `${rel}:${i + 1}: ${line.trim().slice(0, 160)}`;
+				if (/Intl\.(?:RelativeTimeFormat|ListFormat|DisplayNames|PluralRules)\b/.test(line)) {
+					if (!(rel in WORD_INTL_ALLOWED)) violations.push(`${at}: needs the interface language`);
+				}
+				if (
+					/\bformatAgo\(/.test(line) &&
+					!rel.endsWith('lib/format.ts') &&
+					!/i18n\.locale/.test(line)
+				) {
+					violations.push(`${at}: formatAgo must be given i18n.locale`);
+				}
+			});
+	}
+	expect(violations).toEqual([]);
+});

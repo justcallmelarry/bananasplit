@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { m } from '#lib/i18n/index.svelte.js';
+	import { i18n, m } from '#lib/i18n/index.svelte.js';
 	import { CircleAlert, CloudOff, RefreshCw } from '@lucide/svelte';
 	import { formatAgo } from '#lib/format.js';
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
@@ -18,7 +18,6 @@
 		syncing,
 		lastSyncedAt,
 		now,
-		locale,
 		items,
 		needsReauth = false,
 		onSyncNow,
@@ -32,7 +31,6 @@
 		syncing: boolean;
 		lastSyncedAt: number | null;
 		now: number;
-		locale: string | undefined;
 		items: readonly PendingChange[];
 		needsReauth?: boolean;
 		onSyncNow?: () => void;
@@ -87,9 +85,7 @@
 			<p class="text-sm text-muted-foreground">
 				{m('SyncSheet.lastSynced')}:
 				<span class="text-foreground" data-testid="last-synced">
-					{lastSyncedAt === null
-						? m('SyncSheet.never')
-						: formatAgo(lastSyncedAt, now, locale ?? 'en')}
+					{lastSyncedAt === null ? m('SyncSheet.never') : formatAgo(lastSyncedAt, now, i18n.locale)}
 				</span>
 			</p>
 

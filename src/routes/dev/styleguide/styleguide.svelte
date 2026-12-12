@@ -573,7 +573,6 @@
 							syncing={false}
 							lastSyncedAt={sampleNow - 4 * 60_000}
 							now={sampleNow}
-							locale="en"
 							items={samplePending}
 							needsReauth={syncSheet === 'reauth'}
 							onSyncNow={() => {}}

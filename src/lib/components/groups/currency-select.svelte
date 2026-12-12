@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { m } from '#lib/i18n/index.svelte.js';
+	import { i18n, m } from '#lib/i18n/index.svelte.js';
 	import { ChevronsUpDown } from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -36,7 +36,7 @@
 
 	const currencies = $derived(
 		defaultCurrencyList(
-			undefined,
+			i18n.locale,
 			allowCustom ? m('GroupForm.CurrencyCodeField.customOption') : null
 		).filter((c) => c.code === '' || c.code !== exclude)
 	);
