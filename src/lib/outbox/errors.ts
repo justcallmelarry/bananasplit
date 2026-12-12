@@ -32,7 +32,11 @@ export function classifyAttemptError(err: unknown, type: OpType): AttemptOutcome
 			if (err.current) {
 				return {
 					kind: 'conflict',
-					conflict: { kind: 'stale', theirs: err.current },
+					conflict: {
+						kind: 'stale',
+						theirs: err.current,
+						theirsDocuments: err.currentDocuments
+					},
 					message: m('Errors.stale')
 				};
 			}

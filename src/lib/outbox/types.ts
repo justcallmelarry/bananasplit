@@ -1,4 +1,4 @@
-import type { ExpenseRow } from '../db/types.js';
+import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import type { RateSource } from '../rates/rate-cache.js';
 import type { ExpenseFormValues } from '../schemas.js';
 
@@ -15,8 +15,11 @@ export type OpStatus = 'pending' | 'syncing' | 'failed' | 'conflict';
 export type OpFailure = 'invalid' | 'access';
 
 export type OpConflict =
-	/** The expense changed on the server since `baseRev`; `theirs` is its current state. */
-	| { kind: 'stale'; theirs: ExpenseRow }
+	/**
+	 * The expense changed on the server since `baseRev`; `theirs` is its current state and
+	 * `theirsDocuments` the documents it has there (absent on a conflict stored before they were kept).
+	 */
+	| { kind: 'stale'; theirs: ExpenseRow; theirsDocuments?: DocumentRow[] }
 	/** The expense was deleted on the server. */
 	| { kind: 'deleted' };
 

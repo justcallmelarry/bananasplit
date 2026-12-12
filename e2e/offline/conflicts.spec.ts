@@ -1,4 +1,5 @@
-import { createExpense, createGroup, createUser, serverExpenses } from '../api.js';
+import { createExpense, createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
+import { picture } from '../images.js';
 import { changeAmount, deleteExpense, expenseLink, openGroup } from './actions.js';
 import type { Device } from './device.js';
 import { expect, test } from './fixtures.js';
@@ -70,6 +71,31 @@ test.describe('conflicts', () => {
 			);
 			await expect(first.page.getByRole('link', { name: /Pizza/ })).toContainText('€40.00');
 			expect((await pizza(owner, group.id))[0].amount).toBe(4000);
+		});
+
+		test("take theirs brings the other side's photos into the list at once", async ({ device }) => {
+			const { owner, group, first, second } = await setUp(device);
+			await first.goOffline();
+			await changeAmount(first.page, group, 'Pizza', '50.00');
+
+			await expenseLink(second.page, 'Pizza').click();
+			await expect(second.page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+			await second.page.getByTestId('document-picker').setInputFiles(picture('receipt.png'));
+			await expect(second.page.getByTestId('documents').getByRole('img')).toHaveCount(1);
+			await second.page.getByRole('textbox', { name: 'Amount', exact: true }).fill('40.00');
+			await second.page.getByRole('button', { name: 'Save changes' }).click();
+			await expect.poll(async () => (await pizza(owner, group.id))[0]?.amount).toBe(4000);
+			expect(await serverDocuments(owner, group.id)).toHaveLength(1);
+
+			await first.goOnline();
+			await expect(first.page.getByTestId('connectivity-status')).toContainText('1 change');
+			await openResolution(first);
+			await first.page.getByRole('button', { name: 'Take theirs' }).click();
+			await expect(first.page.getByTestId('connectivity-status')).toHaveAttribute(
+				'data-mode',
+				'idle'
+			);
+			await expect(first.page.getByRole('button', { name: 'View 1 document' })).toBeVisible();
 		});
 
 		test('edit merges by hand and saves on top of theirs', async ({ device }) => {

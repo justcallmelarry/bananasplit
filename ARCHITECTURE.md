@@ -742,7 +742,8 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   (same id, caller and payload) as a no-op (docs/api.md), and an op marked `syncing` keeps its
   payload, so a send cut off by a crash is simply sent again.
 - **Resolving** (`resolveConflict`, one transaction): _Keep mine_ rebases the op on the server's
-  `rev` and requeues it; _Take theirs_ puts the server's expense in the mirror and drops the op;
+  `rev` and requeues it; _Take theirs_ puts the server's expense in the mirror, with the documents the 409 carried
+  (`theirsDocuments`, replacing the expense's rows as a set), and drops the op;
   _Edit_ opens the form (saving rebases as above); for a deleted expense _Restore as new expense_
   turns the edit into a create under a new id, and _Discard_ removes the op. The conflict dialog
   (`ConflictDialog`, rows from `conflictRows`) shows both versions side by side with differing

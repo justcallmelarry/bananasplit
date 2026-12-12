@@ -76,8 +76,13 @@ export function resolveConflict(
 			const { conflict } = op;
 
 			if (resolution.kind === 'take-theirs') {
-				if (conflict.kind === 'stale') await db.expenses.put(conflict.theirs);
-				else {
+				if (conflict.kind === 'stale') {
+					await db.expenses.put(conflict.theirs);
+					if (conflict.theirsDocuments) {
+						await db.documents.where('expense').equals(op.expense).delete();
+						await db.documents.bulkPut(conflict.theirsDocuments);
+					}
+				} else {
 					await db.expenses.delete(op.expense);
 					await db.documents.where('expense').equals(op.expense).delete();
 				}

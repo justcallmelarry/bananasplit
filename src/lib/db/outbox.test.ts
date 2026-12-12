@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ExpenseFormValues } from '../schemas.js';
 import type { NewOp } from '../outbox/types.js';
 import { MirrorDb } from './database.js';
-import type { ExpenseRow } from './types.js';
+import type { DocumentRow, ExpenseRow } from './types.js';
 import { enqueueOp, listOps, patchOp, removeOp, resolveConflict, retryOp } from './outbox.js';
 
 const dbs: MirrorDb[] = [];
@@ -136,6 +136,31 @@ describe('resolving', () => {
 		await resolveConflict(db, seq, { kind: 'take-theirs' });
 		expect(await listOps(db)).toEqual([]);
 		expect((await db.expenses.get('e1'))?.title).toBe('Theirs');
+	});
+
+	it("takes theirs with the server's documents, replacing the expense's rows as a set", async () => {
+		const db = open();
+		const row = (id: string, expense: string) =>
+			({ id, group: 'g1', expense, file: `${id}.png` }) as unknown as DocumentRow;
+		await db.documents.bulkPut([row('old1', 'e1'), row('old2', 'e1'), row('other', 'e2')]);
+		const seq = await conflicted(db, 'update', {
+			kind: 'stale',
+			theirs,
+			theirsDocuments: [row('new1', 'e1'), row('old2', 'e1')]
+		});
+		await resolveConflict(db, seq, { kind: 'take-theirs' });
+		expect(
+			(await db.documents.where('expense').equals('e1').toArray()).map((d) => d.id).sort()
+		).toEqual(['new1', 'old2']);
+		expect(await db.documents.get('other')).toBeDefined();
+	});
+
+	it('leaves the documents alone when the conflict did not keep any', async () => {
+		const db = open();
+		await db.documents.put({ id: 'd1', group: 'g1', expense: 'e1', file: 'd1.png' } as DocumentRow);
+		const seq = await conflicted(db, 'update', { kind: 'stale', theirs });
+		await resolveConflict(db, seq, { kind: 'take-theirs' });
+		expect(await db.documents.get('d1')).toBeDefined();
 	});
 
 	it('takes theirs for a deleted expense by removing it locally', async () => {

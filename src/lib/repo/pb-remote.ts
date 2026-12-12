@@ -57,7 +57,9 @@ function asConflict(err: unknown): unknown {
 	const code = (field: string) => (data[field] as { code?: string } | undefined)?.code;
 	if (code('baseRev') === 'stale') {
 		const current = err.response?.current as RecordModel | undefined;
-		return new RemoteConflictError('stale', current ? expenseRow(current) : null);
+		return current
+			? new RemoteConflictError('stale', expenseRow(current), written(current).documents)
+			: new RemoteConflictError('stale', null);
 	}
 	if (code('expense') === 'deleted' || code('id') === 'deleted') {
 		return new RemoteConflictError('deleted', null);

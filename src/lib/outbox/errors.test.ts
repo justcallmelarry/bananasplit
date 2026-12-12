@@ -1,6 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
-import type { ExpenseRow } from '../db/types.js';
+import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
 import { classifyAttemptError } from './errors.js';
 import { retryDelay, RETRY_BASE_MS, RETRY_MAX_MS } from './retry.js';
@@ -81,6 +81,14 @@ describe('classifyAttemptError', () => {
 		expect(classifyAttemptError(new RemoteConflictError('stale', theirs), 'delete')).toMatchObject({
 			kind: 'conflict'
 		});
+	});
+
+	it("keeps the server's documents in a stale conflict", () => {
+		const theirs = { id: 'e1', rev: 5 } as ExpenseRow;
+		const documents = [{ id: 'd1', expense: 'e1' }] as DocumentRow[];
+		expect(
+			classifyAttemptError(new RemoteConflictError('stale', theirs, documents), 'update')
+		).toMatchObject({ conflict: { kind: 'stale', theirs, theirsDocuments: documents } });
 	});
 
 	it('treats a deleted expense as finished work for a create or a delete', () => {

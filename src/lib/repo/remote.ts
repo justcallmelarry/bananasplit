@@ -21,7 +21,9 @@ import type { UploadRefusal } from '../documents/upload-problem.js';
 export class RemoteConflictError extends Error {
 	constructor(
 		readonly kind: 'stale' | 'deleted' | 'taken',
-		readonly current: ExpenseRow | null
+		readonly current: ExpenseRow | null,
+		/** The documents `current` has on the server. */
+		readonly currentDocuments: DocumentRow[] = []
 	) {
 		super(`Expense write conflict: ${kind}`);
 		this.name = 'RemoteConflictError';
