@@ -2,8 +2,48 @@ name: E2E
 
 on:
   push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'hooks/**'
+      - 'migrations/**'
+      - 'e2e/**'
+      - 'static/**'
+      - 'scripts/e2e.sh'
+      - 'Dockerfile'
+      - 'docker-entrypoint.sh'
+      - 'compose.e2e.yaml'
+      - 'playwright.config.ts'
+      - 'svelte.config.js'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.pb-version'
+      - '.github/workflows/e2e.yml'
     tags: ['v*']
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'hooks/**'
+      - 'migrations/**'
+      - 'e2e/**'
+      - 'static/**'
+      - 'scripts/e2e.sh'
+      - 'Dockerfile'
+      - 'docker-entrypoint.sh'
+      - 'compose.e2e.yaml'
+      - 'playwright.config.ts'
+      - 'svelte.config.js'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.pb-version'
+      - '.github/workflows/e2e.yml'
   workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
@@ -20,7 +60,18 @@ jobs:
           cache: npm
       - uses: docker/setup-buildx-action@v4.4.1
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(npm ls @playwright/test --depth=0 --json | jq -r '.dependencies["@playwright/test"].version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6.1.0
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Playwright against the production image (compose.e2e.yaml)
         run: npm run e2e
         env:

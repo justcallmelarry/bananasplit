@@ -1739,8 +1739,17 @@ button usage, touch targets, motion and brand assets. The rules that apply every
 - `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
   amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
-- `e2e.yml` (manual, `v*` tags): `npm run e2e`, the Playwright suite against the production image
-  through `compose.e2e.yaml`; `test-results/` is uploaded when it fails.
+- `e2e.yml` (pushes to main and PRs that touch `src/`, `hooks/`, `migrations/`, `e2e/`, `static/`,
+  the Dockerfile, `compose.e2e.yaml`, the Playwright, Svelte or Vite config, `package*.json` or
+  `.pb-version`; `v*` tags; manual): `npm run e2e`, the Playwright suite against the production image
+  through `compose.e2e.yaml` (the `cron` project still runs alone after `app` and `offline`, which
+  the Playwright config orders). A newer push to the same ref cancels a running one, tags never
+  are. The Chromium download is cached by Playwright version; `test-results/` is uploaded when it
+  fails. Locally the suite takes about 2.5 minutes with 4 workers; CI uses 2 and builds the image
+  first, so expect roughly twice that plus the build (not yet measured on a runner, check the first
+  runs and tune the worker count). A path-filtered workflow reports nothing for PRs that skip it,
+  so it cannot be a required check as it is; if it should be, drop the filter and gate the steps
+  instead.
 - `nightly.yml`: the split engine against the oracle at full volume (`SPLITS_ORACLE_RUNS=2000000`).
 - `pocketbase-bump.yml` (weekly, manual with a `dry_run` input):
   - reads the release feed `ganigeorgiev.com/meta/pocketbase/pocketbase/releases.atom` through
