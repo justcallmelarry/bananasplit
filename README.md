@@ -10,7 +10,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **Groups** with participants, invite links and QR codes, member management, ownership transfer,
   an information page for notes, and scheduled group deletion with a grace period (opt-in).
 - **Expenses** with four split modes (evenly, by shares, by percentage, by amount), reimbursements,
-  categories, notes, and search. Amounts are integer minor units, and the split is exact and
+  categories (suggested from what the group filed under similar titles before, on the device), notes,
+  and search. Amounts are integer minor units, and the split is exact and
   fair: see [docs/splits.md](docs/splits.md) for the guarantees and how they are tested.
 - **Recurring expenses**: daily, weekly, monthly or yearly, with active, paused and ended series. A
   server job creates the occurrences; resuming a paused series can skip the missed periods or
@@ -31,8 +32,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
   [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
-Planned and not built yet: import from Spliit, receipt and category
-suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
+Planned and not built yet: import from Spliit, receipt and AI
+category suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
 
 ## Quick start
 

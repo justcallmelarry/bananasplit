@@ -864,6 +864,20 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   (`clientRecordId` in `hooks/lib/expenses.js`; a taken id is a 409 with `id: taken`, which the
   form treats as "an earlier attempt already saved it"). The same id means the same tie-break, so
   the preview equals `expense_paid_for.amount` for every mode and participant count.
+- **Category suggestion (bananasplit#42)**: no AI, no server. `#lib/groups/category-suggestion.ts`
+  indexes the group's earlier categorised expenses (`history` prop, `store.expenses`; reimbursements
+  and uncategorised ones are not evidence) and, 400 ms after the title stops changing, suggests the
+  category they used for similar titles. Words are lower-cased and stripped of accents and bare
+  numbers; each is weighted by how rare it is in the group's history (`ln(1 + N / df)`, a word never
+  used counts for half a word seen once), earlier titles covering at least half of the typed
+  title's weight vote for their category, and one wins only with 1.5 times the votes of the next, so
+  a store the group files under two categories is left alone. A match must contain a word of four
+  letters or more that is not in over a quarter of a larger history, unless the whole title
+  matches, so filler like "for" never decides. The form fills the category and shows "Suggested
+  from earlier expenses" only while the user has not chosen one: picking any category (or "No
+  category") makes it theirs for good, an expense that already has a category is never touched, and
+  a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline.
+  Titles in scripts without spaces only match as a whole. The opt-in OpenAI version is bananasplit#90.
 - Switching the split mode, or changing who is included, reseeds the typed shares
   (`changeSplitMode`, `setIncluded`): one share each, an exact 100 % (`evenPercentages`), or the
   even split of the amount in BY_AMOUNT. The running "total" or "left to assign" line comes from

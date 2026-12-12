@@ -1,0 +1,91 @@
+/** An earlier expense as far as the suggestion is concerned. */
+export type HistoryExpense = {
+	title: string;
+	/** The category id, `''` for none. */
+	category: string;
+	is_reimbursement: boolean;
+};
+
+export type CategorySuggestion = { categoryId: string; votes: number };
+
+export type CategoryIndex = {
+	entries: readonly { words: ReadonlySet<string>; category: string }[];
+	/** In how many of the entries each word occurs. */
+	frequency: ReadonlyMap<string, number>;
+};
+
+/** How much of the typed title, by weight, an earlier title has to share to count as evidence. */
+const MIN_COVERAGE = 0.5;
+/** The winning category needs this many times the votes of the next one. */
+const MARGIN = 1.5;
+/** In a group with more earlier expenses than this, a word in over a quarter of them says little. */
+const SMALL_HISTORY = 8;
+const COMMON_SHARE = 0.25;
+const MIN_TITLE_LENGTH = 3;
+/** Shorter words ("for", "the", "at") are too often filler to carry a match on their own. */
+const MIN_WORD_LENGTH = 4;
+
+/** The words of a title: lower case, no accents, letters and digits only, no bare numbers. */
+export function titleWords(title: string): Set<string> {
+	const words = title
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.toLowerCase()
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter((word) => word.length >= 2 && !/^\p{N}+$/u.test(word));
+	return new Set(words);
+}
+
+/** Indexes the categorised expenses of a group; reimbursements and uncategorised ones are skipped. */
+export function buildCategoryIndex(history: readonly HistoryExpense[]): CategoryIndex {
+	const entries: { words: Set<string>; category: string }[] = [];
+	const frequency = new Map<string, number>();
+	for (const expense of history) {
+		if (expense.is_reimbursement || expense.category === '') continue;
+		const words = titleWords(expense.title);
+		if (words.size === 0) continue;
+		entries.push({ words, category: expense.category });
+		for (const word of words) frequency.set(word, (frequency.get(word) ?? 0) + 1);
+	}
+	return { entries, frequency };
+}
+
+/**
+ * The category the group used for expenses titled like `title`, or null when the history does not
+ * say clearly. Earlier titles that share most of the typed title's words (rare words count for
+ * more than common ones) vote for their category, and a category is suggested only when it
+ * clearly beats the others and the shared words include one that is not everywhere.
+ */
+export function suggestCategory(index: CategoryIndex, title: string): CategorySuggestion | null {
+	const typed = titleWords(title);
+	const total = index.entries.length;
+	if (title.trim().length < MIN_TITLE_LENGTH || typed.size === 0 || total === 0) return null;
+
+	// A word the group has never used (a new place, a name) counts for half a word seen once.
+	const weight = (word: string) => {
+		const seen = index.frequency.get(word);
+		return seen ? Math.log(1 + total / seen) : Math.log(1 + total) / 2;
+	};
+	const typedWeight = [...typed].reduce((sum, word) => sum + weight(word), 0);
+	const distinctive = (word: string) =>
+		word.length >= MIN_WORD_LENGTH &&
+		(total <= SMALL_HISTORY || (index.frequency.get(word) ?? 0) / total <= COMMON_SHARE);
+
+	const votes = new Map<string, number>();
+	const counts = new Map<string, number>();
+	for (const { words, category } of index.entries) {
+		const shared = [...typed].filter((word) => words.has(word));
+		if (shared.length === 0) continue;
+		const coverage = shared.reduce((sum, word) => sum + weight(word), 0) / typedWeight;
+		if (coverage < MIN_COVERAGE) continue;
+		if (coverage < 1 && !shared.some(distinctive)) continue;
+		votes.set(category, (votes.get(category) ?? 0) + coverage);
+		counts.set(category, (counts.get(category) ?? 0) + 1);
+	}
+
+	const ranked = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+	if (ranked.length === 0) return null;
+	const [best, runnerUp] = ranked;
+	if (runnerUp && best[1] < runnerUp[1] * MARGIN) return null;
+	return { categoryId: best[0], votes: counts.get(best[0]) ?? 0 };
+}

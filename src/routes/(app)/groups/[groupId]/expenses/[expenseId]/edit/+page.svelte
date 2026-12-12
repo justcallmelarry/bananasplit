@@ -100,6 +100,7 @@
 				{currency}
 				participants={store.participants}
 				categories={repo.groups.categories}
+				history={store.expenses}
 				submitLabel={m('Expenses.ActiveUserModal.save')}
 				cancelHref={listHref}
 				externalReference={expense.external_id

@@ -87,6 +87,7 @@
 		{currency}
 		participants={store.participants}
 		categories={repo.groups.categories}
+		history={store.expenses}
 		submitLabel={m('CreatePage.save')}
 		cancelHref={listHref}
 		onsubmit={submit}

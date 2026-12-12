@@ -18,7 +18,7 @@
 
 <script lang="ts">
 	import { ChevronDown, Copy } from '@lucide/svelte';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import ExpenseDocumentsInput from '#lib/components/documents/expense-documents-input.svelte';
@@ -40,6 +40,11 @@
 	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftInput, withForeignCauses, type ExpenseDraft } from '#lib/groups/expense-draft.js';
+	import {
+		buildCategoryIndex,
+		suggestCategory,
+		type HistoryExpense
+	} from '#lib/groups/category-suggestion.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
@@ -56,6 +61,7 @@
 		currency,
 		participants,
 		categories,
+		history = [],
 		submitLabel,
 		cancelHref,
 		externalReference,
@@ -71,6 +77,8 @@
 		currency: Currency;
 		participants: readonly { id: string; name: string }[];
 		categories: readonly CategoryRow[];
+		/** The group's earlier expenses, which the category suggestion learns from. */
+		history?: readonly HistoryExpense[];
 		submitLabel: string;
 		cancelHref: string;
 		externalReference?: { source: string; id: string } | null;
@@ -79,6 +87,7 @@
 	} = $props();
 
 	const NONE = '__none__';
+	const SUGGEST_DELAY_MS = 400;
 
 	async function copyExternalId(id: string) {
 		try {
@@ -99,6 +108,10 @@
 	let rateSource = $state<RateSource | null>(null);
 	let confirmDelete = $state(false);
 	let form = $state<HTMLFormElement | null>(null);
+	// A category the user picked is never replaced; one that was suggested follows the title.
+	let categoryChosen = $state(untrack(() => initial.category !== ''));
+	let categorySuggested = $state(false);
+	let suggestTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const context = $derived({ currency, formatLocale: formatPrefs.formatLocale });
 	const schema = $derived(expenseFormSchema(context));
@@ -109,12 +122,40 @@
 			(category) => category.grouping
 		)
 	);
+	const categoryIndex = $derived(buildCategoryIndex(history));
 	const categoryName = $derived(categories.find((c) => c.id === draft.category)?.name);
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
 	const next = $derived(
 		draft.recurrenceRule === 'NONE' ? null : nextOccurrence(draft.expenseDate, draft.recurrenceRule)
 	);
+
+	function onTitleInput() {
+		if (categoryChosen) return;
+		clearTimeout(suggestTimer);
+		suggestTimer = setTimeout(suggestFromHistory, SUGGEST_DELAY_MS);
+	}
+
+	function suggestFromHistory() {
+		if (categoryChosen) return;
+		const hit = suggestCategory(categoryIndex, draft.title);
+		if (hit) {
+			draft.category = hit.categoryId;
+			categorySuggested = true;
+		} else if (categorySuggested) {
+			draft.category = '';
+			categorySuggested = false;
+		}
+	}
+
+	function chooseCategory(value: string) {
+		clearTimeout(suggestTimer);
+		categoryChosen = true;
+		categorySuggested = false;
+		draft.category = value === NONE ? '' : value;
+	}
+
+	onDestroy(() => clearTimeout(suggestTimer));
 
 	function message(path: string): string | undefined {
 		const key = errors[path];
@@ -202,6 +243,7 @@
 			<Input
 				{id}
 				bind:value={draft.title}
+				oninput={onTitleInput}
 				placeholder={m('ExpenseForm.titlePlaceholder')}
 				autocomplete="off"
 				aria-invalid={invalid}
@@ -254,14 +296,11 @@
 		<FormField
 			id="expense-category"
 			label={m('ExpenseForm.categoryField.label')}
+			description={categorySuggested ? m('ExpenseForm.categoryField.suggested') : undefined}
 			error={message('category')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				<Select.Root
-					type="single"
-					value={draft.category || NONE}
-					onValueChange={(value) => (draft.category = value === NONE ? '' : value)}
-				>
+				<Select.Root type="single" value={draft.category || NONE} onValueChange={chooseCategory}>
 					<Select.Trigger {id} class="w-full" aria-invalid={invalid} aria-describedby={describedBy}>
 						{categoryName ?? m('ExpenseForm.noCategory')}
 					</Select.Trigger>
@@ -279,7 +318,6 @@
 				</Select.Root>
 			{/snippet}
 		</FormField>
-		<!-- Slot: "Suggest category" from the title (bananasplit#42). -->
 
 		<FormField
 			id="expense-paid-by"
