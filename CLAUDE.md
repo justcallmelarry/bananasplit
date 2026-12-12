@@ -76,6 +76,12 @@ current when your task changes any of them.
   fixture for each person, and never sleep. `e2e/offline/` is the offline project (`device`
   fixture, see ARCHITECTURE.md); `npm run e2e -- --project=offline` runs just that.
 - `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
+- `npm run seed`: demo users (`alice@example.com`, `bob@example.com`, `carol@example.com`, password
+  `demo-password-123`), five groups and about sixty expenses through the real routes, for a running
+  app (`scripts/dev.sh` or `docker compose up`). Needs `SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD`
+  (`.env` is read); `PB_URL` defaults to `http://127.0.0.1:8090`. Idempotent through the keyed create
+  (`externalSource: 'seed'`); `npm run seed:reset` removes only the demo users and the groups they
+  own; `npm run seed -- --large` adds a 600-expense group. Tested by `tests/integration/seed.test.ts`.
 - Superuser for local dev:
 
   ```sh

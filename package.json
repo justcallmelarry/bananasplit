@@ -31,7 +31,9 @@
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs",
 		"i18n:check": "node scripts/i18n-check.mjs",
-		"lint:openapi": "node scripts/lint-openapi.mjs"
+		"lint:openapi": "node scripts/lint-openapi.mjs",
+		"seed": "node --env-file-if-exists=.env scripts/seed.ts",
+		"seed:reset": "node --env-file-if-exists=.env scripts/seed.ts --reset"
 	},
 	"devDependencies": {
 		"@apidevtools/swagger-parser": "^13.1.0",

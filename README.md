@@ -109,6 +109,15 @@ Open <http://localhost:5173>. Create a superuser for the admin UI with
 `pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert EMAIL PASSWORD --dir=pocketbase/pb_data`.
 Without SMTP, verification mail cannot be sent; mark the user `verified` in the admin UI.
 
+Demo data: with a superuser (`SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD`, in `.env` or the shell) and
+the app running, `npm run seed` adds `alice@example.com`, `bob@example.com` and
+`carol@example.com` (password `demo-password-123`) with five groups of 2, 3, 7 and 20 people, about
+sixty expenses in every split mode, reimbursements, a second currency, recurring series that are
+active, paused and ended, and a group waiting for deletion. Run it again and nothing is duplicated;
+`npm run seed:reset` removes only the demo users and their groups; `npm run seed -- --large` adds a
+group with 600 expenses. `PB_URL` points it elsewhere than `http://127.0.0.1:8090`, for example at
+`docker compose up`.
+
 | Command                     | What it does                                                                                        |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
 | `npm run build`             | Static app into `build/`                                                                            |
@@ -120,6 +129,7 @@ Without SMTP, verification mail cannot be sent; mark the user `verified` in the 
 | `npm run i18n:check`        | Message keys, ICU syntax and arguments                                                              |
 | `npm run check:contrast`    | WCAG contrast of every colour token pair                                                            |
 | `npm run build:hooks`       | Rebuild the bundles shared by the app and the PocketBase hooks                                      |
+| `npm run seed`              | Demo users, groups and expenses in a running app (`seed:reset` removes them)                        |
 | `scripts/check-env-docs.sh` | Every environment variable the code reads is documented                                             |
 
 [CLAUDE.md](CLAUDE.md#commands) has the full list with the details, and
