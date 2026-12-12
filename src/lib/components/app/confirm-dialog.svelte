@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { buttonVariants } from '#lib/components/ui/button/index.js';
@@ -15,7 +16,8 @@
 		confirmLabel,
 		cancelLabel,
 		variant = 'destructive',
-		onConfirm
+		onConfirm,
+		children
 	}: {
 		open?: boolean;
 		title: string;
@@ -25,6 +27,8 @@
 		/** `default` for a confirmation that does not destroy anything. */
 		variant?: 'destructive' | 'default';
 		onConfirm: () => unknown | Promise<unknown>;
+		/** Extra inputs between the text and the buttons. */
+		children?: Snippet;
 	} = $props();
 
 	let busy = $state(false);
@@ -51,6 +55,7 @@
 			<AlertDialog.Title>{title}</AlertDialog.Title>
 			<AlertDialog.Description>{description}</AlertDialog.Description>
 		</AlertDialog.Header>
+		{@render children?.()}
 		{#if error}<InlineError message={error} />{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={busy}>{cancelLabel ?? m('Common.cancel')}</AlertDialog.Cancel>

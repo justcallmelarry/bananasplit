@@ -239,3 +239,98 @@ test.describe('a reimbursement in another currency', () => {
 		});
 	});
 });
+
+test.describe('settling up in another currency', () => {
+	test('the one-click Settle up can pay in another currency at the looked-up rate', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
+		const id = (name: string) => group.participants.find((p) => p.name === name)!.id;
+		await createExpense(owner, group, {
+			title: 'Cabin',
+			amount: 3000,
+			paidBy: id('Ada'),
+			paidFor: [id('Ada'), id('Bo')]
+		});
+		const page = await as(owner);
+		const asked = await answerRates(page, found(0.0912));
+		await openGroup(page, group);
+		await page.getByRole('link', { name: 'Balances' }).click();
+		await page.getByTestId('suggestions').getByRole('button', { name: 'Settle up' }).click();
+
+		const dialog = page.getByRole('alertdialog');
+		await expect(dialog).toContainText('Bo paid Ada €15.00');
+		await dialog.getByLabel('Pay in another currency').check();
+		await dialog.getByRole('combobox', { name: 'Currency' }).click();
+		await page.getByRole('option', { name: /^SEK / }).click();
+		await expect(dialog.getByLabel('Exchange rate')).toHaveValue('0.0912');
+		expect(asked.at(-1)!.searchParams.get('base')).toBe('SEK');
+		await expect(dialog.getByRole('textbox', { name: 'Amount to pay in SEK' })).toHaveValue(
+			'164.47'
+		);
+
+		await dialog.getByRole('button', { name: 'Settle up' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.getByTestId('settled')).toBeVisible();
+
+		await expect
+			.poll(
+				async () => (await serverExpenses(owner, group.id)).filter((e) => e.is_reimbursement).length
+			)
+			.toBe(1);
+		const paid = (await serverExpenses(owner, group.id)).find((e) => e.is_reimbursement)!;
+		expect(paid).toMatchObject({
+			amount: 1500,
+			original_amount: 16447,
+			original_currency: 'SEK',
+			conversion_rate: 0.0912,
+			paid_by: id('Bo')
+		});
+	});
+
+	test('without a rate it asks for one, and still records in the group currency when left alone', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
+		const id = (name: string) => group.participants.find((p) => p.name === name)!.id;
+		await createExpense(owner, group, {
+			title: 'Cabin',
+			amount: 3000,
+			paidBy: id('Ada'),
+			paidFor: [id('Ada'), id('Bo')]
+		});
+		const page = await as(owner);
+		await answerRates(page, { status: 200, body: [] });
+		await openGroup(page, group);
+		await page.getByRole('link', { name: 'Balances' }).click();
+		await page.getByTestId('suggestions').getByRole('button', { name: 'Settle up' }).click();
+
+		const dialog = page.getByRole('alertdialog');
+		await dialog.getByLabel('Pay in another currency').check();
+		await dialog.getByRole('combobox', { name: 'Currency' }).click();
+		await page.getByRole('option', { name: /^SEK / }).click();
+		await expect(dialog.getByTestId('rate-status')).toContainText('no rate for this date');
+		await dialog.getByRole('button', { name: 'Settle up' }).click();
+		await expect(dialog).toContainText('This payment could not be recorded.');
+		await expect(dialog.getByLabel('Exchange rate')).toHaveAttribute('aria-invalid', 'true');
+
+		await dialog.getByLabel('Exchange rate').fill('0.1');
+		await expect(dialog.getByRole('textbox', { name: 'Amount to pay in SEK' })).toHaveValue(
+			'150.00'
+		);
+		await dialog.getByLabel('Pay in another currency').uncheck();
+		await dialog.getByRole('button', { name: 'Settle up' }).click();
+		await expect(dialog).toBeHidden();
+		await expect
+			.poll(
+				async () => (await serverExpenses(owner, group.id)).filter((e) => e.is_reimbursement).length
+			)
+			.toBe(1);
+		expect((await serverExpenses(owner, group.id)).find((e) => e.is_reimbursement)).toMatchObject({
+			amount: 1500,
+			original_currency: ''
+		});
+	});
+});

@@ -928,7 +928,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   follows. An expense is typed in the other currency and the group amount (disabled) follows
   (`convertMinorToGroup`); a reimbursement keeps its group amount and the amount to transfer follows
   (`convertMinorToOriginal`), which is how a repayment in another currency is recorded (Balances,
-  Review, "Pay in another currency"). Nothing is recalculated until an input changes, so editing
+  Review or Settle up, "Pay in another currency"). Nothing is recalculated until an input changes, so editing
   an expense never rewrites a stored amount from a rounded rate.
 - **Lookup**: when a currency is chosen or the date changes, 300 ms later the form asks the route
   (`#lib/api/rates.ts`; a newer call cancels the older through the SDK's request key) and fills the
@@ -1065,7 +1065,11 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   members, and `reimbursementDraft` builds the form (title "Reimbursement", EVENLY, one payee).
 - **Settle up** confirms, then creates that same reimbursement through
   `GroupStore.createExpense` (after parsing with `expenseFormSchema`), so it also works offline. The
-  page notes "Includes N unsynced changes" while the group has changes waiting.
+  confirmation holds the same `foreign-currency.svelte` block as the form ("Pay in another
+  currency", bananasplit#78): the dialog's draft is the reimbursement draft, so the currency, the
+  looked-up (or typed, or offline-cached) rate and the amount to transfer behave exactly as in
+  Review and are saved as `original_amount`, `original_currency` and `conversion_rate`; left
+  unchecked it records in the group currency as before. The page notes "Includes N unsynced changes" while the group has changes waiting.
 
 ### Stats page (bananasplit#33)
 

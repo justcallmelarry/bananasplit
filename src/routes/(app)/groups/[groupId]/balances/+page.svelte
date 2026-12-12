@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { m } from '#lib/i18n/index.svelte.js';
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { ArrowRight, CircleCheck, Plus, Scale } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
@@ -8,15 +8,23 @@
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import UnsyncedNote from '#lib/components/app/unsynced-note.svelte';
 	import Money from '#lib/components/app/money.svelte';
+	import ForeignCurrency from '#lib/components/expenses/foreign-currency.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { balanceRows, reimbursementQuery } from '#lib/groups/balances-view.js';
-	import { draftInput, reimbursementDraft } from '#lib/groups/expense-draft.js';
+	import { fieldErrors } from '#lib/form-errors.js';
+	import {
+		draftInput,
+		reimbursementDraft,
+		withForeignCauses,
+		type ExpenseDraft
+	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { formatMoney } from '#lib/money.js';
+	import type { RateSource } from '#lib/rates/rate-cache.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 
 	const context = getGroupContext();
@@ -31,25 +39,45 @@
 
 	let confirmOpen = $state(false);
 	let pending = $state<Reimbursement | null>(null);
+	let draft = $state<ExpenseDraft | null>(null);
+	let rateSource = $state<RateSource | null>(null);
+	let errors = $state<Record<string, string>>({});
+
+	const formContext = $derived(
+		currency ? { currency, formatLocale: formatPrefs.formatLocale } : null
+	);
 
 	function settleUp(suggestion: Reimbursement) {
+		if (!formContext) return;
 		pending = suggestion;
-		confirmOpen = true;
-	}
-
-	async function record() {
-		if (!pending || !currency) return;
-		const formContext = { currency, formatLocale: formatPrefs.formatLocale };
-		const draft = reimbursementDraft({
-			...pending,
+		rateSource = null;
+		errors = {};
+		draft = reimbursementDraft({
+			...suggestion,
 			participants: store.participants,
 			today: todayDateOnly(),
 			title: m('ExpenseForm.reimbursement'),
 			context: formContext
 		});
+		confirmOpen = true;
+	}
+
+	function message(path: string): string | undefined {
+		const key = errors[path];
+		if (!key) return undefined;
+		return mTry(`ExpenseForm.errors.${key}`) ?? m('ExpenseForm.errors.invalid');
+	}
+
+	async function record() {
+		if (!draft || !formContext) return;
 		const values = expenseFormSchema(formContext).safeParse(draftInput(draft));
-		if (!values.success) throw new Error(m('BalancesPage.invalid'));
-		await store.createExpense(values.data);
+		if (!values.success) {
+			errors = withForeignCauses(draft, fieldErrors(values.error));
+			throw new Error(m('BalancesPage.invalid'));
+		}
+		await store.createExpense(values.data, undefined, {
+			rateSource: values.data.originalCurrency ? rateSource : null
+		});
 		toast.success(m('BalancesPage.recorded'));
 	}
 </script>
@@ -150,5 +178,9 @@
 			: ''}
 		confirmLabel={m('BalancesPage.settleUp')}
 		onConfirm={record}
-	/>
+	>
+		{#if draft}
+			<ForeignCurrency bind:draft bind:rateSource {currency} {message} />
+		{/if}
+	</ConfirmDialog>
 {/if}
