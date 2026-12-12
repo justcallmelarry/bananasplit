@@ -717,7 +717,9 @@ participant in the group with `user` cleared, so expenses and balances do not ch
 
 `leave`, `remove` and `transfer-ownership` each log one activity (`MEMBER_LEFT`; `MEMBER_REMOVED`
 and `OWNERSHIP_TRANSFERRED` with the other person's name in `data`), acting as the caller's
-participant; joining through an invite logs `MEMBER_JOINED`. `link` and `unlink` log nothing.
+participant; joining through an invite logs `MEMBER_JOINED`. `link` and `unlink` log
+`PARTICIPANT_LINKED` and `PARTICIPANT_UNLINKED` with the participant's name in `data`, and
+`invite/regenerate` logs `INVITE_REGENERATED`; a rejected call logs nothing.
 
 `link` takes an optional body `{ "userId": "…" }` (default: the caller). Errors:
 

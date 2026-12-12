@@ -1267,8 +1267,10 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `SCHEDULE_GROUP_DELETION` | `RESTORE_GROUP` | `RECURRING_CREATED` | `RECURRING_OCCURRENCE` |
   `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
   `EXPENSES_BATCH_CREATED` (reserved, nothing writes it) | `MEMBER_JOINED` | `MEMBER_LEFT` |
-  `MEMBER_REMOVED` | `OWNERSHIP_TRANSFERRED`; the same list is in `#lib/types.ts`),
-  `participant` (rel, no cascade), `expense` and `series` (plain ids, since those records can be
+  `MEMBER_REMOVED` | `OWNERSHIP_TRANSFERRED` | `PARTICIPANT_LINKED` | `PARTICIPANT_UNLINKED` |
+  `INVITE_REGENERATED`; the same list is in `#lib/types.ts`),
+  `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
+  `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text). Written server-side only.
 - **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
   (json `SplittingOptions`), `created`, `updated`. Unique (user, group). Only the user can read
@@ -1379,7 +1381,10 @@ participantGone`); deleting such a participant would cascade-delete expenses or 
     transfer logs one activity (`MEMBER_LEFT`, `MEMBER_REMOVED`, `OWNERSHIP_TRANSFERRED`), joining
     through an invite logs `MEMBER_JOINED` (not when an existing member claims a participant), and
     deleting an account logs the `MEMBER_LEFT` (and the `OWNERSHIP_TRANSFERRED` of a group it owned)
-    per group. Linking, unlinking and regenerating the invite are not logged.
+    per group. Linking and unlinking a participant log `PARTICIPANT_LINKED` and
+    `PARTICIPANT_UNLINKED` (the participant's name in `data`; a member unlinking themselves is
+    attributed to the participant they were), and a new invite link logs `INVITE_REGENERATED`
+    (bananasplit#77). Creating a group is not logged, as in Spliit.
 - Expense write routes (bananasplit#22, `hooks/expenses.pb.js`): `POST
 /api/bananasplit/groups/{groupId}/expenses`, `PUT` and `DELETE …/expenses/{expenseId}`.
   Verified members only; anyone else, an unknown group and an expense of another group get the

@@ -4,17 +4,20 @@
 		Activity,
 		Crown,
 		Hourglass,
+		Link,
 		LogOut,
 		Pause,
 		Pencil,
 		Play,
 		Plus,
+		RefreshCw,
 		Repeat,
 		Settings,
 		Square,
 		Timer,
 		Trash,
 		Undo2,
+		Unlink,
 		UserMinus,
 		UserPlus
 	} from '@lucide/svelte';
@@ -45,7 +48,10 @@
 		MEMBER_JOINED: UserPlus,
 		MEMBER_LEFT: LogOut,
 		MEMBER_REMOVED: UserMinus,
-		OWNERSHIP_TRANSFERRED: Crown
+		OWNERSHIP_TRANSFERRED: Crown,
+		PARTICIPANT_LINKED: Link,
+		PARTICIPANT_UNLINKED: Unlink,
+		INVITE_REGENERATED: RefreshCw
 	};
 
 	const locale = $derived(formatPrefs.formatLocale ?? 'en');

@@ -179,6 +179,65 @@ describe('every mutating route logs exactly one activity', () => {
 		});
 	});
 
+	it('linking, unlinking and a new invite link', async () => {
+		const s = await setup();
+		const link = (user: TestUser, participantId: string, body?: Record<string, unknown>) =>
+			post(user, `${base(s.group.id)}/participants/${participantId}/link`, body);
+		const unlink = (user: TestUser, participantId: string) =>
+			post(user, `${base(s.group.id)}/participants/${participantId}/unlink`);
+
+		const freed = await written(s.group.id, () => unlink(s.owner, s.mia.id));
+		expect(freed).toHaveLength(1);
+		expect(freed[0]).toMatchObject({
+			activity_type: 'PARTICIPANT_UNLINKED',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			data: 'Mia'
+		});
+
+		const placed = await written(s.group.id, () =>
+			link(s.owner, s.gus.id, { userId: s.member.user.id })
+		);
+		expect(placed).toHaveLength(1);
+		expect(placed[0]).toMatchObject({
+			activity_type: 'PARTICIPANT_LINKED',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			data: 'Gus'
+		});
+
+		const own = await written(s.group.id, () => unlink(s.member, s.gus.id));
+		expect(own).toHaveLength(1);
+		expect(own[0]).toMatchObject({
+			activity_type: 'PARTICIPANT_UNLINKED',
+			user: s.member.user.id,
+			participant: s.gus.id,
+			actor_name: 'Gus',
+			data: 'Gus'
+		});
+
+		const claimed = await written(s.group.id, () => link(s.member, s.mia.id));
+		expect(claimed).toHaveLength(1);
+		expect(claimed[0]).toMatchObject({
+			activity_type: 'PARTICIPANT_LINKED',
+			user: s.member.user.id,
+			participant: s.mia.id,
+			actor_name: 'Mia',
+			data: 'Mia'
+		});
+
+		const renewed = await written(s.group.id, () =>
+			post(s.owner, `${base(s.group.id)}/invite/regenerate`)
+		);
+		expect(renewed).toHaveLength(1);
+		expect(renewed[0]).toMatchObject({
+			activity_type: 'INVITE_REGENERATED',
+			user: s.owner.user.id,
+			participant: s.olive.id,
+			data: ''
+		});
+	});
+
 	it('rejected requests log nothing', async () => {
 		const s = await setup();
 		const stranger = await createUser();
@@ -188,6 +247,10 @@ describe('every mutating route logs exactly one activity', () => {
 				() =>
 					post(s.member, `${base(s.group.id)}/transfer-ownership`, { userId: s.member.user.id }),
 				() => post(s.owner, `${base(s.group.id)}/leave`),
+				() => post(s.member, `${base(s.group.id)}/invite/regenerate`),
+				() => post(s.member, `${base(s.group.id)}/participants/${s.olive.id}/unlink`),
+				() => post(s.member, `${base(s.group.id)}/participants/${s.mia.id}/link`),
+				() => post(stranger, `${base(s.group.id)}/invite/regenerate`),
 				() => post(stranger, `${base(s.group.id)}/leave`),
 				() => post(stranger, `${base(s.group.id)}/expenses`, s.expenseBody())
 			]) {

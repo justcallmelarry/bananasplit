@@ -8,7 +8,7 @@ import {
 	type TestGroup
 } from './api.js';
 import { expect, test } from './fixtures.js';
-import { openGroup } from './pages.js';
+import { memberAction, openGroup, openSettings } from './pages.js';
 
 async function openActivity(page: Page, group: TestGroup) {
 	await openGroup(page, group);
@@ -67,6 +67,24 @@ test.describe('activity', () => {
 		await expect(started).toContainText('Every month on the 5th');
 		await started.getByRole('link', { name: 'Recurring expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+	});
+
+	test('records a new invite link and the freeing of a participant', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name] });
+		const guest = await createUser();
+		await joinGroup(guest, group, 'Pat');
+
+		const page = await as(owner);
+		await openSettings(page, group);
+		await page.getByRole('button', { name: 'New link' }).click();
+		await page.getByRole('button', { name: 'Create new link' }).click();
+		await expect(page.getByText('New invite link created')).toBeVisible();
+		await memberAction(page, 'Pat', 'Unlink participant', 'Unlink');
+
+		await page.getByRole('link', { name: 'Activity' }).click();
+		await expect(entry(page, 'created a new invite link')).toContainText(owner.name);
+		await expect(entry(page, 'unlinked Pat from an account')).toContainText(owner.name);
 	});
 
 	test('a new group has an empty state', async ({ as }) => {

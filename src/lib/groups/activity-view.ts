@@ -42,10 +42,24 @@ const SENTENCES: Record<ActivityType, MessageKey> = {
 	MEMBER_JOINED: 'ActivityPage.sentences.MEMBER_JOINED',
 	MEMBER_LEFT: 'ActivityPage.sentences.MEMBER_LEFT',
 	MEMBER_REMOVED: 'ActivityPage.sentences.MEMBER_REMOVED',
-	OWNERSHIP_TRANSFERRED: 'ActivityPage.sentences.OWNERSHIP_TRANSFERRED'
+	OWNERSHIP_TRANSFERRED: 'ActivityPage.sentences.OWNERSHIP_TRANSFERRED',
+	PARTICIPANT_LINKED: 'ActivityPage.sentences.PARTICIPANT_LINKED',
+	PARTICIPANT_UNLINKED: 'ActivityPage.sentences.PARTICIPANT_UNLINKED',
+	INVITE_REGENERATED: 'ActivityPage.sentences.INVITE_REGENERATED'
 };
 
-const PERSON_TYPES: readonly ActivityType[] = ['MEMBER_REMOVED', 'OWNERSHIP_TRANSFERRED'];
+const PERSON_TYPES: readonly ActivityType[] = [
+	'MEMBER_REMOVED',
+	'OWNERSHIP_TRANSFERRED',
+	'PARTICIPANT_LINKED',
+	'PARTICIPANT_UNLINKED'
+];
+
+/** Types whose sentence reads differently when the actor did it to their own participant. */
+const SELF_SENTENCES: Partial<Record<ActivityType, MessageKey>> = {
+	PARTICIPANT_LINKED: 'ActivityPage.sentences.PARTICIPANT_LINKED_SELF',
+	PARTICIPANT_UNLINKED: 'ActivityPage.sentences.PARTICIPANT_UNLINKED_SELF'
+};
 
 /** PocketBase writes `2026-12-11 15:23:00.123Z`. */
 export const activityTime = (time: string) => new Date(time.replace(' ', 'T'));
@@ -108,7 +122,9 @@ export function activitySentence(entry: ActivityEntry, locale: string | undefine
 			? 'ActivityPage.sentences.SCHEDULE_GROUP_DELETION_ON'
 			: entry.type === 'EXPENSES_BATCH_CREATED' && batch === null
 				? 'ActivityPage.sentences.unknown'
-				: (SENTENCES[entry.type] ?? 'ActivityPage.sentences.unknown');
+				: entry.actor !== null && entry.actor === entry.person && SELF_SENTENCES[entry.type]
+					? SELF_SENTENCES[entry.type]!
+					: (SENTENCES[entry.type] ?? 'ActivityPage.sentences.unknown');
 	const text = m(key, {
 		actor: marker('actor'),
 		title: marker('title'),

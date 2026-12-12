@@ -35,6 +35,11 @@
 			"MEMBER_LEFT": "{actor} left the group",
 			"MEMBER_REMOVED": "{actor} removed {person} from the group",
 			"OWNERSHIP_TRANSFERRED": "{actor} made {person} the owner of the group",
+			"PARTICIPANT_LINKED": "{actor} linked {person} to an account",
+			"PARTICIPANT_LINKED_SELF": "{actor} linked their account to their name in the group",
+			"PARTICIPANT_UNLINKED": "{actor} unlinked {person} from an account",
+			"PARTICIPANT_UNLINKED_SELF": "{actor} unlinked their account from their name in the group",
+			"INVITE_REGENERATED": "{actor} created a new invite link; the old one no longer works",
 			"EXPENSES_BATCH_CREATED": "{actor} imported {count, plural, one {# expense} other {# expenses}} from {source}",
 			"unknown": "{actor} made a change"
 		}

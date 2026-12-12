@@ -145,6 +145,7 @@ function linkParticipant(app, group, callerId, participantId, body) {
 	}
 	participant.set('user', userId);
 	app.save(participant);
+	logMember(app, group, callerId, 'PARTICIPANT_LINKED', participant.getString('name'));
 }
 
 /** Frees a participant from its account; the member stays and picks (or is given) another. */
@@ -155,6 +156,19 @@ function unlinkParticipant(app, group, callerId, participantId) {
 	if (linked !== callerId) requireOwner(group, callerId);
 	participant.set('user', '');
 	app.save(participant);
+	const name = participant.getString('name');
+	if (linked === callerId) {
+		// Nobody is linked to the caller any more, so the row is attributed to the participant they were.
+		logActivity(app, {
+			groupId: group.id,
+			userId: callerId,
+			type: 'PARTICIPANT_UNLINKED',
+			participantId: participant.id,
+			data: name
+		});
+	} else {
+		logMember(app, group, callerId, 'PARTICIPANT_UNLINKED', name);
+	}
 }
 
 module.exports = {

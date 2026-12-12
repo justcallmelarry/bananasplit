@@ -127,15 +127,19 @@ routerAdd(
 		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
 		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
 		const { regenerateInviteKey } = require(`${__hooks}/lib/group-settings.js`);
+		const { logMember } = require(`${__hooks}/lib/members.js`);
 
 		requireVerified(e);
 		const found = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
 		if (found.getString('owner') !== e.auth.id) {
 			throw new ForbiddenError('Only the owner can create a new invite link.');
 		}
-		const inviteKey = transaction(e.app, (txApp) =>
-			regenerateInviteKey(txApp, txApp.findRecordById('groups', found.id))
-		);
+		const inviteKey = transaction(e.app, (txApp) => {
+			const group = txApp.findRecordById('groups', found.id);
+			const key = regenerateInviteKey(txApp, group);
+			logMember(txApp, group, e.auth.id, 'INVITE_REGENERATED');
+			return key;
+		});
 		return e.json(200, { inviteKey });
 	},
 	$apis.requireAuth('users')

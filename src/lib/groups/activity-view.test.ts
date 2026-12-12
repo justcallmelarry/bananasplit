@@ -115,6 +115,19 @@ describe('activitySentence', () => {
 		}
 	});
 
+	it('words linking differently when people do it to their own participant', () => {
+		const sentence = (type: 'PARTICIPANT_LINKED' | 'PARTICIPANT_UNLINKED', data: string) =>
+			text(activitySentence(build([activity({ activity_type: type, data })])[0], 'en-US'));
+		expect(sentence('PARTICIPANT_LINKED', 'Gus')).toBe('Mia linked Gus to an account');
+		expect(sentence('PARTICIPANT_LINKED', 'Mia')).toBe(
+			'Mia linked their account to their name in the group'
+		);
+		expect(sentence('PARTICIPANT_UNLINKED', 'Gus')).toBe('Mia unlinked Gus from an account');
+		expect(sentence('PARTICIPANT_UNLINKED', 'Mia')).toBe(
+			'Mia unlinked their account from their name in the group'
+		);
+	});
+
 	it('splits the names out so they can be styled or linked', () => {
 		const [entry] = build([activity({ expense: 'e1', data: 'Dinner' })]);
 		expect(activitySentence(entry, 'en-US')).toEqual([
