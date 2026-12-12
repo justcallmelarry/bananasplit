@@ -65,7 +65,8 @@ export function buildActivityEntries(input: {
 	return input.activities.map((row) => {
 		const found = row.series ? series.get(row.series) : undefined;
 		const lastDate = found ? (expenses.get(found.last_expense)?.expense_date ?? '') : '';
-		const actor = row.participant ? (names.get(row.participant) ?? null) : null;
+		const live = row.participant ? names.get(row.participant) : undefined;
+		const actor = live ?? (row.actor_name || null);
 		const person = PERSON_TYPES.includes(row.activity_type) ? row.data : '';
 		return {
 			id: row.id,

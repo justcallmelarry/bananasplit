@@ -310,6 +310,7 @@ describe('writes through the outbox', () => {
 			time: '2026-04-01 10:00:00.000Z',
 			activity_type: 'CREATE_EXPENSE',
 			participant: 'alice',
+			actor_name: '',
 			expense: 'x',
 			series: '',
 			data: 'Taxi'
@@ -672,6 +673,7 @@ describe('older activity entries', () => {
 			time: `2026-03-${String(1 + (i % 28)).padStart(2, '0')} 10:00:00.000Z`,
 			activity_type: 'CREATE_EXPENSE' as const,
 			participant: 'alice',
+			actor_name: '',
 			expense: '',
 			series: '',
 			data: `Entry ${i}`
@@ -731,6 +733,7 @@ describe('older activity entries', () => {
 			time: '2027-01-01 10:00:00.000Z',
 			activity_type: 'CREATE_EXPENSE',
 			participant: 'alice',
+			actor_name: '',
 			expense: '',
 			series: '',
 			data: 'New'

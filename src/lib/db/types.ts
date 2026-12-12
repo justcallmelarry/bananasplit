@@ -93,6 +93,8 @@ export type ActivityRow = {
 	time: string;
 	activity_type: ActivityType;
 	participant: string;
+	/** The actor's name when the row was written; still there after the participant is deleted. */
+	actor_name: string;
 	expense: string;
 	series: string;
 	data: string;

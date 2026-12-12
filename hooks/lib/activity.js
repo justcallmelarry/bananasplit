@@ -1,8 +1,34 @@
 /// <reference path="../../pocketbase/pb_data/types.d.ts" />
 
+const ACTOR_NAME_MAX = 255;
+
+/**
+ * Who did it, as a name the row keeps once the participant or the account is gone: the
+ * participant's, else the user's, else nothing (a system action).
+ */
+function actorName(app, participantId, userId) {
+	let name = '';
+	if (participantId) {
+		try {
+			name = app.findRecordById('participants', participantId).getString('name');
+		} catch (_) {
+			name = '';
+		}
+	}
+	if (!name && userId) {
+		try {
+			name = app.findRecordById('users', userId).getString('name');
+		} catch (_) {
+			name = '';
+		}
+	}
+	return name.slice(0, ACTOR_NAME_MAX);
+}
+
 /**
  * Appends a row to a group's activity log. `userId` is empty for system actions (the recurring
- * cron); `expenseId` and `seriesId` are plain ids so the row outlives the record.
+ * cron); `expenseId` and `seriesId` are plain ids so the row outlives the record. The actor's name
+ * is copied onto the row, so it still reads after the participant is deleted.
  */
 function logActivity(app, { groupId, userId, type, participantId, expenseId, seriesId, data }) {
 	const record = new Record(app.findCollectionByNameOrId('activities'));
@@ -10,6 +36,7 @@ function logActivity(app, { groupId, userId, type, participantId, expenseId, ser
 	record.set('user', userId || '');
 	record.set('activity_type', type);
 	record.set('participant', participantId || '');
+	record.set('actor_name', actorName(app, participantId, userId));
 	record.set('expense', expenseId || '');
 	record.set('series', seriesId || '');
 	record.set('data', data || '');

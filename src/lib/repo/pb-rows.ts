@@ -103,6 +103,7 @@ export const activityRow = (r: RecordModel): ActivityRow => ({
 	time: r.time,
 	activity_type: r.activity_type,
 	participant: r.participant ?? '',
+	actor_name: r.actor_name ?? '',
 	expense: r.expense ?? '',
 	series: r.series ?? '',
 	data: r.data ?? ''

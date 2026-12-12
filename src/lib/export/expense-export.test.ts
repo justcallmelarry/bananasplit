@@ -322,6 +322,7 @@ describe('buildJson', () => {
 						time: STAMP,
 						activity_type: 'CREATE_EXPENSE',
 						participant: 'Ada',
+						actor_name: '',
 						expense: 'e1',
 						series: '',
 						data: 'Dinner'

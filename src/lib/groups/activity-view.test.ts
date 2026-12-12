@@ -10,6 +10,7 @@ const activity = (fields: Partial<ActivityRow>): ActivityRow => ({
 	time: '2026-12-11 15:23:00.123Z',
 	activity_type: 'CREATE_EXPENSE',
 	participant: 'p1',
+	actor_name: '',
 	expense: '',
 	series: '',
 	data: '',
@@ -180,5 +181,29 @@ describe('activitySentence', () => {
 			/^Mia scheduled the group for deletion on /
 		);
 		expect(text(activitySentence(undated, 'en-US'))).toBe('Mia scheduled the group for deletion');
+	});
+});
+
+describe('who did it', () => {
+	const entry = (fields: Partial<ActivityRow>) =>
+		buildActivityEntries({
+			activities: [activity(fields)],
+			participants,
+			expenses: [],
+			series: []
+		})[0];
+
+	it('prefers the live participant name, so a rename shows', () => {
+		expect(entry({ participant: 'p1', actor_name: 'Old name' }).actor).toBe('Mia');
+	});
+
+	it('falls back to the name kept on the row once the participant is deleted', () => {
+		expect(entry({ participant: '', actor_name: 'Dee' }).actor).toBe('Dee');
+		expect(entry({ participant: 'gone', actor_name: 'Dee' }).actor).toBe('Dee');
+	});
+
+	it('has nobody only when neither is there', () => {
+		expect(entry({ participant: '', actor_name: '' }).actor).toBeNull();
+		expect(entry({ participant: 'gone', actor_name: '' }).actor).toBeNull();
 	});
 });

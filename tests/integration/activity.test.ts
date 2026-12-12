@@ -218,6 +218,53 @@ describe('every mutating route logs exactly one activity', () => {
 	});
 });
 
+describe('the actor of an entry (bananasplit#76)', () => {
+	it('keeps the name on the row after the participant is deleted', async () => {
+		const s = await setup();
+		const created = await post(s.member, `${base(s.group.id)}/expenses`, s.expenseBody());
+		await s.owner.pb.send(`${base(s.group.id)}/expenses/${created.id}`, { method: 'DELETE' });
+		await post(s.owner, `${base(s.group.id)}/members/${s.member.user.id}/remove`);
+
+		const [before] = await logOf(s.group.id).then((rows) =>
+			rows.filter((row) => row.activity_type === 'CREATE_EXPENSE')
+		);
+		expect(before).toMatchObject({ participant: s.mia.id, actor_name: 'Mia' });
+
+		await s.owner.pb.send(base(s.group.id), {
+			method: 'PUT',
+			body: {
+				name: 'Trip',
+				information: '',
+				currency: '€',
+				currencyCode: 'EUR',
+				participants: [s.olive, s.gus].map((p) => ({ id: p.id, name: p.name }))
+			}
+		});
+
+		const rows = await logOf(s.group.id);
+		const hers = rows.filter((row) => row.activity_type === 'CREATE_EXPENSE');
+		expect(hers).toHaveLength(1);
+		expect(hers[0]).toMatchObject({ participant: '', actor_name: 'Mia' });
+		const removal = rows.find((row) => row.activity_type === 'MEMBER_REMOVED')!;
+		expect(removal).toMatchObject({ participant: s.olive.id, actor_name: 'Olive' });
+	});
+
+	it('names a system action nobody', async () => {
+		const s = await setup();
+		await post(s.owner, `${base(s.group.id)}/expenses`, {
+			...s.expenseBody({ title: 'Rent', expenseDate: '2020-01-01' }),
+			recurrence: { rule: 'MONTHLY' }
+		});
+		const admin = await adminClient();
+		await admin.crons.run('materializeRecurring');
+		const automatic = (await logOf(s.group.id)).filter(
+			(row) => row.activity_type === 'RECURRING_OCCURRENCE'
+		);
+		expect(automatic.length).toBeGreaterThan(0);
+		for (const row of automatic) expect(row).toMatchObject({ user: '', actor_name: '' });
+	});
+});
+
 describe('the log itself', () => {
 	it('is readable by members only and cannot be written by anyone through the API', async () => {
 		const s = await setup();

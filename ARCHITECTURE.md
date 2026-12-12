@@ -1114,9 +1114,17 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   the end of the list shows "Older entries need a connection" / "Couldn't load older entries" with
   Try again, and a page that waited for a connection loads when it returns.
 - `#lib/groups/activity-view.ts`: `buildActivityEntries` joins each row with the participant that
-  acted (none when it is gone: "Someone"), whether its expense and series still exist (the title
+  acted (the live name, so a rename shows; else the `actor_name` the row kept when it was written,
+  so a participant who was deleted still reads by name; "Someone" only when neither exists, as for
+  rows older than #76 whose participant was already gone), whether its expense and series still exist (the title
   links only while the expense does), and a series' cadence. `RECURRING_OCCURRENCE` has no actor
   and shows an "Automatic" chip.
+- `activities.actor_name` (bananasplit#76, migration `1797500000`) is copied by `logActivity` from
+  the participant, else the user's name, else empty (system actions). `participant` clears when the
+  participant is deleted, and a client cannot read other users' names, hence the copy. The
+  migration backfills rows from their participant's current name; it deliberately does not use an
+  account name for rows whose participant is already gone, because that is not the name the group
+  knew the person by.
 - Every type has one ICU sentence under `ActivityPage.sentences` with the arguments `actor`,
   `title`, `person` and `date`. `activitySentence` hands the message markers instead of the
   names and splits the result back into parts, so the page can bold people and link the title
