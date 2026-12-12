@@ -957,7 +957,15 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   [Offline documents and rates](#offline-documents-and-rates-bananasplit60)).
 - Viewing: files are protected, so an image needs a file token (`#lib/documents/file-token.ts`
   keeps one and renews it shortly before it expires); `DocumentImage` retries once with a fresh
-  token when an image fails. Thumbnails use PocketBase's `100x100`; the viewer shows the original.
+  token when an image fails. Thumbnails use PocketBase's `256x256` (the field also keeps `100x100`
+  for older clients, `1797700000_document_thumbs.js` added the larger one, sharp on dense screens);
+  the viewer shows the original and steps with its buttons, the arrow keys (mirrored in RTL) or a
+  horizontal swipe (`swipeStep` in `#lib/documents/swipe.ts`, pointer events on the picture, vertical
+  scrolling left alone). The paperclip on an expense row opens the same viewer from the list; it
+  sits beside the row's link, not inside it (`ListRow` `action`).
+- Uploads go through `XMLHttpRequest` in `uploadDocument` because `fetch` reports no upload
+  progress; the tile shows the share sent and a cancel button (`UploadCancelled`, not reported as a
+  failure). Pictures stashed for the outbox have no progress, they are only written locally.
   Blobs of documents the server has are not mirrored offline; offline their thumbnail shows a
   placeholder. Pictures still waiting on the device are shown from the copy kept there.
 - Expense writes answer with the documents expanded, and the outbox stores them in the mirror with
@@ -1258,7 +1266,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   guaranteed by the write route and checked by the integrity job.
 - **`expense_documents`**: `group` (cascade), `expense` (optional until the expense route attaches
   it; cascade), `file` (one protected image: jpeg/png/webp/gif/heic/heif, <= 10 MB, thumb
-  `100x100`), `width`, `height`, `created`, `updated`. Members may upload unattached documents and
+  `100x100` and `256x256`), `width`, `height`, `created`, `updated`. Members may upload unattached documents and
   delete them while `expense` is empty; nothing else is client-writable.
 - **`recurring_series`** (replaces Spliit's `RecurringExpenseLink`): `group` (cascade), `rule`
   (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),

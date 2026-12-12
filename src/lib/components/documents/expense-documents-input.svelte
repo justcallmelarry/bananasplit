@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Camera, ImagePlus, X } from '@lucide/svelte';
 	import { onDestroy, untrack } from 'svelte';
-	import { deleteDocument, uploadDocument } from '#lib/api/documents.js';
+	import { deleteDocument, UploadCancelled, uploadDocument } from '#lib/api/documents.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -39,7 +39,7 @@
 		busy?: boolean;
 	} = $props();
 
-	type Upload = { key: number; name: string };
+	type Upload = { key: number; name: string; fraction: number | null; controller: AbortController };
 
 	type Shown = { file: string; fresh: boolean; pending: boolean };
 	let files = $state<Record<string, Shown>>(
@@ -70,12 +70,17 @@
 		busy = uploads.length > 0;
 	});
 
-	async function addOne(file: File, key: number) {
+	async function addOne(file: File, upload: Upload) {
 		try {
 			const image = await prepareImage(file);
+			if (upload.controller.signal.aborted) return;
 			if (connectivity.online) {
 				try {
-					const stored = await uploadDocument(groupId, image);
+					upload.fraction = 0;
+					const stored = await uploadDocument(groupId, image, {
+						signal: upload.controller.signal,
+						onProgress: (fraction) => (upload.fraction = fraction)
+					});
 					files[stored.id] = { file: stored.file, fresh: true, pending: false };
 					ids = [...ids, stored.id];
 					return;
@@ -87,11 +92,17 @@
 			files[id] = { file: '', fresh: true, pending: true };
 			ids = [...ids, id];
 		} catch (err) {
+			if (err instanceof UploadCancelled) return;
 			const problem = err instanceof DocumentError ? err.problem : 'uploadFailed';
 			problems.push(m(`ExpenseDocuments.errors.${problem}`, { name: file.name }));
 		} finally {
-			uploads = uploads.filter((u) => u.key !== key);
+			uploads = uploads.filter((u) => u.key !== upload.key);
 		}
+	}
+
+	function cancel(upload: Upload) {
+		upload.controller.abort();
+		uploads = uploads.filter((u) => u.key !== upload.key);
 	}
 
 	async function add(picked: Iterable<File>) {
@@ -101,9 +112,20 @@
 		const room = Math.max(0, EXPENSE_DOCUMENTS_MAX - ids.length - uploads.length);
 		if (list.length > room)
 			problems.push(m('ExpenseDocuments.full', { max: EXPENSE_DOCUMENTS_MAX }));
-		const entries = list.slice(0, room).map((file) => ({ file, key: ++counter }));
-		uploads.push(...entries.map(({ file, key }) => ({ key, name: file.name })));
-		for (const { file, key } of entries) await addOne(file, key);
+		const chosen = list.slice(0, room);
+		uploads.push(
+			...chosen.map((file) => ({
+				key: ++counter,
+				name: file.name,
+				fraction: null,
+				controller: new AbortController()
+			}))
+		);
+		// Only what the state holds is reactive, so progress is written to these, not to the pushed objects.
+		const tracked = uploads.slice(uploads.length - chosen.length);
+		for (const [i, file] of chosen.entries()) {
+			if (!tracked[i].controller.signal.aborted) await addOne(file, tracked[i]);
+		}
 	}
 
 	function picked(event: Event) {
@@ -168,7 +190,7 @@
 					>
 						<DocumentImage
 							{doc}
-							thumb="100x100"
+							thumb="256x256"
 							alt={m('ExpenseDocuments.open', { index: i + 1 })}
 							class="size-full object-cover"
 						/>
@@ -195,10 +217,26 @@
 			{/each}
 			{#each uploads as upload (upload.key)}
 				<li
-					class="flex size-20 items-center justify-center rounded-md border bg-muted"
+					class="relative flex size-20 flex-col items-center justify-center gap-1 rounded-md border bg-muted text-xs"
 					title={m('ExpenseDocuments.uploading', { name: upload.name })}
+					data-testid="document-uploading"
 				>
 					<Spinner aria-label={m('ExpenseDocuments.uploading', { name: upload.name })} />
+					{#if upload.fraction !== null}
+						<span data-testid="document-progress">
+							{m('ExpenseDocuments.progress', { fraction: upload.fraction })}
+						</span>
+					{/if}
+					<Button
+						type="button"
+						variant="secondary"
+						size="icon-xs"
+						class="absolute end-1 top-1 rounded-full"
+						aria-label={m('ExpenseDocuments.cancel', { name: upload.name })}
+						onclick={() => cancel(upload)}
+					>
+						<X aria-hidden="true" />
+					</Button>
 				</li>
 			{/each}
 		</ul>

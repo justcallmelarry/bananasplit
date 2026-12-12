@@ -503,7 +503,7 @@ deleted through the collection.
 
 Files are protected: fetch `/api/files/expense_documents/{id}/{file}?token=…` with the token from
 `GET /api/files/token`, which PocketBase issues for a couple of minutes (`pb.files.getToken()`).
-`?thumb=100x100` gives the thumbnail. An hourly job (`pruneOrphanDocuments`) deletes uploads that
+`?thumb=100x100` or `?thumb=256x256` gives a thumbnail. An hourly job (`pruneOrphanDocuments`) deletes uploads that
 were never attached after 24 hours.
 
 ## Receipt reading (bananasplit#43)

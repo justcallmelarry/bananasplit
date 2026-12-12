@@ -21,6 +21,7 @@
 		participants,
 		categoryKey,
 		documentCount = 0,
+		onViewDocuments,
 		activeParticipantId,
 		mark
 	}: {
@@ -30,6 +31,8 @@
 		participants: readonly { id: string; name: string }[];
 		categoryKey?: string;
 		documentCount?: number;
+		/** Makes the paperclip a button that opens the documents instead of a plain count. */
+		onViewDocuments?: () => void;
 		activeParticipantId?: string;
 		/** The expense's waiting change, if it has one. */
 		mark?: PendingMark;
@@ -109,7 +112,7 @@
 			{#if originalCurrency}
 				<Money amount={expense.original_amount} currency={originalCurrency} />
 			{/if}
-			{#if documentCount > 0}
+			{#if documentCount > 0 && !onViewDocuments}
 				<span
 					class="inline-flex items-center gap-1"
 					aria-label={m('ExpenseCard.documents', { count: documentCount })}
@@ -120,5 +123,19 @@
 			{/if}
 			<span>{date}</span>
 		</div>
+	{/snippet}
+	{#snippet action()}
+		{#if documentCount > 0 && onViewDocuments}
+			<button
+				type="button"
+				class="me-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 self-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+				aria-label={m('ExpenseCard.viewDocuments', { count: documentCount })}
+				data-testid="expense-documents-open"
+				onclick={onViewDocuments}
+			>
+				<Paperclip class="size-3.5" aria-hidden="true" />
+				{documentCount}
+			</button>
+		{/if}
 	{/snippet}
 </ListRow>

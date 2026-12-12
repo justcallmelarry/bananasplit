@@ -11,6 +11,7 @@
 	import { EXPENSE_GROUPS, getGroupedExpensesByDate, getWeekStartsOn } from '#lib/date-groups.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { countDocuments, PAGE_SIZE, searchExpenses } from '#lib/groups/expense-list.js';
+	import DocumentViewer from '#lib/components/documents/document-viewer.svelte';
 	import ExpenseCard from './expense-card.svelte';
 	import ExpenseSearch from './expense-search.svelte';
 
@@ -29,7 +30,7 @@
 		groupId: string;
 		expenses: readonly ExpenseRow[];
 		participants: readonly { id: string; name: string }[];
-		documents: readonly { expense: string }[];
+		documents: readonly { id: string; expense: string; file: string }[];
 		categories: readonly CategoryRow[];
 		currency: Currency;
 		activeParticipantId?: string;
@@ -66,6 +67,17 @@
 
 	const categoryKeys = $derived(new Map(categories.map((c) => [c.id, c.key])));
 	const documentCounts = $derived(countDocuments(documents));
+	let viewing = $state(false);
+	let viewIndex = $state(0);
+	let viewed = $state<string | null>(null);
+	const viewedDocuments = $derived(documents.filter((doc) => doc.expense === viewed));
+
+	function viewDocuments(expenseId: string) {
+		viewed = expenseId;
+		viewIndex = 0;
+		viewing = true;
+	}
+
 	const matches = $derived(searchExpenses(expenses, debounced));
 	const visible = $derived(matches.slice(0, limit));
 	const hasMore = $derived(matches.length > limit);
@@ -145,6 +157,7 @@
 									{participants}
 									categoryKey={categoryKeys.get(expense.category)}
 									documentCount={documentCounts.get(expense.id)}
+									onViewDocuments={() => viewDocuments(expense.id)}
 									{activeParticipantId}
 									mark={marks?.get(expense.id)}
 								/>
@@ -161,3 +174,5 @@
 		{/if}
 	</div>
 {/if}
+
+<DocumentViewer bind:open={viewing} documents={viewedDocuments} bind:index={viewIndex} />

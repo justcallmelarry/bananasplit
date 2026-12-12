@@ -2,6 +2,7 @@
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { swipeStep } from '#lib/documents/swipe.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import DocumentImage from './document-image.svelte';
 
@@ -23,6 +24,15 @@
 
 	function step(by: number) {
 		index = Math.min(documents.length - 1, Math.max(0, index + by));
+	}
+
+	let start: { x: number; y: number } | null = null;
+
+	function swipeEnd(event: PointerEvent) {
+		if (!start) return;
+		const by = swipeStep(event.clientX - start.x, event.clientY - start.y, document.dir === 'rtl');
+		start = null;
+		if (by !== 0) step(by);
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -52,7 +62,15 @@
 				>
 					<ChevronLeft class="rtl:rotate-180" aria-hidden="true" />
 				</Button>
-				<div class="flex min-w-0 flex-1 justify-center">
+				<!-- Swiping is a shortcut; the buttons and arrow keys do the same for everyone else. -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="flex min-w-0 flex-1 touch-pan-y justify-center"
+					data-testid="document-swipe"
+					onpointerdown={(event) => (start = { x: event.clientX, y: event.clientY })}
+					onpointerup={swipeEnd}
+					onpointercancel={() => (start = null)}
+				>
 					<DocumentImage
 						doc={current}
 						alt={label}

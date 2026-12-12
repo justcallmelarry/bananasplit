@@ -290,7 +290,8 @@
 		"recurring": "Recurring",
 		"yourBalance": "Your balance",
 		"notInvolved": "Not involved",
-		"documents": "{count, plural, one {# document} other {# documents}}"
+		"documents": "{count, plural, one {# document} other {# documents}}",
+		"viewDocuments": "View {count, plural, one {# document} other {# documents}}"
 	},
 	"ExpenseDocuments": {
 		"title": "Documents",
@@ -301,6 +302,8 @@
 		"pending": "Waiting to upload",
 		"pendingNote": "Photos marked as waiting are saved on this device. They upload when you are back online and the expense syncs.",
 		"uploading": "Uploading {name}",
+		"progress": "{fraction, number, percent}",
+		"cancel": "Cancel uploading {name}",
 		"remove": "Remove document {index}",
 		"open": "View document {index}",
 		"unavailable": "Not available right now",

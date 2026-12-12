@@ -137,4 +137,57 @@ test.describe('receipt photos on an expense', () => {
 		await expect(page.getByLabel('1 document')).toBeVisible();
 		expect(await serverDocuments(owner, group.id)).toHaveLength(1);
 	});
+
+	test('the paperclip on the expense list opens the photos, and swiping steps through them', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await openCreate(page, group);
+		await page.getByLabel('Title').fill('Ferry');
+		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('30');
+		await picker(page).setInputFiles([picture('one.png'), picture('two.png')]);
+		await loaded(page, 2);
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+
+		await page.getByRole('button', { name: 'View 2 documents' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		const viewer = page.getByTestId('document-viewer');
+		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
+
+		const surface = viewer.getByTestId('document-swipe');
+		const box = (await surface.boundingBox())!;
+		const y = box.y + box.height / 2;
+		const drag = async (from: number, to: number) => {
+			await page.mouse.move(from, y);
+			await page.mouse.down();
+			await page.mouse.move(to, y, { steps: 5 });
+			await page.mouse.up();
+		};
+		await drag(box.x + box.width * 0.8, box.x + box.width * 0.2);
+		await expect(viewer.getByText('Document 2 of 2')).toBeVisible();
+		await drag(box.x + box.width * 0.2, box.x + box.width * 0.8);
+		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
+		await drag(box.x + box.width * 0.5, box.x + box.width * 0.5 + 10);
+		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
+	});
+
+	test('an upload shows how far it has got and can be cancelled', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await openCreate(page, group);
+		await page.route('**/api/collections/expense_documents/records', () => {});
+
+		await picker(page).setInputFiles(picture('slow.png'));
+		const tile = page.getByTestId('document-uploading');
+		await expect(tile.getByTestId('document-progress')).toContainText('%');
+		await tile.getByRole('button', { name: 'Cancel uploading slow.png' }).click();
+		await expect(tile).toHaveCount(0);
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Add expense' })).toBeEnabled();
+		expect(await serverDocuments(owner, group.id)).toHaveLength(0);
+	});
 });

@@ -59,6 +59,29 @@ async function runCron(id: string) {
 	await admin.send(`/api/crons/${id}`, { method: 'POST', requestKey: null });
 }
 
+describe('thumbnail sizes (bananasplit#80)', () => {
+	it('serves a 256x256 thumbnail next to the 100x100 one, and the original for a size not declared', async () => {
+		const s = await setup();
+		const doc = await upload(s.member, s.group.id);
+		const token = await s.member.pb.files.getToken();
+		const bytes = async (thumb?: string) => {
+			const query = new URLSearchParams({ token });
+			if (thumb) query.set('thumb', thumb);
+			const res = await fetch(
+				`${pbUrl()}/api/files/expense_documents/${doc.id}/${doc.file}?${query}`
+			);
+			expect(res.status).toBe(200);
+			return new Uint8Array(await res.arrayBuffer());
+		};
+		const original = await bytes();
+		const small = await bytes('100x100');
+		const large = await bytes('256x256');
+		expect(large).not.toEqual(original);
+		expect(large).not.toEqual(small);
+		expect(await bytes('999x999')).toEqual(original);
+	});
+});
+
 describe('uploading with the feature on', () => {
 	it('lets members upload and view, and keeps everyone else out', async () => {
 		const s = await setup();

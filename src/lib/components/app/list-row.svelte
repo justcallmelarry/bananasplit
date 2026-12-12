@@ -5,7 +5,8 @@
 	/**
 	 * One row of a list inside `<ul class="divide-y rounded-xl border bg-card">`: leading icon,
 	 * title (with optional chips), subtitle, an optional `detail` line below it and trailing content
-	 * (usually an amount). With `href` the whole row is a link.
+	 * (usually an amount). With `href` the whole row is a link; `action` sits beside the link, since
+	 * a button cannot live inside one.
 	 */
 	let {
 		title,
@@ -16,6 +17,7 @@
 		chips,
 		detail,
 		trailing,
+		action,
 		id,
 		class: className
 	}: {
@@ -28,6 +30,7 @@
 		chips?: Snippet;
 		detail?: Snippet;
 		trailing?: Snippet;
+		action?: Snippet;
 		id?: string;
 		class?: string;
 	} = $props();
@@ -50,17 +53,19 @@
 	{@render trailing?.()}
 {/snippet}
 
-<li {id} class={className}>
+<li {id} class={cn(action && 'flex items-stretch', className)}>
 	{#if href}
 		<a
 			{href}
 			class={cn(
 				rowClass,
+				action && 'min-w-0 flex-1 pe-1',
 				'outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset'
 			)}
 		>
 			{@render content()}
 		</a>
+		{@render action?.()}
 	{:else}
 		<div class={rowClass}>{@render content()}</div>
 	{/if}
