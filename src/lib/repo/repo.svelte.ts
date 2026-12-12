@@ -12,9 +12,12 @@ import type { StoreContext } from './context.js';
 import { GroupStore } from './group-store.svelte.js';
 import { GroupsStore } from './groups-store.svelte.js';
 import { OutboxStore } from './outbox-store.svelte.js';
+import { LiveUpdates } from './live-updates.js';
 import { PendingDocumentsStore } from './pending-documents-store.js';
 import { RatesStore } from './rates-store.js';
 import { pendingChanges } from '../pending-changes.svelte.js';
+import type { ActivityRow } from '../db/types.js';
+import type { RealtimeSource } from './realtime.js';
 import type { RemoteSource } from './remote.js';
 import { NO_SIGNALS, type SyncSignals } from './sync-signals.js';
 
@@ -22,6 +25,8 @@ type Flags = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export type RepoDeps = {
 	remote: RemoteSource;
+	/** Live nudges about the group on screen; without it the app only pulls when asked to. */
+	realtime?: RealtimeSource;
 	/** Small marker per user that a first sync completed; survives the browser evicting IndexedDB. */
 	flags?: Flags | null;
 	storage?: StorageApi;
@@ -52,6 +57,7 @@ export class Repo {
 	pendingDocuments = $state.raw<PendingDocumentsStore | null>(null);
 	rates = $state.raw<RatesStore | null>(null);
 	private readonly groupStores = new Map<string, GroupStore>();
+	private live: LiveUpdates | null = null;
 	/** Bumped when a group store is added, so `lastSyncedAt` and `syncing` notice it. */
 	private storeVersion = $state(0);
 	private readonly flags: Flags | null;
@@ -91,6 +97,28 @@ export class Repo {
 			});
 		}
 		return store;
+	}
+
+	/**
+	 * Keeps `groupId` current while it is on screen (bananasplit#44); call the returned function
+	 * when it no longer is. `onOthersActivity` hears of what other people did, once it is pulled.
+	 */
+	watchGroup(groupId: string, onOthersActivity?: (activity: ActivityRow) => void): () => void {
+		const { realtime } = this.deps;
+		if (!realtime || !this.userId) return () => {};
+		this.live ??= new LiveUpdates({
+			source: realtime,
+			userId: this.userId,
+			refresh: async (id) => this.group(id).refresh(),
+			isKnown: async (id, event) => this.group(id).isKnown(event),
+			visible: () => typeof document === 'undefined' || document.visibilityState === 'visible'
+		});
+		return this.live.watch(groupId, onOthersActivity);
+	}
+
+	/** How many groups are watched live right now. */
+	get watching(): number {
+		return this.live?.active ?? 0;
 	}
 
 	/** When anything last synced successfully, null before the first time. */
@@ -179,6 +207,8 @@ export class Repo {
 	}
 
 	private teardown() {
+		this.live?.dispose();
+		this.live = null;
 		this.overview?.dispose();
 		this.outbox?.dispose();
 		this.outbox = null;

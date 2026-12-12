@@ -102,11 +102,19 @@ export async function createGroup(
 	const group = await request<{ invite_key: string }>(`/api/collections/groups/records/${id}`, {
 		token: owner.token
 	});
+	return { id, name, inviteKey: group.invite_key, participants: await participantsOf(owner, id) };
+}
+
+/** The participants of a group the user can read. */
+export async function participantsOf(
+	user: TestUser,
+	groupId: string
+): Promise<TestGroup['participants']> {
 	const rows = await request<{ items: TestGroup['participants'] }>(
-		`/api/collections/participants/records?perPage=200&filter=${encodeURIComponent(`group="${id}"`)}`,
-		{ token: owner.token }
+		`/api/collections/participants/records?perPage=200&filter=${encodeURIComponent(`group="${groupId}"`)}`,
+		{ token: user.token }
 	);
-	return { id, name, inviteKey: group.invite_key, participants: rows.items };
+	return rows.items;
 }
 
 /** Adds an expense paid and shared by the given participants, so they cannot be removed. */

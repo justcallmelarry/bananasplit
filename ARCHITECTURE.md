@@ -1022,6 +1022,31 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   picture attached and a note to check the values. If reading fails the uploaded picture is deleted
   best-effort (the hourly job removes strays) and a toast says why.
 
+### Live updates (bananasplit#44)
+
+- One code path for change: PocketBase's realtime stream is only a nudge ("something changed in
+  group X") and the data always comes from the change feed through `GroupStore.refresh()`, the same
+  path the outbox, a reconnection and the offline catch-up use. Events are never applied to the
+  mirror themselves.
+- The group layout watches the group on screen (`repo.watchGroup`, `#lib/repo/live-updates.ts`) and
+  lets go when it is left, so nothing accumulates while navigating (`LiveUpdates.active` counts the
+  watches). `PocketBaseRealtime` (`pb-realtime.ts`) subscribes to `activities`, `expenses` and
+  `participants` filtered by `group`, and to the `groups` record; the SDK shares one stream per
+  client, so it holds one group at a time and stopping clears the SDK's list instead of waiting for
+  the unsubscribe handles (they exist only once the stream is up). The collection rules decide who
+  is told (`tests/integration/realtime.test.ts`: members of the group only, nothing for a stranger
+  or for someone who left).
+- Events within 300 ms are answered with one pull. An event the mirror already holds (an expense
+  at the same `rev`, a log entry it has) is the echo of this device's own write and does not cause
+  a pull; the same user on another device is not an echo.
+- Fallback: until the stream has connected, and while it is down, the open group is pulled every 60
+  s while the tab is visible. A reconnection pulls once, since the stream does not replay what was
+  missed.
+- Notices: a log entry written by someone else (`user` differs) shows as a toast after the pull,
+  worded by `activitySentence`, once per entry. Whether to show them is a device setting
+  (`#lib/live-notices.svelte.ts`, localStorage, on by default) on the account page.
+- Behind nginx the stream needs `proxy_buffering off` ([deployment](docs/deployment.md)).
+
 ### Balances page (bananasplit#32)
 
 - `/groups/[groupId]/balances` reads `store.balances` (computed on the mirror from the stored owed

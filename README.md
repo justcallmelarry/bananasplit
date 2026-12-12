@@ -24,6 +24,9 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **Balances** and suggested reimbursements, a **global balance** card on the groups page (per
   currency, never added across currencies), **statistics** (totals, categories, spending over time)
   and an **activity log**.
+- **Live updates**: the group on screen follows what other people do in it, with an optional
+  notice (a setting of the device); a minute-by-minute check takes over when the live stream is
+  blocked.
 - **Export** to CSV or JSON from the expenses page, offline too: [docs/export.md](docs/export.md).
 - **Offline first**: read everything and add, edit and delete expenses without a connection;
   changes sync when you are back, with conflict resolution. See [docs/offline.md](docs/offline.md).
@@ -34,8 +37,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
   [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
-Planned and not built yet: import from Spliit, AI category suggestions through an
-OpenAI-compatible provider, live updates. The board is the source of truth.
+Planned and not built yet: import from Spliit and AI category suggestions through an
+OpenAI-compatible provider. The board is the source of truth.
 
 ## Quick start
 

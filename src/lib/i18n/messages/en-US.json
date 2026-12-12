@@ -451,6 +451,11 @@
 			"failed": "Couldn't read the receipt. Try again."
 		}
 	},
+	"LiveNotices": {
+		"title": "Live updates",
+		"description": "A group you have open follows what other people do in it. This only controls the notices.",
+		"label": "Tell me when someone else changes the group"
+	},
 	"ExportMenu": {
 		"label": "Export",
 		"csv": "Spreadsheet (CSV)",

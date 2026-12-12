@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { TriangleAlert, WifiOff } from '@lucide/svelte';
+	import { untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { auth } from '#lib/auth.svelte.js';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -16,7 +18,10 @@
 	import { canRestore } from '#lib/groups/deletion.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
+	import { buildActivityEntries, activitySentence } from '#lib/groups/activity-view.js';
 	import { activeTab, shellState } from '#lib/groups/shell.js';
+	import { liveNotices } from '#lib/live-notices.svelte.js';
+	import type { ActivityRow } from '#lib/db/types.js';
 	import { repo } from '#lib/repo/index.js';
 	import { GROUP_PARTICIPANTS } from '#lib/rules.js';
 	import type { LayoutProps } from './$types';
@@ -63,6 +68,30 @@
 		if (!waiting) return;
 		const timer = setTimeout(() => void store.refresh(), 500);
 		return () => clearTimeout(timer);
+	});
+
+	// The group on screen follows what other people do in it (bananasplit#44).
+	$effect(() => {
+		const id = groupId;
+		if (!id) return;
+		return untrack(() => {
+			const watched = repo.group(id);
+			const announce = (activity: ActivityRow) => {
+				if (!liveNotices.enabled) return;
+				const [entry] = buildActivityEntries({
+					activities: [activity],
+					participants: watched.participants,
+					expenses: watched.expenses,
+					series: watched.series
+				});
+				toast(
+					activitySentence(entry, formatPrefs.formatLocale)
+						.map((part) => part.text)
+						.join('')
+				);
+			};
+			return repo.watchGroup(id, announce);
+		});
 	});
 
 	const group = $derived(store.group);

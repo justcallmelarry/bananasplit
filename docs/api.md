@@ -812,8 +812,10 @@ snapshot. `limit` is 1 to 500 (default 100); a malformed `cursor` or `limit` is 
   an empty cursor and replace the local copy with the snapshot.
 - Access: 404 for a group that does not exist or the caller never belonged to; **403 for a user who
   was in the group and no longer is**, so the client drops its copy.
-- The feed is for pulling; use it as a notification plus pull (realtime, bananasplit#44) rather
-  than a second event channel.
+- The feed is for pulling. The app uses PocketBase's realtime stream (`/api/realtime`, subscribed
+  per group with the filter `group = "…"`) only as a nudge that something changed and then pulls
+  this feed; it is not a second event channel, and members only hear of their own groups
+  (bananasplit#44).
 
 ### `GET /api/bananasplit/sync/groups`
 

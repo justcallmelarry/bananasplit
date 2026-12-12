@@ -5,6 +5,7 @@
 	import PasswordSection from '#lib/components/account/password-section.svelte';
 	import ProfileSection from '#lib/components/account/profile-section.svelte';
 	import SessionsSection from '#lib/components/account/sessions-section.svelte';
+	import LiveNoticesSection from '#lib/components/account/live-notices-section.svelte';
 	import FormatSettings from '#lib/components/app/format-settings.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 </script>
@@ -18,6 +19,7 @@
 	<SectionCard title={m('AccountPage.format')} description={m('AccountPage.formatDescription')}>
 		<FormatSettings />
 	</SectionCard>
+	<LiveNoticesSection />
 	<EmailSection />
 	<PasswordSection />
 	<SessionsSection />

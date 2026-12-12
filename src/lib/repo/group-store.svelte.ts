@@ -26,6 +26,7 @@ import type { StoreContext } from './context.js';
 import { ACTIVITY_LIMIT } from './remote.js';
 import { syncGroup } from './group-sync.js';
 import { Live } from './live.svelte.js';
+import type { RealtimeEvent } from './realtime.js';
 import { SyncState, type SyncOutcome } from './sync-state.svelte.js';
 
 /** Newest first; entries with the same time by id, so the order never flickers. */
@@ -265,6 +266,20 @@ export class GroupStore {
 			await this.loadOlderActivities();
 		}
 		return outcome;
+	}
+
+	/**
+	 * Whether the mirror already holds what a realtime event announces, as when it is the echo of a
+	 * change this device just made and synced. Only expenses and log entries can tell; for anything
+	 * else the answer is no.
+	 */
+	async isKnown({ collection, action, record }: RealtimeEvent): Promise<boolean> {
+		const { db } = this.ctx;
+		if (collection === 'activities') return (await db.activities.get(record.id)) !== undefined;
+		if (collection !== 'expenses') return false;
+		const mirrored = await db.expenses.get(record.id);
+		if (action === 'delete') return mirrored === undefined;
+		return mirrored !== undefined && mirrored.rev >= Number(record.rev);
 	}
 
 	/**

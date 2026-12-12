@@ -1,6 +1,7 @@
 import { auth } from '../auth.svelte.js';
 import { connectivity } from '../connectivity/connectivity.svelte.js';
 import { pb } from '../pocketbase.js';
+import { PocketBaseRealtime } from './pb-realtime.js';
 import { PocketBaseRemote } from './pb-remote.js';
 import { Repo } from './repo.svelte.js';
 
@@ -14,6 +15,7 @@ function browserFlags(): Storage | null {
 
 export const repo = new Repo({
 	remote: new PocketBaseRemote(pb),
+	realtime: new PocketBaseRealtime(pb),
 	flags: browserFlags(),
 	signals: {
 		canSync: () => !auth.needsReauth,

@@ -5,6 +5,7 @@ import { ClientResponseError } from 'pocketbase';
 import { deleteOtherMirrors } from '../db/database.js';
 import { pendingChanges } from '../pending-changes.svelte.js';
 import { syncedFlag, Repo } from './repo.svelte.js';
+import type { GroupStream, RealtimeEvent, RealtimeSource } from './realtime.js';
 import type { SyncSignals } from './sync-signals.js';
 import {
 	expenseRow,
@@ -767,5 +768,68 @@ describe('older activity entries', () => {
 		await store.loadOlderActivities();
 		expect(store.olderStatus).toBe('idle');
 		expect(store.activities).toHaveLength(200);
+	});
+});
+
+describe('live updates (bananasplit#44)', () => {
+	class Stream implements RealtimeSource {
+		streams = new Map<string, GroupStream>();
+		watchGroup(groupId: string, stream: GroupStream) {
+			this.streams.set(groupId, stream);
+			return () => void this.streams.delete(groupId);
+		}
+	}
+
+	it('knows an expense or log entry the mirror already holds, and nothing else', async () => {
+		const repo = await signedIn();
+		const store = repo.group('g1');
+		await until(() => store.expenses.length === 1, 'expense mirrored');
+		const mirrored = store.expenses[0];
+		const event = (
+			collection: RealtimeEvent['collection'],
+			action: RealtimeEvent['action'],
+			id: string,
+			rev = 1
+		) => ({ collection, action, record: { id, rev } }) as RealtimeEvent;
+
+		expect(await store.isKnown(event('expenses', 'update', mirrored.id, mirrored.rev))).toBe(true);
+		expect(await store.isKnown(event('expenses', 'update', mirrored.id, mirrored.rev + 1))).toBe(
+			false
+		);
+		expect(await store.isKnown(event('expenses', 'create', 'unseen'))).toBe(false);
+		expect(await store.isKnown(event('expenses', 'delete', 'unseen'))).toBe(true);
+		expect(await store.isKnown(event('expenses', 'delete', mirrored.id))).toBe(false);
+		expect(await store.isKnown(event('activities', 'create', 'unseen'))).toBe(false);
+		expect(await store.isKnown(event('participants', 'update', 'alice'))).toBe(false);
+	});
+
+	it('pulls the watched group when told of a change, and lets go on signing out', async () => {
+		const realtime = new Stream();
+		const repo = await signedIn(createRepo({ realtime }));
+		const stop = repo.watchGroup('g1');
+		expect(repo.watching).toBe(1);
+		await until(() => repo.group('g1').synced, 'group pulled');
+
+		remote.calls.length = 0;
+		realtime.streams.get('g1')!.onEvent({
+			collection: 'participants',
+			action: 'update',
+			record: { id: 'alice' }
+		});
+		await until(() => remote.calls.some((c) => c.startsWith('pullChanges')), 'pull after event');
+
+		stop();
+		expect(repo.watching).toBe(0);
+		expect(realtime.streams.size).toBe(0);
+
+		repo.watchGroup('g1');
+		await repo.switchUser(null);
+		expect(realtime.streams.size).toBe(0);
+	});
+
+	it('does nothing without a realtime source', async () => {
+		const repo = await signedIn();
+		repo.watchGroup('g1')();
+		expect(repo.watching).toBe(0);
 	});
 });
