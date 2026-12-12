@@ -1,21 +1,43 @@
 import { m } from '../i18n/index.svelte.js';
 import {
+	answerRateOffer,
 	listOps,
 	removeOp,
 	resolveConflict,
 	retryOp,
 	type ConflictResolution
 } from '../db/outbox.js';
-import type { PendingChange } from '../pending-changes.svelte.js';
+import { getCurrencyFromGroup } from '../currency.js';
+import type { GroupRow } from '../db/types.js';
+import type { PendingChange, RateOffer } from '../pending-changes.svelte.js';
+import { withRate } from '../outbox/rate-refresh.js';
 import { newRecordId } from '../records.js';
 import { OutboxRunner, type RunnerDeps, type RunResult } from '../outbox/runner.js';
 import type { OutboxOp } from '../outbox/types.js';
 import { Live } from './live.svelte.js';
 import type { StoreContext } from './context.js';
 
-type OutboxView = { ops: OutboxOp[]; groupNames: Map<string, string> };
+type OutboxView = { ops: OutboxOp[]; groups: Map<string, GroupRow> };
 
-const EMPTY: OutboxView = { ops: [], groupNames: new Map() };
+const EMPTY: OutboxView = { ops: [], groups: new Map() };
+
+function offerOf(op: OutboxOp, group: GroupRow | undefined): RateOffer | undefined {
+	const { payload } = op;
+	if (op.rateOffer == null || !payload?.originalCurrency || !group?.currency_code) return undefined;
+	const currency = getCurrencyFromGroup(group);
+	const result = withRate(payload, op.rateOffer, currency, op.expense);
+	if (result.kind !== 'changed') return undefined;
+	return {
+		base: payload.originalCurrency,
+		quote: currency.code,
+		rate: op.rateOffer,
+		current: payload.conversionRate ?? 0,
+		before: result.before,
+		after: result.after,
+		currency: result.inGroupCurrency ? currency.code : payload.originalCurrency,
+		scaledShares: result.scaledShares
+	};
+}
 
 const VERB = { create: 'Outbox.added', update: 'Outbox.edited', delete: 'Outbox.deleted' } as const;
 
@@ -35,7 +57,7 @@ export class OutboxStore {
 			() =>
 				db.transaction('r', [db.outbox, db.groups], async (): Promise<OutboxView> => {
 					const [ops, groups] = await Promise.all([listOps(db), db.groups.toArray()]);
-					return { ops, groupNames: new Map(groups.map((g) => [g.id, g.name])) };
+					return { ops, groups: new Map(groups.map((g) => [g.id, g])) };
 				}),
 			EMPTY
 		);
@@ -60,11 +82,11 @@ export class OutboxStore {
 
 	/** The changes as the sync sheet and the navbar list them. */
 	get items(): PendingChange[] {
-		const { ops, groupNames } = this.view.value;
+		const { ops, groups } = this.view.value;
 		return ops.map((op) => ({
 			id: op.opId,
 			label: m(VERB[op.type], { title: op.title }),
-			group: groupNames.get(op.group),
+			group: groups.get(op.group)?.name,
 			groupId: op.group,
 			expenseId: op.expense,
 			type: op.type,
@@ -72,6 +94,7 @@ export class OutboxStore {
 			failure: op.failure,
 			error: op.lastError || undefined,
 			rateSource: op.rateSource ?? undefined,
+			rateOffer: offerOf(op, groups.get(op.group)),
 			createdAt: op.createdAt
 		}));
 	}
@@ -95,6 +118,14 @@ export class OutboxStore {
 	async discard(opId: string): Promise<void> {
 		const op = this.opFor(opId);
 		if (op) await removeOp(this.ctx.db, op.seq as number);
+	}
+
+	/** Takes the fresher rate for a held change, or keeps the one it has, and sends it either way. */
+	async answerRate(opId: string, answer: 'use' | 'keep'): Promise<void> {
+		const op = this.opFor(opId);
+		if (!op) return;
+		await answerRateOffer(this.ctx.db, op.seq as number, answer);
+		void this.kick();
 	}
 
 	async resolve(opId: string, kind: ConflictResolution['kind']): Promise<void> {

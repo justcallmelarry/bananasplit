@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { ClientResponseError } from 'pocketbase';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MirrorDb } from '../db/database.js';
-import { enqueueOp, listOps, patchOp } from '../db/outbox.js';
+import { answerRateOffer, enqueueOp, listOps, patchOp } from '../db/outbox.js';
 import type { ExpenseRow, PendingDocumentRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
@@ -476,4 +476,104 @@ it('keeps RemoteConflictError and the fake in step', async () => {
 		remote.updateExpense('g1', 'e1', formValues('x', 'alice', 1, ['alice']), 99)
 	).rejects.toBeInstanceOf(RemoteConflictError);
 	expect(expenseRow('x', 'g1', 'alice', 1, ['alice']).rev).toBe(1);
+});
+
+describe('a fresher rate for a change that waits', () => {
+	const foreign = (): ExpenseFormValues =>
+		({
+			...formValues('Ferry', 'alice', 10500, ['alice', 'bob']),
+			originalAmount: 10000,
+			originalCurrency: 'CHF',
+			conversionRate: 1.05
+		}) as ExpenseFormValues;
+
+	async function queued(rateSource: 'cached' | 'manual' | 'live' = 'manual') {
+		const kit = setup();
+		await kit.db.groups.put(group('g1'));
+		kit.remote.rates.set('2026-04-01|CHF|USD', [
+			{ date: '2026-04-01', base: 'CHF', quote: 'USD', rate: 1.1 }
+		]);
+		await enqueueOp(kit.db, op('create', 'f1', { values: foreign(), rateSource }));
+		return kit;
+	}
+
+	it('holds the change, offering the rate, while the rest of the queue goes on', async () => {
+		const { db, remote, runner } = await queued();
+		await enqueueOp(db, op('create', 'n1'));
+
+		expect(await runner.kick()).toBe('drained');
+
+		expect(remote.calls.filter((c) => /createExpense/.test(c))).toEqual(['createExpense:n1']);
+		const [held] = await listOps(db);
+		expect(held).toMatchObject({ expense: 'f1', status: 'pending', rateOffer: 1.1 });
+	});
+
+	it('does not ask again once the change is held', async () => {
+		const { db, remote, runner } = await queued();
+		await runner.kick();
+		await runner.kick();
+		expect(remote.calls.filter((c) => c.startsWith('loadRate'))).toHaveLength(1);
+		expect((await listOps(db))[0].rateOffer).toBe(1.1);
+	});
+
+	it('sends the change with the new rate and amounts once it is taken', async () => {
+		const { db, remote, runner } = await queued('cached');
+		await runner.kick();
+		const [held] = await listOps(db);
+		await answerRateOffer(db, held.seq as number, 'use');
+		expect((await listOps(db))[0]).toMatchObject({
+			rateOffer: null,
+			rateReviewed: true,
+			rateSource: 'live',
+			payload: { amount: 11000, originalAmount: 10000, conversionRate: 1.1 }
+		});
+
+		await runner.kick();
+
+		expect(await listOps(db)).toEqual([]);
+		expect(remote.calls).toContain('createExpense:f1');
+		expect((await db.expenses.get('f1'))?.amount).toBe(11000);
+	});
+
+	it('sends the change as it was when the rate is kept, and does not offer it again', async () => {
+		const { db, remote, runner } = await queued();
+		await runner.kick();
+		const [held] = await listOps(db);
+		await answerRateOffer(db, held.seq as number, 'keep');
+
+		await runner.kick();
+
+		expect(await listOps(db)).toEqual([]);
+		expect((await db.expenses.get('f1'))?.amount).toBe(10500);
+		expect(remote.calls.filter((c) => c.startsWith('loadRate'))).toHaveLength(1);
+	});
+
+	it('sends at once when the fresh rate changes nothing', async () => {
+		const { db, remote, runner } = await queued();
+		remote.rates.set('2026-04-01|CHF|USD', [
+			{ date: '2026-04-01', base: 'CHF', quote: 'USD', rate: 1.05004 }
+		]);
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(remote.calls).toContain('createExpense:f1');
+	});
+
+	it('sends at once when the server has no rate or cannot be asked', async () => {
+		const none = await queued();
+		none.remote.rates.clear();
+		await none.runner.kick();
+		expect(await listOps(none.db)).toEqual([]);
+
+		const failing = await queued();
+		failing.remote.failures.set('loadRate', [networkError()]);
+		await failing.runner.kick();
+		expect(await listOps(failing.db)).toEqual([]);
+	});
+
+	it('leaves a change alone whose rate the server gave', async () => {
+		const { db, remote, runner } = await queued('live');
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(remote.calls.some((c) => c.startsWith('loadRate'))).toBe(false);
+	});
 });

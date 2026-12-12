@@ -1010,9 +1010,19 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   `live`, `cached`, `manual`); it is stored on the outbox op (`rateSource`, never sent to the server) and
   the sync sheet says so for `cached` and `manual`. There is no server field for it, so a rate that
   synced is indistinguishable afterwards by design.
-- **Not done.** Offering to refresh the rate of a pending expense when the connection returns
-  (it changes the group amount and so the split) and mirroring the files of synced documents for
-  offline viewing are follow-ups. The AI buttons (#42, #43) do not exist yet; they must use
+- **Refreshing a waiting rate** (bananasplit#83). Before the runner sends a create or edit whose
+  `rateSource` is `cached` or `manual`, it looks the rate up (`lookupRate`, online). When the
+  server gives one that would change the stored amounts (`withRate` in `#lib/outbox/rate-refresh.ts`
+  says so), the op gets `rateOffer` and is held like a failed one: its expense is skipped, the rest
+  of the queue goes on. The sync sheet shows both rates and the amount before and after, with _Use
+  the new rate_ and _Keep my rate_ (`answerRateOffer`; either sets `rateReviewed`, so it is asked
+  once). No answer, no rate, a rate that changes nothing, or a failing server never hold a change.
+  `withRate` rewrites only the waiting payload: an expense typed in the other currency keeps that
+  amount and gets a new group amount (EVENLY, BY_SHARES and BY_PERCENTAGE follow it), BY_AMOUNT
+  shares are scaled in proportion with the engine's apportioning so they add up (skipped if that
+  is out of range), a reimbursement keeps its group amount and the amount to transfer follows.
+  Editing the change in the form replaces the op, so the offer starts over.
+- **Not done.** Mirroring the files of synced documents for offline viewing is a follow-up. The AI buttons (#42, #43) do not exist yet; they must use
   `OnlineOnly` when they do.
 
 ### Create from receipt (bananasplit#43)

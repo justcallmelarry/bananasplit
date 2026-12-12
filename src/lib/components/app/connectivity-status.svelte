@@ -96,6 +96,7 @@
 	onRetry={(item) => void repo.outbox?.retry(item.id)}
 	onDiscard={(item) => repo.outbox?.discard(item.id)}
 	onResolve={resolve}
+	onAnswerRate={(item, answer) => repo.outbox?.answerRate(item.id, answer)}
 	onSignIn={() => {
 		open = false;
 		auth.reauthPrompt = true;

@@ -62,6 +62,24 @@
 	const sampleNow = Date.now();
 	const samplePending: PendingChange[] = [
 		{
+			id: '5',
+			label: 'Added Ferry tickets',
+			group: 'Lisbon trip',
+			state: 'pending',
+			rateSource: 'manual',
+			rateOffer: {
+				base: 'CHF',
+				quote: 'EUR',
+				rate: 1.0634,
+				current: 1.05,
+				before: 10500,
+				after: 10634,
+				currency: 'EUR',
+				scaledShares: false
+			},
+			createdAt: 0
+		},
+		{
 			id: '1',
 			label: 'Added Dinner at Taberna',
 			group: 'Lisbon trip',
@@ -580,6 +598,7 @@
 							onRetry={() => {}}
 							onDiscard={() => {}}
 							onResolve={() => {}}
+							onAnswerRate={() => {}}
 						/>
 						<ConfirmDialog
 							bind:open={confirmOpen}

@@ -1,6 +1,8 @@
 import type { MirrorDb } from './database.js';
 import { releaseDocuments } from './pending-documents.js';
+import { getCurrencyFromGroup } from '../currency.js';
 import { planEnqueue } from '../outbox/plan.js';
+import { withRate } from '../outbox/rate-refresh.js';
 import type { EnqueuePlan, NewOp, OutboxOp } from '../outbox/types.js';
 
 /**
@@ -114,4 +116,26 @@ export function resolveConflict(
 			}
 		}
 	);
+}
+
+/**
+ * Answers the offer of a fresher rate on a waiting change: `use` rewrites the change with it
+ * (`withRate`, which never touches anything the server has), `keep` leaves the change as it is.
+ * Either way the change is no longer held and the rate is not offered again.
+ */
+export function answerRateOffer(db: MirrorDb, seq: number, answer: 'use' | 'keep'): Promise<void> {
+	return db.transaction('rw', [db.outbox, db.groups], async () => {
+		const op = await db.outbox.get(seq);
+		if (!op || op.rateOffer == null) return;
+		const done = { rateOffer: null, rateReviewed: true } satisfies Partial<OutboxOp>;
+		const group = await db.groups.get(op.group);
+		if (answer === 'use' && op.payload && group) {
+			const result = withRate(op.payload, op.rateOffer, getCurrencyFromGroup(group), op.expense);
+			if (result.kind === 'changed') {
+				await db.outbox.update(seq, { ...done, payload: result.values, rateSource: 'live' });
+				return;
+			}
+		}
+		await db.outbox.update(seq, done);
+	});
 }

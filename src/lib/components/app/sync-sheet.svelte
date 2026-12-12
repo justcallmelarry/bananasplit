@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { i18n, m } from '#lib/i18n/index.svelte.js';
 	import { CircleAlert, CloudOff, RefreshCw } from '@lucide/svelte';
+	import { getCurrency } from '#lib/currency.js';
 	import { formatAgo } from '#lib/format.js';
+	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { formatMoney, formatRateInput } from '#lib/money.js';
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
@@ -24,7 +27,8 @@
 		onSignIn,
 		onRetry,
 		onDiscard,
-		onResolve
+		onResolve,
+		onAnswerRate
 	}: {
 		open?: boolean;
 		online: boolean;
@@ -38,6 +42,7 @@
 		onRetry?: (item: PendingChange) => void;
 		onDiscard?: (item: PendingChange) => void | Promise<void>;
 		onResolve?: (item: PendingChange) => void;
+		onAnswerRate?: (item: PendingChange, answer: 'use' | 'keep') => void | Promise<void>;
 	} = $props();
 
 	const mode = $derived(
@@ -49,6 +54,9 @@
 
 	const chip = (item: PendingChange) =>
 		item.state === 'failed' ? 'failed' : item.state === 'conflict' ? 'conflict' : 'pending';
+	const money = (amount: number, code: string) =>
+		formatMoney(amount, getCurrency(code), formatPrefs.moneyOptions);
+	const rate = (value: number) => formatRateInput(value, formatPrefs.formatLocale);
 	const editHref = (item: PendingChange) =>
 		`/groups/${item.groupId}/expenses/${item.expenseId}/edit`;
 </script>
@@ -112,6 +120,25 @@
 										{m(`SyncSheet.rate.${item.rateSource}`)}
 									</span>
 								{/if}
+								{#if item.rateOffer}
+									{@const offer = item.rateOffer}
+									<div class="flex flex-col gap-1" data-testid="rate-offer">
+										<p>
+											{m('SyncSheet.rateOffer.text', {
+												base: offer.base,
+												quote: offer.quote,
+												rate: rate(offer.rate),
+												current: rate(offer.current),
+												before: money(offer.before, offer.currency),
+												after: money(offer.after, offer.currency)
+											})}
+										</p>
+										{#if offer.scaledShares}
+											<p class="text-muted-foreground">{m('SyncSheet.rateOffer.scaled')}</p>
+										{/if}
+										<p class="text-muted-foreground">{m('SyncSheet.rateOffer.held')}</p>
+									</div>
+								{/if}
 								{#if item.error}
 									<span
 										class={item.state === 'pending' ? 'text-muted-foreground' : 'text-destructive'}
@@ -120,6 +147,18 @@
 									</span>
 								{/if}
 								<div class="flex flex-wrap gap-2 pt-1">
+									{#if item.rateOffer && onAnswerRate}
+										<Button size="sm" onclick={() => onAnswerRate?.(item, 'use')}>
+											{m('SyncSheet.rateOffer.use')}
+										</Button>
+										<Button
+											size="sm"
+											variant="outline"
+											onclick={() => onAnswerRate?.(item, 'keep')}
+										>
+											{m('SyncSheet.rateOffer.keep')}
+										</Button>
+									{/if}
 									{#if item.state === 'conflict' && onResolve}
 										<Button size="sm" onclick={() => onResolve?.(item)}>
 											{m('SyncSheet.resolve')}

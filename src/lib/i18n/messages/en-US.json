@@ -1408,6 +1408,13 @@
 			"cached": "Uses an exchange rate saved on this device, which may be out of date.",
 			"manual": "Uses an exchange rate you typed."
 		},
+		"rateOffer": {
+			"text": "The server now has a newer exchange rate: 1 {base} = {rate} {quote}, against {current} saved with this change. Using it changes the amount from {before} to {after}.",
+			"scaled": "What each person owes is scaled to match.",
+			"held": "This change waits for your answer before it syncs.",
+			"use": "Use the new rate",
+			"keep": "Keep my rate"
+		},
 		"title": "Sync status",
 		"description": "Changes made on this device are kept here until the server has them.",
 		"online": "Connected",

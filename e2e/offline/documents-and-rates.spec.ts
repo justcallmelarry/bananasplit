@@ -168,6 +168,16 @@ test.describe('exchange rates offline', () => {
 		await page().getByTestId('connectivity-status').click();
 		await expect(page().getByTestId('rate-source')).toHaveText(/typed/);
 
+		await page().route(RATES, (route) =>
+			route.fulfill({
+				status: 502,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					message: 'down',
+					data: { rates: { code: 'ratesUnavailable' } }
+				})
+			})
+		);
 		await phone.goOnline();
 		await expect(pendingMarks(page())).toHaveCount(0);
 
@@ -182,6 +192,70 @@ test.describe('exchange rates offline', () => {
 			amount: 850,
 			original_amount: 10000,
 			original_currency: 'NOK',
+			conversion_rate: 0.085
+		});
+	});
+});
+
+test.describe('a fresher rate for a typed one', () => {
+	async function typedOffline(device: Parameters<Parameters<typeof test>[2]>[0]['device']) {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		await openGroup(phone.page, group);
+		await phone.installed();
+		await phone.goOffline();
+
+		await openCreate(phone.page, group);
+		await phone.page.getByLabel('Title').fill('Taxi');
+		await phone.page.getByLabel('Spent in another currency').check();
+		await chooseCurrency(phone.page, 'NOK');
+		await phone.page.getByLabel('Exchange rate').fill('0.085');
+		await phone.page.getByRole('textbox', { name: 'Amount in NOK' }).fill('100');
+		await phone.page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(phone.page, 'Taxi')).toBeVisible();
+
+		await phone.page.route(RATES, (route) => {
+			const url = new URL(route.request().url());
+			return route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify([
+					{
+						date: url.searchParams.get('date'),
+						base: url.searchParams.get('base'),
+						quote: url.searchParams.get('quote'),
+						rate: 0.1
+					}
+				])
+			});
+		});
+		await phone.goOnline();
+		await phone.page.getByTestId('connectivity-status').click();
+		await expect(phone.page.getByTestId('rate-offer')).toContainText('1 NOK = 0.1');
+		await expect(phone.page.getByTestId('rate-offer')).toContainText('from €8.50 to €10.00');
+		expect(await serverExpenses(owner, group.id)).toEqual([]);
+		return { owner, group, phone };
+	}
+
+	test('is used when taken: the server gets the new rate and amount', async ({ device }) => {
+		const { owner, group, phone } = await typedOffline(device);
+		await phone.page.getByRole('button', { name: 'Use the new rate' }).click();
+		await expect(pendingMarks(phone.page)).toHaveCount(0);
+		expect((await serverExpenses(owner, group.id))[0]).toMatchObject({
+			amount: 1000,
+			original_amount: 10000,
+			original_currency: 'NOK',
+			conversion_rate: 0.1
+		});
+	});
+
+	test('is dropped when kept: the typed rate reaches the server', async ({ device }) => {
+		const { owner, group, phone } = await typedOffline(device);
+		await phone.page.getByRole('button', { name: 'Keep my rate' }).click();
+		await expect(pendingMarks(phone.page)).toHaveCount(0);
+		expect((await serverExpenses(owner, group.id))[0]).toMatchObject({
+			amount: 850,
 			conversion_rate: 0.085
 		});
 	});

@@ -2,6 +2,21 @@ import { m } from './i18n/index.svelte.js';
 import type { RateSource } from './rates/rate-cache.js';
 import type { OpFailure, OpStatus, OpType } from './outbox/types.js';
 
+/** A fresher exchange rate on offer for a change that is waiting, and what taking it does. */
+export type RateOffer = {
+	base: string;
+	quote: string;
+	/** `1 base = rate quote`: the fresh one, and the one the change has now. */
+	rate: number;
+	current: number;
+	/** The amount that moves, in `currency` minor units. */
+	before: number;
+	after: number;
+	currency: string;
+	/** The shares of a split by amount are scaled to the new total. */
+	scaledShares: boolean;
+};
+
 export type PendingChange = {
 	/** The queued change's `opId`. */
 	id: string;
@@ -18,6 +33,8 @@ export type PendingChange = {
 	error?: string;
 	/** How the exchange rate of the expense was found; shown when it was not the server's own. */
 	rateSource?: RateSource;
+	/** Set while the change is held until the person takes the fresher rate or keeps theirs. */
+	rateOffer?: RateOffer;
 	createdAt: number;
 };
 

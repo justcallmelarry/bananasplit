@@ -45,6 +45,13 @@ export type OutboxOp = {
 	 * saved earlier can be told from one the server gave. Absent on changes queued before it existed.
 	 */
 	rateSource?: RateSource | null;
+	/**
+	 * A fresher rate the server gave once the device was back online, waiting for the person to
+	 * take it or keep their own. The change is held while this is set.
+	 */
+	rateOffer?: number | null;
+	/** The rate was looked at, and taken or kept; it is not offered again. */
+	rateReviewed?: boolean;
 	createdAt: number;
 	attempts: number;
 	lastError: string;

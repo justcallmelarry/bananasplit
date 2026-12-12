@@ -5,6 +5,9 @@ import { markUploaded, releaseDocuments } from '../db/pending-documents.js';
 import type { ExpenseWrite, RemoteSource } from '../repo/remote.js';
 import type { SyncSignals } from '../repo/sync-signals.js';
 import { classifyAttemptError, type AttemptOutcome } from './errors.js';
+import { getCurrencyFromGroup } from '../currency.js';
+import { lookupRate } from '../rates/rate-cache.js';
+import { withRate } from './rate-refresh.js';
 import { retryDelay } from './retry.js';
 import type { OutboxOp } from './types.js';
 
@@ -145,6 +148,10 @@ export class OutboxRunner {
 					continue;
 				}
 				if (heldGroups.has(op.group) || heldExpenses.has(op.expense)) continue;
+				if (await this.heldForRate(op)) {
+					heldExpenses.add(op.expense);
+					continue;
+				}
 
 				const step = await this.attempt(op);
 				if (step === 'stop-retry') return this.scheduleRetry(touched);
@@ -183,6 +190,44 @@ export class OutboxRunner {
 		if (this.timer === null) return;
 		this.timers.clear(this.timer);
 		this.timer = null;
+	}
+
+	/**
+	 * A foreign-currency change whose rate was saved earlier or typed waits for the person when the
+	 * server now gives a rate that would change its amounts. Trouble reaching the server or no rate
+	 * on offer never holds a change back.
+	 */
+	private async heldForRate(op: OutboxOp): Promise<boolean> {
+		const { db, remote } = this.deps;
+		if (op.rateOffer != null) return true;
+		const { payload } = op;
+		const unsettled = op.rateSource === 'cached' || op.rateSource === 'manual';
+		if (op.type === 'delete' || op.status !== 'pending' || !payload || !unsettled) return false;
+		if (op.rateReviewed || !payload.originalCurrency) return false;
+
+		const group = await db.groups.get(op.group);
+		if (!group?.currency_code) return false;
+		let found;
+		try {
+			found = await lookupRate(
+				db,
+				remote,
+				{ date: payload.expenseDate, base: payload.originalCurrency, quote: group.currency_code },
+				{ now: Date.now, online: true }
+			);
+		} catch {
+			return false;
+		}
+		if (found.status !== 'found' || found.source !== 'live') return false;
+
+		const seq = op.seq as number;
+		const refreshed = withRate(payload, found.entry.rate, getCurrencyFromGroup(group), op.expense);
+		if (refreshed.kind === 'changed') {
+			await patchOp(db, seq, { rateOffer: found.entry.rate });
+			return true;
+		}
+		await patchOp(db, seq, { rateReviewed: true });
+		return false;
 	}
 
 	private async attempt(op: OutboxOp): Promise<Step> {
