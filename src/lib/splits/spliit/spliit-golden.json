@@ -1,0 +1,2757 @@
+{
+	"source": "spliit-app/spliit src/lib/shares.ts getExpenseShares, run on these inputs",
+	"cases": [
+		{
+			"id": "YQN9uD-UQ2ZfyE2JseSbP",
+			"amount": 1958665,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "FsgHacbRSwspHqQQcA_B7", "shares": 3 },
+				{ "participantId": "uBmaFcUCm_eqXyivWq1yM", "shares": 100 },
+				{ "participantId": "QuhLfmxM95hozQLyLNjxB", "shares": 100 },
+				{ "participantId": "e8ixszADXcIABR1b57v1Z", "shares": 6 },
+				{ "participantId": "MIkEnTt7dmOS24XACXkdD", "shares": 6 }
+			],
+			"expected": {
+				"FsgHacbRSwspHqQQcA_B7": 391733,
+				"MIkEnTt7dmOS24XACXkdD": 391733,
+				"QuhLfmxM95hozQLyLNjxB": 391733,
+				"e8ixszADXcIABR1b57v1Z": 391733,
+				"uBmaFcUCm_eqXyivWq1yM": 391733
+			}
+		},
+		{
+			"id": "4GlEzXaKBkQywcqOpUyaS",
+			"amount": 1615449,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Z8u8wkybZioiNrVQ2ROTZ", "shares": 1200 },
+				{ "participantId": "NOsEuplXfvXW0PZnta0F-", "shares": 600 }
+			],
+			"expected": { "NOsEuplXfvXW0PZnta0F-": 538483, "Z8u8wkybZioiNrVQ2ROTZ": 1076966 }
+		},
+		{
+			"id": "ni6oiYBZLP0Obz2HnW2cx",
+			"amount": 609018,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "GmHZx1AIF-epORUAhJv03", "shares": 1131 },
+				{ "participantId": "k3OYb1s6NLztHe9AQVMGE", "shares": 1763 },
+				{ "participantId": "MLsfj0ik-YaBl7k1SRgIH", "shares": 1789 },
+				{ "participantId": "yrFx0Ode77J2PNCuWCMR6", "shares": 1894 },
+				{ "participantId": "KJILx4ALwsSdlRTEoCo3B", "shares": 1157 },
+				{ "participantId": "Y6JhqhPTRS-J2mdOULLHU", "shares": 1131 },
+				{ "participantId": "w_00-kc_-9rxuuXbgtRki", "shares": 1109 },
+				{ "participantId": "3zAij8G6BkzniACTaYAA6", "shares": 26 }
+			],
+			"expected": {
+				"3zAij8G6BkzniACTaYAA6": 1584,
+				"GmHZx1AIF-epORUAhJv03": 68880,
+				"KJILx4ALwsSdlRTEoCo3B": 70463,
+				"MLsfj0ik-YaBl7k1SRgIH": 108953,
+				"Y6JhqhPTRS-J2mdOULLHU": 68880,
+				"k3OYb1s6NLztHe9AQVMGE": 107370,
+				"w_00-kc_-9rxuuXbgtRki": 67540,
+				"yrFx0Ode77J2PNCuWCMR6": 115348
+			}
+		},
+		{
+			"id": "3mjSyGwlQXZoQWR5QNNFT",
+			"amount": -155072,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "LmIy0cmChy2LFffUMWhZP", "shares": 38224 },
+				{ "participantId": "ZegrotsbJXQxQ8J_V8hep", "shares": 50780 },
+				{ "participantId": "BSBucu8Y3oKerrFe5GMKM", "shares": 3276 },
+				{ "participantId": "Tik-dhJTUCdFj2gt9C6yj", "shares": 44228 },
+				{ "participantId": "-YbUkemoeJmecwOF7rmNI", "shares": 18564 }
+			],
+			"expected": {
+				"-YbUkemoeJmecwOF7rmNI": -18564,
+				"BSBucu8Y3oKerrFe5GMKM": -3276,
+				"LmIy0cmChy2LFffUMWhZP": -38224,
+				"Tik-dhJTUCdFj2gt9C6yj": -44228,
+				"ZegrotsbJXQxQ8J_V8hep": -50780
+			}
+		},
+		{
+			"id": "DBCC2c-_yZW0mclE3Aq2N",
+			"amount": 252,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "_QRURjoUFnJZth2pKE_vP", "shares": 100 },
+				{ "participantId": "LTh-8j0eGOnLit6WRhKMH", "shares": 7 },
+				{ "participantId": "jsVkES0ygXuFN366qpc7e", "shares": 5 }
+			],
+			"expected": {
+				"LTh-8j0eGOnLit6WRhKMH": 84,
+				"_QRURjoUFnJZth2pKE_vP": 84,
+				"jsVkES0ygXuFN366qpc7e": 84
+			}
+		},
+		{
+			"id": "G-2huUVQBICEnobrnGPOD",
+			"amount": 1415699,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Hec34xDrpksTZ9C6NOLtQ", "shares": 600 },
+				{ "participantId": "MiTT_hMNKqIM2eBHnuTus", "shares": 1000 },
+				{ "participantId": "tsJ39gY8DzqB5gKotXqvL", "shares": 300 },
+				{ "participantId": "pkMNy5-pDPmV3Koat3A1N", "shares": 800 },
+				{ "participantId": "-ZSUOi8NSTMpf32PcYa2N", "shares": 500 },
+				{ "participantId": "gUoroFy2LT9kkgFmZhLTF", "shares": 300 },
+				{ "participantId": "wfBzOHwE6I2Um6BPrnLBY", "shares": 100 },
+				{ "participantId": "x3RiUpg9muqJU7ekkElek", "shares": 200 }
+			],
+			"expected": {
+				"-ZSUOi8NSTMpf32PcYa2N": 186276,
+				"Hec34xDrpksTZ9C6NOLtQ": 223531,
+				"MiTT_hMNKqIM2eBHnuTus": 372552,
+				"gUoroFy2LT9kkgFmZhLTF": 111766,
+				"pkMNy5-pDPmV3Koat3A1N": 298042,
+				"tsJ39gY8DzqB5gKotXqvL": 111766,
+				"wfBzOHwE6I2Um6BPrnLBY": 37255,
+				"x3RiUpg9muqJU7ekkElek": 74511
+			}
+		},
+		{
+			"id": "x1tz-uY2tPj5ugZutjgkL",
+			"amount": 476,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "sKgzp8G2nMfL0fW-u3tga", "shares": 2857 },
+				{ "participantId": "7xpjuGRfMhPogaRIqySq_", "shares": 3047 },
+				{ "participantId": "fK4KDYpEBd4en2W-qnOwI", "shares": 3525 },
+				{ "participantId": "jVjyWkIxDG-gkGqmC7ToO", "shares": 571 }
+			],
+			"expected": {
+				"7xpjuGRfMhPogaRIqySq_": 145,
+				"fK4KDYpEBd4en2W-qnOwI": 168,
+				"jVjyWkIxDG-gkGqmC7ToO": 27,
+				"sKgzp8G2nMfL0fW-u3tga": 136
+			}
+		},
+		{
+			"id": "WoexWrPb9Da51_gtXdhl5",
+			"amount": 566152,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "fxe4Zc85ELeXlRw2bpY-I", "shares": 83653 },
+				{ "participantId": "vt882PqTJe54sxN4xu0xg", "shares": 41826 },
+				{ "participantId": "Ksd17PmWU7-xDLXe_-52T", "shares": 50789 },
+				{ "participantId": "mo3MpvEtqdLPX2s1AP663", "shares": 113532 },
+				{ "participantId": "xs1VLC-UEZrLSdlpgxuuv", "shares": 86640 },
+				{ "participantId": "UypbB3eCBJ6mBFH9jTvDp", "shares": 79171 },
+				{ "participantId": "PMkrzj3bOCGC5htDrupwj", "shares": 110541 }
+			],
+			"expected": {
+				"Ksd17PmWU7-xDLXe_-52T": 50789,
+				"PMkrzj3bOCGC5htDrupwj": 110541,
+				"UypbB3eCBJ6mBFH9jTvDp": 79171,
+				"fxe4Zc85ELeXlRw2bpY-I": 83653,
+				"mo3MpvEtqdLPX2s1AP663": 113532,
+				"vt882PqTJe54sxN4xu0xg": 41826,
+				"xs1VLC-UEZrLSdlpgxuuv": 86640
+			}
+		},
+		{
+			"id": "fuiYWGRU_OOUJm6NCkIzk",
+			"amount": 537267,
+			"splitMode": "EVENLY",
+			"paidFor": [{ "participantId": "u28KEFTRPvaoYH1t72AlT", "shares": 9 }],
+			"expected": { "u28KEFTRPvaoYH1t72AlT": 537267 }
+		},
+		{
+			"id": "OtBlmpGRj5fk9ndeBJ8tT",
+			"amount": 483840,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "vL9Gy5pJK_Upt2XfREZcM", "shares": 200 },
+				{ "participantId": "rimGQbTbgQ1f2rBAWyb4Y", "shares": 350 }
+			],
+			"expected": { "rimGQbTbgQ1f2rBAWyb4Y": 307898, "vL9Gy5pJK_Upt2XfREZcM": 175942 }
+		},
+		{
+			"id": "15x_0ifYg89OgnmpMltdj",
+			"amount": 644908,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "DQdxx5UThvZk0iGqeVChY", "shares": 4844 },
+				{ "participantId": "rYOWxeca2mXoeK4mJ9_fv", "shares": 5156 }
+			],
+			"expected": { "DQdxx5UThvZk0iGqeVChY": 312393, "rYOWxeca2mXoeK4mJ9_fv": 332515 }
+		},
+		{
+			"id": "jhC2JSynIKGN_TQaghh7s",
+			"amount": 231,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "ncGb00z6Rc2o1hVoa-Fr1", "shares": 5 },
+				{ "participantId": "ziNRQ8KpxBdgiFFUtdN3K", "shares": 76 },
+				{ "participantId": "XeGdjv4P_5HwGEM4MRzni", "shares": 32 },
+				{ "participantId": "bI7nrUy9Od8Zo-sSnv8CA", "shares": 13 },
+				{ "participantId": "ahBbnOnkGWRh659KUKiic", "shares": 14 },
+				{ "participantId": "npdN8MXpcCOZxmtXdPDP_", "shares": 65 },
+				{ "participantId": "nN0SMUYXBkdct_Ip78uo9", "shares": 26 }
+			],
+			"expected": {
+				"XeGdjv4P_5HwGEM4MRzni": 32,
+				"ahBbnOnkGWRh659KUKiic": 14,
+				"bI7nrUy9Od8Zo-sSnv8CA": 13,
+				"nN0SMUYXBkdct_Ip78uo9": 26,
+				"ncGb00z6Rc2o1hVoa-Fr1": 5,
+				"npdN8MXpcCOZxmtXdPDP_": 65,
+				"ziNRQ8KpxBdgiFFUtdN3K": 76
+			}
+		},
+		{
+			"id": "zg9OpQ0gpVaLWqowpWIbX",
+			"amount": 446,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "GvftmW2JNp98dZDQey2WB", "shares": 3 },
+				{ "participantId": "yie54wkjQi3nt91VEg-i3", "shares": 7 },
+				{ "participantId": "yx1mytjXNqJn79B6yMYU2", "shares": 7 }
+			],
+			"expected": {
+				"GvftmW2JNp98dZDQey2WB": 148,
+				"yie54wkjQi3nt91VEg-i3": 149,
+				"yx1mytjXNqJn79B6yMYU2": 149
+			}
+		},
+		{
+			"id": "VNi9Y_hWyLD09wGDJciup",
+			"amount": -148,
+			"splitMode": "BY_SHARES",
+			"paidFor": [{ "participantId": "iSoQz-NvXvVB7Bx4uZDD8", "shares": 200 }],
+			"expected": { "iSoQz-NvXvVB7Bx4uZDD8": -148 }
+		},
+		{
+			"id": "rHOJBLlAdhIGhNW_HM10C",
+			"amount": 401,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "mS3qKkzjexzC4o0qQO1_5", "shares": 2099 },
+				{ "participantId": "LsY8rCC60bT3-8XIQqfoj", "shares": 406 },
+				{ "participantId": "4ZZKS7gnH1GDFg3_meWjq", "shares": 925 },
+				{ "participantId": "1FI1pYySf1vW8JgaIluZc", "shares": 1809 },
+				{ "participantId": "9wO_tDEFSWO9bPqT0I_SV", "shares": 1534 },
+				{ "participantId": "EeWsJw1FtVjgW6hLGTV7b", "shares": 203 },
+				{ "participantId": "lQIIHwxDLxmWoaT2m4ZcI", "shares": 1286 },
+				{ "participantId": "c9BKjaydpb25GUww3vK_l", "shares": 1738 }
+			],
+			"expected": {
+				"1FI1pYySf1vW8JgaIluZc": 73,
+				"4ZZKS7gnH1GDFg3_meWjq": 37,
+				"9wO_tDEFSWO9bPqT0I_SV": 61,
+				"EeWsJw1FtVjgW6hLGTV7b": 8,
+				"LsY8rCC60bT3-8XIQqfoj": 16,
+				"c9BKjaydpb25GUww3vK_l": 70,
+				"lQIIHwxDLxmWoaT2m4ZcI": 52,
+				"mS3qKkzjexzC4o0qQO1_5": 84
+			}
+		},
+		{
+			"id": "Jr1ujDiFG9zuWWp6uUZJN",
+			"amount": 784462,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "p-Fx65rIos6kLje5U7REI", "shares": 177356 },
+				{ "participantId": "xVI1q9xrsAj7xbYCpPUEG", "shares": 255802 },
+				{ "participantId": "y2xWiqGrZ92OwqgrUYbSI", "shares": 102321 },
+				{ "participantId": "cSxsT5W5r32szy-4OqCKW", "shares": 248983 }
+			],
+			"expected": {
+				"cSxsT5W5r32szy-4OqCKW": 248983,
+				"p-Fx65rIos6kLje5U7REI": 177356,
+				"xVI1q9xrsAj7xbYCpPUEG": 255802,
+				"y2xWiqGrZ92OwqgrUYbSI": 102321
+			}
+		},
+		{
+			"id": "P62QoLgw_5tjlP8AoTzAM",
+			"amount": 1866670,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "H8eh080L3FHg-L27i6T9S", "shares": 100 },
+				{ "participantId": "Y4oEVNOjTFFUD8kMro4dg", "shares": 100 },
+				{ "participantId": "9xpEsC-UDSZKosdJxMLi3", "shares": 9 },
+				{ "participantId": "KNfUzV0tp4gQ2jA1mFQvJ", "shares": 8 },
+				{ "participantId": "IRy_32z4jGW33q1Vd6Ibj", "shares": 100 },
+				{ "participantId": "ZCwI3Kq6YO7UK_mkN03PB", "shares": 9 },
+				{ "participantId": "NB72axyCyJWslgc3iFIoo", "shares": 3 }
+			],
+			"expected": {
+				"9xpEsC-UDSZKosdJxMLi3": 266668,
+				"H8eh080L3FHg-L27i6T9S": 266667,
+				"IRy_32z4jGW33q1Vd6Ibj": 266667,
+				"KNfUzV0tp4gQ2jA1mFQvJ": 266667,
+				"NB72axyCyJWslgc3iFIoo": 266667,
+				"Y4oEVNOjTFFUD8kMro4dg": 266667,
+				"ZCwI3Kq6YO7UK_mkN03PB": 266667
+			}
+		},
+		{
+			"id": "NPNuUBfMV_qFfrEsQ9Z5X",
+			"amount": 332,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "oPZ3Gc8fTwNuZR_4dS6OI", "shares": 600 },
+				{ "participantId": "4gUCyMFEJOIHjFYQ2ZU4D", "shares": 1000 },
+				{ "participantId": "19c2Kyk7jQC7MuLkPnu9U", "shares": 800 },
+				{ "participantId": "FjtLo32kxdF_DbDKuRx-g", "shares": 800 },
+				{ "participantId": "CZf30dzoj0HZQi7YK3zRx", "shares": 200 },
+				{ "participantId": "6gUIsuzSuUP__18renTEH", "shares": 500 },
+				{ "participantId": "BYsPwcSy3pyUDzCZMeN5U", "shares": 500 }
+			],
+			"expected": {
+				"19c2Kyk7jQC7MuLkPnu9U": 60,
+				"4gUCyMFEJOIHjFYQ2ZU4D": 76,
+				"6gUIsuzSuUP__18renTEH": 38,
+				"BYsPwcSy3pyUDzCZMeN5U": 38,
+				"CZf30dzoj0HZQi7YK3zRx": 15,
+				"FjtLo32kxdF_DbDKuRx-g": 60,
+				"oPZ3Gc8fTwNuZR_4dS6OI": 45
+			}
+		},
+		{
+			"id": "kFhn1tyQUe5e2TfXiRH2x",
+			"amount": 1515726,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "tdmEAC0YH5XDV828Sn6CP", "shares": 2022 },
+				{ "participantId": "WaDcO2FNAuz37erVCBBzW", "shares": 55 },
+				{ "participantId": "D1vkNNeO6BsYVh1LHECSf", "shares": 1246 },
+				{ "participantId": "jTwquu3Mt0Li1onTutP4z", "shares": 1717 },
+				{ "participantId": "wkqwSrGpFHiv2ERzDBW4p", "shares": 886 },
+				{ "participantId": "xkqV0KfeJcTMXg4EV-0nI", "shares": 2945 },
+				{ "participantId": "y4w7SL3wnIxfRL89byu2k", "shares": 1495 }
+			],
+			"expected": {
+				"D1vkNNeO6BsYVh1LHECSf": 182191,
+				"WaDcO2FNAuz37erVCBBzW": 8042,
+				"jTwquu3Mt0Li1onTutP4z": 251061,
+				"tdmEAC0YH5XDV828Sn6CP": 295659,
+				"wkqwSrGpFHiv2ERzDBW4p": 129552,
+				"xkqV0KfeJcTMXg4EV-0nI": 430621,
+				"y4w7SL3wnIxfRL89byu2k": 218600
+			}
+		},
+		{
+			"id": "u0BxXgHMc8atHBiypRKW3",
+			"amount": 1278278,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "rJ9mcWjsBa0HnSyrqFfQP", "shares": 161101 },
+				{ "participantId": "QzjzBSEl8a4klt_0C3_Fp", "shares": 161098 },
+				{ "participantId": "4bFrXARZ1ARRzHXvtnmEI", "shares": 343208 },
+				{ "participantId": "XtCmj3F-wmZtHeGymbX_6", "shares": 238144 },
+				{ "participantId": "CARrB1YUaPUWjF2LaSWoX", "shares": 241647 },
+				{ "participantId": "X3sCSH7eHfAFbbsaAFCmU", "shares": 52531 },
+				{ "participantId": "TRGlMKBjNTDib0HwQ0IIE", "shares": 80549 }
+			],
+			"expected": {
+				"4bFrXARZ1ARRzHXvtnmEI": 343208,
+				"CARrB1YUaPUWjF2LaSWoX": 241647,
+				"QzjzBSEl8a4klt_0C3_Fp": 161098,
+				"TRGlMKBjNTDib0HwQ0IIE": 80549,
+				"X3sCSH7eHfAFbbsaAFCmU": 52531,
+				"XtCmj3F-wmZtHeGymbX_6": 238144,
+				"rJ9mcWjsBa0HnSyrqFfQP": 161101
+			}
+		},
+		{
+			"id": "wJNJ8HvIi-BB4CrvhZitn",
+			"amount": 381,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "_lnOzLeF9JBAGSm8hlknK", "shares": 100 },
+				{ "participantId": "Bbo7TfFSeiAHIqTvBtAfA", "shares": 100 },
+				{ "participantId": "CVIecPMi9X5rnSYSgQSHR", "shares": 100 },
+				{ "participantId": "c99zCGEXkofSLbiLPLgQH", "shares": 4 },
+				{ "participantId": "HKblBpgGZI5apBetjqMfP", "shares": 100 },
+				{ "participantId": "ZImVAso368wnY0riTJViS", "shares": 100 },
+				{ "participantId": "W1t1TGZSIk95A-AptYQRk", "shares": 5 },
+				{ "participantId": "2Yl7oTRXHzOqhBK28JQjP", "shares": 100 },
+				{ "participantId": "IeM65nFxLlG_OKwZPaFoW", "shares": 6 }
+			],
+			"expected": {
+				"2Yl7oTRXHzOqhBK28JQjP": 43,
+				"Bbo7TfFSeiAHIqTvBtAfA": 43,
+				"CVIecPMi9X5rnSYSgQSHR": 42,
+				"HKblBpgGZI5apBetjqMfP": 42,
+				"IeM65nFxLlG_OKwZPaFoW": 42,
+				"W1t1TGZSIk95A-AptYQRk": 42,
+				"ZImVAso368wnY0riTJViS": 42,
+				"_lnOzLeF9JBAGSm8hlknK": 42,
+				"c99zCGEXkofSLbiLPLgQH": 43
+			}
+		},
+		{
+			"id": "CZlCyW6wtMoe_GpYTCF7c",
+			"amount": 1285099,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "uvxUOz1_tJpf30qx69KlJ", "shares": 600 },
+				{ "participantId": "AKn9dGYE0xpgwJlDphtVm", "shares": 1100 },
+				{ "participantId": "RVerd29-flapSvyUbRRvh", "shares": 100 }
+			],
+			"expected": {
+				"AKn9dGYE0xpgwJlDphtVm": 785338,
+				"RVerd29-flapSvyUbRRvh": 71395,
+				"uvxUOz1_tJpf30qx69KlJ": 428366
+			}
+		},
+		{
+			"id": "ilersgOVvLU6PO2QDx66i",
+			"amount": 1584235,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "HEgQ-UyyGL5HqTSQ6oTKF", "shares": 2724 },
+				{ "participantId": "_rSgxcpbBWT-qrTZyhXDJ", "shares": 1241 },
+				{ "participantId": "dscTWCWz5n7n1I5etflAA", "shares": 3007 },
+				{ "participantId": "aEqGLUt9_HO-THsNwnfeY", "shares": 2931 },
+				{ "participantId": "QfXBlCd2O3Tndp5UDpQDo", "shares": 344 }
+			],
+			"expected": {
+				"HEgQ-UyyGL5HqTSQ6oTKF": 421143,
+				"QfXBlCd2O3Tndp5UDpQDo": 53184,
+				"_rSgxcpbBWT-qrTZyhXDJ": 191864,
+				"aEqGLUt9_HO-THsNwnfeY": 453147,
+				"dscTWCWz5n7n1I5etflAA": 464897
+			}
+		},
+		{
+			"id": "GiIxb8OwQyZpX3sYyIdk2",
+			"amount": 1739120,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "pxVhlJ-lItebWZ6YoggKk", "shares": 398461 },
+				{ "participantId": "_fI7y0o0ntvo2iAEoDuN4", "shares": 381862 },
+				{ "participantId": "0kxu-kd1xooJARyfGs9zT", "shares": 124519 },
+				{ "participantId": "XkIdO4FwjZ8PkDYEqAq2n", "shares": 91314 },
+				{ "participantId": "F4ADYuQUMfxoGyFYtJa4S", "shares": 311298 },
+				{ "participantId": "Km-RjoVOqy3P3v1S5zPUc", "shares": 257339 },
+				{ "participantId": "XvzzTfphWzp6dyyVUaAFP", "shares": 174327 }
+			],
+			"expected": {
+				"0kxu-kd1xooJARyfGs9zT": 124519,
+				"F4ADYuQUMfxoGyFYtJa4S": 311298,
+				"Km-RjoVOqy3P3v1S5zPUc": 257339,
+				"XkIdO4FwjZ8PkDYEqAq2n": 91314,
+				"XvzzTfphWzp6dyyVUaAFP": 174327,
+				"_fI7y0o0ntvo2iAEoDuN4": 381862,
+				"pxVhlJ-lItebWZ6YoggKk": 398461
+			}
+		},
+		{
+			"id": "cowrKOgB7T_kGNGAqwOP8",
+			"amount": 90769,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "0mCRXvi5LcpHgyy1abmIi", "shares": 6 },
+				{ "participantId": "WQAmrWvveu3Mr0xgnLr1P", "shares": 4 }
+			],
+			"expected": { "0mCRXvi5LcpHgyy1abmIi": 45385, "WQAmrWvveu3Mr0xgnLr1P": 45384 }
+		},
+		{
+			"id": "wUAJoZOZZVki4sE4LJ34W",
+			"amount": 856811,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Pc0Rjt-iVaRqrD5QFnbD0", "shares": 900 },
+				{ "participantId": "kHVcZhn-Hf5Se24O0rbh4", "shares": 600 }
+			],
+			"expected": { "Pc0Rjt-iVaRqrD5QFnbD0": 514087, "kHVcZhn-Hf5Se24O0rbh4": 342724 }
+		},
+		{
+			"id": "Hc8BrpXi0c41oauNWRJkW",
+			"amount": -245809,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "1j9x3ZdmWYTriZJSisoeo", "shares": 487 },
+				{ "participantId": "f5gbqIT8GdSJ-bV8YCyyB", "shares": 1206 },
+				{ "participantId": "trq2-O4ngrnsuC-sylLmJ", "shares": 835 },
+				{ "participantId": "J3wJJXdUkAGPqCH42dOrP", "shares": 394 },
+				{ "participantId": "pgJ2V7peQaLCRZaTJq03z", "shares": 324 },
+				{ "participantId": "7M1B568wgHPsAFyfMCCto", "shares": 1531 },
+				{ "participantId": "ePIEnbbWFN5yFnZgfxY2h", "shares": 2254 },
+				{ "participantId": "99VZFtY6Sap2HS8Ng92TT", "shares": 1856 },
+				{ "participantId": "cUuoLaw9pzRflohZ3W7gt", "shares": 1113 }
+			],
+			"expected": {
+				"1j9x3ZdmWYTriZJSisoeo": -11971,
+				"7M1B568wgHPsAFyfMCCto": -37633,
+				"99VZFtY6Sap2HS8Ng92TT": -45622,
+				"J3wJJXdUkAGPqCH42dOrP": -9685,
+				"cUuoLaw9pzRflohZ3W7gt": -27359,
+				"ePIEnbbWFN5yFnZgfxY2h": -55405,
+				"f5gbqIT8GdSJ-bV8YCyyB": -29645,
+				"pgJ2V7peQaLCRZaTJq03z": -7964,
+				"trq2-O4ngrnsuC-sylLmJ": -20525
+			}
+		},
+		{
+			"id": "2DkzktSduIDFNth8KbbsV",
+			"amount": 1972918,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "DoOichuSJQW7RCBA01J7z", "shares": 1972918 }],
+			"expected": { "DoOichuSJQW7RCBA01J7z": 1972918 }
+		},
+		{
+			"id": "WYrcGA7-YvKzu28xhcxR_",
+			"amount": 248,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "X8TKEH89wiuoWFD8ka-Nf", "shares": 6 },
+				{ "participantId": "D3KTxF0eMK1ZF8QOW2WlL", "shares": 6 }
+			],
+			"expected": { "D3KTxF0eMK1ZF8QOW2WlL": 124, "X8TKEH89wiuoWFD8ka-Nf": 124 }
+		},
+		{
+			"id": "pp34tgWDMx0zVOP97xZwx",
+			"amount": -683115,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "ke3WWuOdZHIH_0MMN8zdD", "shares": 200 },
+				{ "participantId": "eHxfNefDh5KiboIAiyT0F", "shares": 300 },
+				{ "participantId": "4eqHwBX2fyoJEbXWX-f4I", "shares": 350 },
+				{ "participantId": "ICzcRaTpBgF7kvWA6-oKT", "shares": 1200 },
+				{ "participantId": "ww1rJvBIyhKwRAwlCxD6V", "shares": 1100 },
+				{ "participantId": "ICVbfezcQ85khSHgjZmCx", "shares": 600 },
+				{ "participantId": "GQVa5OIvw5EeePjRjEEWS", "shares": 300 },
+				{ "participantId": "mZM1b_wDLeJLqiy-2Mra1", "shares": 1200 }
+			],
+			"expected": {
+				"4eqHwBX2fyoJEbXWX-f4I": -45541,
+				"GQVa5OIvw5EeePjRjEEWS": -39035,
+				"ICVbfezcQ85khSHgjZmCx": -78070,
+				"ICzcRaTpBgF7kvWA6-oKT": -156141,
+				"eHxfNefDh5KiboIAiyT0F": -39035,
+				"ke3WWuOdZHIH_0MMN8zdD": -26023,
+				"mZM1b_wDLeJLqiy-2Mra1": -156141,
+				"ww1rJvBIyhKwRAwlCxD6V": -143129
+			}
+		},
+		{
+			"id": "FqPfnMM56CXgQb6iILc2B",
+			"amount": 1070494,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "onxG5C5hR3iq3OJvv1H54", "shares": 394 },
+				{ "participantId": "mX4-8M1ASnTn-xcKWqrxy", "shares": 4736 },
+				{ "participantId": "WDUUM9yyt2BBD0k0RmThp", "shares": 2503 },
+				{ "participantId": "fDHMDSi16-fUaDSpXFjHF", "shares": 2236 },
+				{ "participantId": "0kPf3MiGd9k6PKZ2wTgSS", "shares": 131 }
+			],
+			"expected": {
+				"0kPf3MiGd9k6PKZ2wTgSS": 14024,
+				"WDUUM9yyt2BBD0k0RmThp": 267945,
+				"fDHMDSi16-fUaDSpXFjHF": 239362,
+				"mX4-8M1ASnTn-xcKWqrxy": 506986,
+				"onxG5C5hR3iq3OJvv1H54": 42177
+			}
+		},
+		{
+			"id": "",
+			"amount": 351730,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "q3LD6D-x4usqEvfJOGCag", "shares": 42845 },
+				{ "participantId": "tRp1DQtBVKKf8G39iyJlm", "shares": 21923 },
+				{ "participantId": "M6RhKD3473MjWojm23l6m", "shares": 90672 },
+				{ "participantId": "nY9q-vuFhA28PZGrNub5z", "shares": 39856 },
+				{ "participantId": "_QyQ5Yd9XLT4d-PYrDE69", "shares": 68751 },
+				{ "participantId": "ZrO2Z4gnswhmakxVYyH38", "shares": 87683 }
+			],
+			"expected": {
+				"M6RhKD3473MjWojm23l6m": 90672,
+				"ZrO2Z4gnswhmakxVYyH38": 87683,
+				"_QyQ5Yd9XLT4d-PYrDE69": 68751,
+				"nY9q-vuFhA28PZGrNub5z": 39856,
+				"q3LD6D-x4usqEvfJOGCag": 42845,
+				"tRp1DQtBVKKf8G39iyJlm": 21923
+			}
+		},
+		{
+			"id": "Lx8JnVGQQNDujzXHmsSYA",
+			"amount": -441,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "jpRNK_TTez5JHt31lJHxJ", "shares": 1 },
+				{ "participantId": "HxaIIBxVi0LK3T4EDquBq", "shares": 2 },
+				{ "participantId": "8buCZppUSh6zs50jmmarX", "shares": 9 },
+				{ "participantId": "1Xu-2EITSEzdKjx4FI3GW", "shares": 100 },
+				{ "participantId": "DOf_MAA5yyO2oLDVP6WZp", "shares": 100 }
+			],
+			"expected": {
+				"1Xu-2EITSEzdKjx4FI3GW": -88,
+				"8buCZppUSh6zs50jmmarX": -89,
+				"DOf_MAA5yyO2oLDVP6WZp": -88,
+				"HxaIIBxVi0LK3T4EDquBq": -88,
+				"jpRNK_TTez5JHt31lJHxJ": -88
+			}
+		},
+		{
+			"id": "W27d8oKARKreNSlicjL6u",
+			"amount": 889785,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "airNQJXuqrr-qLZ-4w3Fr", "shares": 400 },
+				{ "participantId": "xpbidBCfH04GGQhrfvIdd", "shares": 700 }
+			],
+			"expected": { "airNQJXuqrr-qLZ-4w3Fr": 323558, "xpbidBCfH04GGQhrfvIdd": 566227 }
+		},
+		{
+			"id": "BJCwioVFgRTYW3FeUUFYE",
+			"amount": -145,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "eFlmbRJWAm7SVxiBmz86e", "shares": 6750 },
+				{ "participantId": "PzZXgN9XREhmWn7HNyC_o", "shares": 3250 }
+			],
+			"expected": { "PzZXgN9XREhmWn7HNyC_o": -47, "eFlmbRJWAm7SVxiBmz86e": -98 }
+		},
+		{
+			"id": "FStDmzReE-zdRkDy2mY9d",
+			"amount": 354,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "1aPequzR6KLe4-Q2kIkS7", "shares": 168 },
+				{ "participantId": "gJT9jTZEawSfCbBz4HFG1", "shares": 186 }
+			],
+			"expected": { "1aPequzR6KLe4-Q2kIkS7": 168, "gJT9jTZEawSfCbBz4HFG1": 186 }
+		},
+		{
+			"id": "5eBYtRenoI2RsYAMgGgVG",
+			"amount": 62365,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "xgQfRPKqNCBWfgsd2pwBm", "shares": 4 },
+				{ "participantId": "VNh5OPjhK2_rn0tzUYIcC", "shares": 1 },
+				{ "participantId": "i59sEbuAbQSA4XEZSdGXZ", "shares": 100 },
+				{ "participantId": "2QuR6dvOzcrGe9zy2LRyU", "shares": 7 }
+			],
+			"expected": {
+				"2QuR6dvOzcrGe9zy2LRyU": 15591,
+				"VNh5OPjhK2_rn0tzUYIcC": 15591,
+				"i59sEbuAbQSA4XEZSdGXZ": 15591,
+				"xgQfRPKqNCBWfgsd2pwBm": 15592
+			}
+		},
+		{
+			"id": "7VsG23Jj73PrClVso9I5T",
+			"amount": 137,
+			"splitMode": "BY_SHARES",
+			"paidFor": [{ "participantId": "UDB1QXtU08UUMGGiXToHl", "shares": 250 }],
+			"expected": { "UDB1QXtU08UUMGGiXToHl": 137 }
+		},
+		{
+			"id": "xX5qnDeG7VgClDVxgVAe8",
+			"amount": 1952083,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "m5i_i9TLQ6oNfdGZOtBWx", "shares": 5215 },
+				{ "participantId": "xVD-8Opjg28Oc-6RT5DlJ", "shares": 4785 }
+			],
+			"expected": { "m5i_i9TLQ6oNfdGZOtBWx": 1018011, "xVD-8Opjg28Oc-6RT5DlJ": 934072 }
+		},
+		{
+			"id": "bFd3M_jxYP1S_lEUGFXf8",
+			"amount": 265,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "7BcdK2sd0lzzZRgsL8vTx", "shares": 19 },
+				{ "participantId": "78GQcuKa9_nEo3iuLp9vS", "shares": 16 },
+				{ "participantId": "dsoyDQDcqZx_qKJ4czZ_8", "shares": 68 },
+				{ "participantId": "dGm_n2q-4GcefhnKS0Yc_", "shares": 8 },
+				{ "participantId": "ZDvvAFB2FDWsDWZtcEw5M", "shares": 64 },
+				{ "participantId": "3yumr9GgID8wCp7LXWHkk", "shares": 27 },
+				{ "participantId": "M_tJdk1sfGZ04j4WzKyUx", "shares": 63 }
+			],
+			"expected": {
+				"3yumr9GgID8wCp7LXWHkk": 27,
+				"78GQcuKa9_nEo3iuLp9vS": 16,
+				"7BcdK2sd0lzzZRgsL8vTx": 19,
+				"M_tJdk1sfGZ04j4WzKyUx": 63,
+				"ZDvvAFB2FDWsDWZtcEw5M": 64,
+				"dGm_n2q-4GcefhnKS0Yc_": 8,
+				"dsoyDQDcqZx_qKJ4czZ_8": 68
+			}
+		},
+		{
+			"id": "QcTQ7hbSSq3XwZXEJBlzh",
+			"amount": 1876861,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "kiiG9gKxzTgojun1FQkog", "shares": 4 },
+				{ "participantId": "8VQvzNDIleM_JtQdpbpEz", "shares": 100 },
+				{ "participantId": "9dlsfvnoDsbqumrJTBjRK", "shares": 100 },
+				{ "participantId": "AqpCb3kuPQFsg4c523tq1", "shares": 2 },
+				{ "participantId": "xjhH5sItEY3yK4LNZUvf3", "shares": 100 }
+			],
+			"expected": {
+				"8VQvzNDIleM_JtQdpbpEz": 375372,
+				"9dlsfvnoDsbqumrJTBjRK": 375372,
+				"AqpCb3kuPQFsg4c523tq1": 375372,
+				"kiiG9gKxzTgojun1FQkog": 375372,
+				"xjhH5sItEY3yK4LNZUvf3": 375373
+			}
+		},
+		{
+			"id": "YzpGuMaJJjeUn-LfgDOVr",
+			"amount": 184846,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "WAO4d101xrvUZqxc9UCUU", "shares": 400 },
+				{ "participantId": "cCdaxWAINlk8e4PMpveiC", "shares": 150 },
+				{ "participantId": "VcC3A2IgtFGTNTTfAhXb8", "shares": 100 },
+				{ "participantId": "hkZdQWG4_XeukmJ2a3kx_", "shares": 800 },
+				{ "participantId": "dJCBN661A3HHjQ85_J3Lf", "shares": 100 },
+				{ "participantId": "TAgrbEouJmOGvnXRi-5Hm", "shares": 1100 },
+				{ "participantId": "APWcVrPbwrDUpGxkutatq", "shares": 200 }
+			],
+			"expected": {
+				"APWcVrPbwrDUpGxkutatq": 12972,
+				"TAgrbEouJmOGvnXRi-5Hm": 71344,
+				"VcC3A2IgtFGTNTTfAhXb8": 6486,
+				"WAO4d101xrvUZqxc9UCUU": 25943,
+				"cCdaxWAINlk8e4PMpveiC": 9729,
+				"dJCBN661A3HHjQ85_J3Lf": 6486,
+				"hkZdQWG4_XeukmJ2a3kx_": 51886
+			}
+		},
+		{
+			"id": "aRAVtkcAzEWEXEX3bLoqz",
+			"amount": 1809460,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "aUTDOXDF7EDLovPmlKg5S", "shares": 4127 },
+				{ "participantId": "PdkfdDBbSha59FiKqf5sM", "shares": 4174 },
+				{ "participantId": "U-3ReJ1vCAAAQONzxdIDn", "shares": 1699 }
+			],
+			"expected": {
+				"PdkfdDBbSha59FiKqf5sM": 755269,
+				"U-3ReJ1vCAAAQONzxdIDn": 307427,
+				"aUTDOXDF7EDLovPmlKg5S": 746764
+			}
+		},
+		{
+			"id": "--JvugibOh5Gft-FhfQq4",
+			"amount": 1946533,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "sAybAwWGoyiVlgjmkgme8", "shares": 178271 },
+				{ "participantId": "wedK7-um7pbsr9RPZerB-", "shares": 284276 },
+				{ "participantId": "mTKqWpYw0N3WmD5VJvvCm", "shares": 216816 },
+				{ "participantId": "EBIhbz3YE_v2zPhG1HEv5", "shares": 399906 },
+				{ "participantId": "dIz3vOpD_Tm1dSqSkqtDr", "shares": 57817 },
+				{ "participantId": "cYnfSKbskCTnxCGgKUCQh", "shares": 110817 },
+				{ "participantId": "Dhpdv06-7CBCvU3QQFyMt", "shares": 14454 },
+				{ "participantId": "Rr3zAXhORf0M3VxmCcpzk", "shares": 476996 },
+				{ "participantId": "K81WPdZzeHKGBDER7dKLG", "shares": 207180 }
+			],
+			"expected": {
+				"Dhpdv06-7CBCvU3QQFyMt": 14454,
+				"EBIhbz3YE_v2zPhG1HEv5": 399906,
+				"K81WPdZzeHKGBDER7dKLG": 207180,
+				"Rr3zAXhORf0M3VxmCcpzk": 476996,
+				"cYnfSKbskCTnxCGgKUCQh": 110817,
+				"dIz3vOpD_Tm1dSqSkqtDr": 57817,
+				"mTKqWpYw0N3WmD5VJvvCm": 216816,
+				"sAybAwWGoyiVlgjmkgme8": 178271,
+				"wedK7-um7pbsr9RPZerB-": 284276
+			}
+		},
+		{
+			"id": "MA0cbCujoyybiOl1nFk7I",
+			"amount": 486585,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "Wbs83B6vbQtjkL5j-4Hyo", "shares": 5 },
+				{ "participantId": "rIqWdj2MB4LSG9ZTvWK1o", "shares": 8 },
+				{ "participantId": "E8R8JA0vBsJF-uLmVTMmu", "shares": 100 },
+				{ "participantId": "zOyw-MdsV9LSh05QFcg84", "shares": 100 },
+				{ "participantId": "_mw9QfL11pR7p-h3dj7St", "shares": 8 }
+			],
+			"expected": {
+				"E8R8JA0vBsJF-uLmVTMmu": 97317,
+				"Wbs83B6vbQtjkL5j-4Hyo": 97317,
+				"_mw9QfL11pR7p-h3dj7St": 97317,
+				"rIqWdj2MB4LSG9ZTvWK1o": 97317,
+				"zOyw-MdsV9LSh05QFcg84": 97317
+			}
+		},
+		{
+			"id": "h7jQbdZGGnNbkDVOlSMGZ",
+			"amount": 1679205,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "RNYcA7J08pV6G7Yr7XwLc", "shares": 550 },
+				{ "participantId": "UvnqkIv_VzwcMxDEwjfqu", "shares": 800 },
+				{ "participantId": "WHLU8_o_RVXnYCTOIziAo", "shares": 300 }
+			],
+			"expected": {
+				"RNYcA7J08pV6G7Yr7XwLc": 559735,
+				"UvnqkIv_VzwcMxDEwjfqu": 814160,
+				"WHLU8_o_RVXnYCTOIziAo": 305310
+			}
+		},
+		{
+			"id": "",
+			"amount": 1653828,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "PH8akEd-Cwzvup9z7CZH-", "shares": 2219 },
+				{ "participantId": "kvjuwqYm5hqbml20MH5Er", "shares": 1082 },
+				{ "participantId": "iSilfaVx0SSK0wof79nu9", "shares": 1056 },
+				{ "participantId": "LmN73Qg2nHbCoKTtOPVc9", "shares": 902 },
+				{ "participantId": "XMXbuGTB0qo05fV-8qlXz", "shares": 567 },
+				{ "participantId": "avJEaL6R9dLGHvNgNkEVP", "shares": 2448 },
+				{ "participantId": "SzPJuKaX-GEBDzBRZfVaC", "shares": 1726 }
+			],
+			"expected": {
+				"LmN73Qg2nHbCoKTtOPVc9": 149175,
+				"PH8akEd-Cwzvup9z7CZH-": 366985,
+				"SzPJuKaX-GEBDzBRZfVaC": 285451,
+				"XMXbuGTB0qo05fV-8qlXz": 93772,
+				"avJEaL6R9dLGHvNgNkEVP": 404857,
+				"iSilfaVx0SSK0wof79nu9": 174644,
+				"kvjuwqYm5hqbml20MH5Er": 178944
+			}
+		},
+		{
+			"id": "FgFiSRof_tTHLaRXfYFOa",
+			"amount": 202566,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "VGGxOlY0RJu2MzCcNorsi", "shares": 92563 },
+				{ "participantId": "aCejm_2OnP0cXQBV1d7sV", "shares": 110003 }
+			],
+			"expected": { "VGGxOlY0RJu2MzCcNorsi": 92563, "aCejm_2OnP0cXQBV1d7sV": 110003 }
+		},
+		{
+			"id": "aWg7gOH8N9mxRC_B2XgBq",
+			"amount": 1159277,
+			"splitMode": "EVENLY",
+			"paidFor": [{ "participantId": "lrSb9HB6sX0QXrL0mEVZB", "shares": 6 }],
+			"expected": { "lrSb9HB6sX0QXrL0mEVZB": 1159277 }
+		},
+		{
+			"id": "Prj15kx25y-u6dOvD7-ND",
+			"amount": 366808,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Ey1EgdZ6Kx_lH_jC5f1f9", "shares": 100 },
+				{ "participantId": "Wm7hc3Ty6OxAUi_0BFaM-", "shares": 1100 },
+				{ "participantId": "foo8-n7Z4qkHsxuraZw4W", "shares": 500 },
+				{ "participantId": "CP6cfRhd2UvK3H21yxPoQ", "shares": 100 },
+				{ "participantId": "s1Aay7A6VuIBtmE93DX6b", "shares": 600 }
+			],
+			"expected": {
+				"CP6cfRhd2UvK3H21yxPoQ": 15284,
+				"Ey1EgdZ6Kx_lH_jC5f1f9": 15284,
+				"Wm7hc3Ty6OxAUi_0BFaM-": 168120,
+				"foo8-n7Z4qkHsxuraZw4W": 76418,
+				"s1Aay7A6VuIBtmE93DX6b": 91702
+			}
+		},
+		{
+			"id": "joysDQrsUaE_WHODR9pl7",
+			"amount": 258369,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "QJ6HoeJ1E1XttrHiJrT4G", "shares": 2549 },
+				{ "participantId": "hFVSP0p9SLxE59DBI-Fz0", "shares": 2549 },
+				{ "participantId": "NUYv2oq2Zu66pS9OLPDdD", "shares": 1503 },
+				{ "participantId": "yvMX-LUaJP1B1kVl0AKk7", "shares": 3039 },
+				{ "participantId": "1EPUgiGEt5tv0BGp6lhQK", "shares": 360 }
+			],
+			"expected": {
+				"1EPUgiGEt5tv0BGp6lhQK": 9301,
+				"NUYv2oq2Zu66pS9OLPDdD": 38833,
+				"QJ6HoeJ1E1XttrHiJrT4G": 65858,
+				"hFVSP0p9SLxE59DBI-Fz0": 65858,
+				"yvMX-LUaJP1B1kVl0AKk7": 78519
+			}
+		},
+		{
+			"id": "7sKkJd-RDHaIJhRJbFRBe",
+			"amount": 138,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "-vI5yjF8D99daxD58xnnz", "shares": 1 },
+				{ "participantId": "gBGoIXdR9jo5rdbP46aLt", "shares": 32 },
+				{ "participantId": "xWrcMAwiUnUVFEOUOEcSW", "shares": 53 },
+				{ "participantId": "QDR4cm7olAjSsJXkF4Z4m", "shares": 11 },
+				{ "participantId": "BAhLD8_bFjCwS_SSdpraZ", "shares": 31 },
+				{ "participantId": "fIkpB7EW8qlO89EskSvrc", "shares": 10 }
+			],
+			"expected": {
+				"-vI5yjF8D99daxD58xnnz": 1,
+				"BAhLD8_bFjCwS_SSdpraZ": 31,
+				"QDR4cm7olAjSsJXkF4Z4m": 11,
+				"fIkpB7EW8qlO89EskSvrc": 10,
+				"gBGoIXdR9jo5rdbP46aLt": 32,
+				"xWrcMAwiUnUVFEOUOEcSW": 53
+			}
+		},
+		{
+			"id": "AxYmCW979RlVj0Eu688cb",
+			"amount": 1243414,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "DbYQbN288P6LO8oBXwU4k", "shares": 9 },
+				{ "participantId": "Z8pPh8-TP4Mh8tVG4qqn9", "shares": 2 },
+				{ "participantId": "AuAzQBI3nosF4zF2-XHlf", "shares": 100 },
+				{ "participantId": "QUbFnsi99_29LD-C-LYIX", "shares": 1 },
+				{ "participantId": "NGMxu0GnlC7_abP-5Oygx", "shares": 4 }
+			],
+			"expected": {
+				"AuAzQBI3nosF4zF2-XHlf": 248683,
+				"DbYQbN288P6LO8oBXwU4k": 248683,
+				"NGMxu0GnlC7_abP-5Oygx": 248683,
+				"QUbFnsi99_29LD-C-LYIX": 248683,
+				"Z8pPh8-TP4Mh8tVG4qqn9": 248682
+			}
+		},
+		{
+			"id": "UBWx-L1ntCPsiHbRAb4wj",
+			"amount": 1105929,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Bl7FArkWEyl6jGi85MiMZ", "shares": 800 },
+				{ "participantId": "JHGJF81c85qlNsgZaV0Lj", "shares": 300 },
+				{ "participantId": "JUx4G5QvbLVjgMMMqO093", "shares": 400 },
+				{ "participantId": "zxlGwCwsBiGeYyRpEICFD", "shares": 700 }
+			],
+			"expected": {
+				"Bl7FArkWEyl6jGi85MiMZ": 402156,
+				"JHGJF81c85qlNsgZaV0Lj": 150808,
+				"JUx4G5QvbLVjgMMMqO093": 201078,
+				"zxlGwCwsBiGeYyRpEICFD": 351887
+			}
+		},
+		{
+			"id": "KdxvSjPgGyOzsN5RzAIyE",
+			"amount": 71,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "Zgp43urec3uH8v2pNyC4H", "shares": 2983 },
+				{ "participantId": "5mJrN4Nelr7RUTKwDsiBz", "shares": 3016 },
+				{ "participantId": "HpKpBnXLuIamfTa35vu8I", "shares": 2100 },
+				{ "participantId": "Vev_0ie0XrH_2uabR5bSg", "shares": 1901 }
+			],
+			"expected": {
+				"5mJrN4Nelr7RUTKwDsiBz": 21,
+				"HpKpBnXLuIamfTa35vu8I": 15,
+				"Vev_0ie0XrH_2uabR5bSg": 14,
+				"Zgp43urec3uH8v2pNyC4H": 21
+			}
+		},
+		{
+			"id": "uoo5C9CeqbvaB-d7pEihA",
+			"amount": 982353,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "L2hrpbP_r6nRodrFqUkqb", "shares": 124349 },
+				{ "participantId": "HuSJLvikRfudXx1810uWg", "shares": 298436 },
+				{ "participantId": "rHH_PL7m8J5moWHHwwa69", "shares": 559568 }
+			],
+			"expected": {
+				"HuSJLvikRfudXx1810uWg": 298436,
+				"L2hrpbP_r6nRodrFqUkqb": 124349,
+				"rHH_PL7m8J5moWHHwwa69": 559568
+			}
+		},
+		{
+			"id": "mkFv_-AQuPaC2ue8-L0DJ",
+			"amount": 1176904,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "3p956Rx6Ua5_DzSY5kIPR", "shares": 100 },
+				{ "participantId": "rZ1L8FQkfKhjYqsuRPwVE", "shares": 7 },
+				{ "participantId": "9gHUw4Ia8-LXnmjOLTdg2", "shares": 8 },
+				{ "participantId": "LXt67lEyT_29alww9LmlL", "shares": 9 },
+				{ "participantId": "2dFLhbSJf--DTuJj1VdmF", "shares": 1 },
+				{ "participantId": "qJizU-VHLLs2hFKPhaG50", "shares": 100 },
+				{ "participantId": "Zm9-ELAFT-K45BuWliY28", "shares": 1 },
+				{ "participantId": "x8BV0ycOG5D5LkZO4RAac", "shares": 1 },
+				{ "participantId": "u0JWXRGgQITXK4SM_wAA6", "shares": 100 }
+			],
+			"expected": {
+				"2dFLhbSJf--DTuJj1VdmF": 130767,
+				"3p956Rx6Ua5_DzSY5kIPR": 130767,
+				"9gHUw4Ia8-LXnmjOLTdg2": 130768,
+				"LXt67lEyT_29alww9LmlL": 130767,
+				"Zm9-ELAFT-K45BuWliY28": 130767,
+				"qJizU-VHLLs2hFKPhaG50": 130767,
+				"rZ1L8FQkfKhjYqsuRPwVE": 130767,
+				"u0JWXRGgQITXK4SM_wAA6": 130767,
+				"x8BV0ycOG5D5LkZO4RAac": 130767
+			}
+		},
+		{
+			"id": "Uems8KT7U4LSAWnzqTpSD",
+			"amount": 360816,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "rIvyZgevXCkVoQ9nn2Pzp", "shares": 900 },
+				{ "participantId": "f7m4dpiD_5dI-EnErSrrL", "shares": 800 },
+				{ "participantId": "DBhg-6yJwORvLHP7Lqqx_", "shares": 1100 },
+				{ "participantId": "vlzxWGtpEgvdiLPz6MFpC", "shares": 500 },
+				{ "participantId": "ofwl8ceyQU0NY0Y6QYsCR", "shares": 400 },
+				{ "participantId": "trWrFhdnkx5tZMT7cp9__", "shares": 1100 },
+				{ "participantId": "03Oda3D5X1dYrAWGMHOoW", "shares": 150 },
+				{ "participantId": "e8L2whEeSVE2XaZ7xwa4o", "shares": 150 }
+			],
+			"expected": {
+				"03Oda3D5X1dYrAWGMHOoW": 10612,
+				"DBhg-6yJwORvLHP7Lqqx_": 77823,
+				"e8L2whEeSVE2XaZ7xwa4o": 10612,
+				"f7m4dpiD_5dI-EnErSrrL": 56599,
+				"ofwl8ceyQU0NY0Y6QYsCR": 28299,
+				"rIvyZgevXCkVoQ9nn2Pzp": 63674,
+				"trWrFhdnkx5tZMT7cp9__": 77823,
+				"vlzxWGtpEgvdiLPz6MFpC": 35374
+			}
+		},
+		{
+			"id": "",
+			"amount": 936624,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "Pdw3FVtpFU47WZA5vya2s", "shares": 10000 }],
+			"expected": { "Pdw3FVtpFU47WZA5vya2s": 936624 }
+		},
+		{
+			"id": "c5MTwkGD3kYDEoFXf3G4u",
+			"amount": -1320754,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "-3si8dP3eY4ehk52bh2OS", "shares": 188679 },
+				{ "participantId": "IUpejz9HBarWUYHLgHUsr", "shares": 417080 },
+				{ "participantId": "w-AvohXw20NBDDDcNV8Jp", "shares": 546176 },
+				{ "participantId": "8mDv6WwqR3qXmDgZYPBrO", "shares": 168859 }
+			],
+			"expected": {
+				"-3si8dP3eY4ehk52bh2OS": -188673,
+				"8mDv6WwqR3qXmDgZYPBrO": -168854,
+				"IUpejz9HBarWUYHLgHUsr": -417067,
+				"w-AvohXw20NBDDDcNV8Jp": -546160
+			}
+		},
+		{
+			"id": "NN-v5__s5Zxjix7Au7r-W",
+			"amount": 445388,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "QRY4syZFEXo8ZS6Z0mG03", "shares": 4 },
+				{ "participantId": "vjVOJQVzEHkU1GrAWTd-r", "shares": 4 },
+				{ "participantId": "_mUXtKzDYpdNM8DNkFwEe", "shares": 7 },
+				{ "participantId": "wlz-yko5yiqrscUbxYlcY", "shares": 100 }
+			],
+			"expected": {
+				"QRY4syZFEXo8ZS6Z0mG03": 111347,
+				"_mUXtKzDYpdNM8DNkFwEe": 111347,
+				"vjVOJQVzEHkU1GrAWTd-r": 111347,
+				"wlz-yko5yiqrscUbxYlcY": 111347
+			}
+		},
+		{
+			"id": "",
+			"amount": 1806415,
+			"splitMode": "BY_SHARES",
+			"paidFor": [{ "participantId": "Vk_OGWrmJFC6RSEunluvH", "shares": 1100 }],
+			"expected": { "Vk_OGWrmJFC6RSEunluvH": 1806415 }
+		},
+		{
+			"id": "CfFBTGkpR8TSPjcRIqyuW",
+			"amount": 1091412,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "bP-HSSXtPGQRd2x799Uvj", "shares": 5128 },
+				{ "participantId": "3yQ1_6Cn2SDcb8f6lqj2_", "shares": 1282 },
+				{ "participantId": "s2Wf0rBgtcHL_K3AyAbA7", "shares": 2629 },
+				{ "participantId": "sZjI1kFTQf6KUfmYWL-WA", "shares": 961 }
+			],
+			"expected": {
+				"3yQ1_6Cn2SDcb8f6lqj2_": 139919,
+				"bP-HSSXtPGQRd2x799Uvj": 559676,
+				"s2Wf0rBgtcHL_K3AyAbA7": 286932,
+				"sZjI1kFTQf6KUfmYWL-WA": 104885
+			}
+		},
+		{
+			"id": "",
+			"amount": 314026,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "wESguCPjPVXo2-gjGs8nQ", "shares": 314026 }],
+			"expected": { "wESguCPjPVXo2-gjGs8nQ": 314026 }
+		},
+		{
+			"id": "6JKJQ9hnxN22X269iWX05",
+			"amount": 124,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "FOZASCk4jPhiHUdpuMett", "shares": 7 },
+				{ "participantId": "HUnRv2MgD_u4tVAjPmlSv", "shares": 5 },
+				{ "participantId": "O1YG69p97ZCx16nVqVM7E", "shares": 9 },
+				{ "participantId": "zBYWQ2E6M21F0Nf9-gO2V", "shares": 100 },
+				{ "participantId": "SDHuyMDubAb1VGCcWcr-j", "shares": 100 },
+				{ "participantId": "xjzFt9Dr-5OKPK5xx-7Q0", "shares": 2 },
+				{ "participantId": "cS80k_eN2H_U6hKQQUW5l", "shares": 100 },
+				{ "participantId": "wn06jzaV8cEl2v-IjABsU", "shares": 4 }
+			],
+			"expected": {
+				"FOZASCk4jPhiHUdpuMett": 16,
+				"HUnRv2MgD_u4tVAjPmlSv": 16,
+				"O1YG69p97ZCx16nVqVM7E": 16,
+				"SDHuyMDubAb1VGCcWcr-j": 16,
+				"cS80k_eN2H_U6hKQQUW5l": 15,
+				"wn06jzaV8cEl2v-IjABsU": 15,
+				"xjzFt9Dr-5OKPK5xx-7Q0": 15,
+				"zBYWQ2E6M21F0Nf9-gO2V": 15
+			}
+		},
+		{
+			"id": "1S4bhCrk0ClEW4oA8FIPt",
+			"amount": 416,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "vNCcHNhYJ46VcuUc5s2Vf", "shares": 500 },
+				{ "participantId": "wB7pp9JJeOV0apREoUqdG", "shares": 1100 },
+				{ "participantId": "pTFn9au6qoGTDa4H5vQBS", "shares": 100 },
+				{ "participantId": "6NBxp4oanaOTbUJrIqrRL", "shares": 800 },
+				{ "participantId": "FShJ_R1wPtj6r3cZ3Pst4", "shares": 50 },
+				{ "participantId": "jvg67sm6TdRi1Wdthp0FN", "shares": 400 },
+				{ "participantId": "gwfo_IEXoATbIC_r4eOyu", "shares": 1000 },
+				{ "participantId": "Ko_vUo2m0E37OY-7MXzkW", "shares": 1100 }
+			],
+			"expected": {
+				"6NBxp4oanaOTbUJrIqrRL": 66,
+				"FShJ_R1wPtj6r3cZ3Pst4": 4,
+				"Ko_vUo2m0E37OY-7MXzkW": 91,
+				"gwfo_IEXoATbIC_r4eOyu": 82,
+				"jvg67sm6TdRi1Wdthp0FN": 33,
+				"pTFn9au6qoGTDa4H5vQBS": 8,
+				"vNCcHNhYJ46VcuUc5s2Vf": 41,
+				"wB7pp9JJeOV0apREoUqdG": 91
+			}
+		},
+		{
+			"id": "",
+			"amount": 312,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "ICjWfTpdopn3sVENYSm8s", "shares": 10000 }],
+			"expected": { "ICjWfTpdopn3sVENYSm8s": 312 }
+		},
+		{
+			"id": "Y3sGUWF2zFYPYXyHuXmRX",
+			"amount": -1043020,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "N2mtTe6QQLcxuNgKOhQTU", "shares": 1043020 }],
+			"expected": { "N2mtTe6QQLcxuNgKOhQTU": -1043020 }
+		},
+		{
+			"id": "k-maaBD4R9P1xjuzK1dmR",
+			"amount": 135,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "jF4JCwKvmizlMIHOTpr0D", "shares": 100 },
+				{ "participantId": "mo4q8fBOJmJPMql2twYqU", "shares": 100 },
+				{ "participantId": "0LLYqcGgWc_AplTYsbm7o", "shares": 100 }
+			],
+			"expected": {
+				"0LLYqcGgWc_AplTYsbm7o": 45,
+				"jF4JCwKvmizlMIHOTpr0D": 45,
+				"mo4q8fBOJmJPMql2twYqU": 45
+			}
+		},
+		{
+			"id": "nR95v9aANc4Z25qd20wRD",
+			"amount": 1922734,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "6ZUH8i8QtSXYbE8_SsOOH", "shares": 500 },
+				{ "participantId": "XsEdslSwJGJbcZR-J11kT", "shares": 400 },
+				{ "participantId": "vQuk_bf5BHAoUNd_D1-1o", "shares": 400 },
+				{ "participantId": "BGFYNt2OPlT_A5bMoqJcc", "shares": 300 },
+				{ "participantId": "__F2ZrU_IJOIeqrksp3fR", "shares": 300 }
+			],
+			"expected": {
+				"6ZUH8i8QtSXYbE8_SsOOH": 505983,
+				"BGFYNt2OPlT_A5bMoqJcc": 303590,
+				"XsEdslSwJGJbcZR-J11kT": 404786,
+				"__F2ZrU_IJOIeqrksp3fR": 303589,
+				"vQuk_bf5BHAoUNd_D1-1o": 404786
+			}
+		},
+		{
+			"id": "EXrF-6h7dAMc0WqhTy9hZ",
+			"amount": 1291547,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "41TljEJxMZWwfFs6JiquL", "shares": 1413 },
+				{ "participantId": "67HxHmoemPcKuoZngY_o4", "shares": 2644 },
+				{ "participantId": "guAiYug7VS9gAqQ4MRvdc", "shares": 944 },
+				{ "participantId": "Pj1NMyoiCXyioV06N4S0e", "shares": 2753 },
+				{ "participantId": "1NBERngkFj75J9Lyj7sXh", "shares": 2246 }
+			],
+			"expected": {
+				"1NBERngkFj75J9Lyj7sXh": 290081,
+				"41TljEJxMZWwfFs6JiquL": 182496,
+				"67HxHmoemPcKuoZngY_o4": 341485,
+				"Pj1NMyoiCXyioV06N4S0e": 355563,
+				"guAiYug7VS9gAqQ4MRvdc": 121922
+			}
+		},
+		{
+			"id": "8yvCd3Cx0W5QqCUlz3wmB",
+			"amount": 1576596,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "efRCSkFbWtJVgEExw52x2", "shares": 878758 },
+				{ "participantId": "1PcDSYH8OerM3yg_iUyWg", "shares": 697859 }
+			],
+			"expected": { "1PcDSYH8OerM3yg_iUyWg": 697850, "efRCSkFbWtJVgEExw52x2": 878746 }
+		},
+		{
+			"id": "povtcELYKWMaVAmA0V1_j",
+			"amount": 1432732,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "Q_8NinA_LpCB7-sodTq50", "shares": 6 },
+				{ "participantId": "DaFteDCwSkN1-48EiBXg-", "shares": 100 },
+				{ "participantId": "mZqU-aVGpQvU6PoZPfSPx", "shares": 6 },
+				{ "participantId": "V5_HVJmbcfnbK8zTslZic", "shares": 100 },
+				{ "participantId": "OxqP4xxvhE59M2A1lm7K_", "shares": 100 },
+				{ "participantId": "qCH3v4Qn1r3JcVMqkOjoA", "shares": 6 },
+				{ "participantId": "tRLd2GHy3XlqTpZxwXMHl", "shares": 100 }
+			],
+			"expected": {
+				"DaFteDCwSkN1-48EiBXg-": 204676,
+				"OxqP4xxvhE59M2A1lm7K_": 204676,
+				"Q_8NinA_LpCB7-sodTq50": 204676,
+				"V5_HVJmbcfnbK8zTslZic": 204676,
+				"mZqU-aVGpQvU6PoZPfSPx": 204676,
+				"qCH3v4Qn1r3JcVMqkOjoA": 204676,
+				"tRLd2GHy3XlqTpZxwXMHl": 204676
+			}
+		},
+		{
+			"id": "Yt7yeUmUNYLYgJMfDPlx5",
+			"amount": 165,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "wZ8wHuobW9-7oeCbpoaH5", "shares": 50 },
+				{ "participantId": "wkS5sK2GQ6ZRpv7ajJBlN", "shares": 900 }
+			],
+			"expected": { "wZ8wHuobW9-7oeCbpoaH5": 9, "wkS5sK2GQ6ZRpv7ajJBlN": 156 }
+		},
+		{
+			"id": "Vk5EftP_egXpfabi4Hqb1",
+			"amount": 627267,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "DY13igePudcQR0l_d5RNV", "shares": 1960 },
+				{ "participantId": "HAKBFBF0IJtseH9FM2gRG", "shares": 860 },
+				{ "participantId": "h7JevrhlJFPLtMo4A-PRR", "shares": 2314 },
+				{ "participantId": "b7lEa2eMBSR3LZ_6y0sPY", "shares": 89 },
+				{ "participantId": "wjyQ8z1oHswF-r1HmSc7Y", "shares": 2908 },
+				{ "participantId": "KnlLEnqbQvuAfFdIooMEN", "shares": 1869 }
+			],
+			"expected": {
+				"DY13igePudcQR0l_d5RNV": 122944,
+				"HAKBFBF0IJtseH9FM2gRG": 53945,
+				"KnlLEnqbQvuAfFdIooMEN": 117236,
+				"b7lEa2eMBSR3LZ_6y0sPY": 5583,
+				"h7JevrhlJFPLtMo4A-PRR": 145150,
+				"wjyQ8z1oHswF-r1HmSc7Y": 182409
+			}
+		},
+		{
+			"id": "5KWrWHwz1byWcg-fi5k-T",
+			"amount": 1016424,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "6x7JKmOomeKDEVtxcr9P3", "shares": 174083 },
+				{ "participantId": "u0i5Q8s9yz8ScpTqUcw56", "shares": 426785 },
+				{ "participantId": "-28DkJ1I8NIMZYpuOIYM5", "shares": 73002 },
+				{ "participantId": "e10b_G6u-794xhUVRpnVS", "shares": 342554 }
+			],
+			"expected": {
+				"-28DkJ1I8NIMZYpuOIYM5": 73002,
+				"6x7JKmOomeKDEVtxcr9P3": 174083,
+				"e10b_G6u-794xhUVRpnVS": 342554,
+				"u0i5Q8s9yz8ScpTqUcw56": 426785
+			}
+		},
+		{
+			"id": "QK6Q1bJzmwngokH-Nc5fF",
+			"amount": 997921,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "mpbyT8m0LtSK6pfN08d6b", "shares": 9 },
+				{ "participantId": "dLNqZ9PiLUT0KoaIYDwe3", "shares": 100 },
+				{ "participantId": "3OLrflY7hmBRBNbrBgzX3", "shares": 7 },
+				{ "participantId": "8iMhfKXVOWgpCIMW4n29E", "shares": 100 },
+				{ "participantId": "mOvnke6OOIZOwYe2KDzCf", "shares": 100 },
+				{ "participantId": "SsGNbrCV4Cuuv554Jxvop", "shares": 100 },
+				{ "participantId": "2XYAums7abfgv_hICxO5B", "shares": 100 }
+			],
+			"expected": {
+				"2XYAums7abfgv_hICxO5B": 142560,
+				"3OLrflY7hmBRBNbrBgzX3": 142560,
+				"8iMhfKXVOWgpCIMW4n29E": 142560,
+				"SsGNbrCV4Cuuv554Jxvop": 142561,
+				"dLNqZ9PiLUT0KoaIYDwe3": 142560,
+				"mOvnke6OOIZOwYe2KDzCf": 142560,
+				"mpbyT8m0LtSK6pfN08d6b": 142560
+			}
+		},
+		{
+			"id": "kFJVgzglli7gkNc7NPfOI",
+			"amount": 1228820,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "CvKWn3yBewiq6gP55MUA0", "shares": 600 },
+				{ "participantId": "SVT_mqVhoaBqjQfG5cKcz", "shares": 150 },
+				{ "participantId": "JIYSDIVh7_pP3M9ivjFMR", "shares": 100 },
+				{ "participantId": "VsmaCk-yr7Qg5rifDhqIA", "shares": 800 }
+			],
+			"expected": {
+				"CvKWn3yBewiq6gP55MUA0": 446844,
+				"JIYSDIVh7_pP3M9ivjFMR": 74474,
+				"SVT_mqVhoaBqjQfG5cKcz": 111711,
+				"VsmaCk-yr7Qg5rifDhqIA": 595791
+			}
+		},
+		{
+			"id": "d0UA4jj885TW69UaUf5-K",
+			"amount": 323,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "OJ9nM_rCJ-HlubWxJGiQK", "shares": 1986 },
+				{ "participantId": "JZvZD1pyA53zjbOVCGnxw", "shares": 2542 },
+				{ "participantId": "8HdaeBLfgnilRaiD9g0rt", "shares": 547 },
+				{ "participantId": "GssGHrVj6QEMes8SFN8zf", "shares": 890 },
+				{ "participantId": "HvG_dTXraNz1EBM48ak-t", "shares": 1130 },
+				{ "participantId": "51FGRKfejjsZm_GVqN9oq", "shares": 2910 }
+			],
+			"expected": {
+				"51FGRKfejjsZm_GVqN9oq": 94,
+				"8HdaeBLfgnilRaiD9g0rt": 18,
+				"GssGHrVj6QEMes8SFN8zf": 29,
+				"HvG_dTXraNz1EBM48ak-t": 36,
+				"JZvZD1pyA53zjbOVCGnxw": 82,
+				"OJ9nM_rCJ-HlubWxJGiQK": 64
+			}
+		},
+		{
+			"id": "avt__Is1ewsiEJmvFFfw3",
+			"amount": 84,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "qwwy0zhFvyIfMF3RBKS3y", "shares": 7 },
+				{ "participantId": "JjSND2QR01cnDoWjcGHm5", "shares": 15 },
+				{ "participantId": "dseDvFl81PDz24nBOr23H", "shares": 24 },
+				{ "participantId": "7tdIbTfbtQqo-cETLuDD8", "shares": 38 }
+			],
+			"expected": {
+				"7tdIbTfbtQqo-cETLuDD8": 38,
+				"JjSND2QR01cnDoWjcGHm5": 15,
+				"dseDvFl81PDz24nBOr23H": 24,
+				"qwwy0zhFvyIfMF3RBKS3y": 7
+			}
+		},
+		{
+			"id": "IOwL-mkXiLUMz7KLzMi9Q",
+			"amount": 942830,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "SjU2eJjWqAk-BsGeES68_", "shares": 6 },
+				{ "participantId": "LIspxmCR2eMS72pU-S_vA", "shares": 6 },
+				{ "participantId": "2a-_5TMb93kUaW2NWjijt", "shares": 9 },
+				{ "participantId": "fvkmYP7lt_DeRENxJWnkH", "shares": 100 },
+				{ "participantId": "bdtwClfolZwcRKgTCW8fq", "shares": 2 }
+			],
+			"expected": {
+				"2a-_5TMb93kUaW2NWjijt": 188566,
+				"LIspxmCR2eMS72pU-S_vA": 188566,
+				"SjU2eJjWqAk-BsGeES68_": 188566,
+				"bdtwClfolZwcRKgTCW8fq": 188566,
+				"fvkmYP7lt_DeRENxJWnkH": 188566
+			}
+		},
+		{
+			"id": "bj8y-lRKFwCQn2hJqtXwO",
+			"amount": 342015,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "Mupau0Kv4YfBi8cXg5X9t", "shares": 1100 },
+				{ "participantId": "egPpa9GwWgz__jF_cl0ob", "shares": 1000 },
+				{ "participantId": "RBITeUXAWNi7K7y9d6mTK", "shares": 700 },
+				{ "participantId": "jUlFuheHLx_nptXe3REdl", "shares": 1100 },
+				{ "participantId": "Yb_w7NytJMaBkjNZok9IE", "shares": 800 },
+				{ "participantId": "IVpt-hs8aeV6UGV3sbhBC", "shares": 150 },
+				{ "participantId": "yx1Q5Gy1KIQL3w9oqOj07", "shares": 300 },
+				{ "participantId": "VRS3J7qyvxvtaDiYcQunw", "shares": 350 }
+			],
+			"expected": {
+				"IVpt-hs8aeV6UGV3sbhBC": 9328,
+				"Mupau0Kv4YfBi8cXg5X9t": 68403,
+				"RBITeUXAWNi7K7y9d6mTK": 43529,
+				"VRS3J7qyvxvtaDiYcQunw": 21765,
+				"Yb_w7NytJMaBkjNZok9IE": 49748,
+				"egPpa9GwWgz__jF_cl0ob": 62184,
+				"jUlFuheHLx_nptXe3REdl": 68403,
+				"yx1Q5Gy1KIQL3w9oqOj07": 18655
+			}
+		},
+		{
+			"id": "-udSiS45vM05f5qJlt4qj",
+			"amount": 1230320,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "Qv1DLEm34g5VA5mIhGXco", "shares": 5000 },
+				{ "participantId": "Bm764B-o1MUGB8mHJTMsh", "shares": 5000 }
+			],
+			"expected": { "Bm764B-o1MUGB8mHJTMsh": 615160, "Qv1DLEm34g5VA5mIhGXco": 615160 }
+		},
+		{
+			"id": "CuS1eq2ujcp0O7rcVN5tH",
+			"amount": 787499,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "CaxLE2aHhF_5LiF_OT1qk", "shares": 232214 },
+				{ "participantId": "E--k4BHyol3TFZn7ddfCg", "shares": 316345 },
+				{ "participantId": "uUSbMWq4uhkgC94eGS7jP", "shares": 181730 },
+				{ "participantId": "EOYbvK-wztBfMpLYPq0zy", "shares": 33653 },
+				{ "participantId": "J8ERC4C2ZONXOc1Trwumu", "shares": 23557 }
+			],
+			"expected": {
+				"CaxLE2aHhF_5LiF_OT1qk": 232214,
+				"E--k4BHyol3TFZn7ddfCg": 316345,
+				"EOYbvK-wztBfMpLYPq0zy": 33653,
+				"J8ERC4C2ZONXOc1Trwumu": 23557,
+				"uUSbMWq4uhkgC94eGS7jP": 181730
+			}
+		},
+		{
+			"id": "lFCH9Bovr8KdwxXKv4FGL",
+			"amount": 957221,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "N_AGuumsqCoHsJa6SLkrS", "shares": 8 },
+				{ "participantId": "PeiqVz3ynlKoJmQ92cX25", "shares": 1 },
+				{ "participantId": "XGuKLC4ZUaY1vPu-cz85x", "shares": 6 },
+				{ "participantId": "sGoVCWES-zQ-ESZdln32L", "shares": 100 },
+				{ "participantId": "hI_dRAKDqJckzoyHUhjrK", "shares": 5 },
+				{ "participantId": "W4PkwmTrvgGQ7psraohbm", "shares": 100 }
+			],
+			"expected": {
+				"N_AGuumsqCoHsJa6SLkrS": 159537,
+				"PeiqVz3ynlKoJmQ92cX25": 159537,
+				"W4PkwmTrvgGQ7psraohbm": 159537,
+				"XGuKLC4ZUaY1vPu-cz85x": 159537,
+				"hI_dRAKDqJckzoyHUhjrK": 159537,
+				"sGoVCWES-zQ-ESZdln32L": 159536
+			}
+		},
+		{
+			"id": "OAksYfvmDWTjPDDw2eVYv",
+			"amount": 1962656,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "PrXWx9-olRxV-31gCKrPR", "shares": 100 },
+				{ "participantId": "CieBt_6C_A3acjf3nKXS-", "shares": 550 }
+			],
+			"expected": { "CieBt_6C_A3acjf3nKXS-": 1660709, "PrXWx9-olRxV-31gCKrPR": 301947 }
+		},
+		{
+			"id": "hU6csGtq7u6XGeppc1vl4",
+			"amount": 1935679,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "UgCVcxkjKIQEVhtLMeQ8z", "shares": 823 },
+				{ "participantId": "iQdFFl4TFV-xIGvJ6hD6J", "shares": 2117 },
+				{ "participantId": "YjIAuBY14MHPj7EG3utAm", "shares": 2944 },
+				{ "participantId": "VJelpL0pi1e_EnVmgFeUH", "shares": 2313 },
+				{ "participantId": "_phk-2Io5UnbEdYIke4uX", "shares": 1803 }
+			],
+			"expected": {
+				"UgCVcxkjKIQEVhtLMeQ8z": 159306,
+				"VJelpL0pi1e_EnVmgFeUH": 447723,
+				"YjIAuBY14MHPj7EG3utAm": 569864,
+				"_phk-2Io5UnbEdYIke4uX": 349003,
+				"iQdFFl4TFV-xIGvJ6hD6J": 409783
+			}
+		},
+		{
+			"id": "4wi532jcsytb4j_5fFfXL",
+			"amount": 470,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "JinMyP0bdBkieRsrnHN_x", "shares": 470 }],
+			"expected": { "JinMyP0bdBkieRsrnHN_x": 470 }
+		},
+		{
+			"id": "e3_kyuRhb2pQNR5Gn7JAJ",
+			"amount": 883248,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "qzf64owrTREqtq37zIogh", "shares": 100 },
+				{ "participantId": "atXMyPHyXd0a2kxrnUA3c", "shares": 100 },
+				{ "participantId": "y9BGQFQrgXqRPj2DzUz-k", "shares": 4 },
+				{ "participantId": "RQ-0SK1bD8PCUFaci2wNo", "shares": 2 },
+				{ "participantId": "77o7ypqyy-SIM-L9itvFH", "shares": 7 },
+				{ "participantId": "nGL9mUgctah5Bxl5e6lbp", "shares": 100 },
+				{ "participantId": "9TzSyPzORunQOsLjyUKTM", "shares": 100 },
+				{ "participantId": "ckkcQOg7UrPQf8rJ5D2TW", "shares": 100 }
+			],
+			"expected": {
+				"77o7ypqyy-SIM-L9itvFH": 110406,
+				"9TzSyPzORunQOsLjyUKTM": 110406,
+				"RQ-0SK1bD8PCUFaci2wNo": 110406,
+				"atXMyPHyXd0a2kxrnUA3c": 110406,
+				"ckkcQOg7UrPQf8rJ5D2TW": 110406,
+				"nGL9mUgctah5Bxl5e6lbp": 110406,
+				"qzf64owrTREqtq37zIogh": 110406,
+				"y9BGQFQrgXqRPj2DzUz-k": 110406
+			}
+		},
+		{
+			"id": "XvS6VLkr5n05h0aUEm7d5",
+			"amount": 300699,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "zw9IkkD-r_6YGWGLyBrK3", "shares": 500 },
+				{ "participantId": "xew8LgKo3_K2NZH5ABaio", "shares": 700 },
+				{ "participantId": "iu_h7LrYkMu1itt3U81Su", "shares": 700 },
+				{ "participantId": "2lwDpqaC2qoBEAeWpUelL", "shares": 400 },
+				{ "participantId": "tJUXbzeM3H10Qjdqvw53M", "shares": 700 },
+				{ "participantId": "UIuFm0yvXiswpErj669Kd", "shares": 450 },
+				{ "participantId": "HN1tpRNwcUxHh6Gzps876", "shares": 700 }
+			],
+			"expected": {
+				"2lwDpqaC2qoBEAeWpUelL": 28983,
+				"HN1tpRNwcUxHh6Gzps876": 50720,
+				"UIuFm0yvXiswpErj669Kd": 32606,
+				"iu_h7LrYkMu1itt3U81Su": 50721,
+				"tJUXbzeM3H10Qjdqvw53M": 50720,
+				"xew8LgKo3_K2NZH5ABaio": 50720,
+				"zw9IkkD-r_6YGWGLyBrK3": 36229
+			}
+		},
+		{
+			"id": "IL1tTmHtB2-MRRIf-AClK",
+			"amount": 1379390,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "iToh8ZUFU2tAzGafX5Mzi", "shares": 2704 },
+				{ "participantId": "J3zzt4cL7IYV115SXVbOj", "shares": 1147 },
+				{ "participantId": "EcysABy0eRGJpml0xEU3B", "shares": 1502 },
+				{ "participantId": "cI1QbUacYyODIfHvdAnMW", "shares": 687 },
+				{ "participantId": "gLXt8PYDOQp4E8hQ5hQXF", "shares": 1748 },
+				{ "participantId": "nLfQP5yydmsUGfTOnstW3", "shares": 1830 },
+				{ "participantId": "7Y2momMJjWdhFWoJxk7l6", "shares": 382 }
+			],
+			"expected": {
+				"7Y2momMJjWdhFWoJxk7l6": 52693,
+				"EcysABy0eRGJpml0xEU3B": 207185,
+				"J3zzt4cL7IYV115SXVbOj": 158216,
+				"cI1QbUacYyODIfHvdAnMW": 94764,
+				"gLXt8PYDOQp4E8hQ5hQXF": 241117,
+				"iToh8ZUFU2tAzGafX5Mzi": 372987,
+				"nLfQP5yydmsUGfTOnstW3": 252428
+			}
+		},
+		{
+			"id": "9jCa27o2q1M_eSBZP2Cab",
+			"amount": 424963,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "iqFGc9xjvBeNau8NMqIm7", "shares": 82867 },
+				{ "participantId": "YsqtLREPDfc0Q2-vC3Iz-", "shares": 125364 },
+				{ "participantId": "IuqlSuiN4D7bim0PB-vdr", "shares": 59494 },
+				{ "participantId": "DjTaS5K3imHlj05U3zPPc", "shares": 157238 }
+			],
+			"expected": {
+				"DjTaS5K3imHlj05U3zPPc": 157238,
+				"IuqlSuiN4D7bim0PB-vdr": 59494,
+				"YsqtLREPDfc0Q2-vC3Iz-": 125364,
+				"iqFGc9xjvBeNau8NMqIm7": 82867
+			}
+		},
+		{
+			"id": "",
+			"amount": 53,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "PlZHCdzg-NmEnGRXJL3WP", "shares": 2 },
+				{ "participantId": "Yv_cSd_dO3olBzBVgblG-", "shares": 100 },
+				{ "participantId": "h1g-IWcGv-uFEhNynL4SC", "shares": 9 }
+			],
+			"expected": {
+				"PlZHCdzg-NmEnGRXJL3WP": 18,
+				"Yv_cSd_dO3olBzBVgblG-": 18,
+				"h1g-IWcGv-uFEhNynL4SC": 17
+			}
+		},
+		{
+			"id": "vEYfIUpgDzc_jBeRavlXQ",
+			"amount": 1867217,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "UCTGJS490O-Yl7eE8uk75", "shares": 200 },
+				{ "participantId": "GK_E9XNaE3FLvo7eXynQM", "shares": 500 },
+				{ "participantId": "QOAFuC9z4N0SBLo0mOgWA", "shares": 250 },
+				{ "participantId": "9jd0lbqkOufo9DPNTlH9C", "shares": 600 },
+				{ "participantId": "oiXSjVG8_fz7ukfOOf931", "shares": 400 },
+				{ "participantId": "T08V9WjYbm7kfisAd3mU_", "shares": 1000 },
+				{ "participantId": "TmG_iBz6mR5QpQsRSgz9c", "shares": 500 },
+				{ "participantId": "jbPIO3QTdLw9neCb8rWiL", "shares": 400 }
+			],
+			"expected": {
+				"9jd0lbqkOufo9DPNTlH9C": 290995,
+				"GK_E9XNaE3FLvo7eXynQM": 242496,
+				"QOAFuC9z4N0SBLo0mOgWA": 121248,
+				"T08V9WjYbm7kfisAd3mU_": 484991,
+				"TmG_iBz6mR5QpQsRSgz9c": 242496,
+				"UCTGJS490O-Yl7eE8uk75": 96998,
+				"jbPIO3QTdLw9neCb8rWiL": 193996,
+				"oiXSjVG8_fz7ukfOOf931": 193997
+			}
+		},
+		{
+			"id": "gbS22i1olxR27mzQaXMUW",
+			"amount": 24,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "nFsMn10msZQenLAKJN2a-", "shares": 578 },
+				{ "participantId": "ep3IUjBQE2F8VyHlcORji", "shares": 2540 },
+				{ "participantId": "5QgOLxI1CNGmmnu82GAZV", "shares": 2443 },
+				{ "participantId": "it-L_u6Fh8AJuriWmRpoi", "shares": 2735 },
+				{ "participantId": "IKp2evPUbvYUNlJUuIuXw", "shares": 1704 }
+			],
+			"expected": {
+				"5QgOLxI1CNGmmnu82GAZV": 6,
+				"IKp2evPUbvYUNlJUuIuXw": 4,
+				"ep3IUjBQE2F8VyHlcORji": 6,
+				"it-L_u6Fh8AJuriWmRpoi": 7,
+				"nFsMn10msZQenLAKJN2a-": 1
+			}
+		},
+		{
+			"id": "7qnl9HEdA9uA9_JnIgbBV",
+			"amount": 1864547,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "aIvJ_bRbcfCrIlytsnXxW", "shares": 1864547 }],
+			"expected": { "aIvJ_bRbcfCrIlytsnXxW": 1864547 }
+		},
+		{
+			"id": "oz-NH0HGi8PkZ83bBZGmi",
+			"amount": 224,
+			"splitMode": "EVENLY",
+			"paidFor": [{ "participantId": "EInb90oYvxy0IM9r6UqUD", "shares": 100 }],
+			"expected": { "EInb90oYvxy0IM9r6UqUD": 224 }
+		},
+		{
+			"id": "j0ScMSGptdzbiCKPHpZ2o",
+			"amount": 828774,
+			"splitMode": "BY_SHARES",
+			"paidFor": [{ "participantId": "RIFEcxndW695Mjnk9Hk4w", "shares": 400 }],
+			"expected": { "RIFEcxndW695Mjnk9Hk4w": 828774 }
+		},
+		{
+			"id": "jNyQAFEz4Qy31P_r907bb",
+			"amount": -1875294,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "cYJhTJURbIPJkWQB9_PXs", "shares": 2020 },
+				{ "participantId": "P25kCPl7d5ppCm3_1B3xE", "shares": 2746 },
+				{ "participantId": "8Us9BcjWCop4RR3ZfNE7W", "shares": 414 },
+				{ "participantId": "qfn_9LV86JpeBYceFCs20", "shares": 520 },
+				{ "participantId": "PZO3ICvttmN1AMWboGdES", "shares": 777 },
+				{ "participantId": "uItamziL9ggkeFlNRZaT2", "shares": 3523 }
+			],
+			"expected": {
+				"8Us9BcjWCop4RR3ZfNE7W": -77637,
+				"P25kCPl7d5ppCm3_1B3xE": -514956,
+				"PZO3ICvttmN1AMWboGdES": -145710,
+				"cYJhTJURbIPJkWQB9_PXs": -378810,
+				"qfn_9LV86JpeBYceFCs20": -97515,
+				"uItamziL9ggkeFlNRZaT2": -660666
+			}
+		},
+		{
+			"id": "diwmCKp1mZords4u22gHa",
+			"amount": 1616303,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "ADAGEIkjYB5y6mxq-FdJM", "shares": 371563 },
+				{ "participantId": "WMkl6Kp8OYlLsVhiSCXZu", "shares": 408755 },
+				{ "participantId": "CU_xPXMWyUmMK32kFUaX7", "shares": 836018 }
+			],
+			"expected": {
+				"ADAGEIkjYB5y6mxq-FdJM": 371555,
+				"CU_xPXMWyUmMK32kFUaX7": 836001,
+				"WMkl6Kp8OYlLsVhiSCXZu": 408747
+			}
+		},
+		{
+			"id": "cX9DM-GLUT7cgYRgbYsz5",
+			"amount": 1202320,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "PyYsQ6j1cbeVCCGM9PVFc", "shares": 9 },
+				{ "participantId": "yyVT7ZrEtnd0WR8jAZgI1", "shares": 1 },
+				{ "participantId": "9l7NSI8bq9F8uiJa5UQdg", "shares": 8 },
+				{ "participantId": "691s1d-iXXx-P6kVmUR43", "shares": 100 },
+				{ "participantId": "4Q18VDXBO0m1Z2QLPY15K", "shares": 100 },
+				{ "participantId": "gQD9N9a93poZtM69lhbGg", "shares": 9 },
+				{ "participantId": "thp0dyIEMndHo9LaWE_8g", "shares": 100 }
+			],
+			"expected": {
+				"4Q18VDXBO0m1Z2QLPY15K": 171760,
+				"691s1d-iXXx-P6kVmUR43": 171760,
+				"9l7NSI8bq9F8uiJa5UQdg": 171760,
+				"PyYsQ6j1cbeVCCGM9PVFc": 171760,
+				"gQD9N9a93poZtM69lhbGg": 171760,
+				"thp0dyIEMndHo9LaWE_8g": 171760,
+				"yyVT7ZrEtnd0WR8jAZgI1": 171760
+			}
+		},
+		{
+			"id": "RuWJbHCjU0nzYSg0ChvfD",
+			"amount": 190345,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "RPtFuxENy8b8bqgXXvW-x", "shares": 700 },
+				{ "participantId": "NXiP8Vj0aq-1TTKGiUL7T", "shares": 800 },
+				{ "participantId": "OT4g2flTnx93OL265LO5m", "shares": 300 },
+				{ "participantId": "xlVgsPpVKYY76tIPTIqSv", "shares": 500 },
+				{ "participantId": "oyLq3KI2qHuANCeuBrXJw", "shares": 1100 },
+				{ "participantId": "WEk2ayhxQ2taET8CXAqfL", "shares": 400 },
+				{ "participantId": "Ot2K-BR0owsRhDVsdKMC_", "shares": 700 }
+			],
+			"expected": {
+				"NXiP8Vj0aq-1TTKGiUL7T": 33839,
+				"OT4g2flTnx93OL265LO5m": 12690,
+				"Ot2K-BR0owsRhDVsdKMC_": 29609,
+				"RPtFuxENy8b8bqgXXvW-x": 29609,
+				"WEk2ayhxQ2taET8CXAqfL": 16920,
+				"oyLq3KI2qHuANCeuBrXJw": 46529,
+				"xlVgsPpVKYY76tIPTIqSv": 21149
+			}
+		},
+		{
+			"id": "X9IrMSIDl4tM3DjwEV3V8",
+			"amount": 145,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "L-LZ6hOWYaDzhpbBgLQmb", "shares": 2024 },
+				{ "participantId": "nFlSkjQhg-Bt86qVhxoC4", "shares": 736 },
+				{ "participantId": "iVpWQbniC0zS2JPjtpXZ3", "shares": 1932 },
+				{ "participantId": "xM3vYO9aUCFFIMSG8jfL0", "shares": 858 },
+				{ "participantId": "hWN2jEeJpoElEvbHOkXs-", "shares": 2671 },
+				{ "participantId": "0jvH0p0jMxA1Vthm_K9RA", "shares": 1779 }
+			],
+			"expected": {
+				"0jvH0p0jMxA1Vthm_K9RA": 26,
+				"L-LZ6hOWYaDzhpbBgLQmb": 29,
+				"hWN2jEeJpoElEvbHOkXs-": 39,
+				"iVpWQbniC0zS2JPjtpXZ3": 28,
+				"nFlSkjQhg-Bt86qVhxoC4": 11,
+				"xM3vYO9aUCFFIMSG8jfL0": 12
+			}
+		},
+		{
+			"id": "Nc_pluq5Xs3sjo_mJDX7g",
+			"amount": 216,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "itXFoTybbHpl3urAUprDf", "shares": 40 },
+				{ "participantId": "M3BCivb38PpZvyl1Vdgd0", "shares": 34 },
+				{ "participantId": "bUbyU9wwyNfAfip-z_3Es", "shares": 22 },
+				{ "participantId": "_Mm9uXjDD_6xgl_Q24NIq", "shares": 36 },
+				{ "participantId": "NpaLzuJ-kZ2b4keq6IAkB", "shares": 45 },
+				{ "participantId": "ie8yL9B8RF-fcjSb3FJO1", "shares": 39 }
+			],
+			"expected": {
+				"M3BCivb38PpZvyl1Vdgd0": 34,
+				"NpaLzuJ-kZ2b4keq6IAkB": 45,
+				"_Mm9uXjDD_6xgl_Q24NIq": 36,
+				"bUbyU9wwyNfAfip-z_3Es": 22,
+				"ie8yL9B8RF-fcjSb3FJO1": 39,
+				"itXFoTybbHpl3urAUprDf": 40
+			}
+		},
+		{
+			"id": "18UjxxwOyMW7JRSe1uX63",
+			"amount": 80,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "orAjGMV_jB7FUxUfKxQWO", "shares": 8 },
+				{ "participantId": "vZrqCF0ZRgF9BuO2qvZzn", "shares": 100 },
+				{ "participantId": "ai8XoJ2tCVy7afmhnn1hg", "shares": 100 },
+				{ "participantId": "mm0YeaYfPGOSXiiD14ZPA", "shares": 100 }
+			],
+			"expected": {
+				"ai8XoJ2tCVy7afmhnn1hg": 20,
+				"mm0YeaYfPGOSXiiD14ZPA": 20,
+				"orAjGMV_jB7FUxUfKxQWO": 20,
+				"vZrqCF0ZRgF9BuO2qvZzn": 20
+			}
+		},
+		{
+			"id": "fgmOuzmklNCxdFroxKVyN",
+			"amount": 461,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "xi0w7H5hq87O9XOjmxBHr", "shares": 400 },
+				{ "participantId": "Fbp_veEFJKBkR-xZLaKlj", "shares": 500 },
+				{ "participantId": "NVO88Up3UY_aWuN9CqwWx", "shares": 600 },
+				{ "participantId": "kLOBcjVjn8zaTZq6qdZDR", "shares": 350 }
+			],
+			"expected": {
+				"Fbp_veEFJKBkR-xZLaKlj": 125,
+				"NVO88Up3UY_aWuN9CqwWx": 149,
+				"kLOBcjVjn8zaTZq6qdZDR": 87,
+				"xi0w7H5hq87O9XOjmxBHr": 100
+			}
+		},
+		{
+			"id": "W4ZFehtvDmBrTE0owY74G",
+			"amount": 291,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "e_PjAUitwO1QYvD8t9gsP", "shares": 10021 }],
+			"expected": { "e_PjAUitwO1QYvD8t9gsP": 291 }
+		},
+		{
+			"id": "L9I1toWUXL-ZWZyH2OYOl",
+			"amount": 1649992,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "fhWKBbAQk78qlcc5I3n7C", "shares": 654050 },
+				{ "participantId": "L29a0iHU8CM_-EUpFekNN", "shares": 995942 }
+			],
+			"expected": { "L29a0iHU8CM_-EUpFekNN": 995942, "fhWKBbAQk78qlcc5I3n7C": 654050 }
+		},
+		{
+			"id": "VNbi51B-z1yCJMQrg9VOe",
+			"amount": 498405,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "BaQXOv-yBrQRZ47OvYorG", "shares": 100 },
+				{ "participantId": "_TVHt4P_7VcO2jHsmzsPO", "shares": 8 },
+				{ "participantId": "6lz3CKRyKUSqR8hxaZAGu", "shares": 100 },
+				{ "participantId": "hEjqId1Lc4UOAKr1RFDhq", "shares": 100 }
+			],
+			"expected": {
+				"6lz3CKRyKUSqR8hxaZAGu": 124601,
+				"BaQXOv-yBrQRZ47OvYorG": 124601,
+				"_TVHt4P_7VcO2jHsmzsPO": 124602,
+				"hEjqId1Lc4UOAKr1RFDhq": 124601
+			}
+		},
+		{
+			"id": "YN4c4fIUMEAf_pOm3coV0",
+			"amount": -1168239,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "fskvdM8_GZ4Lmg1RdeH-B", "shares": 50 },
+				{ "participantId": "efVrRY5SNHljmIiURPsYf", "shares": 250 }
+			],
+			"expected": { "efVrRY5SNHljmIiURPsYf": -973532, "fskvdM8_GZ4Lmg1RdeH-B": -194707 }
+		},
+		{
+			"id": "RWaS-23cW_odhKNQIjZ32",
+			"amount": 223,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "ylsx7SJJhtjd8JyVEmxie", "shares": 3435 },
+				{ "participantId": "t1pyQxMF69aPxg9zoQShI", "shares": 211 },
+				{ "participantId": "qvksfJuqrQe2do10QDMxI", "shares": 5845 },
+				{ "participantId": "hbOqHvds6FqJFwGxLa1ic", "shares": 774 }
+			],
+			"expected": {
+				"hbOqHvds6FqJFwGxLa1ic": 17,
+				"qvksfJuqrQe2do10QDMxI": 127,
+				"t1pyQxMF69aPxg9zoQShI": 4,
+				"ylsx7SJJhtjd8JyVEmxie": 75
+			}
+		},
+		{
+			"id": "pQatPxD5qyUnUD7xq5VTO",
+			"amount": 418,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "eVUZdAq3fmrCk4Mpm-h0d", "shares": 116 },
+				{ "participantId": "xV9wv23BagX9ZefzyApd1", "shares": 168 },
+				{ "participantId": "C_XLS0ZXS2FXMtSNtRV9j", "shares": 94 },
+				{ "participantId": "NnsGm7hcqIithUywF02Vx", "shares": 40 }
+			],
+			"expected": {
+				"C_XLS0ZXS2FXMtSNtRV9j": 94,
+				"NnsGm7hcqIithUywF02Vx": 40,
+				"eVUZdAq3fmrCk4Mpm-h0d": 116,
+				"xV9wv23BagX9ZefzyApd1": 168
+			}
+		},
+		{
+			"id": "AYWSiIk_k-cozZMbOyBs9",
+			"amount": 152,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "MZfrtLOZ-Qv4OvkITEajH", "shares": 9 },
+				{ "participantId": "XDvGTROqklRVCLa51suIn", "shares": 7 },
+				{ "participantId": "qaH1_cnU0g8hUntObdlCL", "shares": 8 },
+				{ "participantId": "1lE7tQfSGDAZjv1iLruCm", "shares": 9 },
+				{ "participantId": "w7Z8cWEWEFAf8gEeL4sK-", "shares": 7 }
+			],
+			"expected": {
+				"1lE7tQfSGDAZjv1iLruCm": 30,
+				"MZfrtLOZ-Qv4OvkITEajH": 30,
+				"XDvGTROqklRVCLa51suIn": 31,
+				"qaH1_cnU0g8hUntObdlCL": 31,
+				"w7Z8cWEWEFAf8gEeL4sK-": 30
+			}
+		},
+		{
+			"id": "KJIyLrGrMw8o75uKxNL4O",
+			"amount": 1161679,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "xyX5-KcgxQB4Mn7AM__Ti", "shares": 200 },
+				{ "participantId": "0tyUXDHV7FBpXzdkula96", "shares": 1000 },
+				{ "participantId": "QKaqGLx499XW1kjU8QjWN", "shares": 800 },
+				{ "participantId": "3c5cUhgKPRO2TIBfea472", "shares": 100 },
+				{ "participantId": "fXtzGj8mx34ImtnbvMV3M", "shares": 700 },
+				{ "participantId": "kHDJZLJ8ZMs0TBy9eG-xT", "shares": 450 },
+				{ "participantId": "IL_AgVOUy-I-ViB7a_hg1", "shares": 600 },
+				{ "participantId": "SKSO2_mu96e1XshpxVNeT", "shares": 1000 }
+			],
+			"expected": {
+				"0tyUXDHV7FBpXzdkula96": 239522,
+				"3c5cUhgKPRO2TIBfea472": 23952,
+				"IL_AgVOUy-I-ViB7a_hg1": 143713,
+				"QKaqGLx499XW1kjU8QjWN": 191617,
+				"SKSO2_mu96e1XshpxVNeT": 239521,
+				"fXtzGj8mx34ImtnbvMV3M": 167665,
+				"kHDJZLJ8ZMs0TBy9eG-xT": 107785,
+				"xyX5-KcgxQB4Mn7AM__Ti": 47904
+			}
+		},
+		{
+			"id": "487pum1Y0YADFhC87fc3C",
+			"amount": 1953140,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "CaH7PML_OLAQthXY06uQS", "shares": 2654 },
+				{ "participantId": "uKEHgzQoebiI7OglcZh96", "shares": 3928 },
+				{ "participantId": "ALPO8JGJ-9U8MwiFZ1cVw", "shares": 3418 }
+			],
+			"expected": {
+				"ALPO8JGJ-9U8MwiFZ1cVw": 667583,
+				"CaH7PML_OLAQthXY06uQS": 518363,
+				"uKEHgzQoebiI7OglcZh96": 767194
+			}
+		},
+		{
+			"id": "thENSBfFkMdZ8-EqO32Ts",
+			"amount": 1983030,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "PMTLugCwuA2-9KTwj2s2_", "shares": 608339 },
+				{ "participantId": "DdUbOWZU57aeuYwMrxySn", "shares": 790051 },
+				{ "participantId": "fW1PT7r1-HlhEIuHt8vb6", "shares": 497735 },
+				{ "participantId": "aVf3G6-uVp8wnyFmnY_4U", "shares": 86905 }
+			],
+			"expected": {
+				"DdUbOWZU57aeuYwMrxySn": 790051,
+				"PMTLugCwuA2-9KTwj2s2_": 608339,
+				"aVf3G6-uVp8wnyFmnY_4U": 86905,
+				"fW1PT7r1-HlhEIuHt8vb6": 497735
+			}
+		},
+		{
+			"id": "qTzfLQdDJCf_erRSQo61g",
+			"amount": -1339817,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "3oj6vX9OXSFpKOMalHGVh", "shares": 3 },
+				{ "participantId": "OWbtSWZwWYIm-C_ssKasb", "shares": 100 },
+				{ "participantId": "zD6y3Q8vQt87q-cwexDDb", "shares": 100 },
+				{ "participantId": "D2RqjPjQ3MlBdUvXnO0ys", "shares": 3 },
+				{ "participantId": "jpHa2z5spcxXLnwrIVCJf", "shares": 1 },
+				{ "participantId": "4xE_tj4SC7wZGTUwpwXf3", "shares": 7 },
+				{ "participantId": "i7xVk8uWbMxdEvV1kQbGA", "shares": 1 },
+				{ "participantId": "w5jRLXysSM_XJs-ZXVMw3", "shares": 2 }
+			],
+			"expected": {
+				"3oj6vX9OXSFpKOMalHGVh": -167477,
+				"4xE_tj4SC7wZGTUwpwXf3": -167477,
+				"D2RqjPjQ3MlBdUvXnO0ys": -167478,
+				"OWbtSWZwWYIm-C_ssKasb": -167477,
+				"i7xVk8uWbMxdEvV1kQbGA": -167477,
+				"jpHa2z5spcxXLnwrIVCJf": -167477,
+				"w5jRLXysSM_XJs-ZXVMw3": -167477,
+				"zD6y3Q8vQt87q-cwexDDb": -167477
+			}
+		},
+		{
+			"id": "3-6kbYGdpF-B2qV1to2n1",
+			"amount": 1948800,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "k6KOQvB0v5D7vla_1z43t", "shares": 200 },
+				{ "participantId": "Gg0fULuLhuqgK-j5NW554", "shares": 900 },
+				{ "participantId": "GbrzJm3bbHMpwzobBFnt3", "shares": 250 },
+				{ "participantId": "XuWhxvkbxxXdjjr7PzMEN", "shares": 1000 },
+				{ "participantId": "AC-p7PFt_s4HyKhkwTHe-", "shares": 300 },
+				{ "participantId": "go5DYmuIAd0UMZsfLNxbf", "shares": 400 },
+				{ "participantId": "AM2QHEuKdwNF1_9GX-RG8", "shares": 450 }
+			],
+			"expected": {
+				"AC-p7PFt_s4HyKhkwTHe-": 167040,
+				"AM2QHEuKdwNF1_9GX-RG8": 250560,
+				"GbrzJm3bbHMpwzobBFnt3": 139200,
+				"Gg0fULuLhuqgK-j5NW554": 501120,
+				"XuWhxvkbxxXdjjr7PzMEN": 556800,
+				"go5DYmuIAd0UMZsfLNxbf": 222720,
+				"k6KOQvB0v5D7vla_1z43t": 111360
+			}
+		},
+		{
+			"id": "Yawec0WmyjeOHRT-7eFBg",
+			"amount": 1967123,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "z3cAGCO64VuqdyrdWcVkS", "shares": 886 },
+				{ "participantId": "XhohzfnV3rJvYq9xDsusM", "shares": 1014 },
+				{ "participantId": "J5bKQ_kVlUT9KFxzi7g0j", "shares": 2364 },
+				{ "participantId": "ja1ie8ie-XQmxm_oi4R25", "shares": 1600 },
+				{ "participantId": "kGwi0SZzWtGq5A2sLB8cC", "shares": 2142 },
+				{ "participantId": "cKwN12q1P5GHbfnZDPEsD", "shares": 837 },
+				{ "participantId": "6b5fq9fhGAtSJIGatl_Hn", "shares": 1157 }
+			],
+			"expected": {
+				"6b5fq9fhGAtSJIGatl_Hn": 227596,
+				"J5bKQ_kVlUT9KFxzi7g0j": 465028,
+				"XhohzfnV3rJvYq9xDsusM": 199466,
+				"cKwN12q1P5GHbfnZDPEsD": 164648,
+				"ja1ie8ie-XQmxm_oi4R25": 314740,
+				"kGwi0SZzWtGq5A2sLB8cC": 421358,
+				"z3cAGCO64VuqdyrdWcVkS": 174287
+			}
+		},
+		{
+			"id": "E199fQMy34rvOp9muAD_R",
+			"amount": 409,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "ySXkn9uX-ZW7ycnK8XMxF", "shares": 409 }],
+			"expected": { "ySXkn9uX-ZW7ycnK8XMxF": 409 }
+		},
+		{
+			"id": "dst-FwGcFoBh4zI39sAE-",
+			"amount": 1167482,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "0nyqPzO8F5abjBVS10Ubk", "shares": 100 },
+				{ "participantId": "M7KBm7DAVT9eJsNl6LtcL", "shares": 8 },
+				{ "participantId": "Bd_bYzRJRIE9azITkNaHb", "shares": 4 },
+				{ "participantId": "N1OGxWhLICDfNXvYYoMif", "shares": 100 },
+				{ "participantId": "JPk1W9P2V44pTzwPkorC1", "shares": 7 },
+				{ "participantId": "f9YAgGGBWBuEbenjv5056", "shares": 100 }
+			],
+			"expected": {
+				"0nyqPzO8F5abjBVS10Ubk": 194580,
+				"Bd_bYzRJRIE9azITkNaHb": 194580,
+				"JPk1W9P2V44pTzwPkorC1": 194580,
+				"M7KBm7DAVT9eJsNl6LtcL": 194580,
+				"N1OGxWhLICDfNXvYYoMif": 194581,
+				"f9YAgGGBWBuEbenjv5056": 194581
+			}
+		},
+		{
+			"id": "ld7xTdDGAVaUe7xURqqYJ",
+			"amount": 398177,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "CXkK4FR0Ncjb8it4aBCbb", "shares": 800 },
+				{ "participantId": "GOdY7LHDb16jgwcOlAHmw", "shares": 1100 },
+				{ "participantId": "1z59OSTvZ0RYHtFR2-hzD", "shares": 600 }
+			],
+			"expected": {
+				"1z59OSTvZ0RYHtFR2-hzD": 95562,
+				"CXkK4FR0Ncjb8it4aBCbb": 127417,
+				"GOdY7LHDb16jgwcOlAHmw": 175198
+			}
+		},
+		{
+			"id": "v81YWdwNARTpuvnLIJZ8K",
+			"amount": 409,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "K8UPNH2_MbBiG8hfZoyRe", "shares": 10000 }],
+			"expected": { "K8UPNH2_MbBiG8hfZoyRe": 409 }
+		},
+		{
+			"id": "9t_QcGqSyCpPvbeZknHwe",
+			"amount": 89188,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "08qdTn5a9mKikrXheOeQo", "shares": 55123 },
+				{ "participantId": "N-znOBL2YoyI3iX07ObCr", "shares": 622 },
+				{ "participantId": "XbgXZFCicVTUlPWIEi_7b", "shares": 7432 },
+				{ "participantId": "DfOOET8OLy7Os3NYu9ijM", "shares": 2477 },
+				{ "participantId": "3vGQKBAfJ_qqL0WBMqC-3", "shares": 13625 },
+				{ "participantId": "3bFu83u3LSccRnliJolxy", "shares": 9909 }
+			],
+			"expected": {
+				"08qdTn5a9mKikrXheOeQo": 55123,
+				"3bFu83u3LSccRnliJolxy": 9909,
+				"3vGQKBAfJ_qqL0WBMqC-3": 13625,
+				"DfOOET8OLy7Os3NYu9ijM": 2477,
+				"N-znOBL2YoyI3iX07ObCr": 622,
+				"XbgXZFCicVTUlPWIEi_7b": 7432
+			}
+		},
+		{
+			"id": "jYAEGPxwe7VsCVY1VtsB5",
+			"amount": 55,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "Yqjs6eD8KxaWWZASJ-IKj", "shares": 4 },
+				{ "participantId": "738xX0B7vv1H8b7p5zJnV", "shares": 3 },
+				{ "participantId": "TmRU7e329esGL9g73dO0i", "shares": 3 },
+				{ "participantId": "7UGDzF-Xgr26YiIXIyIDA", "shares": 100 },
+				{ "participantId": "DrwK68dqb-ieheOHHqSVe", "shares": 3 },
+				{ "participantId": "h_Xv0bSVLl0MDGGvp8ZvE", "shares": 4 },
+				{ "participantId": "sbSoCgBsiukYrF90qGk2-", "shares": 7 },
+				{ "participantId": "tDCjfsaGBcKSlHDZ2f_f5", "shares": 7 },
+				{ "participantId": "QQsGcvgyFcZNimyCGitzQ", "shares": 100 }
+			],
+			"expected": {
+				"738xX0B7vv1H8b7p5zJnV": 6,
+				"7UGDzF-Xgr26YiIXIyIDA": 7,
+				"DrwK68dqb-ieheOHHqSVe": 6,
+				"QQsGcvgyFcZNimyCGitzQ": 6,
+				"TmRU7e329esGL9g73dO0i": 6,
+				"Yqjs6eD8KxaWWZASJ-IKj": 6,
+				"h_Xv0bSVLl0MDGGvp8ZvE": 6,
+				"sbSoCgBsiukYrF90qGk2-": 6,
+				"tDCjfsaGBcKSlHDZ2f_f5": 6
+			}
+		},
+		{
+			"id": "OyNmH4b2J7PEHIfvHmkcl",
+			"amount": 111796,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "xTbCKVj1DW9XKri1iHkh6", "shares": 500 },
+				{ "participantId": "WvqJL5k3-9vs-BgzLbP2k", "shares": 400 },
+				{ "participantId": "By6O7GiFRQ2OvuTXNnb3j", "shares": 300 },
+				{ "participantId": "oB5aYVGaA3DWpaKsHH87l", "shares": 100 },
+				{ "participantId": "okfe2yZBy7OOv3j0-nfBC", "shares": 800 },
+				{ "participantId": "CU8lXLlH2e0HSVS6MvmZx", "shares": 100 },
+				{ "participantId": "4wDN4NMnJxeWRM1ZBP4rt", "shares": 800 }
+			],
+			"expected": {
+				"4wDN4NMnJxeWRM1ZBP4rt": 29812,
+				"By6O7GiFRQ2OvuTXNnb3j": 11180,
+				"CU8lXLlH2e0HSVS6MvmZx": 3727,
+				"WvqJL5k3-9vs-BgzLbP2k": 14906,
+				"oB5aYVGaA3DWpaKsHH87l": 3726,
+				"okfe2yZBy7OOv3j0-nfBC": 29812,
+				"xTbCKVj1DW9XKri1iHkh6": 18633
+			}
+		},
+		{
+			"id": "FNOI_qXXILwJCbBPDTh4F",
+			"amount": -1506709,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "QPmZIbnGuzd1n0xMfgrM2", "shares": 1316 },
+				{ "participantId": "i2_gQeZ2SO_ukVvzqLa97", "shares": 1316 },
+				{ "participantId": "No_ttoXdzwyxiRg_9Np_J", "shares": 1870 },
+				{ "participantId": "l9EqYNitA2ifzZR2Bk5fH", "shares": 1793 },
+				{ "participantId": "msOm7xt4r8zp9AW05NJaH", "shares": 1742 },
+				{ "participantId": "MiVduOwlf7U3-S_bbqgWv", "shares": 209 },
+				{ "participantId": "3jMZq1cX8TXXllkernXrE", "shares": 610 },
+				{ "participantId": "khZaZQIqEGQZ34QbNf_zA", "shares": 858 },
+				{ "participantId": "vbFU2sRwz5kSzw5Id_2XP", "shares": 286 }
+			],
+			"expected": {
+				"3jMZq1cX8TXXllkernXrE": -91909,
+				"MiVduOwlf7U3-S_bbqgWv": -31490,
+				"No_ttoXdzwyxiRg_9Np_J": -281754,
+				"QPmZIbnGuzd1n0xMfgrM2": -198283,
+				"i2_gQeZ2SO_ukVvzqLa97": -198283,
+				"khZaZQIqEGQZ34QbNf_zA": -129276,
+				"l9EqYNitA2ifzZR2Bk5fH": -270153,
+				"msOm7xt4r8zp9AW05NJaH": -262469,
+				"vbFU2sRwz5kSzw5Id_2XP": -43092
+			}
+		},
+		{
+			"id": "ie-Lwvn0qvHP-qzMKvwSz",
+			"amount": 300,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "QoEvwwfYeKYRTYnWV-NVN", "shares": 20 },
+				{ "participantId": "PV0Vpsw9NE5GAHXqCXc9Y", "shares": 69 },
+				{ "participantId": "8kUwkcGbs9hhCV56Dz1lc", "shares": 23 },
+				{ "participantId": "UVWza8RugdZiz817CYJg-", "shares": 32 },
+				{ "participantId": "LtISCJ2VKnV7S9QsQl66d", "shares": 27 },
+				{ "participantId": "wdzAiJvi2effTBrnWR9nz", "shares": 64 },
+				{ "participantId": "wK6GTYv59Hgd3TCEIKYYg", "shares": 65 }
+			],
+			"expected": {
+				"8kUwkcGbs9hhCV56Dz1lc": 23,
+				"LtISCJ2VKnV7S9QsQl66d": 27,
+				"PV0Vpsw9NE5GAHXqCXc9Y": 69,
+				"QoEvwwfYeKYRTYnWV-NVN": 20,
+				"UVWza8RugdZiz817CYJg-": 32,
+				"wK6GTYv59Hgd3TCEIKYYg": 65,
+				"wdzAiJvi2effTBrnWR9nz": 64
+			}
+		},
+		{
+			"id": "8m2UlB4uTOMEjKV_BmCVp",
+			"amount": 251917,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "YvyQdst_HqxjBPjmlOfDp", "shares": 100 },
+				{ "participantId": "HCmMeEvTs-8s4L2xtAABc", "shares": 100 },
+				{ "participantId": "jsQTHWDlC__B7lgmcZsHM", "shares": 8 }
+			],
+			"expected": {
+				"HCmMeEvTs-8s4L2xtAABc": 83972,
+				"YvyQdst_HqxjBPjmlOfDp": 83972,
+				"jsQTHWDlC__B7lgmcZsHM": 83973
+			}
+		},
+		{
+			"id": "eLxd8kGSbe4cfgZk4wjRh",
+			"amount": 286,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "8Jy1ntPnGedqfMq90nmiQ", "shares": 400 },
+				{ "participantId": "RrnvRu8ktIITLTcCuwCdM", "shares": 500 },
+				{ "participantId": "MrFyK1ExpXVmzvWg17dBX", "shares": 300 },
+				{ "participantId": "p6QZEcywNiNPrGxcFrf54", "shares": 1000 },
+				{ "participantId": "y009DcXNb-XwfPiUcSHzK", "shares": 700 },
+				{ "participantId": "EeEF5mgAs9esXTymeJV9-", "shares": 1100 }
+			],
+			"expected": {
+				"8Jy1ntPnGedqfMq90nmiQ": 29,
+				"EeEF5mgAs9esXTymeJV9-": 79,
+				"MrFyK1ExpXVmzvWg17dBX": 21,
+				"RrnvRu8ktIITLTcCuwCdM": 36,
+				"p6QZEcywNiNPrGxcFrf54": 71,
+				"y009DcXNb-XwfPiUcSHzK": 50
+			}
+		},
+		{
+			"id": "UjEaoN1GtQ4vKck61TdMf",
+			"amount": -1176544,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "D8-SIBuB69_Y5jy1VauQw", "shares": 3333 },
+				{ "participantId": "dz0mujSziqcVrB8iLD6_K", "shares": 300 },
+				{ "participantId": "Hr9-yNkSiHLNMg3dexJyh", "shares": 2668 },
+				{ "participantId": "zDKTJWZsxex1vZdps71Fq", "shares": 2333 },
+				{ "participantId": "WgmDMvuIHX23jAGSK_rk8", "shares": 1366 }
+			],
+			"expected": {
+				"D8-SIBuB69_Y5jy1VauQw": -392142,
+				"Hr9-yNkSiHLNMg3dexJyh": -313902,
+				"WgmDMvuIHX23jAGSK_rk8": -160716,
+				"dz0mujSziqcVrB8iLD6_K": -35296,
+				"zDKTJWZsxex1vZdps71Fq": -274488
+			}
+		},
+		{
+			"id": "icirm3anfUc-Kd7V375rz",
+			"amount": 1276919,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "fHuz2jVivDA82HMhTOfzY", "shares": 271422 },
+				{ "participantId": "GbKodnPHkq-ajOtuUEGDR", "shares": 536676 },
+				{ "participantId": "DiOME4NdoJpq_cod--lOR", "shares": 37012 },
+				{ "participantId": "-RIW-VZAR1hk-myAHMGMS", "shares": 431809 }
+			],
+			"expected": {
+				"-RIW-VZAR1hk-myAHMGMS": 431809,
+				"DiOME4NdoJpq_cod--lOR": 37012,
+				"GbKodnPHkq-ajOtuUEGDR": 536676,
+				"fHuz2jVivDA82HMhTOfzY": 271422
+			}
+		},
+		{
+			"id": "BUNjAmNL8W-SbXeO_ne-u",
+			"amount": 1680128,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "7BfGF1lEEGvonGGfLuwX-", "shares": 8 },
+				{ "participantId": "ulKodUro_bY5dAV6TpO4I", "shares": 100 },
+				{ "participantId": "fezcj3sWVuC-1YZecPKYu", "shares": 7 },
+				{ "participantId": "DCYhOBz1UN7PdBVNCgf_H", "shares": 100 },
+				{ "participantId": "dafIF3wnHtiN6xdaiqE6r", "shares": 100 },
+				{ "participantId": "GkU3XwL4Nklq-sAqe5yTO", "shares": 7 }
+			],
+			"expected": {
+				"7BfGF1lEEGvonGGfLuwX-": 280022,
+				"DCYhOBz1UN7PdBVNCgf_H": 280021,
+				"GkU3XwL4Nklq-sAqe5yTO": 280021,
+				"dafIF3wnHtiN6xdaiqE6r": 280021,
+				"fezcj3sWVuC-1YZecPKYu": 280021,
+				"ulKodUro_bY5dAV6TpO4I": 280022
+			}
+		},
+		{
+			"id": "qptPWgVAsIS6CvDzZL2Je",
+			"amount": 1033038,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "jCfSXW-rn5CgZDjmHOUcQ", "shares": 300 },
+				{ "participantId": "wYjcuxCSsIVoILSnAo-bP", "shares": 500 },
+				{ "participantId": "W0QK2GVBLo_NiciBOLXGT", "shares": 1100 }
+			],
+			"expected": {
+				"W0QK2GVBLo_NiciBOLXGT": 598075,
+				"jCfSXW-rn5CgZDjmHOUcQ": 163111,
+				"wYjcuxCSsIVoILSnAo-bP": 271852
+			}
+		},
+		{
+			"id": "4CK_aK8cMYKsI37WqbUEz",
+			"amount": 419,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "jou1UwFRApUJRdraeSRrK", "shares": 2444 },
+				{ "participantId": "LyeL5HitkH6NRu3R28ZEF", "shares": 7556 }
+			],
+			"expected": { "LyeL5HitkH6NRu3R28ZEF": 317, "jou1UwFRApUJRdraeSRrK": 102 }
+		},
+		{
+			"id": "E83ACs28rbnPIrVmNGXwP",
+			"amount": 1944484,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [{ "participantId": "ZffbGUdkUNqMpTrwhk72t", "shares": 1944484 }],
+			"expected": { "ZffbGUdkUNqMpTrwhk72t": 1944484 }
+		},
+		{
+			"id": "t2rUuY8H7cZ4JIharNcCw",
+			"amount": 260,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "TK1yKEel82cIkfirGopZQ", "shares": 4 },
+				{ "participantId": "-w1EY9yzy-qLcsvP4PHCh", "shares": 100 },
+				{ "participantId": "v2c5v4i3e80rESxqcQUuk", "shares": 1 },
+				{ "participantId": "iijHJSeVypXi8WHS6feBP", "shares": 100 },
+				{ "participantId": "XaSdpmlhGDIdv5lZJvvvR", "shares": 100 },
+				{ "participantId": "l3CsyyKHdWzZpKuxN9g6a", "shares": 100 }
+			],
+			"expected": {
+				"-w1EY9yzy-qLcsvP4PHCh": 43,
+				"TK1yKEel82cIkfirGopZQ": 44,
+				"XaSdpmlhGDIdv5lZJvvvR": 44,
+				"iijHJSeVypXi8WHS6feBP": 43,
+				"l3CsyyKHdWzZpKuxN9g6a": 43,
+				"v2c5v4i3e80rESxqcQUuk": 43
+			}
+		},
+		{
+			"id": "xDSQ9FWSeVPVxHAq_7ITG",
+			"amount": 369616,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "VMlrnyXTckovI2r--2Fpx", "shares": 100 },
+				{ "participantId": "03xMonX31HnbnrqdxPOAf", "shares": 300 },
+				{ "participantId": "rNRIHjpoKwV38K0yptlNE", "shares": 500 },
+				{ "participantId": "4PWKzBpgnEpUwZY0T2gdR", "shares": 700 },
+				{ "participantId": "8GlOQZGulrmK2A3lzJjJI", "shares": 500 },
+				{ "participantId": "uLNeKrNR7F_qa4qwfU8aq", "shares": 200 },
+				{ "participantId": "xTuwNcIhE8ACkTTodxa_P", "shares": 100 },
+				{ "participantId": "4XuRYxlszrwQvZ6XuDC7G", "shares": 600 }
+			],
+			"expected": {
+				"03xMonX31HnbnrqdxPOAf": 36962,
+				"4PWKzBpgnEpUwZY0T2gdR": 86244,
+				"4XuRYxlszrwQvZ6XuDC7G": 73923,
+				"8GlOQZGulrmK2A3lzJjJI": 61603,
+				"VMlrnyXTckovI2r--2Fpx": 12320,
+				"rNRIHjpoKwV38K0yptlNE": 61603,
+				"uLNeKrNR7F_qa4qwfU8aq": 24641,
+				"xTuwNcIhE8ACkTTodxa_P": 12320
+			}
+		},
+		{
+			"id": "Ml8cw1mNkk2WJ1gPxvgLM",
+			"amount": 1960196,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "tNSio_enPzyRKoHvDKqdN", "shares": 10000 }],
+			"expected": { "tNSio_enPzyRKoHvDKqdN": 1960196 }
+		},
+		{
+			"id": "",
+			"amount": 1922361,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "LE2PZIpf98qoXnc5RD-YX", "shares": 389418 },
+				{ "participantId": "slk8n2DxCiSvWccQoJixq", "shares": 587216 },
+				{ "participantId": "dYPLb7XnJ15EnW1fOja7s", "shares": 581035 },
+				{ "participantId": "20UtPF5uFuYHzUQVmYnsL", "shares": 364692 }
+			],
+			"expected": {
+				"20UtPF5uFuYHzUQVmYnsL": 364692,
+				"LE2PZIpf98qoXnc5RD-YX": 389418,
+				"dYPLb7XnJ15EnW1fOja7s": 581035,
+				"slk8n2DxCiSvWccQoJixq": 587216
+			}
+		},
+		{
+			"id": "QBhBNVRh5PSimAFPsnsEC",
+			"amount": 917759,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "RmPzb7wU4Ab_lNrMaFxvS", "shares": 100 },
+				{ "participantId": "62_mTcorkMukMTPo8VvIO", "shares": 100 },
+				{ "participantId": "YJoFKczE-Yt0zfTWcER17", "shares": 4 },
+				{ "participantId": "grK89XLT_2E89fJMbl8uV", "shares": 100 },
+				{ "participantId": "zW0gh9Bk4h9Vv-kU144I9", "shares": 100 },
+				{ "participantId": "HhFdE0Q4phjJHNzxu1uJV", "shares": 3 },
+				{ "participantId": "Apih5mVxV1Z4EYRYfMn-c", "shares": 100 },
+				{ "participantId": "hHWvAYstn7m5eFCDuPsOH", "shares": 7 },
+				{ "participantId": "up9L_NnCmimqHRW4-IJ_0", "shares": 100 }
+			],
+			"expected": {
+				"62_mTcorkMukMTPo8VvIO": 101973,
+				"Apih5mVxV1Z4EYRYfMn-c": 101973,
+				"HhFdE0Q4phjJHNzxu1uJV": 101973,
+				"RmPzb7wU4Ab_lNrMaFxvS": 101973,
+				"YJoFKczE-Yt0zfTWcER17": 101973,
+				"grK89XLT_2E89fJMbl8uV": 101974,
+				"hHWvAYstn7m5eFCDuPsOH": 101974,
+				"up9L_NnCmimqHRW4-IJ_0": 101973,
+				"zW0gh9Bk4h9Vv-kU144I9": 101973
+			}
+		},
+		{
+			"id": "KkWu81ARLkAz8g4p5IFgV",
+			"amount": 1981514,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "5mjLh9LpE8b-l2r32IP7j", "shares": 550 },
+				{ "participantId": "eHmO6ONWOPQN_FhKERo-S", "shares": 1000 },
+				{ "participantId": "4eDy-mpWSTj5CODjvJd-7", "shares": 500 },
+				{ "participantId": "IbQO5s0rsdn1J1lss8h55", "shares": 550 }
+			],
+			"expected": {
+				"4eDy-mpWSTj5CODjvJd-7": 381060,
+				"5mjLh9LpE8b-l2r32IP7j": 419167,
+				"IbQO5s0rsdn1J1lss8h55": 419166,
+				"eHmO6ONWOPQN_FhKERo-S": 762121
+			}
+		},
+		{
+			"id": "pMfjNGBztiIk0uV1t8GYe",
+			"amount": 1417060,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [{ "participantId": "N1fq-UxpHOyj5VLV3IzOI", "shares": 10177 }],
+			"expected": { "N1fq-UxpHOyj5VLV3IzOI": 1417060 }
+		},
+		{
+			"id": "lSJPVFoKEJoRmfIuqj2OH",
+			"amount": 468101,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "RZqsH_A-zaxuj335eJ7IA", "shares": 69911 },
+				{ "participantId": "GwPAa_QJt8JfBwUMVyY7O", "shares": 12158 },
+				{ "participantId": "yzDw_sJF8Iro6X7MUAGbF", "shares": 115505 },
+				{ "participantId": "-ujbG7TFEqHTzkEAMCw4h", "shares": 27356 },
+				{ "participantId": "ivRUdPhq5uP6OkvCnAENZ", "shares": 65355 },
+				{ "participantId": "BVRymDqRAJH6nKwZOZGBI", "shares": 80549 },
+				{ "participantId": "Fi3AETmEgdYyYH7kkTxvL", "shares": 39515 },
+				{ "participantId": "3Ip7oniF7bHH8jV9H23d3", "shares": 57752 }
+			],
+			"expected": {
+				"-ujbG7TFEqHTzkEAMCw4h": 27356,
+				"3Ip7oniF7bHH8jV9H23d3": 57752,
+				"BVRymDqRAJH6nKwZOZGBI": 80549,
+				"Fi3AETmEgdYyYH7kkTxvL": 39515,
+				"GwPAa_QJt8JfBwUMVyY7O": 12158,
+				"RZqsH_A-zaxuj335eJ7IA": 69911,
+				"ivRUdPhq5uP6OkvCnAENZ": 65355,
+				"yzDw_sJF8Iro6X7MUAGbF": 115505
+			}
+		},
+		{
+			"id": "MXC-jVBPSFCBklkjyXzeT",
+			"amount": 1980567,
+			"splitMode": "EVENLY",
+			"paidFor": [{ "participantId": "9r6Pq6Og9mvR9xTiHUlyg", "shares": 100 }],
+			"expected": { "9r6Pq6Og9mvR9xTiHUlyg": 1980567 }
+		},
+		{
+			"id": "kshRRq_LTRmp40ySZdFKv",
+			"amount": -364,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "SsA-sPJaUzBfJVQWHsubO", "shares": 200 },
+				{ "participantId": "imMrv5FOzNVATlEQV3AeG", "shares": 700 },
+				{ "participantId": "uDz0fj0wARcc-d0YceISg", "shares": 250 },
+				{ "participantId": "qQvnGr7qoHQRr2xYdomPJ", "shares": 800 },
+				{ "participantId": "ZOy4kycoIs_-Z6nSAxdj7", "shares": 200 },
+				{ "participantId": "VpNNVj2jVF0x89Ey4xqXE", "shares": 600 },
+				{ "participantId": "es3VKXrg15XiGxRx5kNlw", "shares": 700 },
+				{ "participantId": "-8kQwACRGT1_hYFd_MlhA", "shares": 100 }
+			],
+			"expected": {
+				"-8kQwACRGT1_hYFd_MlhA": -10,
+				"SsA-sPJaUzBfJVQWHsubO": -20,
+				"VpNNVj2jVF0x89Ey4xqXE": -62,
+				"ZOy4kycoIs_-Z6nSAxdj7": -20,
+				"es3VKXrg15XiGxRx5kNlw": -72,
+				"imMrv5FOzNVATlEQV3AeG": -72,
+				"qQvnGr7qoHQRr2xYdomPJ": -82,
+				"uDz0fj0wARcc-d0YceISg": -26
+			}
+		},
+		{
+			"id": "bhNKTytdNIMUQc0-tO6f4",
+			"amount": 176,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "J-hLdIo0EZJjD9PEA74vT", "shares": 6709 },
+				{ "participantId": "IlT0I0RZr18oRtTtHqA2w", "shares": 3291 }
+			],
+			"expected": { "IlT0I0RZr18oRtTtHqA2w": 58, "J-hLdIo0EZJjD9PEA74vT": 118 }
+		},
+		{
+			"id": "B0hjMtvpypjCZEB6-PlcR",
+			"amount": 356,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "9qH6KRda3saxzLk9nF3e3", "shares": 11 },
+				{ "participantId": "1QFI72HV-X9fxkQgJU8zL", "shares": 9 },
+				{ "participantId": "5v8fzPhw359qgnZcEGb4F", "shares": 31 },
+				{ "participantId": "6J1M1RoFshzzRVczAGeTc", "shares": 128 },
+				{ "participantId": "4savaKKpW-xhRyI2ljrMp", "shares": 134 },
+				{ "participantId": "qFZPfzpJDsXacFYFbyZ5r", "shares": 86 }
+			],
+			"expected": {
+				"1QFI72HV-X9fxkQgJU8zL": 8,
+				"4savaKKpW-xhRyI2ljrMp": 119,
+				"5v8fzPhw359qgnZcEGb4F": 28,
+				"6J1M1RoFshzzRVczAGeTc": 114,
+				"9qH6KRda3saxzLk9nF3e3": 10,
+				"qFZPfzpJDsXacFYFbyZ5r": 77
+			}
+		},
+		{
+			"id": "",
+			"amount": 251761,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "3oY6H85febacv6oG6aXhD", "shares": 100 },
+				{ "participantId": "k7NcLskv9NVpBE2ToPg_S", "shares": 7 },
+				{ "participantId": "h4HvDG9YvlMcHOYbbB1RK", "shares": 100 },
+				{ "participantId": "uy3cbnfe9UEHamIzjlcJL", "shares": 1 },
+				{ "participantId": "mjmuqvTgzOh8_c7N9KmU-", "shares": 100 }
+			],
+			"expected": {
+				"3oY6H85febacv6oG6aXhD": 50353,
+				"h4HvDG9YvlMcHOYbbB1RK": 50352,
+				"k7NcLskv9NVpBE2ToPg_S": 50352,
+				"mjmuqvTgzOh8_c7N9KmU-": 50352,
+				"uy3cbnfe9UEHamIzjlcJL": 50352
+			}
+		},
+		{
+			"id": "fa63xSj6z0f3BB_23Mr1t",
+			"amount": 1544803,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "sHhiewKjRPqKYfwj13VQd", "shares": 100 },
+				{ "participantId": "k2gDWo9O2djqFbbSt0X8Y", "shares": 550 },
+				{ "participantId": "onGJdW6ApWs98c-ExrudT", "shares": 900 },
+				{ "participantId": "OFtW1TdBD_8ZmW1sx6oVa", "shares": 200 }
+			],
+			"expected": {
+				"OFtW1TdBD_8ZmW1sx6oVa": 176549,
+				"k2gDWo9O2djqFbbSt0X8Y": 485510,
+				"onGJdW6ApWs98c-ExrudT": 794470,
+				"sHhiewKjRPqKYfwj13VQd": 88274
+			}
+		},
+		{
+			"id": "p8J_o3TKbNENgtslJcSs6",
+			"amount": 1482126,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "LWzFm-zcyw8rqUdq3jwIF", "shares": 177 },
+				{ "participantId": "z8KZilM90yLOZZr9HY3Nv", "shares": 2577 },
+				{ "participantId": "xuTRbdKDtRR94sIy2gUXt", "shares": 3646 },
+				{ "participantId": "rK-Vdn2G6UxlRXZKsnhLd", "shares": 3600 }
+			],
+			"expected": {
+				"LWzFm-zcyw8rqUdq3jwIF": 26234,
+				"rK-Vdn2G6UxlRXZKsnhLd": 533565,
+				"xuTRbdKDtRR94sIy2gUXt": 540383,
+				"z8KZilM90yLOZZr9HY3Nv": 381944
+			}
+		},
+		{
+			"id": "S3ka5N-1EY5K8-4UUadkQ",
+			"amount": 113357,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "O5HVqiFEcXzg3iLzvryWY", "shares": 42966 },
+				{ "participantId": "VJaB-mxSpGU7uqTL-ew8S", "shares": 70391 }
+			],
+			"expected": { "O5HVqiFEcXzg3iLzvryWY": 42966, "VJaB-mxSpGU7uqTL-ew8S": 70391 }
+		},
+		{
+			"id": "kc8wsqspXwolc-VFXLeaF",
+			"amount": 236,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "5tO0QeNPCGxS-btDbQmyb", "shares": 8 },
+				{ "participantId": "jbULOk42aYv_nCp7IVgzP", "shares": 1 },
+				{ "participantId": "Ji3RMMAPpmEdNYoB_wd93", "shares": 8 },
+				{ "participantId": "6JOAVa-q2av60NF0i8EML", "shares": 5 },
+				{ "participantId": "a6DAEpP1fJs1bYahYhXsu", "shares": 100 },
+				{ "participantId": "ua-9YUtlRhv93x2Qi3IGy", "shares": 2 },
+				{ "participantId": "LKZd1wVDe_GtXYP6zrZuW", "shares": 5 },
+				{ "participantId": "i_V4YBhBpmunWZTwTjrHo", "shares": 3 }
+			],
+			"expected": {
+				"5tO0QeNPCGxS-btDbQmyb": 30,
+				"6JOAVa-q2av60NF0i8EML": 29,
+				"Ji3RMMAPpmEdNYoB_wd93": 29,
+				"LKZd1wVDe_GtXYP6zrZuW": 29,
+				"a6DAEpP1fJs1bYahYhXsu": 29,
+				"i_V4YBhBpmunWZTwTjrHo": 30,
+				"jbULOk42aYv_nCp7IVgzP": 30,
+				"ua-9YUtlRhv93x2Qi3IGy": 30
+			}
+		},
+		{
+			"id": "FoUPJffThoW7qlJ9ZLrpR",
+			"amount": 217651,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "OZyo6G22eji62gZ0E4jLn", "shares": 600 },
+				{ "participantId": "1urmmHAznn6gaWiQLe00w", "shares": 100 },
+				{ "participantId": "8dGCw798UWhRKFItQtSzo", "shares": 300 },
+				{ "participantId": "GFnNK8R4ygazvVazwYdbD", "shares": 350 },
+				{ "participantId": "bH66JLXWvPL0RfkBCbvsp", "shares": 500 }
+			],
+			"expected": {
+				"1urmmHAznn6gaWiQLe00w": 11765,
+				"8dGCw798UWhRKFItQtSzo": 35295,
+				"GFnNK8R4ygazvVazwYdbD": 41177,
+				"OZyo6G22eji62gZ0E4jLn": 70589,
+				"bH66JLXWvPL0RfkBCbvsp": 58825
+			}
+		},
+		{
+			"id": "pLb9jXDxmVAWsMXYfXmV8",
+			"amount": 441868,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "KXX1Wpmx2BYAQDwYPmZlO", "shares": 6876 },
+				{ "participantId": "0FZhHerA05dT11ulMMfIt", "shares": 2708 },
+				{ "participantId": "N2N2Kn7xfgsCPU-fvl_8_", "shares": 416 }
+			],
+			"expected": {
+				"0FZhHerA05dT11ulMMfIt": 119658,
+				"KXX1Wpmx2BYAQDwYPmZlO": 303828,
+				"N2N2Kn7xfgsCPU-fvl_8_": 18382
+			}
+		},
+		{
+			"id": "er1dBp4Zmd2t9xGgwjTX5",
+			"amount": 1027019,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "KdD4fcabVqJ7XxhBo8tXt", "shares": 1013682 },
+				{ "participantId": "10L0kkmJVJMjS3ssICc9g", "shares": 13337 }
+			],
+			"expected": { "10L0kkmJVJMjS3ssICc9g": 13337, "KdD4fcabVqJ7XxhBo8tXt": 1013682 }
+		},
+		{
+			"id": "T6_mtjvfY6SZKiGjl2N5k",
+			"amount": 359283,
+			"splitMode": "EVENLY",
+			"paidFor": [
+				{ "participantId": "DTRzpCgfbOPBTlP-Gaexy", "shares": 100 },
+				{ "participantId": "qD7tu9dARPudELUfniD4y", "shares": 6 },
+				{ "participantId": "DkD47vDA-2JE4VDM-wmC9", "shares": 100 },
+				{ "participantId": "1u3A_JLW3g38zfbE5b3eP", "shares": 1 },
+				{ "participantId": "GYj-oftJBfgNsFQW-Mo8g", "shares": 100 },
+				{ "participantId": "_1zHYNH5Q8MK3PmNINhrS", "shares": 9 }
+			],
+			"expected": {
+				"1u3A_JLW3g38zfbE5b3eP": 59881,
+				"DTRzpCgfbOPBTlP-Gaexy": 59881,
+				"DkD47vDA-2JE4VDM-wmC9": 59881,
+				"GYj-oftJBfgNsFQW-Mo8g": 59880,
+				"_1zHYNH5Q8MK3PmNINhrS": 59880,
+				"qD7tu9dARPudELUfniD4y": 59880
+			}
+		},
+		{
+			"id": "dTwzHPQo75sa49hDHpK5P",
+			"amount": 266,
+			"splitMode": "BY_SHARES",
+			"paidFor": [
+				{ "participantId": "MEeit4e8zc6XHf4Xlkh8C", "shares": 200 },
+				{ "participantId": "6RqzHUyAmgLgymIw5ArYn", "shares": 1100 }
+			],
+			"expected": { "6RqzHUyAmgLgymIw5ArYn": 225, "MEeit4e8zc6XHf4Xlkh8C": 41 }
+		},
+		{
+			"id": "kX-3yus94P3mojDFJCQuO",
+			"amount": 393,
+			"splitMode": "BY_PERCENTAGE",
+			"paidFor": [
+				{ "participantId": "QobKnBjD3GGobtp6PaXCN", "shares": 4154 },
+				{ "participantId": "Ff479F8OSurQEz6bhJQGv", "shares": 1420 },
+				{ "participantId": "-UJlveiKuSi6CHs5iXj98", "shares": 4426 }
+			],
+			"expected": {
+				"-UJlveiKuSi6CHs5iXj98": 174,
+				"Ff479F8OSurQEz6bhJQGv": 56,
+				"QobKnBjD3GGobtp6PaXCN": 163
+			}
+		},
+		{
+			"id": "",
+			"amount": 722636,
+			"splitMode": "BY_AMOUNT",
+			"paidFor": [
+				{ "participantId": "oZL0EmiHK4BFXOBsiy2SQ", "shares": 58448 },
+				{ "participantId": "kfAvwZ-EuY6ApjBPevND-", "shares": 92986 },
+				{ "participantId": "MQBa6bQEPLOqKDMugqP-t", "shares": 69075 },
+				{ "participantId": "E368_e1tPHQlETD8ZhbFN", "shares": 128877 },
+				{ "participantId": "sedya2rkZ_wYi2L6M49NN", "shares": 127524 },
+				{ "participantId": "aJIfvL3DmXt9ROYG3vnkJ", "shares": 69075 },
+				{ "participantId": "5IYR_8yhcA3fluAX6VSYu", "shares": 79702 },
+				{ "participantId": "uxsN5-_dMC0HX2d9IjgD5", "shares": 96971 }
+			],
+			"expected": {
+				"5IYR_8yhcA3fluAX6VSYu": 79700,
+				"E368_e1tPHQlETD8ZhbFN": 128873,
+				"MQBa6bQEPLOqKDMugqP-t": 69073,
+				"aJIfvL3DmXt9ROYG3vnkJ": 69073,
+				"kfAvwZ-EuY6ApjBPevND-": 92983,
+				"oZL0EmiHK4BFXOBsiy2SQ": 58446,
+				"sedya2rkZ_wYi2L6M49NN": 127520,
+				"uxsN5-_dMC0HX2d9IjgD5": 96968
+			}
+		}
+	]
+}

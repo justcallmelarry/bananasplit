@@ -11,3 +11,4 @@ export {
 } from './engine.js';
 export { SplitError, type SplitErrorCode } from './errors.js';
 export { tiePriority } from './hash.js';
+export { spliitShares, type SpliitShareInput } from './spliit/compat.js';

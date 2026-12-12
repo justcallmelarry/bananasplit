@@ -537,6 +537,60 @@ none and `uncategorized.general` is not available; `date` is empty unless it is 
 | 502    | `receipt: unavailable`: the provider is down, timed out or refused          |
 | 503    | `receipt: notConfigured`: no `OPENAI_API_KEY`                               |
 
+## Import from Spliit (bananasplit#45)
+
+`hooks/import.pb.js` with the logic in `hooks/lib/spliit-import.js`; the export is read and mapped
+by `hooks/lib/spliit.js` (built from `src/lib/import/spliit.ts`, which the import page shares). Verified
+accounts only. For people, see [import](import.md).
+
+### `POST /api/bananasplit/groups/import`
+
+```json
+{
+	"data": { "…": "the file Spliit exported" },
+	"me": "<Spliit participant id>",
+	"skipInvalid": false
+}
+```
+
+- `data`: the export as is (its own `name`, `information`, `currency`, `currencyCode`, `participants`,
+  `expenses`; `activities` is ignored).
+- `me`: which of the export's participants the caller is. Required for a new group.
+- `groupId`: instead of `me`, an existing group the caller may change. Participants are matched by
+  name (case-insensitive) and missing ones are created; the group's currency must match.
+- `skipInvalid` (default `false`): leave out expenses that cannot be stored instead of refusing the
+  import.
+
+The whole run is one transaction. Every expense goes through the keyed create (`external_source`
+`spliit`, `external_id` the Spliit expense id, `onConflict: skip`, deleted ones stay deleted), so
+running it again with `groupId` creates nothing twice. Recurrence is dropped (no series are made),
+the owed amounts are Spliit's own (see [splits](splits.md#importing-from-spliit)), and one
+`EXPENSES_BATCH_CREATED` activity is written for the run instead of one per expense.
+
+```json
+{
+	"groupId": "…",
+	"newGroup": true,
+	"participantsCreated": 4,
+	"created": 13,
+	"exists": 0,
+	"deleted": 0,
+	"recomputed": 0,
+	"recurringIgnored": 1,
+	"skipped": [{ "index": 3, "id": "spliit id", "title": "x", "errors": { "title": "min2" } }],
+	"skippedCount": 0
+}
+```
+
+`skipped` lists at most the first 100 rows; `skippedCount` is the full number.
+
+| Status | When                                                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `data: notAnExport` or `noParticipants`; `me: meRequired`; the group's own fields or participants by path (`name`, `participants.2.name`, as for creating a group); `currency: mismatch` for a group in another currency |
+| 400    | `expenses: invalidRows` with `rows` (the first 100 refused rows, `index`, `id`, `title`, `errors`) and `rowCount`; nothing was written                                                                                   |
+| 404    | `groupId` is not a group the caller can see; 423 when it is scheduled for deletion                                                                                                                                       |
+| 413    | more than 10,000 expenses (`data: tooManyExpenses`), or a body over 24 MiB (the other routes take 1 MiB)                                                                                                                 |
+
 ## Groups list (bananasplit#20)
 
 `hooks/groups.pb.js` with the logic in `hooks/lib/group-summary.js`. Verified accounts only (401

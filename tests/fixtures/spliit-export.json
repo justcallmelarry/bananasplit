@@ -1,0 +1,487 @@
+{
+	"id": "u-Og4SeTj8HSg77S048sV",
+	"name": "Ski trip",
+	"information": "Cabin, lifts and too much fondue",
+	"currency": "€",
+	"currencyCode": "EUR",
+	"expenses": [
+		{
+			"id": "zqkJX8rUK_48LIIxn92FI",
+			"createdAt": "2026-11-01T10:00:00.000Z",
+			"expenseDate": "2026-01-03T00:00:00.000Z",
+			"title": "Groceries",
+			"category": {
+				"grouping": "Food and Drink",
+				"name": "Groceries"
+			},
+			"amount": 9500,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "4cwSIAZ9ErGTDFKSyY_xh",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "yvRQxtO3K-jMNUzYHdoRM",
+			"createdAt": "2026-11-02T10:00:00.000Z",
+			"expenseDate": "2026-01-04T00:00:00.000Z",
+			"title": "Dinner out",
+			"category": {
+				"grouping": "Food and Drink",
+				"name": "Dining Out"
+			},
+			"amount": 10001,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "dHCaBvI2X9dVSP7mgmfF4",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": "Birthday"
+		},
+		{
+			"id": "3DnJ1i0ihdbX0ufWSJ_pq",
+			"createdAt": "2026-11-03T10:00:00.000Z",
+			"expenseDate": "2026-01-04T00:00:00.000Z",
+			"title": "Taxi",
+			"category": {
+				"grouping": "Transportation",
+				"name": "Taxi"
+			},
+			"amount": 3333,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "wX9yhX2J9I3j2SRp-nV1s",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "3a1begLZKL8hVUQm-YShX",
+			"createdAt": "2026-11-04T10:00:00.000Z",
+			"expenseDate": "2026-01-05T00:00:00.000Z",
+			"title": "Cabin",
+			"category": {
+				"grouping": "Home",
+				"name": "Rent"
+			},
+			"amount": 100000,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "4cwSIAZ9ErGTDFKSyY_xh",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 200
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 150
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 50
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "BY_SHARES",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "83cgNQTD0BIcZY24-pCu8",
+			"createdAt": "2026-11-05T10:00:00.000Z",
+			"expenseDate": "2026-01-06T00:00:00.000Z",
+			"title": "Concert tickets",
+			"category": {
+				"grouping": "Entertainment",
+				"name": "Music"
+			},
+			"amount": 24999,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "ABK7LuR6Z6MkqHgIoPMgD",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 3333
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 3333
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 3334
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "BY_PERCENTAGE",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "euF8_bouEGCYy8TntjZQa",
+			"createdAt": "2026-11-06T10:00:00.000Z",
+			"expenseDate": "2026-01-07T00:00:00.000Z",
+			"title": "Ski pass",
+			"category": {
+				"grouping": "Entertainment",
+				"name": "Sports"
+			},
+			"amount": 18000,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "dHCaBvI2X9dVSP7mgmfF4",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 6000
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 6000
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 6000
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "BY_AMOUNT",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "EtXWpJMqETH13ycRTvuNn",
+			"createdAt": "2026-11-07T10:00:00.000Z",
+			"expenseDate": "2026-01-08T00:00:00.000Z",
+			"title": "Paying Ada back",
+			"category": {
+				"grouping": "Uncategorized",
+				"name": "General"
+			},
+			"amount": 2500,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "dHCaBvI2X9dVSP7mgmfF4",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				}
+			],
+			"isReimbursement": true,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "r4KcE_UK-i-VHyrHu982U",
+			"createdAt": "2026-11-08T10:00:00.000Z",
+			"expenseDate": "2026-01-09T00:00:00.000Z",
+			"title": "Refund from the airline",
+			"category": {
+				"grouping": "Uncategorized",
+				"name": "General"
+			},
+			"amount": -9500,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "wX9yhX2J9I3j2SRp-nV1s",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "p_9dMcSasLA8FttFjZtyq",
+			"createdAt": "2026-11-09T10:00:00.000Z",
+			"expenseDate": "2026-01-10T00:00:00.000Z",
+			"title": "Souvenirs",
+			"category": {
+				"grouping": "Entertainment",
+				"name": "Other"
+			},
+			"amount": 4617,
+			"originalAmount": 5000,
+			"originalCurrency": "USD",
+			"conversionRate": "0.9234",
+			"paidById": "ABK7LuR6Z6MkqHgIoPMgD",
+			"paidFor": [
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "AaUUqpYdlfalaJeMzAkzo",
+			"createdAt": "2026-11-10T10:00:00.000Z",
+			"expenseDate": "2026-01-11T00:00:00.000Z",
+			"title": "Streaming",
+			"category": {
+				"grouping": "Entertainment",
+				"name": "Movies"
+			},
+			"amount": 1599,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "4cwSIAZ9ErGTDFKSyY_xh",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "MONTHLY",
+			"notes": null
+		},
+		{
+			"id": "LMU-oFhpzrCA-mI6rhQBl",
+			"createdAt": "2026-11-11T10:00:00.000Z",
+			"expenseDate": "2026-01-12T00:00:00.000Z",
+			"title": "Something odd",
+			"category": {
+				"grouping": "Made up",
+				"name": "Category"
+			},
+			"amount": 1,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "4cwSIAZ9ErGTDFKSyY_xh",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "7Iuw_Amt6DPC0OQ29AKV6",
+			"createdAt": "2026-11-12T10:00:00.000Z",
+			"expenseDate": "2026-01-13T00:00:00.000Z",
+			"title": "Snacks",
+			"category": null,
+			"amount": 700,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "wX9yhX2J9I3j2SRp-nV1s",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		},
+		{
+			"id": "Hnyyl0S0IVRLQg3qY72I6",
+			"createdAt": "2026-11-13T10:00:00.000Z",
+			"expenseDate": "2026-01-14T00:00:00.000Z",
+			"title": "Fuel",
+			"category": {
+				"grouping": "Transportation",
+				"name": "Gas/Fuel"
+			},
+			"amount": 8888,
+			"originalAmount": null,
+			"originalCurrency": null,
+			"conversionRate": null,
+			"paidById": "dHCaBvI2X9dVSP7mgmfF4",
+			"paidFor": [
+				{
+					"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+					"shares": 100
+				},
+				{
+					"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+					"shares": 100
+				},
+				{
+					"participantId": "wX9yhX2J9I3j2SRp-nV1s",
+					"shares": 100
+				},
+				{
+					"participantId": "ABK7LuR6Z6MkqHgIoPMgD",
+					"shares": 100
+				}
+			],
+			"isReimbursement": false,
+			"splitMode": "EVENLY",
+			"recurrenceRule": "NONE",
+			"notes": null
+		}
+	],
+	"participants": [
+		{
+			"id": "4cwSIAZ9ErGTDFKSyY_xh",
+			"name": "Ada"
+		},
+		{
+			"id": "dHCaBvI2X9dVSP7mgmfF4",
+			"name": "Bo"
+		},
+		{
+			"id": "wX9yhX2J9I3j2SRp-nV1s",
+			"name": "Cy"
+		},
+		{
+			"id": "ABK7LuR6Z6MkqHgIoPMgD",
+			"name": "Dee"
+		}
+	],
+	"activities": [
+		{
+			"id": "NTdxuw3kJK2dDH9Z1RZky",
+			"time": "2026-01-03T10:00:00.000Z",
+			"activityType": "CREATE_EXPENSE",
+			"participantId": "4cwSIAZ9ErGTDFKSyY_xh",
+			"expenseId": "zqkJX8rUK_48LIIxn92FI",
+			"data": "Groceries"
+		},
+		{
+			"id": "sICyTSjE8zOJZu_VPlK5T",
+			"time": "2026-01-04T10:00:00.000Z",
+			"activityType": "CREATE_EXPENSE",
+			"participantId": "dHCaBvI2X9dVSP7mgmfF4",
+			"expenseId": "yvRQxtO3K-jMNUzYHdoRM",
+			"data": "Dinner out"
+		},
+		{
+			"id": "-8xC5m0zPOntcSDYHuxVr",
+			"time": "2026-01-05T10:00:00.000Z",
+			"activityType": "UPDATE_GROUP",
+			"participantId": null,
+			"expenseId": null,
+			"data": ""
+		}
+	]
+}

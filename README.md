@@ -27,6 +27,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
 - **Live updates**: the group on screen follows what other people do in it, with an optional
   notice (a setting of the device); a minute-by-minute check takes over when the live stream is
   blocked.
+- **Import from Spliit**: a group's JSON export becomes a group here, with Spliit's own owed
+  amounts so the balances match to the cent: [docs/import.md](docs/import.md).
 - **Export** to CSV or JSON from the expenses page, offline too: [docs/export.md](docs/export.md).
 - **Offline first**: read everything and add, edit and delete expenses without a connection;
   changes sync when you are back, with conflict resolution. See [docs/offline.md](docs/offline.md).
@@ -37,8 +39,7 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
   [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
-Planned and not built yet: import from Spliit and AI category suggestions through an
-OpenAI-compatible provider. The board is the source of truth.
+Planned and not built yet: AI category suggestions through an OpenAI-compatible provider. The board is the source of truth.
 
 ## Quick start
 
@@ -72,20 +73,21 @@ docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/
 
 ## Documentation
 
-| Document                                                         | What is in it                                                                       |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [docs/deployment.md](docs/deployment.md)                         | Compose for a server, email, reverse proxy, backups, upgrading, health              |
-| [docs/configuration.md](docs/configuration.md)                   | Every environment variable, with defaults                                           |
-| [docs/hardening.md](docs/hardening.md)                           | Rate limits, headers, the admin UI, backups and restore, the container              |
-| [docs/offline.md](docs/offline.md)                               | What works offline, installing, conflicts, storage                                  |
-| [docs/api.md](docs/api.md)                                       | The routes under `/api/bananasplit/`, including external ids                        |
-| [docs/export.md](docs/export.md)                                 | The CSV and JSON export: columns, shape, how spreadsheets are protected             |
-| [docs/openapi.yaml](docs/openapi.yaml)                           | The integration routes as an OpenAPI 3.1 document, tested against the server        |
-| [examples/](examples/README.md)                                  | Scripts that add expenses and import a CSV through the API                          |
-| [docs/splits.md](docs/splits.md)                                 | How an expense is split, and why the cents always add up                            |
-| [docs/design.md](docs/design.md)                                 | Colour tokens and interface patterns                                                |
-| [docs/offline-test-checklist.md](docs/offline-test-checklist.md) | The real-device checklist to run before a release                                   |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                               | The decisions, the data model, the offline design; read it before changing anything |
+| Document                                                         | What is in it                                                                          |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [docs/deployment.md](docs/deployment.md)                         | Compose for a server, email, reverse proxy, backups, upgrading, health                 |
+| [docs/configuration.md](docs/configuration.md)                   | Every environment variable, with defaults                                              |
+| [docs/hardening.md](docs/hardening.md)                           | Rate limits, headers, the admin UI, backups and restore, the container                 |
+| [docs/offline.md](docs/offline.md)                               | What works offline, installing, conflicts, storage                                     |
+| [docs/api.md](docs/api.md)                                       | The routes under `/api/bananasplit/`, including external ids                           |
+| [docs/import.md](docs/import.md)                                 | Moving a group over from Spliit: what comes across, matching numbers, running it again |
+| [docs/export.md](docs/export.md)                                 | The CSV and JSON export: columns, shape, how spreadsheets are protected                |
+| [docs/openapi.yaml](docs/openapi.yaml)                           | The integration routes as an OpenAPI 3.1 document, tested against the server           |
+| [examples/](examples/README.md)                                  | Scripts that add expenses and import a CSV through the API                             |
+| [docs/splits.md](docs/splits.md)                                 | How an expense is split, and why the cents always add up                               |
+| [docs/design.md](docs/design.md)                                 | Colour tokens and interface patterns                                                   |
+| [docs/offline-test-checklist.md](docs/offline-test-checklist.md) | The real-device checklist to run before a release                                      |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                               | The decisions, the data model, the offline design; read it before changing anything    |
 
 ## Stack
 

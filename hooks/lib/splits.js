@@ -30,6 +30,7 @@ __export(index_exports, {
   computeOwed: () => computeOwed,
   distribute: () => distribute,
   evenPercentages: () => evenPercentages,
+  spliitShares: () => spliitShares,
   tiePriority: () => tiePriority
 });
 module.exports = __toCommonJS(index_exports);
@@ -182,3 +183,49 @@ function evenPercentages(count) {
   return distribute(PERCENT_TOTAL, count);
 }
 var SPLIT_ENGINE_VERSION = "engine v1";
+
+// src/lib/splits/spliit/compat.ts
+function hashString(value) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+function apportion2(amount, shares, totalShares, offset) {
+  const count = shares.length;
+  if (count === 0) return [];
+  if (totalShares === 0) return shares.map(() => 0);
+  const amounts = [];
+  const remainders = [];
+  let distributed = 0;
+  shares.forEach((share, index) => {
+    const exact = amount * share;
+    const base = Math.floor(exact / totalShares);
+    amounts.push(base);
+    distributed += base;
+    remainders.push({ index, remainder: exact - base * totalShares });
+  });
+  const remaining = amount - distributed;
+  if (remaining === 0) return amounts;
+  remainders.sort((a, b) => {
+    if (a.remainder !== b.remainder) return b.remainder - a.remainder;
+    const rotate = (index) => (index - offset + count) % count;
+    return rotate(a.index) - rotate(b.index);
+  });
+  for (let i = 0; i < remaining; i++) {
+    amounts[remainders[i].index] += 1;
+  }
+  return amounts;
+}
+function spliitShares(expense) {
+  const paidFors = [...expense.paidFor].sort(
+    (a, b) => a.participantId < b.participantId ? -1 : 1
+  );
+  const shares = expense.splitMode === "EVENLY" ? paidFors.map(() => 1) : paidFors.map(({ shares: shares2 }) => shares2);
+  const totalShares = shares.reduce((sum, share) => sum + share, 0);
+  const offset = expense.id && paidFors.length > 0 ? hashString(expense.id) % paidFors.length : 0;
+  const amounts = apportion2(expense.amount, shares, totalShares, offset);
+  return new Map(paidFors.map(({ participantId }, index) => [participantId, amounts[index]]));
+}

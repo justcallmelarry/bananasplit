@@ -93,13 +93,16 @@ open the admin UI at `/_/`, the `users` collection, and tick `verified` on their
 
 ## Reverse proxy
 
-Terminate TLS at the proxy and forward everything to port 8090. Four things matter:
+Terminate TLS at the proxy and forward everything to port 8090. Five things matter:
 
 - **The client address.** Set `TRUSTED_PROXY_HEADERS` to the header your proxy sets, or every user
   shares one rate-limit bucket. See [hardening](hardening.md#behind-a-reverse-proxy).
 - **Upload size.** Receipt photos can be up to 10 MB and the app sends them as multipart forms.
   nginx's default limit is 1 MB, so raise it (`client_max_body_size 12m`).
 - **The admin UI.** Restrict `/_/` and `/api/collections/_superusers/` to your own network.
+- **Long requests.** Importing a big Spliit export is one request that can take half a minute
+  (up to 10,000 expenses). Keep the proxy's read timeout above a minute (nginx's default is 60
+  seconds, so raise `proxy_read_timeout`; the live updates below need it anyway).
 - **Live updates.** The group on screen follows other people's changes over one long-lived
   server-sent events request (`GET /api/realtime`). Caddy streams it as it is; nginx needs
   `proxy_buffering off` (below) and a read timeout longer than a minute. If something in between

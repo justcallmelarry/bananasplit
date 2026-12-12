@@ -13,6 +13,7 @@ const cjs = { exports: {} as Record<string, unknown> };
 new Function('module', source)(cjs);
 const lib = cjs.exports as {
 	MAX_JSON_BODY_BYTES: number;
+	MAX_IMPORT_BODY_BYTES: number;
 	bodyRefusal: (
 		method: string,
 		path: string,
@@ -144,6 +145,15 @@ describe('bodyRefusal', () => {
 	it('lets a body up to the limit and an empty one through', () => {
 		expect(lib.bodyRefusal('POST', '/api/bananasplit/groups', limit())).toBeNull();
 		expect(lib.bodyRefusal('POST', '/api/bananasplit/groups/x/leave', 0)).toBeNull();
+	});
+
+	it('lets the Spliit import take a whole export, and no more than that', () => {
+		const path = '/api/bananasplit/groups/import';
+		expect(lib.bodyRefusal('POST', path, lib.MAX_IMPORT_BODY_BYTES)).toBeNull();
+		expect(lib.bodyRefusal('POST', path, lib.MAX_IMPORT_BODY_BYTES + 1)).toMatchObject({
+			status: 413
+		});
+		expect(lib.MAX_IMPORT_BODY_BYTES).toBeGreaterThan(limit());
 	});
 
 	it('only looks at writes to the app’s own routes', () => {

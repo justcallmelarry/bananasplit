@@ -38,7 +38,7 @@ const SENTENCES: Record<ActivityType, MessageKey> = {
 	RECURRING_PAUSED: 'ActivityPage.sentences.RECURRING_PAUSED',
 	RECURRING_RESUMED: 'ActivityPage.sentences.RECURRING_RESUMED',
 	RECURRING_ENDED: 'ActivityPage.sentences.RECURRING_ENDED',
-	EXPENSES_BATCH_CREATED: 'ActivityPage.sentences.unknown',
+	EXPENSES_BATCH_CREATED: 'ActivityPage.sentences.EXPENSES_BATCH_CREATED',
 	MEMBER_JOINED: 'ActivityPage.sentences.MEMBER_JOINED',
 	MEMBER_LEFT: 'ActivityPage.sentences.MEMBER_LEFT',
 	MEMBER_REMOVED: 'ActivityPage.sentences.MEMBER_REMOVED',
@@ -101,15 +101,20 @@ export function activitySentence(entry: ActivityEntry, locale: string | undefine
 	const marker = (name: string) => `${OPEN}${name}${CLOSE}`;
 	const scheduled =
 		entry.type === 'SCHEDULE_GROUP_DELETION' ? deletionDate(entry.data, locale) : '';
+	const batch = entry.type === 'EXPENSES_BATCH_CREATED' ? batchOf(entry.data) : null;
 	const key =
 		entry.type === 'SCHEDULE_GROUP_DELETION' && scheduled
 			? 'ActivityPage.sentences.SCHEDULE_GROUP_DELETION_ON'
-			: SENTENCES[entry.type];
+			: entry.type === 'EXPENSES_BATCH_CREATED' && batch === null
+				? 'ActivityPage.sentences.unknown'
+				: (SENTENCES[entry.type] ?? 'ActivityPage.sentences.unknown');
 	const text = m(key, {
 		actor: marker('actor'),
 		title: marker('title'),
 		person: marker('person'),
-		date: scheduled
+		date: scheduled,
+		count: batch?.created ?? 0,
+		source: batch?.source ?? ''
 	});
 	const values = {
 		actor: entry.actor ?? m('ActivityPage.someone'),
@@ -125,6 +130,21 @@ export function activitySentence(entry: ActivityEntry, locale: string | undefine
 		})
 		.filter((part) => part.text !== '');
 }
+
+/** The outcome of an import, which the log keeps as JSON in `data`. */
+function batchOf(data: string): { created: number; source: string } | null {
+	try {
+		const parsed: unknown = JSON.parse(data);
+		if (typeof parsed !== 'object' || parsed === null) return null;
+		const { created, source } = parsed as Record<string, unknown>;
+		if (typeof created !== 'number' || typeof source !== 'string') return null;
+		return { created, source: SOURCE_NAMES[source] ?? source };
+	} catch {
+		return null;
+	}
+}
+
+const SOURCE_NAMES: Record<string, string> = { spliit: 'Spliit' };
 
 function deletionDate(data: string, locale: string | undefined): string {
 	const date = activityTime(data);

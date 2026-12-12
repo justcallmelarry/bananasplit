@@ -854,6 +854,18 @@ const base = (w: World) => `/api/bananasplit/groups/${w.group.id}`;
 const send = (who: Who, path: string, method = 'GET', body?: Record<string, unknown>) =>
 	who.pb.send(path, { method, body });
 
+/** The smallest export Spliit could have made: one participant and nothing spent yet. */
+const spliitExport = (overrides: Record<string, unknown> = {}) => ({
+	name: 'From Spliit',
+	information: '',
+	currency: '€',
+	currencyCode: 'EUR',
+	participants: [{ id: 'p1', name: 'Zed One' }],
+	expenses: [],
+	activities: [],
+	...overrides
+});
+
 const expenseBody = (w: World, overrides: Record<string, unknown> = {}) => ({
 	expenseDate: '2026-09-01',
 	title: 'Lunch',
@@ -945,6 +957,17 @@ const ROUTES: RouteCase[] = [
 				currency: '€',
 				participants: [{ name: 'Zed One' }],
 				me: 0
+			}),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		// Into an existing group it also needs to be a group the caller may change: spliit-import.test.ts.
+		route: 'POST /api/bananasplit/groups/import',
+		call: (who) =>
+			send(who, '/api/bananasplit/groups/import', 'POST', {
+				data: spliitExport({ name: `Imported by ${who.actor}` }),
+				me: 'p1'
 			}),
 		expect: ANY_VERIFIED,
 		superuser: USER_ROUTE_SUPERUSER

@@ -107,6 +107,9 @@ function securityHeadersFor(path, { scriptHashes, hsts }) {
 
 /** Largest request body the app's own JSON routes accept; files go through the collection API. */
 const MAX_JSON_BODY_BYTES = 1024 * 1024;
+/** The Spliit import takes a whole export in one body (bananasplit#45). */
+const IMPORT_PATH = '/api/bananasplit/groups/import';
+const MAX_IMPORT_BODY_BYTES = 24 * 1024 * 1024;
 
 /**
  * Why a request to a custom route must be refused before its body is read, or null. A body of
@@ -116,13 +119,13 @@ function bodyRefusal(method, path, contentLength) {
 	if (!path.startsWith('/api/bananasplit/')) return null;
 	if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH') return null;
 	if (contentLength < 0) return { status: 411, message: 'A Content-Length header is required.' };
-	if (contentLength > MAX_JSON_BODY_BYTES) {
-		return { status: 413, message: 'The request body is too large.' };
-	}
+	const limit = path === IMPORT_PATH ? MAX_IMPORT_BODY_BYTES : MAX_JSON_BODY_BYTES;
+	if (contentLength > limit) return { status: 413, message: 'The request body is too large.' };
 	return null;
 }
 
 module.exports = {
+	MAX_IMPORT_BODY_BYTES,
 	MAX_JSON_BODY_BYTES,
 	bodyRefusal,
 	cachedScriptHashes,

@@ -51,7 +51,8 @@ current when your task changes any of them.
 - `npm run build`: static SPA into `build/`.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from
-  `src/lib/validation/`, `hooks/lib/recurrence.js` from `src/lib/groups/recurrence.ts`) after changing them or `src/lib/rules.ts`; a unit test fails when one is
+  `src/lib/validation/`, `hooks/lib/recurrence.js` from `src/lib/groups/recurrence.ts`, `hooks/lib/spliit.js` from
+  `src/lib/import/spliit.ts`) after changing them or `src/lib/rules.ts`; a unit test fails when one is
   stale. Read `docs/splits.md` before touching the split engine.
 - `npm run check`: svelte-check (types).
 - `npm run check:contrast`: WCAG AA for every colour token pair plus colour-blind-safe charts.

@@ -1,8 +1,9 @@
 /// <reference path="../../pocketbase/pb_data/types.d.ts" />
 
 // Expense writes shared by the expense routes (bananasplit#22), the external-id routes
-// (hooks/lib/external.js, bananasplit#64) and, later, the Spliit import (bananasplit#45). Every *Tx function expects to run inside one transaction
-// (`transaction()` in http.js) and throws an ApiError to abort it.
+// (hooks/lib/external.js, bananasplit#64) and the Spliit import (hooks/lib/spliit-import.js,
+// bananasplit#45). Every *Tx function expects to run inside one transaction (`transaction()` in
+// http.js) and throws an ApiError to abort it.
 
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
@@ -124,18 +125,24 @@ function checkReferences(app, group, input, expense) {
  * validated before, so a SplitError here is still reported as a 400 rather than a 500.
  */
 function owedAmounts(expenseId, input) {
-	let owed;
 	try {
-		owed = computeOwed({
-			seed: expenseId,
-			amount: input.amount,
-			splitMode: input.splitMode,
-			paidFor: input.paidFor
-		});
+		return checkedOwed(
+			computeOwed({
+				seed: expenseId,
+				amount: input.amount,
+				splitMode: input.splitMode,
+				paidFor: input.paidFor
+			}),
+			input
+		);
 	} catch (err) {
 		if (err instanceof SplitError) throw fieldErrors({ paidFor: 'invalid' });
 		throw err;
 	}
+}
+
+/** The owed amounts if they cover the expense exactly, whoever computed them. */
+function checkedOwed(owed, input) {
 	let sum = 0;
 	owed.forEach((amount) => {
 		if (!Number.isSafeInteger(amount) || Math.abs(amount) > MAX_AMOUNT_MINOR) {
@@ -164,13 +171,13 @@ function setExpenseFields(expense, input, categoryId) {
 	expense.set('recurrence_rule', input.recurrence ? input.recurrence.rule : 'NONE');
 }
 
-function writePaidFor(app, expense, input) {
+function writePaidFor(app, expense, input, suppliedOwed = null) {
 	for (const row of app.findRecordsByFilter('expense_paid_for', 'expense = {:e}', '', 0, 0, {
 		e: expense.id
 	})) {
 		app.delete(row);
 	}
-	const owed = owedAmounts(expense.id, input);
+	const owed = suppliedOwed ? checkedOwed(suppliedOwed, input) : owedAmounts(expense.id, input);
 	const collection = app.findCollectionByNameOrId('expense_paid_for');
 	for (const row of input.paidFor) {
 		const record = new Record(collection);
@@ -253,8 +260,12 @@ function writeHash(baseRev, input) {
 /**
  * Creates an expense with its paid-for rows (owed amounts from the split engine), documents,
  * recurrence and activity entry. `input` comes from normalizeExpenseInput.
+ *
+ * `extras` is for the Spliit import (bananasplit#45) only: `owed` stores these owed amounts
+ * instead of the engine's, and `log: false` leaves out the per-expense activity entry because
+ * the import writes one for the whole run.
  */
-function createExpenseTx(app, group, user, input, id = '') {
+function createExpenseTx(app, group, user, input, id = '', extras = {}) {
 	const hash = writeHash(0, input);
 	if (id) {
 		const existing = findOrNull(app, 'expenses', id);
@@ -293,17 +304,19 @@ function createExpenseTx(app, group, user, input, id = '') {
 	expense.set('external_source', input.externalSource);
 	app.save(expense);
 
-	writePaidFor(app, expense, input);
+	writePaidFor(app, expense, input, extras.owed || null);
 	writeDocuments(app, expense, documents);
 	applyRecurrence(app, { group, user, expense, recurrence: input.recurrence, previous: null });
-	logActivity(app, {
-		groupId: group.id,
-		userId: user.id,
-		type: 'CREATE_EXPENSE',
-		participantId: participantIdOf(app, group, user.id),
-		expenseId: expense.id,
-		data: input.title
-	});
+	if (extras.log !== false) {
+		logActivity(app, {
+			groupId: group.id,
+			userId: user.id,
+			type: 'CREATE_EXPENSE',
+			participantId: participantIdOf(app, group, user.id),
+			expenseId: expense.id,
+			data: input.title
+		});
+	}
 	return expense;
 }
 
@@ -435,6 +448,7 @@ module.exports = {
 	memberGroup,
 	writableGroup,
 	normalizeExpenseInput,
+	participantIdOf,
 	parseBaseRev,
 	updateExpenseTx,
 	updateWithBaseRev,

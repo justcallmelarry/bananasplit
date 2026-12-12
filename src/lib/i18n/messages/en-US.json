@@ -35,6 +35,7 @@
 			"MEMBER_LEFT": "{actor} left the group",
 			"MEMBER_REMOVED": "{actor} removed {person} from the group",
 			"OWNERSHIP_TRANSFERRED": "{actor} made {person} the owner of the group",
+			"EXPENSES_BATCH_CREATED": "{actor} imported {count, plural, one {# expense} other {# expenses}} from {source}",
 			"unknown": "{actor} made a change"
 		}
 	},
@@ -449,6 +450,65 @@
 			"unavailable": "Reading receipts isn't available right now.",
 			"offline": "Reading a receipt needs a connection.",
 			"failed": "Couldn't read the receipt. Try again."
+		}
+	},
+	"ImportSpliit": {
+		"title": "Import from Spliit",
+		"description": "Move a group over from Spliit. In Spliit, open the group, choose Export, then JSON, and pick that file here.",
+		"file": "Spliit export (JSON)",
+		"fileHelp": "The file stays between you and this server; nothing is sent to Spliit.",
+		"readErrors": {
+			"notAnExport": "This doesn't look like a Spliit export.",
+			"noParticipants": "This export has no participants.",
+			"tooManyExpenses": "This export has more than {max, number} expenses, which is more than can be imported at once."
+		},
+		"noExpenses": "No expenses yet",
+		"expenses": "{count, plural, one {# expense} other {# expenses}}, from {from} to {to}",
+		"participants": "{count, plural, one {# participant} other {# participants}}: {names}",
+		"currency": "Currency: {currency}",
+		"recurring": "{count, plural, one {# expense repeats} other {# expenses repeat}} in Spliit. Here they come in as ordinary expenses, so nothing is added automatically.",
+		"unreadable": "{count, plural, one {# expense in the file can't be read} other {# expenses in the file can't be read}}.",
+		"log": "Spliit's activity log isn't imported; the group's log starts with a note about the import.",
+		"where": "Where to put it",
+		"newGroup": "In a new group",
+		"existingGroup": "In a group I already have",
+		"group": "Group",
+		"existingHelp": "People are matched by name and the ones that are missing are added. Expenses imported before are left as they are, so importing an updated export again only adds what is new.",
+		"who": "Which of them are you?",
+		"import": "Import",
+		"importing": "Importing…",
+		"offline": "Importing needs a connection.",
+		"untitled": "Expense {n, number}",
+		"problemsTitle": "{count, plural, one {# expense can't be imported} other {# expenses can't be imported}}",
+		"problemsHelp": "Nothing was imported. Fix them in the file and try again, or import the rest and leave these out.",
+		"problemsMore": "And {count, number} more.",
+		"skipThese": "Import the rest",
+		"rowErrors": {
+			"title": "the title is too short or too long",
+			"amount": "the amount isn't one that can be stored",
+			"expenseDate": "the date is missing or wrong",
+			"paidFor": "who it was split between doesn't add up",
+			"paidBy": "who paid isn't in the group",
+			"notes": "the notes are too long",
+			"originalAmount": "the amount in the other currency is wrong",
+			"originalCurrency": "the other currency is wrong",
+			"conversionRate": "the exchange rate is wrong",
+			"splitMode": "the way it was split isn't known",
+			"id": "it has no id",
+			"other": "something in it isn't valid"
+		},
+		"done": "{count, plural, one {Imported # expense.} other {Imported # expenses.}}",
+		"doneExisting": "{count, plural, one {# was already there.} other {# were already there.}}",
+		"doneDeleted": "{count, plural, one {# was deleted here earlier and stays deleted.} other {# were deleted here earlier and stay deleted.}}",
+		"doneSkipped": "{count, plural, one {# was left out.} other {# were left out.}}",
+		"errors": {
+			"tooLarge": "This export is too big: at most {max, number} expenses can be imported at once.",
+			"meRequired": "Choose which participant you are.",
+			"currency": "That group uses a different currency than the export.",
+			"fields": "The group's name or participants don't fit here, for example a name that is too short or two people with the same name.",
+			"network": "Couldn't reach the server. Importing needs a connection.",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"failed": "Couldn't import the group. Try again."
 		}
 	},
 	"LiveNotices": {
@@ -885,7 +945,9 @@
 		"description": "Add everyone who shares costs. Friends can join later with an invite link.",
 		"network": "Couldn't reach the server. Creating a group needs a connection.",
 		"rateLimited": "Too many requests. Wait a moment and try again.",
-		"failed": "Couldn't create the group. Try again."
+		"failed": "Couldn't create the group. Try again.",
+		"fromSpliit": "Coming from Spliit?",
+		"importSpliit": "Import a group"
 	},
 	"NotFound": {
 		"title": "Page not found",
@@ -910,6 +972,7 @@
 		"balances": "Balances · bananasplit",
 		"stats": "Stats · bananasplit",
 		"newGroup": "New group · bananasplit",
+		"importSpliit": "Import from Spliit · bananasplit",
 		"joinAGroup": "Join a group · bananasplit",
 		"chooseANewPassword": "Choose a new password · bananasplit",
 		"confirmEmail": "Confirm email · bananasplit",

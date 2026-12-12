@@ -15,3 +15,4 @@ bun.lockb
 /hooks/lib/splits.js
 /hooks/lib/validation.js
 /hooks/lib/recurrence.js
+/hooks/lib/spliit.js

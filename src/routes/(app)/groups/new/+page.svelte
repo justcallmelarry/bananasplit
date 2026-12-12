@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 	import { createGroup } from '#lib/api/groups.js';
 	import { auth } from '#lib/auth.svelte.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import GroupForm, {
@@ -44,3 +45,9 @@
 <SectionCard>
 	<GroupForm {initial} submitLabel={m('Groups.createGroup')} onsubmit={submit} />
 </SectionCard>
+<p class="mt-4 text-sm text-muted-foreground">
+	{m('NewPage.fromSpliit')}
+	<Button variant="link" class="h-auto p-0" href="/groups/import" data-testid="import-spliit">
+		{m('NewPage.importSpliit')}
+	</Button>
+</p>

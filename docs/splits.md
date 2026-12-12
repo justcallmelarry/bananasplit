@@ -390,6 +390,37 @@ by every layer above: the engine, exhaustive, property, golden and corpus tests 
 fairness test, the stale-bundle check, the browser parity script, the PocketBase parity test, the
 server invariants and the mutation run. The bananasplit#59 ticket has the measured output.
 
+## Importing from Spliit
+
+`src/lib/splits/spliit/compat.ts` (`spliitShares`) is a literal port of Spliit's `getExpenseShares`
+(spliit-app/spliit `src/lib/shares.ts`, MIT), used by the Spliit import (bananasplit#45) and by
+nothing else: the write routes never call it. Spliit stores no owed amounts; it recomputes them
+from the expense on every read, with these rules:
+
+- rows sorted by the **Spliit participant id**; Hamilton apportionment with floating point
+  (`Math.floor(amount * share / total)`);
+- ties between equal remainders broken by rotating the start position by
+  `fnv1a(<Spliit expense id>) % count`, which is why the original id matters;
+- BY_PERCENTAGE and BY_AMOUNT weights are ratios, so a row whose shares do not add up still splits
+  the whole amount, and a negative amount floors towards minus infinity.
+
+The engine differs on purpose (the tie-break hashes the participant, incomes mirror, a mismatched
+BY_AMOUNT is an error), so recomputing an imported expense with it can be a cent off from what
+Spliit showed. The import therefore stores Spliit's own result as the owed amounts, keyed by the
+new participant ids, and keeps the original shares as the stored weights. If that result does not
+add up to the amount (floating point can fail for amounts beyond about 10^8 minor units) the
+engine's split is stored instead and the run reports it as `recomputed`.
+
+The port keeps Spliit's floating-point arithmetic because it must round exactly as Spliit did, so
+it lives in its own folder, outside the integer-only source guard of the engine. Tests:
+
+- Spliit's own cases for `getExpenseShares` (`compat.test.ts`);
+- 160 inputs of every split mode, with incomes, mismatched sums and missing ids, whose expected
+  results were produced by running Spliit's own `shares.ts` (`spliit-golden.json`);
+- a Spliit export with its expected owed amounts, from the same code (`tests/fixtures/`), imported
+  through the route in `tests/integration/spliit-import.test.ts` and compared amount by amount,
+  and as balances through the ledger library.
+
 ## Balances and settle-up
 
 Source: `src/lib/balances.ts` (pure TypeScript, integers only) and `src/lib/pb-mappers.ts`

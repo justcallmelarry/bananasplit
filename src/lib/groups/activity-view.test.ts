@@ -153,6 +153,24 @@ describe('activitySentence', () => {
 		expect(text(activitySentence(handed, 'en-US'))).toBe('Mia made Gus the owner of the group');
 	});
 
+	it('tells what an import brought in, and makes do with a log entry it cannot read', () => {
+		const [spliit, other, broken] = build([
+			activity({
+				activity_type: 'EXPENSES_BATCH_CREATED',
+				data: JSON.stringify({ source: 'spliit', created: 13, exists: 0, skipped: 0 })
+			}),
+			activity({
+				id: 'a2',
+				activity_type: 'EXPENSES_BATCH_CREATED',
+				data: JSON.stringify({ source: 'bank', created: 1 })
+			}),
+			activity({ id: 'a3', activity_type: 'EXPENSES_BATCH_CREATED', data: 'not json' })
+		]);
+		expect(text(activitySentence(spliit, 'en-US'))).toBe('Mia imported 13 expenses from Spliit');
+		expect(text(activitySentence(other, 'en-US'))).toBe('Mia imported 1 expense from bank');
+		expect(text(activitySentence(broken, 'en-US'))).toBe('Mia made a change');
+	});
+
 	it('says when a deletion is planned, if the date is known', () => {
 		const [dated, undated] = build([
 			activity({ activity_type: 'SCHEDULE_GROUP_DELETION', data: '2027-01-10 00:00:00.000Z' }),

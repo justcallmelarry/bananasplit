@@ -7,24 +7,24 @@ needs the admin UI.
 
 ## Checklist
 
-| Item                                                                           | Where                                                   | Verified by                                                |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------- |
-| Rate limits on auth, password reset, verification, e-mail change, sign-up      | `migrations/1796824000_users_setup.js`                  | `hardening.test.ts` (password reset, verification)         |
-| Rate limit on invite preview and join                                          | `migrations/1796900000_invite_rate_limit.js`            | `invite.test.ts` ("invite rate limit")                     |
-| Rate limit on document uploads                                                 | `migrations/1796950000_hardening.js`                    | `hardening.test.ts` ("applies the upload rule")            |
-| Rate limit on AI routes                                                        | `migrations/1797400000_ai_rate_limit.js`                | `receipt.test.ts` ("rate limit")                           |
-| Request bodies of the app's own routes limited to 1 MiB                        | `hooks/security.pb.js`, `hooks/lib/security-headers.js` | `hardening.test.ts` ("request body limit"), unit tests     |
-| Client IP from a trusted proxy header (`TRUSTED_PROXY_HEADERS`)                | `hooks/settings.pb.js`                                  | `hardening.test.ts` ("trusted proxy headers")              |
-| No cross-origin API access by default (`CORS_ORIGINS`)                         | `docker-entrypoint.sh`                                  | image smoke test in `.github/workflows/docker.yml`         |
-| Security headers and a Content-Security-Policy                                 | `hooks/security.pb.js`                                  | `hardening.test.ts`, unit tests, SPA run in Chrome         |
-| HSTS when served over HTTPS (`FORCE_HSTS`)                                     | `hooks/security.pb.js`                                  | `hardening.test.ts` ("FORCE_HSTS")                         |
-| Admin UI restricted at the proxy, controls hidden (`HIDE_ADMIN_CONTROLS`)      | this document, `hooks/settings.pb.js`                   | `hardening.test.ts` (settings from the environment)        |
-| First superuser from the environment (`SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD`) | `hooks/settings.pb.js`                                  | `hardening.test.ts` ("first-run superuser")                |
-| Scheduled backups, optional S3 (`BACKUP_*`), manual backup, restore            | `hooks/settings.pb.js`, `scripts/backup.sh`             | `hardening.test.ts`; restore run by hand against the image |
-| Log retention (`LOGS_MAX_DAYS`, default 7), batch API off                      | `migrations/1796950000_hardening.js`                    | `hardening.test.ts` ("deliberate defaults")                |
-| Container runs as a non-root user, volume ownership handled                    | `Dockerfile`, `docker-entrypoint.sh`                    | image smoke test, run by hand with a root-owned bind mount |
-| Health check, restart policy, `no-new-privileges`, optional read-only rootfs   | `Dockerfile`, `compose.yml`                             | image smoke test; read-only run by hand                    |
-| Production dependency audit, image vulnerability scan                          | `.github/workflows/ci.yml`, `nightly.yml`, `docker.yml` | CI                                                         |
+| Item                                                                                   | Where                                                   | Verified by                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| Rate limits on auth, password reset, verification, e-mail change, sign-up              | `migrations/1796824000_users_setup.js`                  | `hardening.test.ts` (password reset, verification)         |
+| Rate limit on invite preview and join                                                  | `migrations/1796900000_invite_rate_limit.js`            | `invite.test.ts` ("invite rate limit")                     |
+| Rate limit on document uploads                                                         | `migrations/1796950000_hardening.js`                    | `hardening.test.ts` ("applies the upload rule")            |
+| Rate limit on AI routes                                                                | `migrations/1797400000_ai_rate_limit.js`                | `receipt.test.ts` ("rate limit")                           |
+| Request bodies of the app's own routes limited to 1 MiB (24 MiB for the Spliit import) | `hooks/security.pb.js`, `hooks/lib/security-headers.js` | `hardening.test.ts` ("request body limit"), unit tests     |
+| Client IP from a trusted proxy header (`TRUSTED_PROXY_HEADERS`)                        | `hooks/settings.pb.js`                                  | `hardening.test.ts` ("trusted proxy headers")              |
+| No cross-origin API access by default (`CORS_ORIGINS`)                                 | `docker-entrypoint.sh`                                  | image smoke test in `.github/workflows/docker.yml`         |
+| Security headers and a Content-Security-Policy                                         | `hooks/security.pb.js`                                  | `hardening.test.ts`, unit tests, SPA run in Chrome         |
+| HSTS when served over HTTPS (`FORCE_HSTS`)                                             | `hooks/security.pb.js`                                  | `hardening.test.ts` ("FORCE_HSTS")                         |
+| Admin UI restricted at the proxy, controls hidden (`HIDE_ADMIN_CONTROLS`)              | this document, `hooks/settings.pb.js`                   | `hardening.test.ts` (settings from the environment)        |
+| First superuser from the environment (`SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD`)         | `hooks/settings.pb.js`                                  | `hardening.test.ts` ("first-run superuser")                |
+| Scheduled backups, optional S3 (`BACKUP_*`), manual backup, restore                    | `hooks/settings.pb.js`, `scripts/backup.sh`             | `hardening.test.ts`; restore run by hand against the image |
+| Log retention (`LOGS_MAX_DAYS`, default 7), batch API off                              | `migrations/1796950000_hardening.js`                    | `hardening.test.ts` ("deliberate defaults")                |
+| Container runs as a non-root user, volume ownership handled                            | `Dockerfile`, `docker-entrypoint.sh`                    | image smoke test, run by hand with a root-owned bind mount |
+| Health check, restart policy, `no-new-privileges`, optional read-only rootfs           | `Dockerfile`, `compose.yml`                             | image smoke test; read-only run by hand                    |
+| Production dependency audit, image vulnerability scan                                  | `.github/workflows/ci.yml`, `nightly.yml`, `docker.yml` | CI                                                         |
 
 ## Behind a reverse proxy
 
@@ -103,7 +103,8 @@ its own. The routes also refuse unverified accounts and anyone who cannot change
 ## Request size
 
 - The app's own JSON routes (`/api/bananasplit/...`, POST/PUT/PATCH) accept at most 1 MiB and need
-  a `Content-Length`: 413 and 411 otherwise. Real bodies are a few kilobytes.
+  a `Content-Length`: 413 and 411 otherwise. Real bodies are a few kilobytes. The one exception is
+  the Spliit import (`/api/bananasplit/groups/import`), which takes a whole export: 24 MiB.
 - Receipts go through the collection API, which limits them per field (10 MiB per image).
 - Other PocketBase endpoints keep their own limits.
 

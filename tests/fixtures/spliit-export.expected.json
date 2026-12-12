@@ -1,0 +1,78 @@
+{
+	"source": "owed amounts per expense id, from spliit-app/spliit getExpenseShares",
+	"participants": {
+		"Ada": "4cwSIAZ9ErGTDFKSyY_xh",
+		"Bo": "dHCaBvI2X9dVSP7mgmfF4",
+		"Cy": "wX9yhX2J9I3j2SRp-nV1s",
+		"Dee": "ABK7LuR6Z6MkqHgIoPMgD"
+	},
+	"owed": {
+		"zqkJX8rUK_48LIIxn92FI": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 3167,
+			"dHCaBvI2X9dVSP7mgmfF4": 3167,
+			"wX9yhX2J9I3j2SRp-nV1s": 3166
+		},
+		"yvRQxtO3K-jMNUzYHdoRM": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 2501,
+			"ABK7LuR6Z6MkqHgIoPMgD": 2500,
+			"dHCaBvI2X9dVSP7mgmfF4": 2500,
+			"wX9yhX2J9I3j2SRp-nV1s": 2500
+		},
+		"3DnJ1i0ihdbX0ufWSJ_pq": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 1111,
+			"ABK7LuR6Z6MkqHgIoPMgD": 1111,
+			"wX9yhX2J9I3j2SRp-nV1s": 1111
+		},
+		"3a1begLZKL8hVUQm-YShX": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 20000,
+			"ABK7LuR6Z6MkqHgIoPMgD": 10000,
+			"dHCaBvI2X9dVSP7mgmfF4": 40000,
+			"wX9yhX2J9I3j2SRp-nV1s": 30000
+		},
+		"83cgNQTD0BIcZY24-pCu8": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 8332,
+			"ABK7LuR6Z6MkqHgIoPMgD": 8335,
+			"dHCaBvI2X9dVSP7mgmfF4": 8332
+		},
+		"euF8_bouEGCYy8TntjZQa": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 6000,
+			"dHCaBvI2X9dVSP7mgmfF4": 6000,
+			"wX9yhX2J9I3j2SRp-nV1s": 6000
+		},
+		"EtXWpJMqETH13ycRTvuNn": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 2500
+		},
+		"r4KcE_UK-i-VHyrHu982U": {
+			"4cwSIAZ9ErGTDFKSyY_xh": -3167,
+			"dHCaBvI2X9dVSP7mgmfF4": -3167,
+			"wX9yhX2J9I3j2SRp-nV1s": -3166
+		},
+		"p_9dMcSasLA8FttFjZtyq": {
+			"ABK7LuR6Z6MkqHgIoPMgD": 2308,
+			"dHCaBvI2X9dVSP7mgmfF4": 2309
+		},
+		"AaUUqpYdlfalaJeMzAkzo": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 400,
+			"ABK7LuR6Z6MkqHgIoPMgD": 400,
+			"dHCaBvI2X9dVSP7mgmfF4": 400,
+			"wX9yhX2J9I3j2SRp-nV1s": 399
+		},
+		"LMU-oFhpzrCA-mI6rhQBl": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 0,
+			"dHCaBvI2X9dVSP7mgmfF4": 0,
+			"wX9yhX2J9I3j2SRp-nV1s": 1
+		},
+		"7Iuw_Amt6DPC0OQ29AKV6": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 175,
+			"ABK7LuR6Z6MkqHgIoPMgD": 175,
+			"dHCaBvI2X9dVSP7mgmfF4": 175,
+			"wX9yhX2J9I3j2SRp-nV1s": 175
+		},
+		"Hnyyl0S0IVRLQg3qY72I6": {
+			"4cwSIAZ9ErGTDFKSyY_xh": 2222,
+			"ABK7LuR6Z6MkqHgIoPMgD": 2222,
+			"dHCaBvI2X9dVSP7mgmfF4": 2222,
+			"wX9yhX2J9I3j2SRp-nV1s": 2222
+		}
+	}
+}

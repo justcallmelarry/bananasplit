@@ -1117,6 +1117,36 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   wherever a language puts them, and a title can never be read as markup. `data` is the title (or
   group name, or the other person's name in a member event) as it was at the time.
 
+### Import from Spliit (bananasplit#45)
+
+- `POST /api/bananasplit/groups/import` (`hooks/import.pb.js`, `hooks/lib/spliit-import.js`). The
+  export is read by `src/lib/import/spliit.ts`, shared with the import page (preview in the browser)
+  and built into `hooks/lib/spliit.js`: `parseSpliitExport` (structure; expenses it cannot read are
+  `rejected`, keeping their index), `expenseBody` (the payload of the write routes: people and
+  category mapped, EVENLY weights set to 100, recurrence dropped), `spliitOwed`. Spliit's real export
+  has the group's fields at the top level next to `participants`, `expenses` and `activities`.
+- One transaction: the group and its participants (or the matched ones of an existing group), then
+  every expense through `keyedCreateTx` with source `spliit` and `onConflict: skip`, then one
+  `EXPENSES_BATCH_CREATED` activity (`data`: `{ source, created, exists, skipped }`, worded on the
+  activity page). Rows are validated with `validateExpenseInput` after the participants exist (the
+  payload refers to their ids); an invalid row throws `ImportProblems` out of the transaction, so
+  nothing is kept, unless `skipInvalid` was asked for. `createExpenseTx` got `extras` for this:
+  `owed` (stored instead of the engine's, checked to add up like any other) and `log: false`.
+- The owed amounts are Spliit's own (`spliitShares`, see docs/splits.md), so balances equal
+  Spliit's; if they do not add up (float precision on enormous amounts) the engine's split is
+  stored and counted as `recomputed`.
+- No series are created and documents and Spliit's log are not imported. Importing into an existing
+  group is how a re-run stays idempotent (the key is per group); a new group is made only without
+  `groupId`.
+- Limits: 10,000 expenses (a 20,000-expense run took about a minute, which a proxy would cut; 2,000
+  take two seconds) and a 24 MiB body, the one route that is allowed more than 1 MiB
+  (`MAX_IMPORT_BODY_BYTES` in `security-headers.js`).
+- Tests: `src/lib/splits/spliit/compat.test.ts` (Spliit's cases + 160 golden inputs produced by
+  running Spliit's `shares.ts`), `src/lib/import/spliit.test.ts`, `tests/integration/spliit-import.test.ts`
+  (a fixture export whose expected owed amounts come from Spliit's code: amounts, balances, no
+  series, one log entry, idempotent re-run, refusals leave nothing behind, 2,000 expenses),
+  `e2e/spliit-import.spec.ts`. User documentation: `docs/import.md`.
+
 ### Export (bananasplit#37)
 
 - The Export menu on the expenses page (`components/expenses/export-menu.svelte`) builds CSV and
@@ -1264,6 +1294,9 @@ participants: [{ name }], me? }`; `me` is the index of the caller's own particip
   only member) and the participants; responds `{ id }`. `owner`, `members`, `invite_key`,
   `delete_at` and participant `user` in the body are ignored. Online-only, so the UI calls it via
   `#lib/api/groups.ts` rather than `#lib/repo`.
+- `POST /api/bananasplit/groups/import` (bananasplit#45, `hooks/import.pb.js`): verified users only;
+  into an existing group only for someone who may change it (404 otherwise, 423 while it is
+  scheduled for deletion). See [Import from Spliit](#import-from-spliit-bananasplit45).
 - Invite routes (bananasplit#19, `hooks/invite.pb.js`), verified users only, 30 requests a minute
   per IP. Malformed and unknown codes give the same 404, a group scheduled for deletion 410.
   - `GET /api/bananasplit/invite/{code}`: members get `{ groupName, alreadyMember: true,

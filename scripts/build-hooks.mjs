@@ -10,7 +10,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const bundles = {
 	splits: 'src/lib/splits/index.ts',
 	validation: 'src/lib/validation/index.ts',
-	recurrence: 'src/lib/groups/recurrence.ts'
+	recurrence: 'src/lib/groups/recurrence.ts',
+	spliit: 'src/lib/import/spliit.ts'
 };
 
 /** @param {string} name */

@@ -148,6 +148,7 @@ function compareWithPayload(app, record, input) {
  * inside a transaction. Statuses: `created`; `exists` (the stored expense stays, `matches` and
  * `diff` say how it compares); `updated` (`update` mode, payload applied); `conflict` (`error`
  * mode, nothing written); `deleted` (the key's expense was deleted and `recreateDeleted` is off).
+ * `options.owed` and `options.log` are the Spliit import's (see createExpenseTx).
  */
 function keyedCreateTx(app, group, user, input, id, options) {
 	const existing = findByKey(app, group, input.externalSource, input.externalId);
@@ -171,7 +172,10 @@ function keyedCreateTx(app, group, user, input, id, options) {
 		const tombstone = deletedByKey(app, group, input.externalSource, input.externalId);
 		if (tombstone) return { status: 'deleted', tombstone };
 	}
-	const expense = expenses.createExpenseTx(app, group, user, input, id);
+	const expense = expenses.createExpenseTx(app, group, user, input, id, {
+		owed: options.owed,
+		log: options.log
+	});
 	return { status: 'created', expense, matches: true, diff: [] };
 }
 
@@ -246,6 +250,7 @@ module.exports = {
 	enriched,
 	findByKey,
 	keyedCreate,
+	keyedCreateTx,
 	lookupKey,
 	parseFlag,
 	parseKey,
