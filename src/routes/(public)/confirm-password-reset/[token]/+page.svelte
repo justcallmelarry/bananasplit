@@ -36,13 +36,18 @@
 		errors = {};
 		submitting = true;
 		try {
-			await auth.confirmPasswordReset(
+			const outcome = await auth.confirmPasswordReset(
 				page.params.token ?? '',
 				parsed.data.password,
 				parsed.data.passwordConfirm
 			);
-			toast.success(m('ConfirmPasswordResetPage.done'));
-			await goto('/sign-in', { replace: true });
+			if (outcome === 'kept') {
+				toast.success(m('ConfirmPasswordResetPage.doneSignedIn'));
+				await goto('/groups', { replace: true });
+			} else {
+				toast.success(m('ConfirmPasswordResetPage.done'));
+				await goto('/sign-in', { replace: true });
+			}
 		} catch (err) {
 			const codes = pbFieldCodes(err);
 			if (isNetworkError(err)) toast.error(m('ConfirmPasswordResetPage.network'));

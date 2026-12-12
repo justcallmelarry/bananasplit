@@ -131,6 +131,7 @@
 		"passwordConfirm": "Confirm new password",
 		"submit": "Change password",
 		"done": "Password changed. Sign in with your new password.",
+		"doneSignedIn": "Password changed. You are still signed in on this device.",
 		"invalidTitle": "This link has expired",
 		"invalid": "The link is invalid, already used or too old. Ask for a new one.",
 		"newLink": "Send a new link",

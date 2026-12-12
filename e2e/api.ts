@@ -222,6 +222,11 @@ export async function accountOf(email: string, password: string) {
 	}
 }
 
+/** The user as signed in now with `password`, for a test that changed it. */
+export async function withPassword(user: TestUser, password: string): Promise<TestUser> {
+	return { ...user, ...(await signInApi(user.email, password)), password };
+}
+
 /** Whether the group still exists, asked as the superuser. */
 export async function groupExists(groupId: string) {
 	try {

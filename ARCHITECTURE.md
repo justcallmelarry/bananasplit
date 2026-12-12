@@ -222,6 +222,11 @@ Update this table when a ticket installs a package or bumps a version.
   to `/sign-in` with a toast; a rejected token shows "This link has expired" with a link back. A
   reset ends every existing session server-side; a device that still holds one finds out on its
   next refresh and shows the re-authentication dialog (#56) instead of discarding local data.
+  The request is posted by hand (bananasplit#72), because the SDK's `confirmPasswordReset` clears
+  the stored session when the token is the signed-in user's, and with it the mirror and the
+  outbox. When the device is signed in as the account the token belongs to, the page signs in
+  again at once with the new password and goes to `/groups`, so nothing is lost and no dialog
+  shows (`e2e/offline/session.spec.ts`).
   `npm run test:browser-password-reset` runs the whole flow in Chromium against a mail sink.
 - Information page (bananasplit#28): `/groups/[groupId]/information` shows `group.information`
   from the mirror (so it works offline) in `LinkedText`. Nothing is ever rendered with `{@html}`:

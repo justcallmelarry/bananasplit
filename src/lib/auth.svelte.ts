@@ -1,4 +1,4 @@
-import type { RecordModel } from 'pocketbase';
+import { getTokenPayload, type RecordModel } from 'pocketbase';
 import { pb } from './pocketbase.js';
 import { classifyRefreshFailure, isTokenExpired, refreshDue } from './session.js';
 
@@ -181,9 +181,32 @@ class Auth {
 		await pb.collection('users').requestPasswordReset(email);
 	}
 
-	/** Sets a new password from a mailed token; every existing session of the account ends. */
-	async confirmPasswordReset(token: string, password: string, passwordConfirm: string) {
-		await pb.collection('users').confirmPasswordReset(token, password, passwordConfirm);
+	/**
+	 * Sets a new password from a mailed token; every existing session of the account ends. Sent by
+	 * hand because the SDK's `confirmPasswordReset` also clears the stored session when the token is
+	 * this user's, and with it the mirror and the outbox on this device. When this device is signed
+	 * in as that account it signs in again at once with the new password and answers `'kept'`;
+	 * should that fail, the session is marked for re-authentication, which also keeps the data.
+	 */
+	async confirmPasswordReset(
+		token: string,
+		password: string,
+		passwordConfirm: string
+	): Promise<'kept' | 'done'> {
+		await pb.send('/api/collections/users/confirm-password-reset', {
+			method: 'POST',
+			body: { token, password, passwordConfirm },
+			requestKey: null
+		});
+		const claims = getTokenPayload(token) as { id?: string };
+		if (!this.hasSession || !this.user || claims.id !== this.user.id) return 'done';
+		try {
+			await this.reauthenticate(password);
+			return 'kept';
+		} catch {
+			this.reject();
+			return 'done';
+		}
 	}
 
 	signOut() {
