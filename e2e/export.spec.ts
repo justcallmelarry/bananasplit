@@ -198,4 +198,33 @@ test.describe('export', () => {
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toContain('owed: Ada');
 	});
+
+	test('the JSON holds the whole activity log, not only what the device keeps', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
+		const [ada, bo] = group.participants.map((p) => p.id);
+		for (let batch = 0; batch < 11; batch++) {
+			await Promise.all(
+				Array.from({ length: 10 }, (_, i) =>
+					createExpense(owner, group, {
+						title: `Round ${batch * 10 + i}`,
+						amount: 100,
+						paidBy: ada,
+						paidFor: [ada, bo]
+					})
+				)
+			);
+		}
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(page.getByRole('link', { name: /Round/ }).first()).toBeVisible();
+
+		const download = await exportAs(page, 'Data (JSON)');
+		const json = JSON.parse(await textOf(download));
+		expect(json.expenses).toHaveLength(110);
+		expect(json.activities.length).toBeGreaterThanOrEqual(110);
+		expect(new Set(json.activities.map((a: { id: string }) => a.id)).size).toBe(
+			json.activities.length
+		);
+	});
 });

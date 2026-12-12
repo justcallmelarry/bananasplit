@@ -111,6 +111,8 @@ changed.
 
 Amounts are integers in minor units (divide by `10 ** currencyDecimalDigits`), so nothing is
 rounded. `shares` is the stored input weight for the split mode (see [splits.md](splits.md)).
-`activities` are the entries held on the device: the newest 100, plus older ones when the activity
-page has been scrolled back. Importing a file is not supported yet; the shape is stable under
+`activities` is the whole log when the export is made with a connection (the older pages are
+fetched first, the menu shows "Preparing…" meanwhile). Without one, or if fetching them fails, the
+file has the entries held on the device (the newest 100, plus older ones when the activity page has
+been scrolled back) and the app says that older entries were left out. Importing a file is not supported yet; the shape is stable under
 `version`.

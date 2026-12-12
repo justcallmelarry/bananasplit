@@ -772,6 +772,41 @@ describe('older activity entries', () => {
 		expect(store.olderStatus).toBe('idle');
 		expect(store.activities).toHaveLength(200);
 	});
+
+	it('fetches every older page for the export and says the log is whole', async () => {
+		const store = await opened(250);
+		const { activities, complete } = await store.loadAllActivities();
+		expect(complete).toBe(true);
+		expect(activities).toHaveLength(250);
+		expect(remote.calls.filter((c) => c.startsWith('loadActivitiesBefore'))).toHaveLength(2);
+
+		await store.loadAllActivities();
+		expect(remote.calls.filter((c) => c.startsWith('loadActivitiesBefore'))).toHaveLength(2);
+	});
+
+	it('does not fetch when the device already has the whole log', async () => {
+		const store = await opened(40);
+		expect(await store.loadAllActivities()).toMatchObject({ complete: true });
+		expect(remote.calls.some((c) => c.startsWith('loadActivitiesBefore'))).toBe(false);
+	});
+
+	it('hands back what the device has, marked incomplete, when it is offline or the fetch fails', async () => {
+		const store = await opened(250);
+		remote.online = false;
+		const offline = await store.loadAllActivities();
+		expect(offline.complete).toBe(false);
+		expect(offline.activities).toHaveLength(100);
+
+		remote.online = true;
+		remote.failures.set('loadActivitiesBefore', [new Error('boom')]);
+		const failed = await store.loadAllActivities();
+		expect(failed.complete).toBe(false);
+		expect(failed.activities).toHaveLength(100);
+
+		const retried = await store.loadAllActivities();
+		expect(retried.complete).toBe(true);
+		expect(retried.activities).toHaveLength(250);
+	});
 });
 
 describe('live updates (bananasplit#44)', () => {

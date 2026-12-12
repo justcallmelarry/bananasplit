@@ -529,7 +529,9 @@
 		"label": "Export",
 		"csv": "Spreadsheet (CSV)",
 		"json": "Data (JSON)",
-		"failed": "Couldn't create the file."
+		"failed": "Couldn't create the file.",
+		"preparing": "Preparing…",
+		"partial": "Older activity entries could not be fetched, so the file only has the log held on this device. Connect to the internet and export again for the whole log."
 	},
 	"ExpenseSearch": {
 		"placeholder": "Search expenses",

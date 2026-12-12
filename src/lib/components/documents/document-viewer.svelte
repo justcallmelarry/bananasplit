@@ -65,7 +65,7 @@
 				<!-- Swiping is a shortcut; the buttons and arrow keys do the same for everyone else. -->
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
-					class="flex min-w-0 flex-1 touch-pan-y justify-center"
+					class="flex min-h-[40vh] min-w-0 flex-1 touch-pan-y items-center justify-center"
 					data-testid="document-swipe"
 					onpointerdown={(event) => (start = { x: event.clientX, y: event.clientY })}
 					onpointerup={swipeEnd}

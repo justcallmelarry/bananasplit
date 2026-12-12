@@ -32,4 +32,40 @@ test.describe('export without a connection', () => {
 		expect(text).toContain('Taxi');
 		expect(text).toContain('12.50');
 	});
+
+	test('the JSON says older activity entries were left out and holds what the device has', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const me = group.participants.find((p) => p.user)!.id;
+		for (let batch = 0; batch < 11; batch++) {
+			await Promise.all(
+				Array.from({ length: 10 }, (_, i) =>
+					createExpense(owner, group, {
+						title: `Round ${batch * 10 + i}`,
+						amount: 100,
+						paidBy: me,
+						paidFor: [me]
+					})
+				)
+			);
+		}
+		const phone = await device(owner);
+		await openGroup(phone.page, group);
+		await expect(phone.page.getByRole('link', { name: /Round/ }).first()).toBeVisible();
+		await phone.installed();
+		await openGroup(phone.page, group);
+		await phone.goOffline();
+
+		await phone.page.getByTestId('export-menu').click();
+		const [download] = await Promise.all([
+			phone.page.waitForEvent('download'),
+			phone.page.getByRole('menuitem', { name: 'Data (JSON)' }).click()
+		]);
+		const json = JSON.parse(await readFile((await download.path())!, 'utf8'));
+		expect(json.expenses).toHaveLength(110);
+		expect(json.activities).toHaveLength(100);
+		await expect(phone.page.getByText(/Older activity entries could not be fetched/)).toBeVisible();
+	});
 });

@@ -210,6 +210,19 @@ export class GroupStore {
 			this.olderStatus = isNetworkError(err) ? 'offline' : 'error';
 		}
 	}
+	/**
+	 * Every entry of the log, fetching the older pages first (the export wants the whole log).
+	 * `complete` is false when no connection or a server error stopped it, so the entries are only
+	 * what the device holds.
+	 */
+	async loadAllActivities(): Promise<{ activities: ActivityRow[]; complete: boolean }> {
+		while (this.hasOlderActivities) {
+			const before = this.older.length;
+			await this.loadOlderActivities();
+			if (this.olderStatus !== 'idle' || this.older.length === before) break;
+		}
+		return { activities: this.activities, complete: !this.hasOlderActivities };
+	}
 	get documents() {
 		return this.view.value.documents;
 	}

@@ -168,6 +168,7 @@ test.describe('receipt photos on an expense', () => {
 		};
 		await drag(box.x + box.width * 0.8, box.x + box.width * 0.2);
 		await expect(viewer.getByText('Document 2 of 2')).toBeVisible();
+		await expect(viewer.getByRole('img')).toBeVisible();
 		await drag(box.x + box.width * 0.2, box.x + box.width * 0.8);
 		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
 		await drag(box.x + box.width * 0.5, box.x + box.width * 0.5 + 10);

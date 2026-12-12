@@ -60,7 +60,10 @@
 			<ExpensesSwitch groupId={store.groupId} active="expenses" {activeSeries} />
 			<div class="flex flex-wrap items-center gap-2">
 				{#if !context.readOnly}<CreateFromReceiptButton groupId={store.groupId} />{/if}
-				{#if exportData}<ExportMenu data={exportData} />{/if}
+				{#if exportData}<ExportMenu
+						data={exportData}
+						loadActivities={() => store.loadAllActivities()}
+					/>{/if}
 			</div>
 		</div>
 		{#if seriesId}
