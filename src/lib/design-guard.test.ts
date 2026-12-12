@@ -52,3 +52,32 @@ it('uses colour tokens only, never raw colours', () => {
 	}
 	expect(violations).toEqual([]);
 });
+
+/** Files where a physical side is the point, with the reason (docs/design.md, right to left). */
+const PHYSICAL_ALLOWED: Record<string, string> = {
+	'lib/components/ui/sheet/sheet-content.svelte': 'the sheet slides in from a named side',
+	'lib/components/ui/drawer/drawer-content.svelte': 'the drawer opens from a named side',
+	'lib/components/ui/scroll-area/scroll-area-scrollbar.svelte':
+		'the scrollbar track sits on a named side',
+	'routes/dev/styleguide/styleguide.svelte': 'developer reference page'
+};
+
+const PHYSICAL =
+	/(?<![\w-])-?(?:(?:ml|mr|pl|pr|left|right)-(?:\d|\[|px\b|auto\b|full\b)|text-(?:left|right)\b|float-(?:left|right)\b|(?:rounded|border)-[lr](?:-|\b))/;
+const CENTRED = /(?:left|top)-1\/2/g;
+
+it('lays out with logical properties, so right-to-left languages mirror', () => {
+	const violations: string[] = [];
+	for (const file of files(src)) {
+		const rel = relative(src, file);
+		if (rel in PHYSICAL_ALLOWED || !/\.(ts|svelte)$/.test(rel)) continue;
+		readFileSync(file, 'utf8')
+			.split('\n')
+			.forEach((line, i) => {
+				if (PHYSICAL.test(line.replace(CENTRED, ''))) {
+					violations.push(`${rel}:${i + 1}: ${line.trim().slice(0, 160)}`);
+				}
+			});
+	}
+	expect(violations).toEqual([]);
+});

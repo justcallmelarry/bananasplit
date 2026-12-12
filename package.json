@@ -37,6 +37,7 @@
 	},
 	"devDependencies": {
 		"@apidevtools/swagger-parser": "^13.1.0",
+		"@axe-core/playwright": "^4.14.1",
 		"@fontsource-variable/outfit": "^5.3.1",
 		"@internationalized/date": "^3.12.4",
 		"@playwright/test": "^1.66.0",

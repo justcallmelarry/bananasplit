@@ -152,7 +152,7 @@
 	ondrop={dropped}
 >
 	<div>
-		<h3 id="expense-documents-title" class="text-sm font-medium">{m('ExpenseDocuments.title')}</h3>
+		<h2 id="expense-documents-title" class="text-sm font-medium">{m('ExpenseDocuments.title')}</h2>
 		<p class="text-sm text-muted-foreground">{m('ExpenseDocuments.hint')}</p>
 	</div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '#lib/clipboard.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { Check, Copy, ExternalLink } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -29,9 +30,7 @@
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
 	async function copy() {
-		try {
-			await navigator.clipboard.writeText(example);
-		} catch {
+		if (!(await copyText(example))) {
 			toast.error(m('ApiAccess.copyFailed'));
 			return;
 		}
@@ -56,7 +55,13 @@
 						<Input readonly value={groupId} onfocus={(e) => e.currentTarget.select()} {disabled} />
 					</label>
 				</div>
-				<pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs"><code>{example}</code></pre>
+				<!-- A scrollable region must be reachable by keyboard so the example can be read in full. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<pre
+					class="overflow-x-auto rounded-md bg-muted p-3 text-xs"
+					role="region"
+					tabindex="0"
+					aria-label={m('ApiAccess.example')}><code>{example}</code></pre>
 				<div class="flex flex-wrap gap-2">
 					<Button variant="outline" {disabled} onclick={copy}>
 						{#if copied}<Check />{:else}<Copy />{/if}

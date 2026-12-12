@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '#lib/clipboard.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { Plus, Users } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -34,15 +35,14 @@
 		try {
 			await groups.setFavorite(card.id, !card.favorite);
 		} catch {
-			toast.error("Couldn't save the change on this device.");
+			toast.error(m('GroupsPage.favoriteFailed'));
 		}
 	}
 
 	async function copyInvite(card: GroupCard) {
-		try {
-			await navigator.clipboard.writeText(inviteUrl(location.origin, card.inviteKey));
+		if (await copyText(inviteUrl(location.origin, card.inviteKey))) {
 			toast.success(m('GroupsPage.inviteCopied'));
-		} catch {
+		} else {
 			toast.error(m('GroupsPage.inviteFailed'));
 		}
 	}

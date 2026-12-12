@@ -58,6 +58,8 @@ dark, and exposed to Tailwind through `@theme inline`. **Never use raw colours i
 - every text token on each surface it is used on (`background`, `card`, `popover`, `muted`, and
   each `*-foreground` on its pair) for at least 4.5:1;
 - `ring`, `input` and the chart colours against the surfaces for at least 3:1;
+- the destructive token as text on a tint of itself (`bg-destructive/10` and `/15` in light, `/20`
+  and `/25` in dark, resting and hovered) on every surface, the soft destructive button and badge;
 - that the chart colours stay distinguishable (OKLab ΔE at least 0.08) under simulated
   protanopia, deuteranopia and tritanopia.
 
@@ -167,6 +169,7 @@ guard test rejects them.
 | Check                               | What it guards                                                          |
 | ----------------------------------- | ----------------------------------------------------------------------- |
 | `npm run check:contrast` (CI)       | WCAG AA for every token pair, colour-blind-safe charts                  |
-| `src/lib/design-guard.test.ts` (CI) | No raw colours outside the tokens                                       |
+| `src/lib/design-guard.test.ts` (CI) | No raw colours outside the tokens, no physical `ml-`/`pr-`/`left-`      |
+| `e2e/a11y.spec.ts` (`npm run e2e`)  | axe on every main page, both modes, 360px and 768px, RTL, focus         |
 | Lighthouse accessibility            | `/dev/styleguide` (both modes) and `/landing`: 100 at sign-off          |
 | Layout                              | The style guide at 360px and 1280px, both modes, no horizontal overflow |

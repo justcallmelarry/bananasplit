@@ -38,7 +38,7 @@ current when your task changes any of them.
 - User-facing text goes through `m('Scope.key', args)` from `#lib/i18n/index.svelte.js` with the
   English in `src/lib/i18n/messages/en-US.json`; no plain-English strings in components and no
   per-page `t` objects. Plurals are ICU in the message. Layout uses logical classes (`ms-`, `pe-`,
-  `start-`, `text-start`), never `ml-`, `pr-`, `left-` or `text-left`. See ARCHITECTURE.md
+  `start-`, `text-start`), never `ml-`, `pr-`, `left-` or `text-left` (a guard test enforces it). See ARCHITECTURE.md
   "Internationalisation".
 - No superfluous or narrational comments; comment only non-obvious reasoning.
 - Every file ends with a newline.

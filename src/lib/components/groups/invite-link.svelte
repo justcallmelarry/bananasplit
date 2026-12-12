@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { copyText } from '#lib/clipboard.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { Check, Copy, QrCode, RefreshCw, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -40,9 +41,7 @@
 	let renewOpen = $state(false);
 
 	async function copy() {
-		try {
-			await navigator.clipboard.writeText(url);
-		} catch {
+		if (!(await copyText(url))) {
 			toast.error(m('InviteLink.copyFailed'));
 			return;
 		}

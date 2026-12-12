@@ -26,7 +26,7 @@
 	--muted-foreground: oklch(0.48 0.04 285);
 	--accent: oklch(0.95 0.07 105);
 	--accent-foreground: oklch(0.24 0.06 285);
-	--destructive: oklch(0.53 0.21 20);
+	--destructive: oklch(0.47 0.21 20);
 	--destructive-foreground: oklch(0.99 0.005 280);
 	--border: oklch(0.91 0.012 280);
 	--input: oklch(0.65 0.03 285);
@@ -70,7 +70,7 @@
 	--muted-foreground: oklch(0.76 0.03 285);
 	--accent: oklch(0.32 0.06 285);
 	--accent-foreground: oklch(0.96 0.015 100);
-	--destructive: oklch(0.7 0.18 20);
+	--destructive: oklch(0.86 0.12 20);
 	--destructive-foreground: oklch(0.17 0.03 285);
 	--border: oklch(1 0 0 / 11%);
 	--input: oklch(0.55 0.04 285);
@@ -147,6 +147,8 @@
 	}
 	body {
 		@apply bg-background text-foreground antialiased;
+		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+		padding-block-start: env(safe-area-inset-top);
 	}
 	html {
 		@apply font-sans;

@@ -692,6 +692,7 @@
 	},
 	"GroupsPage": {
 		"createOffline": "Creating a group needs a connection.",
+		"favoriteFailed": "Couldn't save the change on this device.",
 		"emptyTitle": "No groups yet",
 		"emptyHint": "Create a group to start splitting costs, or open an invite link a friend sent you.",
 		"unavailableTitle": "Couldn't load your groups",
@@ -748,6 +749,7 @@
 		"offline": "Connect to the internet to see the API details.",
 		"baseUrl": "Address",
 		"groupId": "Group ID",
+		"example": "Example request",
 		"copy": "Copy example",
 		"copied": "Example copied",
 		"copyFailed": "Couldn't copy the example. Select it and copy it by hand.",

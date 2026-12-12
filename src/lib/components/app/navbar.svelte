@@ -37,9 +37,9 @@
 </script>
 
 <header class="border-b">
-	<nav class="mx-auto flex h-14 max-w-4xl items-center gap-2 px-4">
+	<nav class="mx-auto flex h-14 max-w-4xl items-center gap-1 px-4 sm:gap-2">
 		<Logo />
-		<Button variant="ghost" href="/groups" class="ms-2">{m('Navbar.groups')}</Button>
+		<Button variant="ghost" href="/groups" class="sm:ms-2">{m('Navbar.groups')}</Button>
 		<div class="ms-auto flex items-center gap-1">
 			{@render status?.()}
 			<div class="hidden sm:block"><LocaleSwitcher compact /></div>

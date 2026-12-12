@@ -5,6 +5,11 @@
 	import EmptyState from './empty-state.svelte';
 </script>
 
-<EmptyState title={m('NotFound.title')} description={m('NotFound.description')} icon={SearchX}>
+<EmptyState
+	title={m('NotFound.title')}
+	description={m('NotFound.description')}
+	icon={SearchX}
+	level={1}
+>
 	<Button href="/">{m('NotFound.home')}</Button>
 </EmptyState>

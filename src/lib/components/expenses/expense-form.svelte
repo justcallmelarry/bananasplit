@@ -33,6 +33,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { copyText } from '#lib/clipboard.js';
 	import { config } from '#lib/config.svelte.js';
 	import type { Currency } from '#lib/currency.js';
 	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
@@ -90,12 +91,8 @@
 	const SUGGEST_DELAY_MS = 400;
 
 	async function copyExternalId(id: string) {
-		try {
-			await navigator.clipboard.writeText(id);
-			toast.success(m('ExpenseForm.copied'));
-		} catch {
-			toast.error(m('ExpenseForm.copyFailed'));
-		}
+		if (await copyText(id)) toast.success(m('ExpenseForm.copied'));
+		else toast.error(m('ExpenseForm.copyFailed'));
 	}
 
 	// Seeded once; later changes to the props do not reset what the user typed.
@@ -449,7 +446,7 @@
 	{#if submitFailed}<InlineError message={m('ExpenseForm.failed')} />{/if}
 
 	<div
-		class="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"
+		class="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"
 	>
 		<Button type="submit" size="lg" disabled={submitting || documentsBusy}>
 			{#if submitting}<Spinner />{/if}

@@ -19,7 +19,7 @@
 	<SessionBanner />
 	<StorageBanner />
 	<ReauthDialog />
-	<main class="mx-auto max-w-4xl px-4 py-6">
+	<main class="mx-auto max-w-4xl px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
 		{@render children()}
 	</main>
 </AuthGuard>

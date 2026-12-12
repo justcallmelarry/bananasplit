@@ -27,6 +27,20 @@ function ratio(tokens, fgName, bgName) {
 	return (hi + 0.05) / (lo + 0.05);
 }
 
+function tintedRatio(tokens, fgName, tintName, alpha, surfaceName) {
+	const surface = parse(tokens[surfaceName]);
+	const bgRgb = over({ ...parse(tokens[tintName]), alpha }, surface);
+	const fgRgb = over(parse(tokens[fgName]), { rgb: bgRgb });
+	const [hi, lo] = [luminance(fgRgb), luminance(bgRgb)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+}
+
+// Soft buttons: the token as text on a translucent tint of itself, at rest and hovered
+// (button.svelte `destructive`: /10 and /15 in light, /20 and /25 in dark).
+const TINTED = [
+	{ fg: 'destructive', tint: 'destructive', alphas: { light: [0.1, 0.15], dark: [0.2, 0.25] } }
+];
+
 const TEXT = 4.5;
 const UI = 3;
 const surfaces = ['background', 'card', 'popover', 'muted'];
@@ -73,6 +87,25 @@ for (const [mode, selector] of [
 			console.log(
 				`${r < min ? 'FAIL' : 'ok  '} ${mode.padEnd(5)} ${`${fg} on ${bg}`.padEnd(40)} ${r.toFixed(2)} (min ${min})`
 			);
+		}
+	}
+}
+for (const [mode, selector] of [
+	['light', lightSel],
+	['dark', darkSel]
+]) {
+	const tokens = block(selector);
+	for (const { fg, tint, alphas } of TINTED) {
+		for (const alpha of alphas[mode]) {
+			for (const surface of surfaces) {
+				const r = tintedRatio(tokens, fg, tint, alpha, surface);
+				if (r < TEXT) failed++;
+				if (r < TEXT || process.env.VERBOSE) {
+					console.log(
+						`${r < TEXT ? 'FAIL' : 'ok  '} ${mode.padEnd(5)} ${`${fg} on ${tint}/${alpha * 100} over ${surface}`.padEnd(40)} ${r.toFixed(2)} (min ${TEXT})`
+					);
+				}
+			}
 		}
 	}
 }

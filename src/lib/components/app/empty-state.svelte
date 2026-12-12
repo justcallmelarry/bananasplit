@@ -6,8 +6,15 @@
 		title,
 		description,
 		icon: Icon,
+		level,
 		children
-	}: { title: string; description?: string; icon?: Component; children?: Snippet } = $props();
+	}: {
+		title: string;
+		description?: string;
+		icon?: Component;
+		level?: 1 | 2 | 3;
+		children?: Snippet;
+	} = $props();
 </script>
 
 <Empty.Empty>
@@ -15,7 +22,9 @@
 		{#if Icon}
 			<Empty.EmptyMedia variant="icon"><Icon /></Empty.EmptyMedia>
 		{/if}
-		<Empty.EmptyTitle>{title}</Empty.EmptyTitle>
+		<Empty.EmptyTitle role={level ? 'heading' : undefined} aria-level={level}>
+			{title}
+		</Empty.EmptyTitle>
 		{#if description}
 			<Empty.EmptyDescription>{description}</Empty.EmptyDescription>
 		{/if}
