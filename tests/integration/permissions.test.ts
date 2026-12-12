@@ -915,6 +915,17 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER
 	},
 	{
+		route: 'POST /api/bananasplit/ai/receipt',
+		// The feature is off on this server, so every signed-in caller is refused alike; who may use
+		// it when it is on (members, an unattached picture, a writable group) is in receipt.test.ts.
+		call: (who) => send(who, '/api/bananasplit/ai/receipt', 'POST', { documentId: 'nope' }),
+		expect: {
+			...Object.fromEntries(ACTORS.map((actor) => [actor, 403])),
+			anonymous: 401
+		} as Record<Actor, Expectation>,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
 		route: 'GET /api/bananasplit/balances/me',
 		call: (who) => send(who, '/api/bananasplit/balances/me'),
 		expect: ANY_VERIFIED,

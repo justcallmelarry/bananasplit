@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import { getDocument, type UploadedDocument } from '#lib/api/documents.js';
 	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
@@ -13,10 +14,12 @@
 	import {
 		draftFromExpense,
 		newDraft,
+		receiptDraft,
 		reimbursementDraft,
 		splittingOptionsOf
 	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
+	import { receiptFromQuery } from '#lib/documents/receipt.js';
 	import { newRecordId } from '#lib/records.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
@@ -30,12 +33,44 @@
 	// The preview is seeded with this id and the server stores the expense under it.
 	const expenseId = newRecordId();
 
+	// A receipt reading arrives in the URL; its picture is looked up first so the form shows it.
+	const receipt = $derived(
+		receiptFromQuery(page.url.searchParams, new Set(repo.groups.categories.map((c) => c.id)))
+	);
+	const receiptDocumentId = $derived(receipt?.documentId ?? null);
+	let receiptPicture = $state<UploadedDocument | null | undefined>(undefined);
+	$effect(() => {
+		const id = receiptDocumentId;
+		receiptPicture = undefined;
+		if (!id) return;
+		let current = true;
+		void getDocument(id).then((found) => {
+			if (current) receiptPicture = found;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
 	const initial = $derived.by(() => {
 		if (!currency || !store.ready) return null;
+		if (receipt && receiptPicture === undefined) return null;
 		const draftContext = { currency, formatLocale: formatPrefs.formatLocale };
 		const source = store.expenses.find((e) => e.id === page.url.searchParams.get('duplicate'));
 		if (source) {
 			return draftFromExpense(source, store.participants, draftContext, { duplicate: true });
+		}
+		if (receipt) {
+			const draft = receiptDraft({
+				participants: store.participants,
+				activeParticipantId: context.activeParticipant?.id,
+				today: todayDateOnly(),
+				defaults: store.prefs?.default_splitting,
+				context: draftContext,
+				receipt
+			});
+			if (!receiptPicture) draft.carried.documents = [];
+			return draft;
 		}
 		const payment = reimbursementFromQuery(
 			page.url.searchParams,
@@ -59,6 +94,23 @@
 		});
 	});
 
+	const known = $derived(
+		receiptPicture
+			? [
+					{
+						id: receiptPicture.id,
+						group: store.groupId,
+						expense: '',
+						file: receiptPicture.file,
+						width: receiptPicture.width,
+						height: receiptPicture.height,
+						created: '',
+						updated: ''
+					}
+				]
+			: []
+	);
+
 	async function submit(values: ExpenseFormValues, meta: ExpenseFormMeta) {
 		await store.createExpense(values, expenseId, meta);
 		if (values.saveDefaultSplittingOptions) {
@@ -80,6 +132,11 @@
 
 {#if currency && initial}
 	<PageHeader title={m('CreatePage.title')} back={listHref} />
+	{#if receipt && receiptPicture}
+		<p class="mb-4 text-sm text-muted-foreground" data-testid="receipt-note">
+			{m('Receipt.check')}
+		</p>
+	{/if}
 	<ExpenseForm
 		{initial}
 		{expenseId}
@@ -87,6 +144,7 @@
 		{currency}
 		participants={store.participants}
 		categories={repo.groups.categories}
+		documents={known}
 		history={store.expenses}
 		submitLabel={m('CreatePage.save')}
 		cancelHref={listHref}

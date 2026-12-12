@@ -47,16 +47,16 @@ Sign-up needs working email: an account must verify its address before it can se
 
 ## Features
 
-| Variable                    | Default                       | Effect                                                                                                                                                |
-| --------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_EXPENSE_DOCUMENTS`  | off                           | Receipt photos on expenses. Off hides the section and refuses uploads (403).                                                                          |
-| `MAX_DOCUMENTS_PER_GROUP`   | no cap                        | Most photos a group may hold, counting unattached uploads. Blank or `0` for none. A whole number above 0.                                             |
-| `ENABLE_GROUP_DELETION`     | off                           | Lets an owner schedule a group for deletion. Off hides it and refuses (403); restoring still works.                                                   |
-| `GROUP_DELETION_GRACE_DAYS` | `30`                          | Days between scheduling a deletion and the purge, during which the owner can restore. A whole number from 1 to 3650; anything else means the default. |
-| `DEFAULT_CURRENCY_CODE`     | `USD`                         | The currency preselected when creating a group (ISO 4217, three letters; anything else means the default).                                            |
-| `RATES_API_BASE_URL`        | `https://api.frankfurter.dev` | Where exchange rates come from (Frankfurter v2 API). Browsers never call it; the server does, and caches the answers.                                 |
-| `ENABLE_RECEIPT_EXTRACT`    | off                           | Reserved for creating an expense from a receipt photo (bananasplit#43). Served to the app, which has no such feature yet.                             |
-| `ENABLE_CATEGORY_EXTRACT`   | off                           | Reserved for category suggestions from a title (bananasplit#42). Served to the app, which has no such feature yet.                                    |
+| Variable                    | Default                       | Effect                                                                                                                                                                                       |
+| --------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_EXPENSE_DOCUMENTS`  | off                           | Receipt photos on expenses. Off hides the section and refuses uploads (403).                                                                                                                 |
+| `MAX_DOCUMENTS_PER_GROUP`   | no cap                        | Most photos a group may hold, counting unattached uploads. Blank or `0` for none. A whole number above 0.                                                                                    |
+| `ENABLE_GROUP_DELETION`     | off                           | Lets an owner schedule a group for deletion. Off hides it and refuses (403); restoring still works.                                                                                          |
+| `GROUP_DELETION_GRACE_DAYS` | `30`                          | Days between scheduling a deletion and the purge, during which the owner can restore. A whole number from 1 to 3650; anything else means the default.                                        |
+| `DEFAULT_CURRENCY_CODE`     | `USD`                         | The currency preselected when creating a group (ISO 4217, three letters; anything else means the default).                                                                                   |
+| `RATES_API_BASE_URL`        | `https://api.frankfurter.dev` | Where exchange rates come from (Frankfurter v2 API). Browsers never call it; the server does, and caches the answers.                                                                        |
+| `ENABLE_RECEIPT_EXTRACT`    | off                           | Create an expense from a receipt photo (needs `ENABLE_EXPENSE_DOCUMENTS` and `OPENAI_API_KEY`; see [AI features](#ai-features)). Off or unconfigured hides the button and refuses the route. |
+| `ENABLE_CATEGORY_EXTRACT`   | off                           | Reserved for category suggestions from a title (bananasplit#42). Served to the app, which has no such feature yet.                                                                           |
 
 The flags and the default currency reach the app through the public `GET /api/bananasplit/config`
 route, which never carries a secret.
@@ -67,6 +67,23 @@ route, which never carries a secret.
 | ---------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TOMBSTONE_RETENTION_DAYS`   | `90`    | How long a deletion is remembered so offline devices can learn of it. A device away for longer downloads the group again instead of merging. At least 1. |
 | `EXTERNAL_ID_RETENTION_DAYS` | `365`   | The same for expenses created with an external id, so a re-run import does not recreate a deleted one. `0` keeps them forever.                           |
+
+## AI features
+
+Reading a receipt photo (`ENABLE_RECEIPT_EXTRACT`) calls an OpenAI-compatible chat completions
+endpoint from the server. The key never reaches the browser, and the picture leaves your server
+**only** when someone presses "Create from receipt" on a group they can change. Say so in your
+privacy policy.
+
+| Variable                       | Default                     | Effect                                                                                                                   |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `OPENAI_API_KEY`               | none                        | The provider's key. Without it the feature is off and the app does not offer it, whatever `ENABLE_RECEIPT_EXTRACT` says. |
+| `OPENAI_BASE_URL`              | `https://api.openai.com/v1` | Any endpoint that supports chat completions with strict JSON schemas and image input (a gateway, or a local server).     |
+| `OPENAI_MODEL_RECEIPT_EXTRACT` | `gpt-5-nano`                | The vision model that reads receipts.                                                                                    |
+
+The route is limited to 10 requests per 10 minutes per IP (see [hardening](hardening.md)). The
+answer is only ever a draft: the form opens filled in with the amount, title, date and category
+for the person to check and change.
 
 ## Behind a proxy, and the admin UI
 

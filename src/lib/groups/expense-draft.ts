@@ -105,6 +105,35 @@ export function newDraft(input: {
 	};
 }
 
+/**
+ * The blank form with what a receipt reading says: title, amount, date and category, and the
+ * receipt picture attached. The user checks it and saves; nothing is saved by reading.
+ */
+export function receiptDraft(
+	input: Parameters<typeof newDraft>[0] & {
+		receipt: {
+			amount: number;
+			categoryId: string;
+			date: string;
+			title: string;
+			documentId: string;
+		};
+	}
+): ExpenseDraft {
+	const { receipt, context } = input;
+	const draft = newDraft(input);
+	return {
+		...draft,
+		title: receipt.title,
+		category: receipt.categoryId,
+		expenseDate: receipt.date || draft.expenseDate,
+		amount: formatDecimalInput(receipt.amount, context.currency.decimal_digits, {
+			formatLocale: context.formatLocale
+		}),
+		carried: { documents: [receipt.documentId] }
+	};
+}
+
 /** A payment from `from` to `to`: a reimbursement expense for exactly that one participant. */
 export function reimbursementDraft(input: {
 	from: string;

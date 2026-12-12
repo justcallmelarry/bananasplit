@@ -35,6 +35,21 @@ export async function uploadDocument(
 	}
 }
 
+/** A stored picture, or null when it is gone or not the caller's to see. */
+export async function getDocument(id: string): Promise<UploadedDocument | null> {
+	try {
+		const record = await pb.collection(COLLECTION).getOne(id, { requestKey: null });
+		return {
+			id: record.id,
+			file: String(record.file),
+			width: Number(record.width) || 0,
+			height: Number(record.height) || 0
+		};
+	} catch {
+		return null;
+	}
+}
+
 /** Removes an upload that was not attached; best effort, the hourly cleanup catches the rest. */
 export async function deleteDocument(id: string): Promise<void> {
 	await pb.collection(COLLECTION).delete(id, { requestKey: null });

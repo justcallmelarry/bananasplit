@@ -439,6 +439,18 @@
 			"save": "Save changes"
 		}
 	},
+	"Receipt": {
+		"button": "Create from receipt",
+		"reading": "Reading the receipt…",
+		"offline": "Reading a receipt needs a connection.",
+		"check": "Filled in from your receipt. Check it before you save.",
+		"errors": {
+			"nothing": "Nothing could be read from this receipt. You can add the expense yourself.",
+			"unavailable": "Reading receipts isn't available right now.",
+			"offline": "Reading a receipt needs a connection.",
+			"failed": "Couldn't read the receipt. Try again."
+		}
+	},
 	"ExportMenu": {
 		"label": "Export",
 		"csv": "Spreadsheet (CSV)",

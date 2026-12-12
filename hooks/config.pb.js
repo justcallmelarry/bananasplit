@@ -4,12 +4,13 @@
 routerAdd('GET', '/api/bananasplit/config', (e) => {
 	const { getEnv, parseBool } = require(`${__hooks}/lib/env.js`);
 	const { graceDays } = require(`${__hooks}/lib/group-deletion.js`);
+	const { receiptExtractEnabled } = require(`${__hooks}/lib/receipt.js`);
 
 	const currency = (getEnv('DEFAULT_CURRENCY_CODE') || '').toUpperCase();
 
 	return e.json(200, {
 		enableExpenseDocuments: parseBool(getEnv('ENABLE_EXPENSE_DOCUMENTS')),
-		enableReceiptExtract: parseBool(getEnv('ENABLE_RECEIPT_EXTRACT')),
+		enableReceiptExtract: receiptExtractEnabled(),
 		enableCategoryExtract: parseBool(getEnv('ENABLE_CATEGORY_EXTRACT')),
 		enableGroupDeletion: parseBool(getEnv('ENABLE_GROUP_DELETION')),
 		groupDeletionGraceDays: graceDays(),

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
 	import ActiveUserBalance from '#lib/components/expenses/active-user-balance.svelte';
+	import CreateFromReceiptButton from '#lib/components/expenses/create-from-receipt-button.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -51,7 +52,10 @@
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<ExpensesSwitch groupId={store.groupId} active="expenses" {activeSeries} />
-			{#if exportData}<ExportMenu data={exportData} />{/if}
+			<div class="flex flex-wrap items-center gap-2">
+				{#if !context.readOnly}<CreateFromReceiptButton groupId={store.groupId} />{/if}
+				{#if exportData}<ExportMenu data={exportData} />{/if}
+			</div>
 		</div>
 		{#if seriesId}
 			<div

@@ -1,5 +1,6 @@
 # The image the end-to-end suite (e2e/, `npm run e2e`) runs against: a fresh database in memory, a
-# known superuser, and mail sent to the sink the suite starts on the host (e2e/mail-sink.ts).
+# known superuser, mail sent to the sink the suite starts on the host (e2e/mail-sink.ts) and the
+# receipt reader pointed at a stub provider there too (e2e/openai-stub.ts).
 # Never use this file for anything but tests.
 name: bananasplit-e2e
 services:
@@ -12,6 +13,9 @@ services:
       APP_URL: http://127.0.0.1:${E2E_PORT:-8190}
       ENABLE_GROUP_DELETION: '1'
       ENABLE_EXPENSE_DOCUMENTS: '1'
+      ENABLE_RECEIPT_EXTRACT: '1'
+      OPENAI_API_KEY: e2e-key
+      OPENAI_BASE_URL: http://host.docker.internal:${E2E_OPENAI_PORT:-2527}/v1
       SMTP_HOST: host.docker.internal
       SMTP_PORT: ${E2E_SMTP_PORT:-2525}
       MAIL_SENDER_ADDRESS: noreply@e2e.test

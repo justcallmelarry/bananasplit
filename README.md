@@ -18,7 +18,9 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   back-fill them.
 - **Multi-currency**: spend in another currency at the day's exchange rate (looked up through the
   server, editable, or typed by hand) and settle in another currency.
-- **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded.
+- **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded, and
+  optionally **create an expense from a receipt photo** through an OpenAI-compatible provider
+  (opt-in, online only; the picture leaves your server only when someone asks for it).
 - **Balances** and suggested reimbursements, a **global balance** card on the groups page (per
   currency, never added across currencies), **statistics** (totals, categories, spending over time)
   and an **activity log**.
@@ -32,8 +34,8 @@ offline. It is self-hosted, one container, and ships no analytics or tracking.
   id, an OpenAPI spec and runnable examples (curl, Node, Python, CSV importer):
   [docs/api.md](docs/api.md), [docs/openapi.yaml](docs/openapi.yaml), [examples/](examples/README.md).
 
-Planned and not built yet: import from Spliit, receipt and AI
-category suggestions through an OpenAI-compatible provider, live updates. The board is the source of truth.
+Planned and not built yet: import from Spliit, AI category suggestions through an
+OpenAI-compatible provider, live updates. The board is the source of truth.
 
 ## Quick start
 

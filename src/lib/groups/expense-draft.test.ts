@@ -11,6 +11,7 @@ import {
 	draftInput,
 	newDraft,
 	previewOwed,
+	receiptDraft,
 	setAllIncluded,
 	setIncluded,
 	splitEvenly,
@@ -81,6 +82,50 @@ describe('newDraft', () => {
 		});
 		expect(draft.splitMode).toBe('EVENLY');
 		expect(draft.rows.every((r) => r.included)).toBe(true);
+	});
+});
+
+describe('receiptDraft', () => {
+	const receipt = {
+		amount: 2345,
+		categoryId: 'cat000000000001',
+		date: '2026-03-04',
+		title: 'K-Market',
+		documentId: 'doc000000000001'
+	};
+	const base = { participants: people(3), today: '2026-04-01', context: eur };
+
+	it('fills the title, amount, date and category and attaches the picture', () => {
+		const draft = receiptDraft({ ...base, receipt });
+		expect(draft).toMatchObject({
+			title: 'K-Market',
+			amount: '23.45',
+			expenseDate: '2026-03-04',
+			category: 'cat000000000001',
+			carried: { documents: ['doc000000000001'] },
+			isReimbursement: false
+		});
+	});
+
+	it('writes the amount the way the user reads it', () => {
+		expect(receiptDraft({ ...base, receipt, context: fi }).amount).toBe('23,45');
+	});
+
+	it('keeps the usual defaults for who paid and who shares, and today without a date', () => {
+		const blankDraft = newDraft({ ...base, activeParticipantId: people(3)[1].id });
+		const draft = receiptDraft({
+			...base,
+			activeParticipantId: people(3)[1].id,
+			receipt: { ...receipt, date: '' }
+		});
+		expect(draft.expenseDate).toBe('2026-04-01');
+		expect(draft.paidBy).toBe(blankDraft.paidBy);
+		expect(draft.rows).toEqual(blankDraft.rows);
+		expect(draft.splitMode).toBe(blankDraft.splitMode);
+	});
+
+	it('passes the form schema once a payer is there', () => {
+		expect(parse(receiptDraft({ ...base, receipt })).success).toBe(true);
 	});
 });
 

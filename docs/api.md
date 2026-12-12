@@ -506,6 +506,37 @@ Files are protected: fetch `/api/files/expense_documents/{id}/{file}?token=…` 
 `?thumb=100x100` gives the thumbnail. An hourly job (`pruneOrphanDocuments`) deletes uploads that
 were never attached after 24 hours.
 
+## Receipt reading (bananasplit#43)
+
+`hooks/ai.pb.js` with the logic in `hooks/lib/receipt.js` (answer checking in
+`hooks/lib/receipt-format.js`, the provider call in `hooks/lib/openai.js`). Verified accounts only.
+Needs `ENABLE_RECEIPT_EXTRACT`, `ENABLE_EXPENSE_DOCUMENTS` and `OPENAI_API_KEY`
+([configuration](configuration.md#ai-features)). Limited to 10 requests per 10 minutes per IP.
+
+### `POST /api/bananasplit/ai/receipt`
+
+Body `{ "documentId": "…" }`: an unattached `expense_documents` record, uploaded to a group the
+caller can change (see [Documents](#documents-bananasplit41)). The picture is sent to the provider
+and the answer is checked before it is returned; nothing is saved.
+
+```json
+{ "amount": 1250, "categoryId": "…", "date": "2026-12-01", "title": "Corner Bakery" }
+```
+
+`amount` is in minor units of the group's currency; `categoryId` is empty when the model named
+none and `uncategorized.general` is not available; `date` is empty unless it is a real date from
+1990 to tomorrow; `title` is trimmed to 200 characters.
+
+| Status | When                                                                        |
+| ------ | --------------------------------------------------------------------------- |
+| 400    | `documentId: required`; `documentId: attached` (already part of an expense) |
+| 400    | `documentId: tooLarge` (over 8 MiB)                                         |
+| 403    | the feature is off, or `ENABLE_EXPENSE_DOCUMENTS` is                        |
+| 404    | no such document, or the group is not one the caller can change             |
+| 422    | `receipt: nothingExtracted`: no positive amount could be read               |
+| 502    | `receipt: unavailable`: the provider is down, timed out or refused          |
+| 503    | `receipt: notConfigured`: no `OPENAI_API_KEY`                               |
+
 ## Groups list (bananasplit#20)
 
 `hooks/groups.pb.js` with the logic in `hooks/lib/group-summary.js`. Verified accounts only (401

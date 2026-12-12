@@ -447,7 +447,10 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                                          |
 | `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off       |
 | `MAX_DOCUMENTS_PER_GROUP`                 | optional cap on documents per group, 0 or blank for none (bananasplit#41)                 |
-| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43)                                               |
+| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43); also needs documents on and `OPENAI_API_KEY` |
+| `OPENAI_API_KEY`                          | key for the OpenAI-compatible provider; without it AI features are off (bananasplit#43)   |
+| `OPENAI_BASE_URL`                         | provider endpoint (default `https://api.openai.com/v1`)                                   |
+| `OPENAI_MODEL_RECEIPT_EXTRACT`            | vision model for receipts (default `gpt-5-nano`)                                          |
 | `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                                           |
 | `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
 | `GROUP_DELETION_GRACE_DAYS`               | days between scheduling and the purge (default 30; a whole number 1 to 3650)              |
@@ -997,6 +1000,28 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   offline viewing are follow-ups. The AI buttons (#42, #43) do not exist yet; they must use
   `OnlineOnly` when they do.
 
+### Create from receipt (bananasplit#43)
+
+- `POST /api/bananasplit/ai/receipt` (`hooks/ai.pb.js`, `hooks/lib/receipt.js`) takes the id of a
+  document the app stored itself (unattached, in a group the caller can change), sends the picture
+  as a base64 data URL to an OpenAI-compatible chat completions endpoint
+  (`hooks/lib/openai.js`, the one place the server talks to a provider) with a strict JSON schema,
+  and returns a draft `{ amount, categoryId, date, title }`. The answer is never trusted:
+  `hooks/lib/receipt-format.js` turns the amount into minor units of the group's currency, maps the
+  category by key onto a real id (falling back to `uncategorized.general`), and drops a date that is
+  not a real calendar date between 1990 and tomorrow. Nothing is stored; the model is never pointed
+  at a URL or a file the caller chose.
+- The feature exists only with the flag, documents on and a key (`receiptExtractEnabled()`, which
+  also feeds `enableReceiptExtract` in the public config). Every route under
+  `/api/bananasplit/ai/` shares one per-IP rate rule placed before `/api/`
+  (`migrations/1797400000_ai_rate_limit.js`).
+- The expenses page offers it (`create-from-receipt-button.svelte`, online only): the picture is
+  prepared and uploaded like any receipt, read, and the create form opens through
+  `?receipt=<documentId>&amount=&title=&date=&category=` (`#lib/documents/receipt.ts` reads and
+  writes that query; `receiptDraft` in `expense-draft.ts` builds the form). The form shows the
+  picture attached and a note to check the values. If reading fails the uploaded picture is deleted
+  best-effort (the hourly job removes strays) and a toast says why.
+
 ### Balances page (bananasplit#32)
 
 - `/groups/[groupId]/balances` reads `store.balances` (computed on the mirror from the stored owed
@@ -1509,6 +1534,9 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`.
   - The app sends mail over SMTP to `e2e/mail-sink.ts` (Playwright's `webServer`), which keeps
     every message and serves them on :2526; `e2e/mail.ts` waits for one and takes the link out.
+  - The receipt reader talks to `e2e/openai-stub.ts` (also a `webServer`, :2527, set through
+    `OPENAI_BASE_URL` in `compose.e2e.yaml`). It answers from the width of the picture it is shown:
+    13 px wide is an empty receipt, 14 px makes the provider fail, anything else is a receipt.
   - `e2e/global-setup.ts` turns the rate limits off through the settings API. Tests create their
     users and groups through the superuser and group APIs (`e2e/api.ts`) with unique names, so
     they run in parallel and never share state, and use the UI only for what they test.

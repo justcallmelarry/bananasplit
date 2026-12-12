@@ -12,7 +12,7 @@ needs the admin UI.
 | Rate limits on auth, password reset, verification, e-mail change, sign-up      | `migrations/1796824000_users_setup.js`                  | `hardening.test.ts` (password reset, verification)         |
 | Rate limit on invite preview and join                                          | `migrations/1796900000_invite_rate_limit.js`            | `invite.test.ts` ("invite rate limit")                     |
 | Rate limit on document uploads                                                 | `migrations/1796950000_hardening.js`                    | `hardening.test.ts` ("applies the upload rule")            |
-| Rate limit on AI routes                                                        | to be added with bananasplit#42 and #43 (see below)     | not applicable yet                                         |
+| Rate limit on AI routes                                                        | `migrations/1797400000_ai_rate_limit.js`                | `receipt.test.ts` ("rate limit")                           |
 | Request bodies of the app's own routes limited to 1 MiB                        | `hooks/security.pb.js`, `hooks/lib/security-headers.js` | `hardening.test.ts` ("request body limit"), unit tests     |
 | Client IP from a trusted proxy header (`TRUSTED_PROXY_HEADERS`)                | `hooks/settings.pb.js`                                  | `hardening.test.ts` ("trusted proxy headers")              |
 | No cross-origin API access by default (`CORS_ORIGINS`)                         | `docker-entrypoint.sh`                                  | image smoke test in `.github/workflows/docker.yml`         |
@@ -86,6 +86,7 @@ PocketBase limits per IP, and the first matching rule applies, so specific rules
 | `*:requestVerification`, `*:requestPasswordReset`, `*:requestEmailChange` | 5 per 10 minutes   |
 | `*:confirmVerification`, `*:confirmPasswordReset`, `*:confirmEmailChange` | 20 per 10 minutes  |
 | `users:create` (sign-up, guests)                                          | 10 per hour        |
+| `/api/bananasplit/ai/` (AI routes)                                        | 10 per 10 minutes  |
 | `/api/bananasplit/invite/` (preview and join)                             | 30 per minute      |
 | `expense_documents:create` (receipt uploads)                              | 60 per 10 minutes  |
 | `*:create` (every other create)                                           | 20 per 5 seconds   |
@@ -94,9 +95,10 @@ PocketBase limits per IP, and the first matching rule applies, so specific rules
 
 Superusers are never limited. The `/api/batch` endpoint is switched off (the app does not use it).
 
-**AI routes.** The receipt and category extraction routes (bananasplit#42, #43) call a paid
-service, so each of them must add a rule for its path, **before** `/api/`, in its own migration
-(see `1796900000_invite_rate_limit.js` for the pattern). They do not exist yet.
+**AI routes.** The routes under `/api/bananasplit/ai/` (receipt reading today, bananasplit#90
+next) call a paid service, so they share one rule, placed **before** `/api/`
+(`1797400000_ai_rate_limit.js`). A new AI route lives under that path and needs no migration of
+its own. The routes also refuse unverified accounts and anyone who cannot change the group.
 
 ## Request size
 
