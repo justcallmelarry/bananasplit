@@ -33,4 +33,30 @@ describe('interface text and layout', () => {
 			.map((file) => relative(SRC, file));
 		expect(offenders).toEqual([]);
 	});
+
+	it('has no plain-English sentence in a template; text goes through m()', () => {
+		const violations: string[] = [];
+		for (const file of own.filter((f) => f.endsWith('.svelte'))) {
+			for (const line of visibleText(readFileSync(file, 'utf8'))) {
+				if (/[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(line)) {
+					violations.push(`${relative(SRC, file)}: ${line.slice(0, 120)}`);
+				}
+			}
+		}
+		expect(violations).toEqual([]);
+	});
 });
+
+/** What a reader sees between the tags once scripts, comments, `{...}` and the tags are gone. */
+function visibleText(source: string): string[] {
+	let text = source
+		.replace(/<script[\s\S]*?<\/script>/g, '')
+		.replace(/<style[\s\S]*?<\/style>/g, '')
+		.replace(/<!--[\s\S]*?-->/g, '');
+	for (let depth = 0; depth < 10; depth++) text = text.replace(/\{[^{}]*\}/g, '');
+	return text
+		.replace(/<[^>]*>/g, '\n')
+		.split('\n')
+		.map((line) => line.trim())
+		.filter(Boolean);
+}

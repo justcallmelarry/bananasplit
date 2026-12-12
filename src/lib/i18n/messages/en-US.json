@@ -1389,6 +1389,9 @@
 		"failed": "Needs attention",
 		"conflict": "Conflict"
 	},
+	"UnsyncedNote": {
+		"text": "{count, plural, one {Includes # unsynced change. It is not on the server yet.} other {Includes # unsynced changes. They are not on the server yet.}}"
+	},
 	"Sync": {
 		"unsyncedChanges": "{count, plural, one {# unsynced change} other {# unsynced changes}}"
 	},

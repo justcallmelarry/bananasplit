@@ -7,6 +7,7 @@
 	import Money from '#lib/components/app/money.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import StatTile from '#lib/components/app/stat-tile.svelte';
+	import UnsyncedNote from '#lib/components/app/unsynced-note.svelte';
 	import CategoryBreakdown from '#lib/components/stats/category-breakdown.svelte';
 	import ExpensesDialog from '#lib/components/stats/expenses-dialog.svelte';
 	import MonthlySpending from '#lib/components/stats/monthly-spending.svelte';
@@ -154,6 +155,7 @@
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-6">
+		<UnsyncedNote count={store.unsyncedCount} />
 		<StatsRangeSelector {range} onchange={setRange} />
 
 		{#if !hasSpending}

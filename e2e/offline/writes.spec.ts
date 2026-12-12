@@ -98,6 +98,13 @@ test.describe('writing offline', () => {
 		await expect(page().locator('main')).toContainText('Settle up');
 		const balancesOffline = await page().locator('main').innerText();
 		expect(balancesOffline).not.toContain('Old cinema');
+		await expect(page().getByTestId('unsynced-note')).toContainText(
+			/Includes \d+ unsynced changes\. They are not on the server yet\./
+		);
+		await page().goto(`/groups/${group.id}/stats`);
+		await expect(page().getByTestId('unsynced-note')).toContainText(
+			/Includes \d+ unsynced changes\. They are not on the server yet\./
+		);
 
 		await phone.restart(`/groups/${group.id}/expenses`);
 		await expect(pendingMarks(page())).toHaveCount(6);
@@ -132,8 +139,13 @@ test.describe('writing offline', () => {
 		expect(owed('Dinner')).toEqual({ [me]: 1000, [id('Pat')]: 1500, [id('Sam')]: 2000 });
 		expect(server.find((e) => e.title === 'Settle')!.is_reimbursement).toBe(true);
 
+		await page().goto(`/groups/${group.id}/stats`);
+		await expect(page().getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(page().getByTestId('unsynced-note')).toHaveCount(0);
+
 		await page().goto(`/groups/${group.id}/balances`);
 		await expect(page().locator('main')).toContainText('Settle up');
+		await expect(page().getByTestId('unsynced-note')).toHaveCount(0);
 		expect(withoutUnsyncedNote(await page().locator('main').innerText())).toBe(
 			withoutUnsyncedNote(balancesOffline)
 		);

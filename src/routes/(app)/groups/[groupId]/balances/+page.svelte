@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { ArrowRight, CircleCheck, CircleDashed, Plus, Scale } from '@lucide/svelte';
+	import { ArrowRight, CircleCheck, Plus, Scale } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
 	import BalanceList from '#lib/components/balances/balance-list.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import UnsyncedNote from '#lib/components/app/unsynced-note.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,7 +17,6 @@
 	import { draftInput, reimbursementDraft } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { formatMoney } from '#lib/money.js';
-	import { unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 
 	const context = getGroupContext();
@@ -68,17 +68,7 @@
 	</EmptyState>
 {:else}
 	<div class="flex flex-col gap-6">
-		{#if store.unsyncedCount > 0}
-			<p
-				class="flex items-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm text-muted-foreground"
-				data-testid="unsynced-note"
-			>
-				<CircleDashed class="size-4 shrink-0 text-pending" aria-hidden="true" />
-				<span>
-					Includes {unsyncedChanges(store.unsyncedCount)}. They are not on the server yet.
-				</span>
-			</p>
-		{/if}
+		<UnsyncedNote count={store.unsyncedCount} />
 		<section aria-labelledby="balances-heading">
 			<h2
 				id="balances-heading"
