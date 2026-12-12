@@ -260,3 +260,48 @@ test.describe('a fresher rate for a typed one', () => {
 		});
 	});
 });
+
+test.describe('receipt photos of synced expenses offline', () => {
+	test('a photo seen online is still there after going offline and restarting', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		const page = () => phone.page;
+		await openGroup(page(), group);
+		await phone.installed();
+
+		await openCreate(page(), group);
+		await page().getByLabel('Title').fill('Hotel');
+		await page().getByRole('textbox', { name: 'Amount', exact: true }).fill('90');
+		await picker(page()).setInputFiles(picture('receipt.png'));
+		await loaded(page(), 1);
+		await page().getByRole('button', { name: 'Add expense' }).click();
+		await expect(page().getByRole('button', { name: 'View 1 document' })).toBeVisible();
+
+		const kept = async () => {
+			const dump = await phone.dumpIndexedDb();
+			return Object.values(dump)
+				.flatMap((tables) => tables.document_files ?? [])
+				.map((row) => (row as { variant: string }).variant)
+				.sort();
+		};
+		await expect.poll(kept).toEqual(['256x256']);
+
+		await page().getByRole('button', { name: 'View 1 document' }).click();
+		const viewer = page().getByTestId('document-viewer');
+		await expect(viewer.getByRole('img')).toBeVisible();
+		await expect.poll(kept).toEqual(['256x256', 'original']);
+		await page().keyboard.press('Escape');
+
+		await phone.goOffline();
+		await phone.restart(`/groups/${group.id}/expenses`);
+		await page().getByRole('button', { name: 'View 1 document' }).click();
+		const reopened = page().getByTestId('document-viewer').getByRole('img');
+		await expect(reopened).toBeVisible();
+		await expect
+			.poll(() => reopened.evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(0);
+	});
+});

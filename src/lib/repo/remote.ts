@@ -115,6 +115,8 @@ export interface RemoteSource {
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;
 	/** Stores a picture unattached under its own id; uploading one that is already there succeeds. */
 	uploadDocument(upload: DocumentUpload): Promise<void>;
+	/** The picture of a stored document, original or at a thumbnail size; rejects when it cannot be had. */
+	loadDocumentFile(document: { id: string; file: string }, thumb?: string): Promise<Blob>;
 	/** The server's rate for `date` (an empty list when it has none). */
 	loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]>;
 }

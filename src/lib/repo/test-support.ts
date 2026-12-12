@@ -356,6 +356,17 @@ export class FakeRemote implements RemoteSource {
 		this.uploads.set(upload.id, upload);
 	}
 
+	/** The pictures `loadDocumentFile` can give, by `id` and `thumb` (or `original`). */
+	files = new Map<string, Blob>();
+
+	async loadDocumentFile(document: { id: string }, thumb?: string): Promise<Blob> {
+		const key = `${document.id}|${thumb ?? 'original'}`;
+		this.check(`loadDocumentFile:${key}`);
+		const blob = this.files.get(key);
+		if (!blob) throw new ClientResponseError({ status: 404, response: {} });
+		return blob;
+	}
+
 	async loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]> {
 		this.check(`loadRate:${input.date}|${input.base}|${input.quote}`);
 		return structuredClone(this.rates.get(`${input.date}|${input.base}|${input.quote}`) ?? []);

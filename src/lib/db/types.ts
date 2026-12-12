@@ -176,6 +176,20 @@ export type PendingDocumentRow = {
 	uploaded: boolean;
 };
 
+/**
+ * A picture of a document the server has, kept so it can be shown offline (bananasplit#84).
+ * `variant` is `original` or a thumbnail size, `key` is `id|variant`, and `lastUsed` orders eviction.
+ */
+export type DocumentFileRow = {
+	key: string;
+	id: string;
+	group: string;
+	variant: string;
+	blob: Blob;
+	size: number;
+	lastUsed: number;
+};
+
 /** The rate of 1 `base` in `quote` on `date`, as the server's rate route answers. */
 export type RateEntry = { date: string; base: string; quote: string; rate: number };
 

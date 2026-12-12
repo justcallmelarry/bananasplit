@@ -13,6 +13,7 @@ import { GroupStore } from './group-store.svelte.js';
 import { GroupsStore } from './groups-store.svelte.js';
 import { OutboxStore } from './outbox-store.svelte.js';
 import { LiveUpdates } from './live-updates.js';
+import { DocumentFilesStore } from './document-files-store.js';
 import { PendingDocumentsStore } from './pending-documents-store.js';
 import { RatesStore } from './rates-store.js';
 import { pendingChanges } from '../pending-changes.svelte.js';
@@ -56,6 +57,8 @@ export class Repo {
 	/** Receipt photos picked offline (bananasplit#60) and saved exchange rates. */
 	pendingDocuments = $state.raw<PendingDocumentsStore | null>(null);
 	rates = $state.raw<RatesStore | null>(null);
+	/** Pictures of synced documents kept for offline viewing (bananasplit#84). */
+	documentFiles = $state.raw<DocumentFilesStore | null>(null);
 	private readonly groupStores = new Map<string, GroupStore>();
 	private live: LiveUpdates | null = null;
 	/** Bumped when a group store is added, so `lastSyncedAt` and `syncing` notice it. */
@@ -180,6 +183,7 @@ export class Repo {
 			const pending = new PendingDocumentsStore(this.context());
 			this.pendingDocuments = pending;
 			this.rates = new RatesStore(this.context());
+			this.documentFiles = new DocumentFilesStore(this.context());
 			void pending.sweep().catch(() => {});
 			pendingChanges.bind(() => outbox.items);
 			void outbox.kick();
@@ -215,6 +219,8 @@ export class Repo {
 		this.pendingDocuments?.dispose();
 		this.pendingDocuments = null;
 		this.rates = null;
+		this.documentFiles?.dispose();
+		this.documentFiles = null;
 		pendingChanges.unbind();
 		for (const store of this.groupStores.values()) store.dispose();
 		this.groupStores.clear();

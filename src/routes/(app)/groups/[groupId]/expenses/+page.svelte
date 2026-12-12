@@ -8,6 +8,7 @@
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { recurringPath, tabPath } from '#lib/groups/shell.js';
@@ -44,6 +45,11 @@
 			: null
 	);
 	const activeSeries = $derived(store.series.filter((s) => s.status === 'active').length);
+
+	$effect(() => {
+		if (!store.ready) return;
+		void repo.documentFiles?.sync(store.groupId, store.documents, connectivity.online);
+	});
 </script>
 
 <svelte:head><title>{m('PageTitle.expenses')}</title></svelte:head>

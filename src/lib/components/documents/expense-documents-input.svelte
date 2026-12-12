@@ -6,6 +6,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import type { DocumentRow } from '#lib/db/types.js';
+	import { DOCUMENT_THUMB } from '#lib/documents/limits.js';
 	import { DocumentError, prepareImage } from '#lib/documents/prepare.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { repo } from '#lib/repo/index.js';
@@ -190,7 +191,7 @@
 					>
 						<DocumentImage
 							{doc}
-							thumb="256x256"
+							thumb={DOCUMENT_THUMB}
 							alt={m('ExpenseDocuments.open', { index: i + 1 })}
 							class="size-full object-cover"
 						/>

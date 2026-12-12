@@ -815,7 +815,8 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   (favourites toggled but not yet sent) and `meta`. Rows keep PocketBase's field names. Schema changes append an entry to
   `SCHEMA_VERSIONS` (never edit an earlier one) with an `upgrade` that migrates the rows; the
   `outbox` table was added that way (version 2) by bananasplit#58, `summaries` and `pending_prefs`
-  (version 3) by bananasplit#20, `pending_documents` and `rate_cache` (version 4) by bananasplit#60.
+  (version 3) by bananasplit#20, `pending_documents` and `rate_cache` (version 4) by bananasplit#60 and
+  `document_files` (version 5) by bananasplit#84.
 - `src/lib/repo/`: `repo` (from `initRepo()` in the root `+layout.ts`) owns the signed-in user's
   mirror and hands out `repo.groups` (groups, participants, prefs, categories),
   `repo.group(id)` (one group: participants, expenses newest first, series, activities, documents,
@@ -967,8 +968,8 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - Uploads go through `XMLHttpRequest` in `uploadDocument` because `fetch` reports no upload
   progress; the tile shows the share sent and a cancel button (`UploadCancelled`, not reported as a
   failure). Pictures stashed for the outbox have no progress, they are only written locally.
-  Blobs of documents the server has are not mirrored offline; offline their thumbnail shows a
-  placeholder. Pictures still waiting on the device are shown from the copy kept there.
+  Pictures still waiting on the device are shown from the copy kept there. Pictures of synced
+  documents are kept for offline viewing (bananasplit#84): see below.
 - Expense writes answer with the documents expanded, and the outbox stores them in the mirror with
   the expense. While a change is still queued, `overlayDocuments` shows the documents it lists (a
   file the mirror has not seen has no `file`), so editing again never drops one.
@@ -1022,7 +1023,21 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   shares are scaled in proportion with the engine's apportioning so they add up (skipped if that
   is out of range), a reimbursement keeps its group amount and the amount to transfer follows.
   Editing the change in the form replaces the op, so the offer starts over.
-- **Not done.** Mirroring the files of synced documents for offline viewing is a follow-up. The AI buttons (#42, #43) do not exist yet; they must use
+- **Kept pictures of synced documents** (bananasplit#84). The `document_files` table (schema
+  version 5, key `id|variant`, `variant` is `original` or a thumbnail size, with the document's
+  `group`, the blob and `lastUsed`) holds blobs, not URLs, because the URLs carry short-lived file
+  tokens. `DocumentFilesStore` (`repo.documentFiles`) fills it two ways: a picture `DocumentImage`
+  has shown online is fetched and kept (`remember`, only for a document the mirror knows, so a photo
+  uploaded a moment ago and not yet attached is not), and when a group's expense list is read online
+  `sync` fetches the `256x256` thumbnails of its 40 newest documents that have none (stopping at the
+  first failure). Policy: thumbnails for the recent ones, originals only once opened, 100 MB in all
+  (`DOCUMENT_FILES_MAX_BYTES`), least recently used out first (`readDocumentFile` counts as use).
+  Offline, or when the server cannot give the file, `DocumentImage` shows the kept variant asked for
+  or else any kept one (a thumbnail stands in for an original never opened), else the placeholder.
+  `sync` also drops the pictures of documents the mirror no longer has (deleted, removed from their
+  expense, expense gone), offline too. Signing out deletes the whole mirror database, blobs
+  included. A write that runs out of room just keeps nothing; showing a document never depends on it.
+- **Not done.** The AI buttons (#42, #43) do not exist yet; they must use
   `OnlineOnly` when they do.
 
 ### Create from receipt (bananasplit#43)

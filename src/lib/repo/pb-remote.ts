@@ -17,6 +17,7 @@ import {
 	prefsRow,
 	seriesRow
 } from './pb-rows.js';
+import { documentUrl } from '../api/documents.js';
 import { uploadProblemOf } from '../documents/upload-problem.js';
 import { errorStatus, isNetworkError, pbFieldCodes } from '../pb-errors.js';
 import { expensePayload } from './pb-payload.js';
@@ -229,6 +230,15 @@ export class PocketBaseRemote implements RemoteSource {
 			}
 			throw err;
 		}
+	}
+
+	async loadDocumentFile(document: { id: string; file: string }, thumb?: string): Promise<Blob> {
+		let response = await fetch(await documentUrl(document, { thumb }));
+		if (response.status === 401 || response.status === 403 || response.status === 404) {
+			response = await fetch(await documentUrl(document, { thumb, refreshToken: true }));
+		}
+		if (!response.ok) throw new ClientResponseError({ url: response.url, status: response.status });
+		return response.blob();
 	}
 
 	loadRate(input: { date: string; base: string; quote: string }): Promise<RateEntry[]> {

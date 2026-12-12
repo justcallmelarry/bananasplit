@@ -8,6 +8,7 @@ import type {
 	GroupRow,
 	MetaRow,
 	ParticipantRow,
+	DocumentFileRow,
 	PendingDocumentRow,
 	PendingFavoriteRow,
 	PrefsRow,
@@ -57,6 +58,10 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
 	{
 		version: 4,
 		stores: { pending_documents: 'id, group', rate_cache: 'key' }
+	},
+	{
+		version: 5,
+		stores: { document_files: 'key, id, group, lastUsed' }
 	}
 ];
 
@@ -85,6 +90,7 @@ export class MirrorDb extends Dexie {
 	declare pending_prefs: Table<PendingFavoriteRow, string>;
 	declare pending_documents: Table<PendingDocumentRow, string>;
 	declare rate_cache: Table<RateCacheRow, string>;
+	declare document_files: Table<DocumentFileRow, string>;
 
 	constructor(
 		readonly userId: string,

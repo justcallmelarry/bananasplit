@@ -17,3 +17,6 @@ export const DOCUMENT_MAX_EDGE = 2000;
 export const DOCUMENT_KEEP_BYTES = 2 * 1024 * 1024;
 
 export const DOCUMENT_JPEG_QUALITY = 0.85;
+
+/** The thumbnail size the app shows (a size the `file` field declares) and keeps for offline use. */
+export const DOCUMENT_THUMB = '256x256';
