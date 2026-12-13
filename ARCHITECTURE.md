@@ -975,6 +975,12 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   the more recent category. Hidden below three counted expenses. The categories stay in their own
   groups as well, so the list keeps its shape, and the option shows twice. It runs on the mirror
   (works offline) on create and edit.
+- **Searching the categories (bananasplit#130)**: the category field is `CategorySelect`
+  (`#lib/components/expenses/category-select.svelte`), a popover combobox like `CurrencySelect`
+  with a search box that has focus on open. It filters the list itself (`shouldFilter={false}`,
+  `normalizeString` substring match on the category's name or its group's name, in the user's
+  language) because the built-in fuzzy filter also scored on the item values; the frequently used
+  group is hidden while a search is typed, and the search is cleared when the list closes.
 - Switching the split mode, or changing who is included, reseeds the typed shares
   (`changeSplitMode`, `setIncluded`): one share each, an exact 100 % (`evenPercentages`), or the
   even split of the amount in BY_AMOUNT. The running "total" or "left to assign" line comes from

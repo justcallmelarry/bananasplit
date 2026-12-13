@@ -20,6 +20,7 @@
 	import { ChevronDown, Copy } from '@lucide/svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import CategorySelect from './category-select.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import DateInput from '#lib/components/app/date-input.svelte';
 	import ExpenseDocumentsInput from '#lib/components/documents/expense-documents-input.svelte';
@@ -46,7 +47,6 @@
 		suggestCategory,
 		type HistoryExpense
 	} from '#lib/groups/category-suggestion.js';
-	import { categoryLabel, groupingLabel } from '#lib/groups/category-names.js';
 	import { frequentCategories } from '#lib/groups/frequent-categories.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
@@ -92,7 +92,6 @@
 		ondelete?: () => Promise<unknown>;
 	} = $props();
 
-	const NONE = '__none__';
 	const SUGGEST_DELAY_MS = 400;
 
 	async function copyExternalId(id: string) {
@@ -120,20 +119,10 @@
 	const context = $derived({ currency, formatLocale: formatPrefs.formatLocale });
 	const schema = $derived(expenseFormSchema(context));
 	const names = $derived(new Map(participants.map((p) => [p.id, p.name])));
-	const categoryGroups = $derived(
-		Map.groupBy(
-			[...categories].sort((a, b) => a.sort_order - b.sort_order),
-			(category) => category.grouping
-		)
-	);
 	const categoryIndex = $derived(buildCategoryIndex(history));
 	const frequent = $derived(
 		frequentCategories(history).flatMap((id) => categories.find((c) => c.id === id) ?? [])
 	);
-	const categoryName = $derived.by(() => {
-		const chosen = categories.find((c) => c.id === draft.category);
-		return chosen ? categoryLabel(chosen.key, chosen.name) : undefined;
-	});
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
 	const next = $derived(
@@ -162,7 +151,7 @@
 		clearTimeout(suggestTimer);
 		categoryChosen = true;
 		categorySuggested = false;
-		draft.category = value === NONE ? '' : value;
+		draft.category = value;
 	}
 
 	onDestroy(() => clearTimeout(suggestTimer));
@@ -310,36 +299,15 @@
 			error={message('category')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				<Select.Root type="single" value={draft.category || NONE} onValueChange={chooseCategory}>
-					<Select.Trigger {id} class="w-full" aria-invalid={invalid} aria-describedby={describedBy}>
-						{categoryName ?? m('ExpenseForm.noCategory')}
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value={NONE} label={m('ExpenseForm.noCategory')} />
-						{#if frequent.length > 0}
-							<Select.Group data-testid="frequent-categories">
-								<Select.GroupHeading>{m('ExpenseForm.categoryField.frequent')}</Select.GroupHeading>
-								{#each frequent as category (category.id)}
-									<Select.Item
-										value={category.id}
-										label={categoryLabel(category.key, category.name)}
-									/>
-								{/each}
-							</Select.Group>
-						{/if}
-						{#each categoryGroups as [grouping, items] (grouping)}
-							<Select.Group>
-								<Select.GroupHeading>{groupingLabel(grouping)}</Select.GroupHeading>
-								{#each items as category (category.id)}
-									<Select.Item
-										value={category.id}
-										label={categoryLabel(category.key, category.name)}
-									/>
-								{/each}
-							</Select.Group>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				<CategorySelect
+					{id}
+					value={draft.category}
+					{categories}
+					{frequent}
+					onchange={chooseCategory}
+					{invalid}
+					{describedBy}
+				/>
 			{/snippet}
 		</FormField>
 

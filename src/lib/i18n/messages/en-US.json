@@ -219,6 +219,10 @@
 		"saved": "Expense added",
 		"defaultNotSaved": "The expense was added, but your default split could not be saved."
 	},
+	"CategorySelect": {
+		"search": "Search categories",
+		"empty": "No category found."
+	},
 	"CurrencySelect": {
 		"customHint": "your own symbol",
 		"search": "Search by name, code or symbol",

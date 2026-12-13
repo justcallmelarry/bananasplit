@@ -137,3 +137,47 @@ test.describe('frequently used categories', () => {
 		await expect(page.getByTestId('frequent-categories')).toHaveCount(0);
 	});
 });
+
+test.describe('searching the categories', () => {
+	test('typing narrows the list by category or group name, and a hit can be chosen with the keyboard', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await category(page).click();
+		const search = page.getByPlaceholder('Search categories');
+		await expect(search).toBeFocused();
+
+		await search.fill('tax');
+		await expect(page.getByRole('option', { name: 'Taxi' })).toBeVisible();
+		await expect(page.getByRole('option', { name: 'Groceries' })).toHaveCount(0);
+		await expect(page.getByTestId('frequent-categories')).toHaveCount(0);
+
+		await search.fill('entertain');
+		await expect(page.getByRole('option', { name: 'Movies' })).toBeVisible();
+		await expect(page.getByRole('option', { name: 'Taxi' })).toHaveCount(0);
+
+		await search.fill('zzzz');
+		await expect(page.getByText('No category found.')).toBeVisible();
+
+		await search.fill('rent');
+		await page.keyboard.press('Enter');
+		await expect(category(page)).toContainText('Rent');
+		await expect(page.getByPlaceholder('Search categories')).toHaveCount(0);
+	});
+
+	test('a search starts empty each time the list is opened', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await category(page).click();
+		await page.getByPlaceholder('Search categories').fill('taxi');
+		await page.keyboard.press('Escape');
+		await category(page).click();
+		await expect(page.getByPlaceholder('Search categories')).toHaveValue('');
+		await expect(page.getByTestId('frequent-categories')).toBeVisible();
+	});
+});
