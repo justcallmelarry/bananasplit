@@ -586,6 +586,11 @@
 			"emailInvalid": "Enter a valid email address, like name@example.com."
 		}
 	},
+	"FilePicker": {
+		"choose": "Choose file",
+		"change": "Choose another file",
+		"drop": "Drop the file here, or"
+	},
 	"FormatDialog": {
 		"title": "Regional format",
 		"description": "Choose how amounts and dates are written for you.",

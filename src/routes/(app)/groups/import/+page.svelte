@@ -3,12 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { ImportRowsError, importFromSpliit, type ImportReport } from '#lib/api/import.js';
+	import FilePicker from '#lib/components/app/file-picker.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -43,9 +43,7 @@
 	const intoNew = $derived(target === NEW);
 	const ready = $derived(data !== null && (intoNew ? me !== '' : target !== ''));
 
-	async function pick(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
+	async function pick(file: File | null) {
 		raw = null;
 		data = null;
 		readError = null;
@@ -142,13 +140,13 @@
 <div class="flex max-w-2xl flex-col gap-6">
 	<SectionCard>
 		<div class="flex flex-col gap-2">
-			<Label for="spliit-file">{m('ImportSpliit.file')}</Label>
-			<Input
+			<p class="text-sm font-medium">{m('ImportSpliit.file')}</p>
+			<FilePicker
 				id="spliit-file"
-				type="file"
+				label={m('ImportSpliit.file')}
 				accept="application/json,.json"
-				data-testid="spliit-file"
-				onchange={pick}
+				testid="spliit-file"
+				onpick={pick}
 			/>
 			<p class="text-sm text-muted-foreground">{m('ImportSpliit.fileHelp')}</p>
 			{#if readError}

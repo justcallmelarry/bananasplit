@@ -137,6 +137,36 @@ test.describe('importing a group from Spliit', () => {
 		expect(await serverExpenses(user, groupIdOf(page))).toHaveLength(13);
 	});
 
+	test('shows the chosen file, and also takes one dropped on the area', async ({ as }) => {
+		const page = await as(await createUser());
+		await openImport(page);
+		const area = page.getByTestId('file-picker');
+		await expect(area.getByRole('button', { name: 'Choose file' })).toBeVisible();
+
+		const file = await exportFile();
+		await chooseFile(page, file);
+		await expect(page.getByTestId('file-picker-name')).toHaveText(file.name);
+		await expect(area.getByRole('button', { name: 'Choose another file' })).toBeVisible();
+		await expect(page.getByTestId('spliit-me')).toBeVisible();
+
+		await page.reload();
+		await expect(area.getByRole('button', { name: 'Choose file' })).toBeVisible();
+		const content = file.buffer.toString();
+		const transfer = await page.evaluateHandle(
+			([name, text]) => {
+				const data = new DataTransfer();
+				data.items.add(new File([text], name, { type: 'application/json' }));
+				return data;
+			},
+			[file.name, content]
+		);
+		await area.dispatchEvent('dragover', { dataTransfer: transfer });
+		await expect(area).toHaveAttribute('data-dragging', 'true');
+		await area.dispatchEvent('drop', { dataTransfer: transfer });
+		await expect(page.getByTestId('file-picker-name')).toHaveText(file.name);
+		await expect(page.getByTestId('spliit-me')).toBeVisible();
+	});
+
 	test('says when the file is not a Spliit export', async ({ as }) => {
 		const page = await as(await createUser());
 		await openImport(page);
