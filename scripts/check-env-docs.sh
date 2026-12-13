@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fails when an environment variable the code reads is missing from docs/configuration.md, or is
 # documented but not passed through by compose.yml. Reads: hooks/ (getEnv, env, $os.getenv) and
-# docker-entrypoint.sh (${NAME}).
+# docker-entrypoint.sh (${NAME}). The variables for settings PocketBase's admin UI also has
+# (hooks/settings.pb.js) must be documented but are deliberately not passed through by compose.yml.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,13 +17,15 @@ used="$(
 	} | sort -u
 )"
 
+ui_settings=" APP_URL SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS MAIL_SENDER_ADDRESS MAIL_SENDER_NAME TRUSTED_PROXY_HEADERS LOGS_MAX_DAYS BACKUP_CRON BACKUP_MAX_KEEP BACKUP_S3_BUCKET BACKUP_S3_REGION BACKUP_S3_ENDPOINT BACKUP_S3_ACCESS_KEY BACKUP_S3_SECRET BACKUP_S3_FORCE_PATH_STYLE "
+
 status=0
 for name in $used; do
 	if ! grep -qF "\`$name\`" "$doc"; then
 		echo "docs/configuration.md does not document $name" >&2
 		status=1
 	fi
-	if ! grep -qE "^\s+$name:" "$compose"; then
+	if [[ "$ui_settings" != *" $name "* ]] && ! grep -qE "^\s+$name:" "$compose"; then
 		echo "compose.yml does not pass $name through" >&2
 		status=1
 	fi

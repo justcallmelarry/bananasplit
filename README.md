@@ -53,15 +53,16 @@ cd bananasplit
 cp .env.example .env
 ```
 
-Edit `.env`: at least `APP_URL`, `SMTP_HOST` with its port, user and password, and
-`MAIL_SENDER_ADDRESS`, and `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` for the administrator. Then:
+Edit `.env`: at least `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` for the administrator. Then:
 
 ```sh
 docker compose up --build
 ```
 
 The app is at <http://localhost:8090> and the administration UI at <http://localhost:8090/_/>.
-Register, follow the link in the verification email, and create a group. For a server with a
+Sign in there with the administrator and set the application URL (Settings, Application) and your
+SMTP account and sender (Settings, Mail settings); the links in emails come from them. Then
+register, follow the link in the verification email, and create a group. For a server with a
 domain, HTTPS and backups, follow the [deployment guide](docs/deployment.md).
 
 Prebuilt multi-arch images (amd64, arm64) are published to GitHub Container Registry for every

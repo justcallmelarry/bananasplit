@@ -31,11 +31,11 @@ needs the admin UI.
 TLS, compression and public exposure belong to the proxy. Two things must be configured:
 
 1. **The client IP.** PocketBase takes it from the connection, so behind a proxy every request
-   comes from the proxy and **all users share one rate-limit bucket**. Set
-   `TRUSTED_PROXY_HEADERS` to the header your proxy sets (`X-Forwarded-For`, `X-Real-IP`,
+   comes from the proxy and **all users share one rate-limit bucket**. Set the proxy header in the
+   admin UI (Settings, Application) or with `TRUSTED_PROXY_HEADERS` to the header your proxy sets (`X-Forwarded-For`, `X-Real-IP`,
    `CF-Connecting-IP`, comma-separated). Only do so if the proxy overwrites that header on every
    request; otherwise a client can invent its own address and dodge every limit.
-2. **HTTPS.** Set `APP_URL` to the public `https://` URL and `FORCE_HSTS=true`. HSTS is one year
+2. **HTTPS.** Set the application URL (admin UI, or `APP_URL`) to the public `https://` URL and `FORCE_HSTS=true`. HSTS is one year
    without `includeSubDomains` or `preload`; add those at the proxy if you want them.
 
 Restrict the admin UI and its API to your own network at the proxy. Caddy:
@@ -136,8 +136,8 @@ app with `npm run build` and PocketBase's `--publicDir=build` and watch the brow
 
 ## Backups
 
-Scheduled backups are PocketBase's own. Set `BACKUP_CRON` (for example `0 3 * * *`) and
-`BACKUP_MAX_KEEP`; they are zip files of the whole data directory in `pb_data/backups`, or in an
+Scheduled backups are PocketBase's own. Set the schedule (Settings, Backups, or `BACKUP_CRON`,
+for example `0 3 * * *`) and how many to keep (`BACKUP_MAX_KEEP`); they are zip files of the whole data directory in `pb_data/backups`, or in an
 S3 bucket when `BACKUP_S3_BUCKET`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`,
 `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET` are set (`BACKUP_S3_FORCE_PATH_STYLE=true` for MinIO
 and similar). A backup on the same disk as the data does not survive losing the disk: copy them

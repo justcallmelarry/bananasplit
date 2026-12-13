@@ -2,17 +2,10 @@ services:
   bananasplit:
     build: .
     # Values come from the shell or a .env file next to this file (see .env.example). Empty means
-    # "leave the stored PocketBase setting alone".
+    # "leave the stored PocketBase setting alone". The application URL, mail, proxy header, log
+    # retention and backup settings are not listed: set them in the admin UI at /_/ (docs/configuration.md).
     environment:
       TZ: ${TZ:-}
-      APP_URL: ${APP_URL:-}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_TLS: ${SMTP_TLS:-}
-      MAIL_SENDER_ADDRESS: ${MAIL_SENDER_ADDRESS:-}
-      MAIL_SENDER_NAME: ${MAIL_SENDER_NAME:-}
       REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-}
       PUSH_SERVICE_URL: ${PUSH_SERVICE_URL:-}
       PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET:-}
@@ -31,21 +24,11 @@ services:
       RATES_API_BASE_URL: ${RATES_API_BASE_URL:-}
       TOMBSTONE_RETENTION_DAYS: ${TOMBSTONE_RETENTION_DAYS:-}
       EXTERNAL_ID_RETENTION_DAYS: ${EXTERNAL_ID_RETENTION_DAYS:-}
-      TRUSTED_PROXY_HEADERS: ${TRUSTED_PROXY_HEADERS:-}
       FORCE_HSTS: ${FORCE_HSTS:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       HIDE_ADMIN_CONTROLS: ${HIDE_ADMIN_CONTROLS:-true}
-      LOGS_MAX_DAYS: ${LOGS_MAX_DAYS:-}
       SUPERUSER_EMAIL: ${SUPERUSER_EMAIL:-}
       SUPERUSER_PASSWORD: ${SUPERUSER_PASSWORD:-}
-      BACKUP_CRON: ${BACKUP_CRON:-}
-      BACKUP_MAX_KEEP: ${BACKUP_MAX_KEEP:-}
-      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
-      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
-      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
-      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
-      BACKUP_S3_SECRET: ${BACKUP_S3_SECRET:-}
-      BACKUP_S3_FORCE_PATH_STYLE: ${BACKUP_S3_FORCE_PATH_STYLE:-}
     ports:
       - '8090:8090'
     volumes:

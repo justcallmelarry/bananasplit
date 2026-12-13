@@ -46,14 +46,7 @@ volumes:
 `compose.yml` does. A minimal `.env`:
 
 ```sh
-APP_URL=https://split.example.com
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USERNAME=bananasplit@example.com
-SMTP_PASSWORD=...
-MAIL_SENDER_ADDRESS=bananasplit@example.com
 TZ=Europe/Helsinki
-TRUSTED_PROXY_HEADERS=X-Forwarded-For
 FORCE_HSTS=true
 SUPERUSER_EMAIL=you@example.com
 SUPERUSER_PASSWORD=a-long-passphrase
@@ -70,6 +63,13 @@ curl -s http://127.0.0.1:8090/api/health
 The app is at the root, the PocketBase admin UI at `/_/`. The first start creates the database and
 runs the migrations. Once the administrator exists, remove `SUPERUSER_PASSWORD` from `.env`.
 
+Then sign in to `/_/` and set what lives in PocketBase's own settings (listed in
+[configuration](configuration.md#settings-that-live-in-the-admin-ui)): the application URL, the
+mail server and sender, the proxy header for the client IP and the backup schedule. Each can also
+be set with an environment variable instead (`APP_URL`, `SMTP_*`, `MAIL_SENDER_*`,
+`TRUSTED_PROXY_HEADERS`, `BACKUP_*`, `LOGS_MAX_DAYS`), which then overwrites the stored value at
+every start; use one or the other.
+
 Building from source instead: `docker compose up --build` in a checkout, which builds the image
 and reads `.env` through `compose.yml`. Remove the `./hooks` and `./migrations` mounts there before
 using it in production, so the image's own copies are used.
@@ -80,11 +80,14 @@ Bananasplit has real accounts. After registering, a person gets an email with a 
 follow it before the app shows them anything; an unverified account can sign in but sees and
 changes nothing. Password resets and email changes use mail too.
 
-1. Set `SMTP_HOST` (and port, user, password, `SMTP_TLS=true` for port 465) and
-   `MAIL_SENDER_ADDRESS`. Use a sender your SMTP provider is allowed to send as, or the mail is
-   rejected or lands in spam.
-2. Set `APP_URL` to the public address. The links in the mail are built from it.
-3. Restart, register an account and check that the mail arrives.
+1. In the admin UI, Settings, Mail settings: turn on the SMTP server and fill in host, port,
+   user and password (TLS for port 465), and the sender name and address. Use a sender your SMTP
+   provider is allowed to send as, or the mail is rejected or lands in spam. "Send test email"
+   checks it.
+2. In Settings, Application, set the application URL to the public address. The links in the mail
+   are built from it.
+3. Register an account and check that the mail arrives. (With the `SMTP_*` and `APP_URL`
+   variables instead, restart after setting them.)
 
 If no SMTP is configured, PocketBase falls back to the server's `sendmail`, which a container does
 not have; the failure is logged and the user never gets the link. To let people in without
@@ -98,8 +101,9 @@ UI at `/_/`, the `users` collection, and tick `verified` on their record.
 
 Terminate TLS at the proxy and forward everything to port 8090. Five things matter:
 
-- **The client address.** Set `TRUSTED_PROXY_HEADERS` to the header your proxy sets, or every user
-  shares one rate-limit bucket. See [hardening](hardening.md#behind-a-reverse-proxy).
+- **The client address.** Set the proxy header (Settings, Application, "User IP proxy headers", or
+  `TRUSTED_PROXY_HEADERS`) to the header your proxy sets, or every user shares one rate-limit
+  bucket. See [hardening](hardening.md#behind-a-reverse-proxy).
 - **Upload size.** Receipt photos can be up to 10 MB and the app sends them as multipart forms.
   nginx's default limit is 1 MB, so raise it (`client_max_body_size 12m`).
 - **The admin UI.** Restrict `/_/` and `/api/collections/_superusers/` to your own network.
@@ -166,8 +170,9 @@ Everything that matters is in the volume mounted at `/pb/pb_data`: `data.db` (re
 `auxiliary.db` (logs), `storage/` (receipt photos) and `backups/`. The hooks and migrations are in
 the image.
 
-Set `BACKUP_CRON` (for example `0 3 * * *`) to have PocketBase write a zip of the whole data
-directory on a schedule, and `BACKUP_S3_*` to send them to a bucket instead of the same disk. A
+Set a backup schedule (Settings, Backups, for example `0 3 * * *`, or `BACKUP_CRON`) to have
+PocketBase write a zip of the whole data directory, and an S3 bucket there (or `BACKUP_S3_*`) to
+send them to a bucket instead of the same disk. A
 backup on the disk it protects does not survive losing the disk. Manual backups and the restore
 procedure are in [hardening](hardening.md#backups).
 
@@ -196,8 +201,8 @@ carries PocketBase's own output.
 ## Troubleshooting
 
 - **Nobody receives the verification mail**: check `docker compose logs bananasplit` for SMTP
-  errors, the sender address, and `APP_URL`. Then see [Email](#email).
-- **Everyone is rate limited at once**: `TRUSTED_PROXY_HEADERS` is missing, so the proxy's address
+  errors, the sender address, and the application URL. Then see [Email](#email).
+- **Everyone is rate limited at once**: the proxy header setting is missing, so the proxy's address
   is the only one PocketBase sees.
 - **Photos fail to upload behind nginx**: `client_max_body_size`.
 - **The app shows the sign-in page after every restart of the container**: the volume is missing or

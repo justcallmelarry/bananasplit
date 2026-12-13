@@ -518,7 +518,10 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
 [docs/configuration.md](docs/configuration.md) is the user-facing reference for these variables
 (defaults, effects) and [docs/deployment.md](docs/deployment.md) the deployment guide. A ticket that
-reads a new variable adds it to `compose.yml`, `.env.example` and `docs/configuration.md`;
+reads a new variable adds it to `compose.yml`, `.env.example` and `docs/configuration.md`, except
+for settings PocketBase's admin UI also has (application URL, SMTP and sender, proxy header, log
+retention, backups): those stay out of `compose.yml` and `.env.example` and are listed in
+`docs/configuration.md`, "Settings that live in the admin UI";
 `scripts/check-env-docs.sh` (run in CI) fails when the code reads one that is missing from the
 reference or from `compose.yml`.
 Feature flags and the default currency reach the SPA through the runtime-config route below.

@@ -1,8 +1,29 @@
 # Configuration reference
 
-Everything is configured through environment variables. With Docker Compose, put them in a `.env`
-file next to `compose.yml` (start from [`.env.example`](../.env.example)); `compose.yml` passes each
-of them through. Nothing needs the admin UI.
+Bananasplit is configured through environment variables, except for the settings PocketBase itself
+has a screen for, which you can set in its admin UI at `/_/` instead. With Docker Compose, put the
+variables in a `.env` file next to `compose.yml` (start from [`.env.example`](../.env.example));
+`compose.yml` passes each of them through.
+
+## Settings that live in the admin UI
+
+These are stored in the database and edited at `/_/`. The example `compose.yml` and `.env.example`
+leave them out, so they are the admin UI's to manage:
+
+| Setting                                          | Admin UI                                  | Variables                                           |
+| ------------------------------------------------ | ----------------------------------------- | --------------------------------------------------- |
+| Public address, used in emails and the sitemap   | Settings, Application                     | `APP_URL`                                           |
+| SMTP server and the sender of mail               | Settings, Mail settings (has a test mail) | `SMTP_*`, `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` |
+| Header that carries the client's IP (rate limit) | Settings, Application                     | `TRUSTED_PROXY_HEADERS`                             |
+| Log retention                                    | Logs, settings                            | `LOGS_MAX_DAYS`                                     |
+| Scheduled backups and S3 storage for them        | Settings, Backups                         | `BACKUP_CRON`, `BACKUP_MAX_KEEP`, `BACKUP_S3_*`     |
+
+The variables still work, for anyone who would rather keep these in `.env` or in code: add the line
+`NAME: ${NAME:-}` under `environment` in `compose.yml` (or use `env_file: .env`, as the
+[deployment guide](deployment.md#compose) does). **A variable that is set overwrites the stored
+value on every start**, so an edit in the admin UI is lost at the next restart. Pick one place for
+each setting: remove the variable to hand the setting to the UI. The tables below describe the
+variables.
 
 Two kinds of variable:
 
@@ -14,7 +35,7 @@ Two kinds of variable:
 
 Booleans accept `true`, `yes`, `1` and `on` in any case; anything else, including blank, is false.
 `scripts/check-env-docs.sh` (run in CI) fails when the code reads a variable that is missing here
-or from `compose.yml`.
+or from `compose.yml` (the settings above are exempt from the second check).
 
 ## Server
 
