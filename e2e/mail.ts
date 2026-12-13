@@ -26,3 +26,16 @@ export function appLink(mail: Mail, firstSegment: string): string {
 	if (!match) throw new Error(`No ${firstSegment} link in the mail:\n${mail.body}`);
 	return match[1];
 }
+
+/** The path and query of the invitation link in a mail, e.g. `/invite/<key>?email=<address>`. */
+export function inviteLink(mail: Mail): string {
+	const match = new RegExp(`${baseURL}(/invite/[A-Za-z0-9]+(?:\\?[^\\s"<>)]*)?)`).exec(mail.body);
+	if (!match) throw new Error(`No invite link in the mail:\n${mail.body}`);
+	return match[1];
+}
+
+/** Every mail the sink holds for `to`, right now. */
+export async function mailsTo(to: string): Promise<Mail[]> {
+	const response = await fetch(`${mailApi}/mails?to=${encodeURIComponent(to)}`);
+	return (await response.json()) as Mail[];
+}

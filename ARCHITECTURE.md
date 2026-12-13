@@ -393,7 +393,9 @@ Update this table when a ticket installs a package or bumps a version.
   browser has it, and for the owner makes a new link behind a confirmation. Copy and QR work
   offline: the link is built from the mirrored `invite_key` and `location.origin`
   (`inviteUrl`). The QR image is a PNG data URL from `qrcode` with its default colours (dark on
-  white in both themes, so it scans), imported on demand by `inviteQrDataUrl`.
+  white in both themes, so it scans), imported on demand by `inviteQrDataUrl`. When the server can
+  send mail (`enableInviteEmail`, which is `settings.smtp.enabled`) the section also has an email
+  field and Send invitation (online only; see "Invitations by email").
 - Members (bananasplit#27): the settings page has a Members section (`MembersSection`) and a
   "Leave group" section. Rows come from `buildMemberRows` (`#lib/groups/members.ts`): the owner
   first, then members by name, then members without a participant. A member's name is their
@@ -461,7 +463,7 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 A static build cannot contain feature flags or the default currency, so `hooks/config.pb.js`
 serves them at the public `GET /api/bananasplit/config` (never secrets):
 `{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
-groupDeletionGraceDays, defaultCurrencyCode }`.
+groupDeletionGraceDays, enableInviteEmail, defaultCurrencyCode }`.
 
 - Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset) and `parseBool`
   (Spliit's `true|yes|1|on`, case-insensitive). JSVM handlers run in separate runtimes, so `require()` helpers inside the handler.
@@ -1451,6 +1453,24 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
   - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
     member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
     once. Responds `{ inviteKey }`.
+- Invitations by email (bananasplit#114, `hooks/invite-email.pb.js`, logic in
+  `hooks/lib/invite-email.js`): `POST /api/bananasplit/invite-email/{groupId}` `{ email }`, any
+  verified member of a group that is not scheduled for deletion (404 stranger, 423 scheduled, 403
+  unverified, 403 when SMTP is not set up, 400 `email: emailInvalid`). It mails the group's
+  **existing** invite link with `?email=<address>` appended, so there are no new tokens and
+  whoever opens it joins through the normal invite route, with or without an account. It answers
+  204 whoever the address is, and sends nothing, silently, to an address that is already a member
+  or got a mail for the same group in the last day, so it never says whether an address has an
+  account. A user may send 20 a day (429 `limit: dailyLimit`); a mail server that refuses is 502
+  `mail: sendFailed`. The limits read `invite_mails` (migration `1798000000_invite_mails.js`:
+  group, user, a SHA-256 of the lower-cased address, `created`; no rule opens it; the daily cron
+  `purgeInviteMails` deletes rows over two days old, so no address is kept). **The path has the
+  group id after a fixed prefix** (not `/groups/{id}/invite-email`) because rate-limit labels match
+  prefixes: `/api/bananasplit/invite-email/` gets 10 a minute per IP, placed before `/api/`. The
+  mail is English (the recipient's language is unknown), HTML-escaped, with a plain-text part.
+  `/invite/<key>?email=` is only a prefill: sign-in and register read the address from `next`
+  (`emailFromNext`, invite links only) and the person can change it; the verification mail cannot
+  carry `next`, so `rememberNext` keeps the whole path, query included, on the device.
 - Account routes (bananasplit#17, `hooks/account.pb.js`, logic in `hooks/lib/account.js`), any
   signed-in user, a wrong password is 400 `password: wrongPassword`, per-IP limit of 10 a minute
   (migration `1797000000_account.js`, which also nulls the users delete rule). Contract and the

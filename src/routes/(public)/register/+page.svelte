@@ -13,14 +13,25 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { rememberNext, safeNext, signInUrl, verifyEmailUrl } from '#lib/navigation.js';
+	import {
+		emailFromNext,
+		rememberNext,
+		safeNext,
+		signInUrl,
+		verifyEmailUrl
+	} from '#lib/navigation.js';
 	import { Cooldown } from '#lib/cooldown.svelte.js';
 	import { PASSWORD } from '#lib/rules.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 
 	const next = $derived(page.url.searchParams.get('next'));
 
-	let values = $state({ name: '', email: '', password: '', passwordConfirm: '' });
+	let values = $state({
+		name: '',
+		email: emailFromNext(page.url.searchParams.get('next')),
+		password: '',
+		passwordConfirm: ''
+	});
 	let errors = $state<Record<string, string>>({});
 	let submitting = $state(false);
 

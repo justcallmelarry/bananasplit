@@ -2,7 +2,7 @@
 import type PocketBase from 'pocketbase';
 import type { RecordModel } from 'pocketbase';
 import { addGuest, createExpense, createGroup, tinyPng, type TestUser } from './fixtures.js';
-import { adminClient, client, createUser } from './harness.js';
+import { adminClient, client, createUser, sql } from './harness.js';
 
 /**
  * The cast of the permission matrix. Relative to the group "Alpha" they are: its `owner`, a plain
@@ -48,6 +48,7 @@ export type World = {
 	attachedDoc: RecordModel;
 	tombstone: RecordModel;
 	rateCache: RecordModel;
+	inviteMail: RecordModel;
 	prefs: Partial<Record<Linked, RecordModel>>;
 };
 
@@ -134,6 +135,19 @@ export async function buildWorld(
 		.collection('rate_cache')
 		.create({ key: `perm-${group.id}`, body: '[]', fetched_at: Date.now() });
 
+	const inviteMail = await admin.collection('invite_mails').create({
+		group: group.id,
+		user: asUser(ownerWho).id,
+		email_hash: `perm-${group.id}`
+	});
+
+	// Old enough not to count against the owner's daily limit on invitation mails.
+	sql(
+		'UPDATE invite_mails SET created = ? WHERE id = ?',
+		'2020-01-01 00:00:00.000Z',
+		inviteMail.id
+	);
+
 	const prefs: Partial<Record<Linked, RecordModel>> = {};
 	await Promise.all(
 		(['owner', 'member', 'former', 'unverified'] as const).map(async (role) => {
@@ -165,6 +179,7 @@ export async function buildWorld(
 		attachedDoc,
 		tombstone,
 		rateCache,
+		inviteMail,
 		prefs
 	};
 }

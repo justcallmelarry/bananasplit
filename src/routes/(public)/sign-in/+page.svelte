@@ -14,7 +14,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { rememberNext, safeNext, urlWith, verifyEmailUrl } from '#lib/navigation.js';
+	import {
+		emailFromNext,
+		rememberNext,
+		safeNext,
+		urlWith,
+		verifyEmailUrl
+	} from '#lib/navigation.js';
 	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { deletionDay } from '#lib/groups/deletion.js';
@@ -27,7 +33,7 @@
 
 	const next = $derived(page.url.searchParams.get('next'));
 
-	let values = $state({ email: '', password: '' });
+	let values = $state({ email: emailFromNext(page.url.searchParams.get('next')), password: '' });
 	let errors = $state<Record<string, string>>({});
 	let formError = $state('');
 	let submitting = $state(false);

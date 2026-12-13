@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	emailFromNext,
 	rememberNext,
 	safeNext,
 	signInUrl,
@@ -92,5 +93,28 @@ describe('rememberNext and takeNext', () => {
 		rememberNext('https://evil.test', s);
 		rememberNext(null, s);
 		expect(takeNext(s)).toBeNull();
+	});
+});
+
+describe('emailFromNext', () => {
+	it('reads the address a mailed invitation carries', () => {
+		expect(emailFromNext('/invite/abc123?email=ada%40example.com')).toBe('ada@example.com');
+		expect(emailFromNext('/invite/abc123?email=ada+lovelace%40example.com')).toBe('');
+	});
+
+	it('survives the round trip through sign-in and register links', () => {
+		const next = '/invite/abc123?email=ada%40example.com';
+		const link = urlWith('/register', { next });
+		const parsed = new URL(link, 'http://x.test').searchParams.get('next');
+		expect(emailFromNext(parsed)).toBe('ada@example.com');
+	});
+
+	it('is empty without an address, for other pages and for unsafe or malformed values', () => {
+		expect(emailFromNext(null)).toBe('');
+		expect(emailFromNext('/invite/abc123')).toBe('');
+		expect(emailFromNext('/groups?email=ada%40example.com')).toBe('');
+		expect(emailFromNext('//evil.test/invite/x?email=a%40b.co')).toBe('');
+		expect(emailFromNext('/invite/abc?email=not-an-address')).toBe('');
+		expect(emailFromNext('/invite/abc?email=a%40b.co%0D%0ABcc%3Ax%40y.z')).toBe('');
 	});
 });

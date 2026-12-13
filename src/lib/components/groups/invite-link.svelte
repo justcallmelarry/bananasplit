@@ -3,12 +3,17 @@
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { Check, Copy, QrCode, RefreshCw, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import { regenerateInvite } from '#lib/api/groups.js';
+	import { regenerateInvite, sendInviteEmail } from '#lib/api/groups.js';
+	import { emailSchema } from '#lib/auth-schemas.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
+	import FormField from '#lib/components/app/form-field.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import { config } from '#lib/config.svelte.js';
+	import { inviteEmailErrorMessage } from '#lib/groups/invite-email.js';
 	import { inviteUrl } from '#lib/groups/group-list.js';
 	import { isNetworkError } from '#lib/pb-errors.js';
 	import QrCodeDialog from './qr-code-dialog.svelte';
@@ -39,6 +44,33 @@
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	let qrOpen = $state(false);
 	let renewOpen = $state(false);
+	let address = $state('');
+	let addressError = $state('');
+	let sending = $state(false);
+
+	async function sendMail(event: SubmitEvent) {
+		event.preventDefault();
+		const parsed = emailSchema.safeParse(address);
+		if (!parsed.success) {
+			addressError = m(
+				parsed.error.issues[0]?.message === 'emailRequired'
+					? 'InviteLink.email.required'
+					: 'InviteLink.email.invalid'
+			);
+			return;
+		}
+		addressError = '';
+		sending = true;
+		try {
+			await sendInviteEmail(groupId, parsed.data);
+			toast.success(m('InviteLink.email.sent', { email: parsed.data }));
+			address = '';
+		} catch (err) {
+			toast.error(inviteEmailErrorMessage(err));
+		} finally {
+			sending = false;
+		}
+	}
 
 	async function copy() {
 		if (!(await copyText(url))) {
@@ -114,6 +146,40 @@
 			{/if}
 		</div>
 	</div>
+	{#if config.current.enableInviteEmail}
+		<form class="mt-4 flex flex-col gap-2 border-t pt-4" novalidate onsubmit={sendMail}>
+			<OnlineOnly reason={m('InviteLink.email.offline')} note>
+				{#snippet children({ disabled })}
+					<FormField
+						id="invite-email"
+						label={m('InviteLink.email.label')}
+						description={m('InviteLink.email.help')}
+						error={addressError}
+					>
+						{#snippet children({ id, invalid, describedBy })}
+							<div class="flex gap-2">
+								<Input
+									{id}
+									type="email"
+									bind:value={address}
+									autocomplete="off"
+									inputmode="email"
+									placeholder={m('InviteLink.email.placeholder')}
+									aria-invalid={invalid}
+									aria-describedby={describedBy}
+									{disabled}
+								/>
+								<Button type="submit" variant="outline" disabled={disabled || sending}>
+									{#if sending}<Spinner />{/if}
+									{m('InviteLink.email.send')}
+								</Button>
+							</div>
+						{/snippet}
+					</FormField>
+				{/snippet}
+			</OnlineOnly>
+		</form>
+	{/if}
 </SectionCard>
 
 <QrCodeDialog bind:open={qrOpen} {url} {groupName} />

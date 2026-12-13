@@ -133,3 +133,12 @@ export async function unarchiveGroup(groupId: string): Promise<void> {
 		method: 'DELETE'
 	});
 }
+
+/** Mails the group's invite link to an address (any member). Answers the same whoever the address is. */
+export async function sendInviteEmail(groupId: string, email: string): Promise<void> {
+	await pb.send(`/api/bananasplit/invite-email/${encodeURIComponent(groupId)}`, {
+		method: 'POST',
+		body: { email },
+		requestKey: null
+	});
+}

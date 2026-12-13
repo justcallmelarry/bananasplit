@@ -757,7 +757,27 @@
 		"renewConfirm": "Create new link",
 		"renewed": "New invite link created",
 		"renewNetwork": "You're offline. Creating a new link needs a connection.",
-		"renewFailed": "Couldn't create a new link. Try again."
+		"renewFailed": "Couldn't create a new link. Try again.",
+		"email": {
+			"label": "Invite by email",
+			"help": "We email them this link. They sign in or create an account first, then join the group.",
+			"placeholder": "name@example.com",
+			"send": "Send invitation",
+			"offline": "Sending an invitation needs a connection.",
+			"required": "Enter an email address.",
+			"invalid": "Enter a valid email address, like name@example.com.",
+			"sent": "Invitation sent to {email}",
+			"errors": {
+				"offline": "You're offline. Sending an invitation needs a connection.",
+				"dailyLimit": "You have sent a lot of invitations today. Try again tomorrow.",
+				"rateLimited": "Too many requests. Wait a minute and try again.",
+				"sendFailed": "The mail server did not accept the invitation. Try again later.",
+				"off": "Invitations by email are turned off.",
+				"notFound": "This group no longer exists.",
+				"deleting": "This group is scheduled for deletion, so it can't invite anyone.",
+				"failed": "Couldn't send the invitation. Try again."
+			}
+		}
 	},
 	"ApiAccess": {
 		"title": "API access",

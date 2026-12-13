@@ -17,6 +17,7 @@ const SERVER = {
 	enableCategoryExtract: true,
 	enableGroupDeletion: true,
 	groupDeletionGraceDays: 14,
+	enableInviteEmail: true,
 	defaultCurrencyCode: 'EUR'
 };
 

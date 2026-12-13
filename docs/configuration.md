@@ -28,15 +28,15 @@ or from `compose.yml`.
 Sign-up needs working email: an account must verify its address before it can see anything (see
 [deployment](deployment.md#email)).
 
-| Variable              | Default       | Effect                                                                                 |
-| --------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| `SMTP_HOST`           | none          | Turns SMTP on with this host. Without it, mail goes to the local `sendmail` and fails. |
-| `SMTP_PORT`           | `587`         | Port. A non-numeric or non-positive value stops the start.                             |
-| `SMTP_USERNAME`       | empty         | SMTP user.                                                                             |
-| `SMTP_PASSWORD`       | empty         | SMTP password.                                                                         |
-| `SMTP_TLS`            | `false`       | `true` (or `1`) for implicit TLS, usually port 465. Otherwise STARTTLS is negotiated.  |
-| `MAIL_SENDER_ADDRESS` | stored value  | The From address.                                                                      |
-| `MAIL_SENDER_NAME`    | `bananasplit` | The From name.                                                                         |
+| Variable              | Default       | Effect                                                                                                                         |
+| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `SMTP_HOST`           | none          | Turns SMTP on with this host (it also turns on invitations by email). Without it, mail goes to the local `sendmail` and fails. |
+| `SMTP_PORT`           | `587`         | Port. A non-numeric or non-positive value stops the start.                                                                     |
+| `SMTP_USERNAME`       | empty         | SMTP user.                                                                                                                     |
+| `SMTP_PASSWORD`       | empty         | SMTP password.                                                                                                                 |
+| `SMTP_TLS`            | `false`       | `true` (or `1`) for implicit TLS, usually port 465. Otherwise STARTTLS is negotiated.                                          |
+| `MAIL_SENDER_ADDRESS` | stored value  | The From address.                                                                                                              |
+| `MAIL_SENDER_NAME`    | `bananasplit` | The From name.                                                                                                                 |
 
 ## Accounts and sessions
 

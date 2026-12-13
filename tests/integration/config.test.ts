@@ -13,6 +13,7 @@ const DEFAULTS = {
 	enableCategoryExtract: false,
 	enableGroupDeletion: false,
 	groupDeletionGraceDays: 30,
+	enableInviteEmail: true,
 	defaultCurrencyCode: 'USD'
 };
 
@@ -47,6 +48,7 @@ describe('GET /api/bananasplit/config', () => {
 				enableCategoryExtract: false,
 				enableGroupDeletion: true,
 				groupDeletionGraceDays: 30,
+				enableInviteEmail: true,
 				defaultCurrencyCode: 'EUR'
 			});
 		});

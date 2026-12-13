@@ -731,6 +731,28 @@ linked to an account; renaming one is allowed).
 Owner only: 403 for another member, 404 for a stranger. Gives the group a new `invite_key`;
 the previous invite link answers 404 from then on. Responds `{ "inviteKey": "…" }`.
 
+### `POST /api/bananasplit/invite-email/{groupId}` (bananasplit#114)
+
+Mails the group's invite link to an address. Any verified member; a stranger gets 404, a group
+scheduled for deletion 423, and the route answers 403 when the server has no SMTP set up (the
+`enableInviteEmail` flag of `GET /api/bananasplit/config` says so).
+
+```json
+{ "email": "friend@example.com" }
+```
+
+Answers **204** whoever the address is: nothing in the answer says whether it has an account. No
+mail goes out, silently, when the address already belongs to a member of the group, or already got a
+mail for this group in the last day (case ignored). Other answers: 400 `email: emailInvalid`, 429
+`limit: dailyLimit` after 20 mails by the same user in a day, 502 `mail: sendFailed` when the mail
+server refuses.
+
+The mail carries the existing invite link plus the address, `{APP_URL}/invite/<key>?email=<address>`.
+It adds no token: whoever opens it signs in or registers (the address is prefilled, and can be
+changed) and joins through the normal invite route. The path puts the group id after
+`/api/bananasplit/invite-email/` so the per-IP rate limit (10 a minute) can match that prefix. Only
+a hash of the address is kept, for a day or two, to enforce the limits.
+
 ## Members (bananasplit#27)
 
 `hooks/members.pb.js` with the logic in `hooks/lib/members.js`. Verified accounts; the caller must

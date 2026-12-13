@@ -43,6 +43,7 @@ import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from '
  *   activities           owner, member              nobody                 nobody          nobody
  *   tombstones           nobody (superuser only)    nobody                 nobody          nobody
  *   rate_cache           nobody (superuser only)    nobody                 nobody          nobody
+ *   invite_mails         nobody (superuser only)    nobody                 nobody          nobody
  *   expense_documents    owner, member              owner, member          nobody          owner, member
  *                                                   (unattached only)                      (unattached only)
  *   user_group_prefs     their own row, while       own row, own groups    own row         own row
@@ -141,6 +142,11 @@ const READS: ReadSpec[] = [
 	{
 		name: 'rate_cache',
 		universe: () => [A.rateCache.id, B.rateCache.id],
+		visible: () => []
+	},
+	{
+		name: 'invite_mails',
+		universe: () => [A.inviteMail.id, B.inviteMail.id],
 		visible: () => []
 	},
 	{
@@ -486,6 +492,32 @@ const WRITES: WriteCase[] = [
 		allow: NOBODY,
 		target: (_, w) => ({ collection: 'rate_cache', id: w.rateCache.id }),
 		run: (who, w) => col(who, 'rate_cache').delete(w.rateCache.id)
+	},
+
+	{
+		collection: 'invite_mails',
+		op: 'create',
+		allow: NOBODY,
+		run: (who, w) =>
+			col(who, 'invite_mails').create({
+				group: w.group.id,
+				user: w.group.owner,
+				email_hash: 'x'.repeat(64)
+			})
+	},
+	{
+		collection: 'invite_mails',
+		op: 'update',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'invite_mails', id: w.inviteMail.id }),
+		run: (who, w) => col(who, 'invite_mails').update(w.inviteMail.id, { email_hash: 'y' })
+	},
+	{
+		collection: 'invite_mails',
+		op: 'delete',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'invite_mails', id: w.inviteMail.id }),
+		run: (who, w) => col(who, 'invite_mails').delete(w.inviteMail.id)
 	},
 
 	{
@@ -1044,6 +1076,16 @@ const ROUTES: RouteCase[] = [
 		route: 'POST /api/bananasplit/groups/{groupId}/restore',
 		call: (who, w) => send(who, `${base(w)}/restore`, 'POST'),
 		expect: GROUP_OWNER,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'POST /api/bananasplit/invite-email/{groupId}',
+		call: (who, w) =>
+			send(who, `/api/bananasplit/invite-email/${w.group.id}`, 'POST', {
+				email: 'matrix-invitee@example.com'
+			}),
+		expect: GROUP_MEMBERS,
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true
 	},

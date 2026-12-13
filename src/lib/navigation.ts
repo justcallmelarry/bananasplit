@@ -58,3 +58,16 @@ export function takeNext(storage: Storage = localStorage): string | null {
 	storage.removeItem(PENDING_NEXT_KEY);
 	return next && safeNext(next, '') !== '' ? next : null;
 }
+
+/**
+ * The address a mailed invitation carries (`/invite/<key>?email=<address>`), taken from `next`
+ * to prefill sign-in and registration. Only a prefill: empty for anything that is not an invite
+ * link or not an address, and the person can change it.
+ */
+export function emailFromNext(next: string | null | undefined): string {
+	if (!next || safeNext(next, '') === '') return '';
+	const url = new URL(next, PROBE_ORIGIN);
+	if (!url.pathname.startsWith('/invite/')) return '';
+	const email = (url.searchParams.get('email') ?? '').trim();
+	return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
+}
