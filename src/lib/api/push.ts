@@ -25,3 +25,10 @@ export const unregisterPush = (endpoint: string) =>
 		body: { endpoint },
 		requestKey: null
 	});
+
+export const sendTestPush = (endpoint: string, delayed: boolean) =>
+	pb.send('/api/bananasplit/push/test', {
+		method: 'POST',
+		body: { endpoint, delayed },
+		requestKey: null
+	});

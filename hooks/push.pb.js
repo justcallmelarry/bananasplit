@@ -48,6 +48,26 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
+// Body { endpoint, delayed }. A test notification to the caller's subscription for `endpoint`, now
+// or 30 seconds later. 204 sent, 202 queued, 403 push off, 404 not the caller's endpoint, 502 the
+// helper failed.
+routerAdd(
+	'POST',
+	'/api/bananasplit/push/test',
+	(e) => {
+		const { jsonBody, requireVerified } = require(`${__hooks}/lib/http.js`);
+		const push = require(`${__hooks}/lib/push.js`);
+		requireVerified(e);
+		const config = push.pushConfig();
+		if (!config) throw new ForbiddenError('Push notifications are not enabled.');
+		const body = jsonBody(e);
+		const delayed = body.delayed === true;
+		push.sendTest(e.app, config, e.auth, body.endpoint, delayed);
+		return delayed ? e.json(202, {}) : e.noContent(204);
+	},
+	$apis.requireAuth('users')
+);
+
 // Every change that matters is logged as an activity, inside the route's transaction; this fires
 // once it has committed.
 onRecordAfterCreateSuccess((e) => {

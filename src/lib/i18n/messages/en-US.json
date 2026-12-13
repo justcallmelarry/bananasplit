@@ -1675,7 +1675,10 @@
 		"updated": "{actor} edited {title}, {amount}",
 		"updatedOwe": "{actor} edited {title}, {amount} (you owe {share})",
 		"deleted": "{actor} deleted {title}",
-		"joined": "{actor} joined the group"
+		"joined": "{actor} joined the group",
+		"testTitle": "Test notification",
+		"test": "Notifications work on this device.",
+		"testDelayed": "Sent {seconds} seconds after you asked. Notifications work on this device."
 	},
 	"PushSettings": {
 		"title": "Notifications",
@@ -1685,7 +1688,13 @@
 		"unsupportedIos": "On an iPhone or iPad, add Bananasplit to your Home Screen first, then open it from there to turn notifications on.",
 		"denied": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",
 		"failed": "Could not change notifications. Try again.",
-		"offline": "Connect to the internet to change notifications."
+		"offline": "Connect to the internet to change notifications.",
+		"test": "Send a test notification",
+		"testDelayed": "Send one in 30 seconds",
+		"testDelayedHint": "Close the app or lock the screen after asking, to check that notifications arrive then too.",
+		"testSent": "Test notification sent.",
+		"testQueued": "A test notification is on its way in 30 seconds.",
+		"testFailed": "Could not send the test notification. Try again."
 	},
 	"GroupMute": {
 		"title": "Notifications",

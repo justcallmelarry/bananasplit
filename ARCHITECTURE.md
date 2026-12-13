@@ -1532,7 +1532,10 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     recipient's language, so the batch is flat): `POST /send` with `x-push-secret`, body
     `{ messages: [{ subscription: { endpoint, keys: { p256dh, auth } }, payload }] }` (1 to 500),
     answer `{ results: [{ status }] }` in the same order, `status` being `ok`, `gone` (the push
-    service said 404 or 410) or `failed`. 401 for a wrong secret. Endpoints must be public https
+    service said 404 or 410) or `failed`. 401 for a wrong secret. An optional `delay` (1 to 60
+    seconds) answers 202 `{ queued }` at once and sends later without reporting back (a restart in
+    between loses it; at most 1000 messages wait, then 503): the JSVM has no background tasks and a
+    browser timer stops once the app is in the background, so the helper does the waiting. Endpoints must be public https
     hosts (no IP literal, no dotless host), so the helper cannot be aimed at its own network.
   - **Subscriptions**: `push_subscriptions` (migration `1798100000_push.js`: `user` cascade,
     unique `endpoint`, `p256dh`, `auth`, `label`; no collection rule opens it). Deviation from the
@@ -1541,6 +1544,10 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     `GET /api/bananasplit/push/subscriptions` (own endpoints), `POST .../push/subscribe`
     (a `PushSubscription` as JSON plus `label`; 403 when push is off), `POST .../push/unsubscribe`
     `{ endpoint }`. Sign-out (`/sign-out`) unsubscribes the browser first when push is on.
+    `POST .../push/test` `{ endpoint, delayed }` (bananasplit#139) sends a `Push.test*` notification
+    to the caller's own subscription, now or through the helper's `delay` 30 seconds later, so
+    someone can check delivery with the app closed; own per-IP limit of 6 a minute (migration
+    `1798400000_push_test_rate_limit.js`).
   - **When**: `onRecordAfterCreateSuccess` on `activities`. Every change that matters is logged as an
     activity inside its transaction and PocketBase fires the hook after the commit, so there is one
     choke point (expense routes, keyed creates, import, recurring). It notifies for
@@ -1560,7 +1567,8 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     payload is `{ title (the group), body, url, tag, lang }`; `parsePush` and `showTarget`
     (`#lib/pwa/sw-core.ts`) turn it into a notification and open `url`, never leaving the origin.
   - **UI**: Account has a Notifications switch for this browser (`PushSection`; asks permission on
-    that click only, so a refusal is never cached by an automatic prompt). Group settings has the
+    that click only, so a refusal is never cached by an automatic prompt); once on, it offers
+    "Send a test notification" and "Send one in 30 seconds". Group settings has the
     per-group switch (`MuteGroupSection`, `user_group_prefs.muted`, online only). iOS delivers push
     only to a PWA added to the Home Screen (16.4 and later); elsewhere `PushManager` is missing and
     the section says so.

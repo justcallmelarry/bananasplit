@@ -1037,6 +1037,20 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER
 	},
 	{
+		// Nobody in the matrix has registered this endpoint, so a verified caller gets the 404.
+		route: 'POST /api/bananasplit/push/test',
+		call: (who) =>
+			send(who, '/api/bananasplit/push/test', 'POST', {
+				endpoint: 'https://push.example.test/matrix-unknown'
+			}),
+		expect: {
+			...(Object.fromEntries(ACTORS.map((actor) => [actor, 404])) as Record<Actor, Expectation>),
+			unverified: 403,
+			anonymous: 401
+		},
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
 		route: 'POST /api/bananasplit/ai/receipt',
 		// The feature is off on this server, so every signed-in caller is refused alike; who may use
 		// it when it is on (members, an unattached picture, a writable group) is in receipt.test.ts.

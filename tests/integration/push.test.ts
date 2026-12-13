@@ -63,7 +63,7 @@ describe('with the helper not configured', () => {
 
 describe('with the helper configured', () => {
 	let stub: Server;
-	const received: { secret: string | undefined; messages: Message[] }[] = [];
+	const received: { secret: string | undefined; messages: Message[]; delay?: number }[] = [];
 	let answer: (messages: Message[]) => { status: number; results?: { status: Status }[] };
 	const everythingOk = (messages: Message[]) => ({
 		status: 200,
@@ -75,10 +75,16 @@ describe('with the helper configured', () => {
 			const chunks: Buffer[] = [];
 			request.on('data', (chunk) => chunks.push(chunk));
 			request.on('end', () => {
-				const { messages } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+				const { messages, delay } = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
 					messages: Message[];
+					delay?: number;
 				};
-				received.push({ secret: request.headers['x-push-secret'] as string, messages });
+				received.push({ secret: request.headers['x-push-secret'] as string, messages, delay });
+				if (delay) {
+					response.writeHead(202, { 'content-type': 'application/json' });
+					response.end(JSON.stringify({ queued: messages.length }));
+					return;
+				}
 				const { status, results } = answer(messages);
 				response.writeHead(status, { 'content-type': 'application/json' });
 				response.end(JSON.stringify({ results }));
@@ -396,6 +402,61 @@ describe('with the helper configured', () => {
 			const expense = await (await adminClient()).collection('expenses').getOne(created.id);
 			expect(expense.title).toBe('Pizza');
 			expect(await endpointsOf(w.bob)).toHaveLength(2);
+		});
+	});
+
+	describe('test notifications', () => {
+		const sendTest = (user: TestUser, endpoint: string, delayed?: boolean) =>
+			user.pb.send('/api/bananasplit/push/test', {
+				method: 'POST',
+				body: { endpoint, delayed }
+			});
+
+		it('sends one to the caller’s own browser now, or asks the helper to wait 30 seconds', async () => {
+			const ann = await createUser(undefined, { name: 'Ann' });
+			const endpoint = endpointOf(`test-${ann.user.id}`);
+			await subscribe(ann, endpoint);
+
+			await sendTest(ann, endpoint);
+			await sendTest(ann, endpoint, true);
+
+			expect(received.map((call) => call.delay)).toEqual([undefined, 30]);
+			expect(sentTo()).toEqual([endpoint, endpoint]);
+			const [now, later] = received.map((call) => call.messages[0].payload);
+			expect(now).toMatchObject({
+				title: 'Test notification',
+				body: 'Notifications work on this device.',
+				url: '/account'
+			});
+			expect(later.body).toBe(
+				'Sent 30 seconds after you asked. Notifications work on this device.'
+			);
+			expect(now.tag).not.toBe(later.tag);
+		});
+
+		it('refuses an endpoint the caller has not registered, even someone else’s', async () => {
+			const ann = await createUser();
+			const ben = await createUser();
+			const bens = endpointOf(`test-${ben.user.id}`);
+			await subscribe(ben, bens);
+
+			expect(await fails(sendTest(ann, bens))).toBe(404);
+			expect(await fails(sendTest(ann, endpointOf('nobody')))).toBe(404);
+			expect(received).toHaveLength(0);
+		});
+
+		it('says so when the helper fails, and drops a subscription it reports gone', async () => {
+			const ann = await createUser();
+			const endpoint = endpointOf(`test-gone-${ann.user.id}`);
+			await subscribe(ann, endpoint);
+
+			answer = () => ({ status: 500 });
+			expect(await fails(sendTest(ann, endpoint))).toBe(502);
+			expect(await endpointsOf(ann)).toEqual([endpoint]);
+
+			answer = (messages) => ({ status: 200, results: messages.map(() => ({ status: 'gone' })) });
+			await sendTest(ann, endpoint);
+			expect(await endpointsOf(ann)).toEqual([]);
 		});
 	});
 

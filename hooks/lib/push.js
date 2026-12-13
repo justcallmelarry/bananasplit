@@ -18,6 +18,8 @@ const BATCH_SIZE = 200;
 const MAX_PER_USER = 10;
 const MAX_ENDPOINT = 2048;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
+/** Seconds a delayed test notification waits; the helper holds it, so the request does not. */
+const TEST_DELAY = 30;
 
 /** The helper's address and secret, or null when push is off. */
 function pushConfig() {
@@ -115,7 +117,7 @@ function recipientsOf(app, group, actorId) {
 }
 
 /** Posts the batch to the helper; deletes the subscriptions it reports gone. Throws on transport trouble. */
-function deliver(app, config, entries) {
+function deliver(app, config, entries, delay) {
 	for (let start = 0; start < entries.length; start += BATCH_SIZE) {
 		const batch = entries.slice(start, start + BATCH_SIZE);
 		const response = $http.send({
@@ -129,10 +131,12 @@ function deliver(app, config, entries) {
 						keys: { p256dh: entry.record.getString('p256dh'), auth: entry.record.getString('auth') }
 					},
 					payload: entry.payload
-				}))
+				})),
+				...(delay ? { delay } : {})
 			}),
 			timeout: SEND_TIMEOUT
 		});
+		if (delay && response.statusCode === 202) continue;
 		const results = response.json && response.json.results;
 		if (response.statusCode !== 200 || !Array.isArray(results)) {
 			throw new Error(`the push helper answered ${response.statusCode}`);
@@ -192,6 +196,35 @@ function notifyActivity(app, activity) {
 		if (entries.length) deliver(app, config, entries);
 	} catch (err) {
 		app.logger().warn('push: could not send notifications', 'error', String(err));
+	}
+}
+
+/**
+ * A test notification to one of the caller's own subscriptions, now or after TEST_DELAY seconds
+ * (sent by the helper, so it arrives with the app closed). Throws 404 for an endpoint the caller
+ * has not registered and 502 when the helper did not take it.
+ */
+function sendTest(app, config, user, endpoint, delayed) {
+	const record = app.findAllRecords(
+		'push_subscriptions',
+		$dbx.hashExp({ user: user.id, endpoint: typeof endpoint === 'string' ? endpoint : '' })
+	)[0];
+	if (!record) throw new NotFoundError('This browser is not registered for notifications.');
+	const locale = user.getString('locale');
+	const payload = {
+		title: render(locale, 'Push.testTitle', {}),
+		body: delayed
+			? render(locale, 'Push.testDelayed', { seconds: TEST_DELAY })
+			: render(locale, 'Push.test', {}),
+		url: '/account',
+		tag: `test-${Date.now()}`,
+		lang: locale || FALLBACK_LOCALE
+	};
+	try {
+		deliver(app, config, [{ record, payload }], delayed ? TEST_DELAY : 0);
+	} catch (err) {
+		app.logger().warn('push: could not send a test notification', 'error', String(err));
+		throw new ApiError(502, 'The notification could not be sent.');
 	}
 }
 
@@ -268,6 +301,7 @@ module.exports = {
 	publicKey,
 	pushConfig,
 	requestedSubscription,
+	sendTest,
 	subscribe,
 	unsubscribe
 };

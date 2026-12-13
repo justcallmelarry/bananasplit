@@ -1,4 +1,4 @@
-import { listPushEndpoints, registerPush, unregisterPush } from '../api/push.js';
+import { listPushEndpoints, registerPush, sendTestPush, unregisterPush } from '../api/push.js';
 
 export type EnableOutcome = 'enabled' | 'denied' | 'unsupported';
 
@@ -71,6 +71,13 @@ export async function disablePush(): Promise<void> {
 	if (!subscription) return;
 	await unregisterPush(subscription.endpoint);
 	await subscription.unsubscribe();
+}
+
+/** A test notification to this browser, now or (sent by the server) 30 seconds later. */
+export async function testPush(delayed: boolean): Promise<void> {
+	const subscription = await browserSubscription();
+	if (!subscription) throw new Error('This browser has no push subscription.');
+	await sendTestPush(subscription.endpoint, delayed);
 }
 
 /**

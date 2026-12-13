@@ -4,17 +4,25 @@
 	import { toast } from 'svelte-sonner';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { config } from '#lib/config.svelte.js';
 	import { pwa } from '#lib/pwa/pwa.svelte.js';
-	import { disablePush, enablePush, pushEnabledHere, pushSupported } from '#lib/push/client.js';
+	import {
+		disablePush,
+		enablePush,
+		pushEnabledHere,
+		pushSupported,
+		testPush
+	} from '#lib/push/client.js';
 
 	let supported = $state(true);
 	let enabled = $state(false);
 	let ready = $state(false);
 	let busy = $state(false);
 	let denied = $state(false);
+	let testing = $state(false);
 
 	onMount(async () => {
 		supported = pushSupported();
@@ -48,6 +56,18 @@
 			busy = false;
 		}
 	}
+
+	async function test(delayed: boolean) {
+		testing = true;
+		try {
+			await testPush(delayed);
+			toast.success(m(delayed ? 'PushSettings.testQueued' : 'PushSettings.testSent'));
+		} catch {
+			toast.error(m('PushSettings.testFailed'));
+		} finally {
+			testing = false;
+		}
+	}
 </script>
 
 {#if config.current.pushPublicKey}
@@ -71,6 +91,29 @@
 							/>
 							<Label for="push-notifications">{m('PushSettings.label')}</Label>
 						</div>
+						{#if enabled}
+							<div class="mt-4 flex flex-wrap gap-2">
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={disabled || busy || testing}
+									onclick={() => test(false)}
+								>
+									{m('PushSettings.test')}
+								</Button>
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={disabled || busy || testing}
+									onclick={() => test(true)}
+								>
+									{m('PushSettings.testDelayed')}
+								</Button>
+							</div>
+							<p class="mt-2 text-sm text-muted-foreground">
+								{m('PushSettings.testDelayedHint')}
+							</p>
+						{/if}
 					{/snippet}
 				</OnlineOnly>
 				{#if denied}

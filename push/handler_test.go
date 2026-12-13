@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 )
@@ -133,6 +134,11 @@ type fixture struct {
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
+	return newFixtureWith(t, nil)
+}
+
+func newFixtureWith(t *testing.T, after func(time.Duration, func())) fixture {
+	t.Helper()
 	push := newStub(t)
 	private, public, err := webpush.GenerateVAPIDKeys()
 	if err != nil {
@@ -145,6 +151,7 @@ func newFixture(t *testing.T) fixture {
 		PrivateKey:            private,
 		Client:                push.Client(),
 		AllowPrivateEndpoints: true,
+		After:                 after,
 	})
 	return fixture{handler, push, public}
 }
@@ -353,6 +360,54 @@ func TestChecksTheShapeOfTheBatch(t *testing.T) {
 	}
 	if f.push.count() != 0 {
 		t.Error("something was sent")
+	}
+}
+
+func TestHoldsADelayedBatchUntilItsTimeComes(t *testing.T) {
+	var waited time.Duration
+	var later func()
+	f := newFixtureWith(t, func(d time.Duration, run func()) { waited, later = d, run })
+	device := newKeys(t)
+	body := map[string]any{"messages": []map[string]any{f.message("/later", device, "in a while")}, "delay": 30}
+
+	code, out := f.post(t, body, secret)
+	if code != http.StatusAccepted || string(out["queued"]) != "1" {
+		t.Fatalf("status %d, queued %s", code, out["queued"])
+	}
+	if waited != 30*time.Second || f.push.count() != 0 {
+		t.Fatalf("waited %v, sent %d", waited, f.push.count())
+	}
+	later()
+	if got := device.decrypt(t, f.push.last(t).body); got != "in a while" {
+		t.Errorf("payload %q", got)
+	}
+}
+
+func TestBoundsTheDelayAndWhatWaits(t *testing.T) {
+	var pending []func()
+	f := newFixtureWith(t, func(_ time.Duration, run func()) { pending = append(pending, run) })
+	one := []map[string]any{f.message("/x", newKeys(t), "x")}
+	for _, delay := range []int{-1, 61} {
+		if code, _ := f.post(t, map[string]any{"messages": one, "delay": delay}, secret); code != http.StatusBadRequest {
+			t.Errorf("delay %d: status %d, want 400", delay, code)
+		}
+	}
+
+	batch := make([]map[string]any, maxMessages)
+	for i := range batch {
+		batch[i] = one[0]
+	}
+	for range maxWaiting / maxMessages {
+		if code, _ := f.post(t, map[string]any{"messages": batch, "delay": 1}, secret); code != http.StatusAccepted {
+			t.Fatalf("status %d, want 202", code)
+		}
+	}
+	if code, _ := f.post(t, map[string]any{"messages": one, "delay": 1}, secret); code != http.StatusServiceUnavailable {
+		t.Errorf("over the cap: status %d, want 503", code)
+	}
+	pending[0]()
+	if code, _ := f.post(t, map[string]any{"messages": one, "delay": 1}, secret); code != http.StatusAccepted {
+		t.Errorf("after a batch went: status %d, want 202", code)
 	}
 }
 

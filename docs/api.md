@@ -793,6 +793,11 @@ an expense is created, edited or deleted, or someone joins, and are not part of 
 holds moves it to the caller, and an account keeps its ten newest subscriptions. A group can be
 muted per user with `muted` on `user_group_prefs`.
 
+`POST /api/bananasplit/push/test` `{ "endpoint": "…", "delayed": true }` sends a test notification
+to one of the caller's own subscriptions (bananasplit#139): 204 once sent, or with `delayed` 202
+once the helper has queued it for 30 seconds. 403 when push is not set up, 404 for an endpoint the
+caller has not registered, 502 when the helper did not take it. Limited to 6 a minute per IP.
+
 ## Members (bananasplit#27)
 
 `hooks/members.pb.js` with the logic in `hooks/lib/members.js`. Verified accounts; the caller must
