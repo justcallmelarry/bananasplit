@@ -1485,5 +1485,76 @@
 			"participantInUse": "This participant has expenses, so it cannot be removed.",
 			"participantLinked": "This participant is linked to an account, so it cannot be removed."
 		}
+	},
+	"Categories": {
+		"groups": {
+			"uncategorized": "Uncategorized",
+			"entertainment": "Entertainment",
+			"food-and-drink": "Food and Drink",
+			"home": "Home",
+			"life": "Life",
+			"transportation": "Transportation",
+			"utilities": "Utilities"
+		},
+		"names": {
+			"uncategorized": {
+				"general": "General",
+				"payment": "Payment"
+			},
+			"entertainment": {
+				"entertainment": "Entertainment",
+				"games": "Games",
+				"movies": "Movies",
+				"music": "Music",
+				"sports": "Sports"
+			},
+			"food-and-drink": {
+				"food-and-drink": "Food and Drink",
+				"dining-out": "Dining Out",
+				"groceries": "Groceries",
+				"liquor": "Liquor"
+			},
+			"home": {
+				"home": "Home",
+				"electronics": "Electronics",
+				"furniture": "Furniture",
+				"household-supplies": "Household Supplies",
+				"maintenance": "Maintenance",
+				"mortgage": "Mortgage",
+				"pets": "Pets",
+				"rent": "Rent",
+				"services": "Services"
+			},
+			"life": {
+				"childcare": "Childcare",
+				"clothing": "Clothing",
+				"education": "Education",
+				"gifts": "Gifts",
+				"insurance": "Insurance",
+				"medical-expenses": "Medical Expenses",
+				"taxes": "Taxes",
+				"donation": "Donation"
+			},
+			"transportation": {
+				"transportation": "Transportation",
+				"bicycle": "Bicycle",
+				"bus-train": "Bus/Train",
+				"car": "Car",
+				"gas-fuel": "Gas/Fuel",
+				"hotel": "Hotel",
+				"parking": "Parking",
+				"plane": "Plane",
+				"taxi": "Taxi"
+			},
+			"utilities": {
+				"utilities": "Utilities",
+				"cleaning": "Cleaning",
+				"electricity": "Electricity",
+				"heat-gas": "Heat/Gas",
+				"trash": "Trash",
+				"tv-phone-internet": "TV/Phone/Internet",
+				"water": "Water"
+			}
+		}
 	}
 }

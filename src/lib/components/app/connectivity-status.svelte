@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { categoryLabel } from '#lib/groups/category-names.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { CloudCheck, CloudOff } from '@lucide/svelte';
 	import { auth } from '#lib/auth.svelte.js';
@@ -27,7 +28,7 @@
 			currency: getCurrencyFromGroup(group),
 			money: prefs.moneyOptions,
 			participants: new Map(conflictStore!.participants.map((p) => [p.id, p.name])),
-			categories: new Map(repo.groups.categories.map((c) => [c.id, c.name]))
+			categories: new Map(repo.groups.categories.map((c) => [c.id, categoryLabel(c.key, c.name)]))
 		};
 	});
 

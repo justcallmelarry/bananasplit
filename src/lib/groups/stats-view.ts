@@ -1,15 +1,21 @@
 import type { CategoryRow, ExpenseRow } from '../db/types.js';
 import type { MonthlyCategorySpending } from '../monthly-spending.js';
 import { expenseRowToStats } from '../pb-mappers.js';
-import type { StatsCategory, StatsExpense } from '../totals.js';
+import { UNCATEGORIZED, type StatsCategory, type StatsExpense } from '../totals.js';
+import { categoryLabel, groupingLabel } from './category-names.js';
 
 export function toStatsExpenses(
 	expenses: readonly ExpenseRow[],
 	categories: readonly CategoryRow[]
 ): StatsExpense[] {
 	const byId = new Map<string, StatsCategory>(
-		categories.map(({ id, key, grouping, name }) => [id, { key, grouping, name }])
+		categories.map(({ id, key, grouping, name }) => [
+			id,
+			{ key, grouping, name: categoryLabel(key, name) }
+		])
 	);
+	// An expense without a category is counted as "General", which has no row to translate.
+	byId.set('', { ...UNCATEGORIZED, name: categoryLabel(UNCATEGORIZED.key, UNCATEGORIZED.name) });
 	return expenses.map((expense) => expenseRowToStats(expense, byId));
 }
 
@@ -61,7 +67,7 @@ export function stackMonthlySpending(
 	const namedKeys = new Set(named.map((category) => category.key));
 	const series: StackSeries[] = named.map((category, index) => ({
 		key: category.key,
-		name: category.name,
+		name: category.categoryKey === null ? groupingLabel(category.name) : category.name,
 		color: CHART_COLORS[index],
 		total: category.expenseAmount
 	}));

@@ -46,6 +46,7 @@
 		suggestCategory,
 		type HistoryExpense
 	} from '#lib/groups/category-suggestion.js';
+	import { categoryLabel, groupingLabel } from '#lib/groups/category-names.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
@@ -120,7 +121,10 @@
 		)
 	);
 	const categoryIndex = $derived(buildCategoryIndex(history));
-	const categoryName = $derived(categories.find((c) => c.id === draft.category)?.name);
+	const categoryName = $derived.by(() => {
+		const chosen = categories.find((c) => c.id === draft.category);
+		return chosen ? categoryLabel(chosen.key, chosen.name) : undefined;
+	});
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
 	const next = $derived(
@@ -305,9 +309,12 @@
 						<Select.Item value={NONE} label={m('ExpenseForm.noCategory')} />
 						{#each categoryGroups as [grouping, items] (grouping)}
 							<Select.Group>
-								<Select.GroupHeading>{grouping}</Select.GroupHeading>
+								<Select.GroupHeading>{groupingLabel(grouping)}</Select.GroupHeading>
 								{#each items as category (category.id)}
-									<Select.Item value={category.id} label={category.name} />
+									<Select.Item
+										value={category.id}
+										label={categoryLabel(category.key, category.name)}
+									/>
 								{/each}
 							</Select.Group>
 						{/each}

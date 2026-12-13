@@ -1573,6 +1573,13 @@ date helpers keep using the format locale.
   module-level constant, so a language change re-renders it. `mTry(`Scope.errors.${code}`)`
   returns `undefined` for a key built at run time that has no message (server error codes).
   Plurals, genders and ordinals are ICU in the message, never `n === 1 ?` in code.
+- **Category names** (bananasplit#93). The stored name of a category row is English and stays so in
+  exports and the API. In the app, `categoryLabel(key, stored)` and `groupingLabel(stored)`
+  (`#lib/groups/category-names.ts`) look up `Categories.names.<group>.<name>` and
+  `Categories.groups.<group>` (the slugs of the category `key`, `food-and-drink.dining-out`) and
+  fall back to the stored name, so a category added on a server later still shows. They are used
+  by the category select, the stats page (`toStatsExpenses`, `stackMonthlySpending`) and the
+  conflict dialog; `category-names.test.ts` requires a message for every seeded category.
 - **Which language.** A choice not yet saved to the account, else `users.locale`, else the
   device's choice (`localStorage` `bananasplit:locale`), else `navigator.languages` matched with
   `matchLocale`, else `en-US`. `setLocale` applies at once, stores it on the device and saves it
