@@ -17,9 +17,11 @@
 
 {#if shown}
 	<div class="mx-auto max-w-4xl px-4 py-4" data-testid="setup-notice">
-		<Alert>
+		<Alert
+			class="border-destructive bg-destructive px-5 py-5 text-destructive-foreground shadow-md has-[>svg]:gap-x-4 *:data-[slot=alert-description]:text-base *:data-[slot=alert-description]:text-destructive-foreground *:[svg]:size-8! *:[svg]:translate-y-0"
+		>
 			<TriangleAlert />
-			<AlertTitle>{m('SetupNotice.title')}</AlertTitle>
+			<AlertTitle class="text-xl font-bold">{m('SetupNotice.title')}</AlertTitle>
 			<AlertDescription>{m('SetupNotice.description')}</AlertDescription>
 		</Alert>
 	</div>
