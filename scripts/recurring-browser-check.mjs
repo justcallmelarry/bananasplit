@@ -118,6 +118,9 @@ try {
 
 	const group = `${base}/groups/${groupId}`;
 	const status = () => page.getByTestId('series-status').first().getAttribute('data-status');
+	// The toast comes before the list is fetched again, so wait for the row itself.
+	const statusBecomes = (value) =>
+		page.locator(`[data-testid="series-status"][data-status="${value}"]`).first().waitFor();
 	const menu = async (name) => {
 		await page
 			.getByRole('button', { name: /^Actions for / })
@@ -178,6 +181,7 @@ try {
 	await page.getByText('Rent is paused').waitFor();
 	await page.getByTestId('filter-paused').click();
 	await page.getByTestId('series-list').waitFor();
+	await statusBecomes('paused');
 	check('pause: the series is Paused', (await status()) === 'paused');
 	check('pause: no next date', (await page.getByTestId('series-next').count()) === 0);
 	check(
@@ -191,6 +195,7 @@ try {
 	await page.getByText('Rent is active again').waitFor();
 	await page.getByTestId('filter-active').click();
 	await page.getByTestId('series-list').waitFor();
+	await statusBecomes('active');
 	check(
 		'resume: Active again with a next date',
 		(await status()) === 'active' && (await page.getByTestId('series-next').count()) === 1
@@ -276,6 +281,7 @@ try {
 	await menu('Stop for good');
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Stop for good' }).click();
 	await page.getByText('Rent was stopped').waitFor();
+	await statusBecomes('ended');
 	check('stop: the series is Ended', (await status()) === 'ended');
 	check('stop: no next date', (await page.getByTestId('series-next').count()) === 0);
 	check(

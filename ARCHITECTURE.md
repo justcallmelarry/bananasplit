@@ -1563,6 +1563,10 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   creates a monthly expense through the Advanced section and drives the recurring list: status,
   next date, count badge and summary after pause / resume / stop without a reload, offline
   disabled actions, the occurrences filter and the edit page note.
+- `scripts/browser-docker.sh` runs these `test:browser-*` scripts in
+  `mcr.microsoft.com/playwright:v<installed playwright-core>-noble` (host network, repo mounted, the
+  host's `node_modules` and PocketBase binary) for machines whose Chromium cannot start; CI
+  installs Chromium with `--with-deps` instead.
 
 ## Internationalisation
 
