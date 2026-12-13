@@ -1785,11 +1785,12 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   the Dockerfile, `compose.e2e.yaml`, the Playwright, Svelte or Vite config, `package*.json` or
   `.pb-version`; `v*` tags; manual): `npm run e2e`, the Playwright suite against the production image
   through `compose.e2e.yaml` (the `cron` project still runs alone after `app` and `offline`, which
-  the Playwright config orders). A newer push to the same ref cancels a running one, tags never
-  are. The Chromium download is cached by Playwright version; `test-results/` is uploaded when it
-  fails. Locally the suite takes about 2.5 minutes with 4 workers; CI uses 2 and builds the image
-  first, so expect roughly twice that plus the build (not yet measured on a runner, check the first
-  runs and tune the worker count). A path-filtered workflow reports nothing for PRs that skip it,
+  the Playwright config orders). On a PR a newer push cancels the running job; on main and tags
+  a running job finishes and only the newest waiting push runs next (like `ci.yml`), since pushes
+  to main come minutes apart and cancelling meant main rarely got a finished run. The Chromium
+  download is cached by Playwright version; `test-results/` (with traces) is uploaded when it
+  fails. On a runner a job takes about 8 minutes: ~1 minute for the image, ~6.5 for the suite with
+  2 workers (bananasplit#97). A path-filtered workflow reports nothing for PRs that skip it,
   so it cannot be a required check as it is; if it should be, drop the filter and gate the steps
   instead.
 - `nightly.yml`: the split engine against the oracle at full volume (`SPLITS_ORACLE_RUNS=2000000`).
