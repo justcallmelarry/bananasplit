@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, scheduleDeletion, type TestUser } from './api.js';
 import { expect, test } from './fixtures.js';
+import { openGroup } from './pages.js';
 
 const card = (page: Page) => page.getByTestId('global-balance');
 const currencyRow = (page: Page, code: string) =>
@@ -43,6 +44,18 @@ test.describe('balance on each group of the list', () => {
 		await expect(balanceOf('Flat')).toContainText('5.00');
 		await expect(balanceOf('Flat')).toContainText('You owe');
 		await expect(balanceOf('Quiet')).toHaveText('Settled up');
+	});
+
+	test('is not repeated above the expenses of the group, where each row has its own', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await seed(owner, 'Trip', { symbol: '€', code: 'EUR' }, 3000);
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(page.getByRole('link', { name: /Shared/ })).toContainText('Your balance');
+		await expect(page.getByText('You are owed', { exact: true })).toHaveCount(0);
+		await expect(page.getByText("You're all settled up")).toHaveCount(0);
 	});
 });
 

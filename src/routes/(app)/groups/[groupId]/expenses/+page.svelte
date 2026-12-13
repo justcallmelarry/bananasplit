@@ -3,7 +3,6 @@
 	import { Repeat, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
-	import ActiveUserBalance from '#lib/components/expenses/active-user-balance.svelte';
 	import CreateFromReceiptButton from '#lib/components/expenses/create-from-receipt-button.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
@@ -19,7 +18,6 @@
 	const group = $derived(context.group);
 	const currency = $derived(group ? getCurrencyFromGroup(group) : null);
 	const active = $derived(context.activeParticipant);
-	const balance = $derived(active ? (store.balances[active.id]?.total ?? 0) : null);
 
 	const seriesId = $derived(page.url.searchParams.get('series'));
 	const series = $derived(seriesId ? store.series.find((s) => s.id === seriesId) : undefined);
@@ -89,8 +87,6 @@
 					</Button>
 				</div>
 			</div>
-		{:else if balance !== null && store.expenses.length > 0}
-			<ActiveUserBalance total={balance} {currency} />
 		{/if}
 		<ExpenseList
 			groupId={store.groupId}

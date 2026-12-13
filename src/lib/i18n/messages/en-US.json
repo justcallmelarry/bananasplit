@@ -4,9 +4,6 @@
 		"format": "Regional format",
 		"formatDescription": "How amounts, numbers and dates are written for you. It follows your account."
 	},
-	"ActiveUserBalance": {
-		"settled": "You're all settled up"
-	},
 	"ActivityPage": {
 		"empty": {
 			"title": "No activity yet",
