@@ -102,7 +102,9 @@
 
 	// Seeded once; later changes to the props do not reset what the user typed.
 	let draft = $state<ExpenseDraft>(untrack(() => initial));
-	let advancedOpen = $state(untrack(() => initial.recurrenceRule !== 'NONE'));
+	let advancedOpen = $state(
+		untrack(() => initial.recurrenceRule !== 'NONE' || initial.foreign.currency !== '')
+	);
 	let errors = $state<FieldErrors>({});
 	let submitFailed = $state(false);
 	let submitting = $state(false);
@@ -193,6 +195,8 @@
 		recurrence_rule: 'recurrenceRule'
 	};
 
+	const ADVANCED_FIELDS = /^(recurrenceRule|originalAmount|originalCurrency|conversionRate)/;
+
 	function showErrors(raw: FieldErrors) {
 		const next: FieldErrors = {};
 		for (const [path, key] of Object.entries(raw)) {
@@ -200,7 +204,7 @@
 			next[[FIELD_ALIASES[head] ?? head, ...rest].join('.')] ??= key;
 		}
 		errors = next;
-		if (Object.keys(next).some((path) => path.startsWith('recurrenceRule'))) advancedOpen = true;
+		if (Object.keys(next).some((path) => ADVANCED_FIELDS.test(path))) advancedOpen = true;
 		queueMicrotask(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 	}
 
@@ -289,8 +293,6 @@
 			{/snippet}
 		</FormField>
 	</div>
-
-	<ForeignCurrency bind:draft bind:rateSource {currency} {message} />
 
 	<div class="flex items-start gap-3">
 		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />
@@ -403,9 +405,14 @@
 			data-testid="advanced-trigger"
 		>
 			{m('ExpenseForm.advanced')}
-			{#if draft.recurrenceRule !== 'NONE' && !advancedOpen}
+			{#if (draft.recurrenceRule !== 'NONE' || draft.foreign.currency !== '') && !advancedOpen}
 				<span class="size-2 rounded-full bg-primary" data-testid="advanced-dot"></span>
-				<span class="sr-only">{m('ExpenseForm.recurrenceSet')}</span>
+				{#if draft.recurrenceRule !== 'NONE'}
+					<span class="sr-only">{m('ExpenseForm.recurrenceSet')}</span>
+				{/if}
+				{#if draft.foreign.currency !== ''}
+					<span class="sr-only">{m('ExpenseForm.foreignSet')}</span>
+				{/if}
 			{/if}
 			<ChevronDown
 				class="ms-auto size-4 text-muted-foreground transition-transform {advancedOpen
@@ -413,7 +420,8 @@
 					: ''}"
 			/>
 		</Collapsible.Trigger>
-		<Collapsible.Content class="flex flex-col gap-3 px-3 pb-3">
+		<Collapsible.Content class="flex flex-col gap-3 px-3 pt-2 pb-3">
+			<ForeignCurrency bind:draft bind:rateSource {currency} {message} />
 			<FormField
 				id="expense-recurrence"
 				label={m('ExpenseForm.recurrence')}

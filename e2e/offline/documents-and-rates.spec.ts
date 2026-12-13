@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
 import { picture } from '../images.js';
 import { openGroup, expenseLink, pendingMarks } from './actions.js';
+import { openAdvanced } from '../pages.js';
 import { expect, test } from './fixtures.js';
 
 const picker = (page: Page) => page.getByTestId('document-picker');
@@ -137,6 +138,7 @@ test.describe('exchange rates offline', () => {
 			});
 		});
 		await openCreate(page(), group);
+		await openAdvanced(page());
 		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'SEK');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
@@ -145,6 +147,7 @@ test.describe('exchange rates offline', () => {
 		await phone.goOffline();
 		await openCreate(page(), group);
 		await page().getByLabel('Title').fill('Ferry');
+		await openAdvanced(page());
 		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'SEK');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
@@ -155,6 +158,7 @@ test.describe('exchange rates offline', () => {
 
 		await openCreate(page(), group);
 		await page().getByLabel('Title').fill('Taxi');
+		await openAdvanced(page());
 		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'NOK');
 		await expect(page().getByTestId('rate-status')).toContainText('no rate is saved');
@@ -208,6 +212,7 @@ test.describe('a fresher rate for a typed one', () => {
 
 		await openCreate(phone.page, group);
 		await phone.page.getByLabel('Title').fill('Taxi');
+		await openAdvanced(phone.page);
 		await phone.page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(phone.page, 'NOK');
 		await phone.page.getByLabel('Exchange rate').fill('0.085');

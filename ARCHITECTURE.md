@@ -984,8 +984,9 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   and `id` is added on create. "Remember this split" is saved afterwards with
   `repo.groups.savePrefs` as `user_group_prefs.default_splitting`; the new-expense draft applies it
   to the participants that still exist.
-- Recurrence sits in a collapsed "Advanced" disclosure that opens for a recurring expense or a
-  recurrence error and shows a dot when set and collapsed. The "next expense on" line is
+- Recurrence and the other-currency block (`ForeignCurrency`) sit in a collapsed "Advanced"
+  disclosure that opens for a recurring or foreign expense or an error in those fields and shows a
+  dot when something is set and it is collapsed. The "next expense on" line is
   `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
   fields by `serverFieldErrors`. The documents section (#41, below) sits above Advanced; a marked slot remains for "Suggest category" (#42). Saving queues the change in the outbox, so it
@@ -1791,9 +1792,10 @@ date helpers keep using the format locale.
 - A **list of recurring expenses** with Active / Paused / Ended status (bananasplit#57, see "Recurring list"). Recurring
   activity (series created, changed, paused, resumed, ended, and every automatic occurrence) appears
   in the activity log.
-- In the new/edit expense form, **recurrence sits behind an "Advanced" disclosure**, collapsed by
-  default. It auto-expands when editing an expense that already recurs or when that section has a
-  validation error.
+- In the new/edit expense form, **recurrence and "spent in another currency" sit behind an
+  "Advanced" disclosure** (bananasplit#126), collapsed by default. It auto-expands when editing an
+  expense that already recurs or is in another currency, or when one of those fields has a
+  validation error, and shows a dot while something in it is set and it is collapsed.
 
 ## Design
 

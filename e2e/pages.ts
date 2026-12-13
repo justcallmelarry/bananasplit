@@ -37,3 +37,10 @@ export async function seriesAction(page: Page, title: string, action: string) {
 }
 
 export const seriesRows = (page: Page) => page.getByTestId('series-list').locator('li');
+
+/** Opens the expense form's Advanced section, where recurrence and another currency live. */
+export async function openAdvanced(page: Page) {
+	const trigger = page.getByTestId('advanced-trigger');
+	if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+}
