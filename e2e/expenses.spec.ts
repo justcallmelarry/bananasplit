@@ -78,6 +78,29 @@ test.describe('expenses', () => {
 		await expect(back).toHaveAttribute('href', `/groups/${group.id}/expenses`);
 	});
 
+	test('the group name links back to the group from the add and edit forms', async ({ as }) => {
+		const { owner, group, me } = await setup();
+		const expense = await createExpense(owner, group, {
+			title: 'Lunch',
+			amount: 900,
+			paidBy: me,
+			paidFor: [me]
+		});
+		const page = await as(owner);
+		const nameLink = page.getByRole('heading', { level: 1 }).getByRole('link', {
+			name: group.name
+		});
+		await openGroup(page, group);
+		await expect(nameLink).toHaveCount(0);
+
+		await page.getByRole('link', { name: 'Add expense' }).first().click();
+		await nameLink.click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+
+		await page.goto(`/groups/${group.id}/expenses/${expense.id}/edit`);
+		await expect(nameLink).toHaveAttribute('href', `/groups/${group.id}/expenses`);
+	});
+
 	test('the reimbursement checkbox sits between who paid and who it was for', async ({ as }) => {
 		const { owner, group } = await setup();
 		const page = await as(owner);

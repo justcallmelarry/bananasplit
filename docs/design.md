@@ -121,7 +121,7 @@ When you add a token, add its pairs to the script.
 
 | Component                                                     | Use                                                                                             |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `<PageHeader title description back actions>`                 | Top of every page                                                                               |
+| `<PageHeader title titleHref description back actions>`       | Top of every page; `titleHref` links the title (the group name on the expense form)             |
 | `<SectionCard title description actions>`                     | Titled blocks: settings sections, balances                                                      |
 | `<ListRow title subtitle href leading chips detail trailing>` | Expense, group and activity rows                                                                |
 | `<CategoryIcon icon>`                                         | Round category badge. 36px, 18px icon, stroke 1.75; `categoryIcon(key)` maps a category         |

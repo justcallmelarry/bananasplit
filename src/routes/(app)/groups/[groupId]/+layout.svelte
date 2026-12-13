@@ -20,7 +20,7 @@
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { buildActivityEntries, activitySentence } from '#lib/groups/activity-view.js';
 	import { rememberGroup } from '#lib/groups/last-group.js';
-	import { activeTab, isGroupRoot, shellState } from '#lib/groups/shell.js';
+	import { activeTab, isGroupRoot, shellState, tabPath } from '#lib/groups/shell.js';
 	import { liveNotices } from '#lib/live-notices.svelte.js';
 	import type { ActivityRow } from '#lib/db/types.js';
 	import { repo } from '#lib/repo/index.js';
@@ -116,6 +116,8 @@
 	const unarchivable = $derived(
 		group !== undefined && group.owner === auth.user?.id && context.archived && !context.readOnly
 	);
+	// Pages inside a tab, like the expense form, link the group name back to the group.
+	const root = $derived(isGroupRoot(page.url.pathname, groupId));
 	const creating = $derived(page.url.pathname.endsWith('/expenses/create'));
 	const unlinked = $derived(store.participants.filter((p) => p.user === ''));
 	const needsParticipant = $derived(
@@ -133,8 +135,9 @@
 {#if state === 'ready' && group}
 	<PageHeader
 		title={group.name}
+		titleHref={root ? undefined : tabPath(groupId, 'expenses')}
 		description={subtitle}
-		back={isGroupRoot(page.url.pathname, groupId) ? '/groups' : undefined}
+		back={root ? '/groups' : undefined}
 	/>
 
 	{#if deletionDate}
