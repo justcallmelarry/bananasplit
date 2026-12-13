@@ -983,6 +983,11 @@
 		"lastActive": "Last active {ago}",
 		"noActivity": "No recent activity"
 	},
+	"LocaleDialog": {
+		"title": "Language",
+		"description": "The language of the app. Dates, numbers and currency follow your regional format instead.",
+		"done": "Done"
+	},
 	"Navbar": {
 		"groups": "Groups",
 		"userMenu": "User menu",

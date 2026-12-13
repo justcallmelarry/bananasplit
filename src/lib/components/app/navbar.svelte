@@ -11,7 +11,7 @@
 	import ConfirmDialog from './confirm-dialog.svelte';
 	import FormatDialog from './format-dialog.svelte';
 	import LightSwitch from './light-switch.svelte';
-	import LocaleSwitcher from './locale-switcher.svelte';
+	import LocaleDialog from './locale-dialog.svelte';
 	import Logo from './logo.svelte';
 
 	/** `status` is where the connectivity/sync indicator goes (bananasplit#56). */
@@ -19,6 +19,7 @@
 
 	let confirmSignOut = $state(false);
 	let formatOpen = $state(false);
+	let localeOpen = $state(false);
 
 	// Signing out deletes the device's copy, so unsynced changes need an explicit decision.
 	function signOut() {
@@ -42,13 +43,18 @@
 		<Button variant="ghost" href="/groups" class="sm:ms-2">{m('Navbar.groups')}</Button>
 		<div class="ms-auto flex items-center gap-1">
 			{@render status?.()}
-			<div class="hidden sm:block"><LocaleSwitcher compact /></div>
 			<LightSwitch />
 			{#if auth.user}
 				<DropdownMenu.DropdownMenu>
 					<DropdownMenu.DropdownMenuTrigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="icon" aria-label={m('Navbar.userMenu')}>
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label={m('Navbar.userMenu')}
+								data-testid="user-menu"
+							>
 								<span class="text-sm font-semibold">{initials}</span>
 							</Button>
 						{/snippet}
@@ -65,7 +71,10 @@
 							<UserIcon />
 							{m('Navbar.account')}
 						</DropdownMenu.DropdownMenuItem>
-						<DropdownMenu.DropdownMenuItem class="sm:hidden" onSelect={() => goto('/account')}>
+						<DropdownMenu.DropdownMenuItem
+							onSelect={() => (localeOpen = true)}
+							data-testid="language-menu-item"
+						>
 							<Languages />
 							{m('Navbar.language')}
 						</DropdownMenu.DropdownMenuItem>
@@ -100,6 +109,7 @@
 </header>
 
 <FormatDialog bind:open={formatOpen} />
+<LocaleDialog bind:open={localeOpen} />
 
 <ConfirmDialog
 	bind:open={confirmSignOut}

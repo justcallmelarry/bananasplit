@@ -44,3 +44,22 @@ export async function openAdvanced(page: Page) {
 	if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
 	await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 }
+
+/**
+ * Picks the interface language: through the user menu when signed in, from the header's switcher
+ * on the public pages.
+ */
+export async function chooseLanguage(page: Page, language: string) {
+	const menu = page.getByTestId('user-menu');
+	const signedIn = (await menu.count()) > 0;
+	if (signedIn) {
+		await menu.click();
+		await page.getByTestId('language-menu-item').click();
+	}
+	await page.getByTestId('locale-switcher').click();
+	await page.getByRole('option', { name: language }).click();
+	if (signedIn) {
+		await page.getByTestId('locale-dialog-done').click();
+		await expect(page.getByRole('dialog')).toBeHidden();
+	}
+}

@@ -1764,9 +1764,9 @@ date helpers keep using the format locale.
   `matchLocale`, else `en-US`. `setLocale` applies at once, stores it on the device and saves it
   to the account when signed in and online; otherwise it stays pending and goes with the next
   connection. `<html lang>` and `dir` follow (`ar`, `fa`, `he` are right-to-left).
-  `LocaleSwitcher` is in the navbar (from the `sm` breakpoint up; on a phone the user menu has a
-  Language entry that opens `/account`, because the signed-in navbar has no room for it at 360px),
-  the public header and `/account`.
+  `LocaleSwitcher` is in the public header and on `/account`; once signed in it is not in the top
+  bar but behind the user menu's Language entry, which opens a dialog with it (`LocaleDialog`,
+  bananasplit#120).
 - **Interface language and regional format** (bananasplit#69). Two settings, one rule: _words
   follow the interface language, values follow the regional format_.
   - Words and phrases are the interface language's: every message, plural and ordinal (ICU in the

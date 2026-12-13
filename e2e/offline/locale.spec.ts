@@ -1,4 +1,5 @@
 import { accountOf, createUser } from '../api.js';
+import { chooseLanguage } from '../pages.js';
 import { expect, test } from './fixtures.js';
 
 test.describe('language while offline', () => {
@@ -11,8 +12,7 @@ test.describe('language while offline', () => {
 		await phone.installed();
 		await phone.goOffline();
 
-		await phone.page.getByTestId('locale-switcher').click();
-		await phone.page.getByRole('option', { name: 'Suomi' }).click();
+		await chooseLanguage(phone.page, 'Suomi');
 		await expect(phone.page.getByRole('link', { name: 'Ryhmät' })).toBeVisible();
 		await phone.restart('/groups');
 		await expect(phone.page.getByRole('link', { name: 'Ryhmät' })).toBeVisible();
