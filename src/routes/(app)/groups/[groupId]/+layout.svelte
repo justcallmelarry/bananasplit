@@ -100,13 +100,6 @@
 	});
 
 	const group = $derived(store.group);
-	const subtitle = $derived(
-		group
-			? group.currency_code
-				? `${group.currency_code} (${group.currency})`
-				: group.currency
-			: ''
-	);
 	const deletionDate = $derived(
 		group?.delete_at ? formatPrefs.longDate(group.delete_at.slice(0, 10)) : null
 	);
@@ -136,7 +129,6 @@
 	<PageHeader
 		title={group.name}
 		titleHref={root ? undefined : tabPath(groupId, 'expenses')}
-		description={subtitle}
 		back={root ? '/groups' : undefined}
 	/>
 
