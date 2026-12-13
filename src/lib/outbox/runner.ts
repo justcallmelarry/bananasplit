@@ -59,7 +59,8 @@ type Step = 'sent' | 'held' | 'held-group' | 'stop-retry' | 'stop-auth';
  * - a change the server refused is parked as `failed` or `conflict` for the user; a conflict also
  *   holds the rest of its group's queue, other groups carry on;
  * - no answer, a 5xx or a rate limit stop the run and schedule a retry with growing, jittered
- *   delays; a 401 stops it until the session is renewed.
+ *   delays, back to the shortest once a change gets through; a 401 stops it until the session is
+ *   renewed.
  *
  * A change is marked `syncing` before it is sent and keeps its payload, so if the page dies
  * mid-request the next run sends the same thing again and the server's idempotent ids and replay
@@ -242,6 +243,7 @@ export class OutboxRunner {
 			return this.settleFailure(op, outcome);
 		}
 		signals.reachable(true);
+		this.failures = 0;
 		return 'sent';
 	}
 

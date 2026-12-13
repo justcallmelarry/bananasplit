@@ -687,7 +687,9 @@ Scope (decision, can be widened later):
   body must be PocketBase's `{code: 200}`) every 60 s while it answers and with exponential backoff
   (2 s doubling to 60 s) while it does not. The `online`/`offline` events and the tab coming back
   only make it probe sooner; a probe in flight is shared. Real requests feed it too: a sync that
-  got an answer or none calls `SyncSignals.reachable`. When the server becomes reachable again,
+  got an answer marks it reachable, one that got none only makes it probe now. One endpoint
+  failing while the rest answer must not count as offline, or every later success would be a
+  "reconnect" that refreshes everything and resends the outbox at once, in a loop. When the server becomes reachable again,
   `initRepo` refreshes the session (`auth.refresh()`, which also renews the token) and every
   store. The token lifetime is `AUTH_TOKEN_DAYS` (30); it is refreshed on start, on reconnect and
   when the tab returns after 15 minutes.
@@ -737,7 +739,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   more run, so a change queued at the wrong moment is not stranded.
 - **Outcomes** (`classifyAttemptError`): no answer, 5xx, 429 -> stop the run, keep the op
   `pending` and retry after `retryDelay` (2 s doubling to 5 min, jittered between half and all of
-  each step); 401 -> pause and hand to the session flow (`SyncSignals.authRejected`, then
+  each step, back to 2 s once a change gets through); 401 -> pause and hand to the session flow (`SyncSignals.authRejected`, then
   `auth.onRecovered` resumes); 403, and 404 on a create -> `failed` (`access`: only discard);
   400 -> `failed` (`invalid`: "Fix in form" opens the expense, saving it re-queues it; when the
   field errors are `paidBy` or `paidFor.N.participant` the participant was removed by someone

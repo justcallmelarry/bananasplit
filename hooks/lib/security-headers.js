@@ -92,8 +92,7 @@ function securityHeadersFor(path, { scriptHashes, hsts }) {
 	const headers = {
 		'X-Content-Type-Options': 'nosniff',
 		'Referrer-Policy': 'strict-origin-when-cross-origin',
-		'Permissions-Policy':
-			'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+		'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
 		'X-Frame-Options': 'DENY'
 	};
 	if (hsts) headers['Strict-Transport-Security'] = 'max-age=31536000';

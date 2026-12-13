@@ -176,6 +176,20 @@ describe('OutboxRunner', () => {
 		expect(delays).toEqual([1000, 2000, 4000, 8000]);
 	});
 
+	it('starts the retry delay over once a change gets through', async () => {
+		const { db, remote, runner, clock } = setup();
+		await enqueueOp(db, op('create', 'n1'));
+		await enqueueOp(db, op('create', 'n2'));
+		remote.failures.set('createExpense:n1', [networkError(), networkError()]);
+		remote.failures.set('createExpense:n2', [networkError()]);
+		await runner.kick();
+		await runner.kick();
+		expect([...clock.pending.values()].at(-1)!.ms).toBe(2000);
+		expect(await runner.kick()).toBe('retry');
+		expect(await mirrorIds(db)).toEqual(['n1']);
+		expect([...clock.pending.values()].at(-1)!.ms).toBe(1000);
+	});
+
 	it('retries a server error without giving up the change', async () => {
 		const { db, remote, runner, clock } = setup();
 		await enqueueOp(db, op('create', 'n1'));

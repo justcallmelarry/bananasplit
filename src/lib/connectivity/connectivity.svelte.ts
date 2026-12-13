@@ -56,9 +56,13 @@ export class Connectivity {
 		this.heartbeat.note(true);
 	}
 
-	/** A real request got no answer at all. */
+	/**
+	 * A real request got no answer at all. That alone does not mean offline: one endpoint can fail
+	 * while the rest answer, and flipping to offline there would make every later success a
+	 * "reconnect" that refreshes everything and resends at once, in a loop. The probe decides.
+	 */
 	reportFailure() {
-		this.heartbeat.note(false);
+		void this.heartbeat.check();
 	}
 
 	/** Probes now, for example before retrying something. */

@@ -80,25 +80,45 @@ describe('Connectivity', () => {
 		expect(reconnected).toHaveBeenCalledTimes(1);
 	});
 
-	it('goes offline when a real request fails and online again when one succeeds', async () => {
-		const { connectivity, settle } = setup();
+	it('goes offline when a real request fails and the probe fails too, online again when one succeeds', async () => {
+		const { connectivity, setReachable, settle } = setup();
 		connectivity.start();
 		await settle();
+		setReachable(false);
 		connectivity.reportFailure();
+		await settle();
 		expect(connectivity.online).toBe(false);
 		connectivity.reportSuccess();
 		expect(connectivity.online).toBe(true);
 	});
 
+	it('stays online when one request fails but the server answers the probe, without a reconnect', async () => {
+		const { connectivity, probe, settle } = setup();
+		const reconnected = vi.fn();
+		connectivity.onReconnect(reconnected);
+		connectivity.start();
+		await settle();
+		probe.mockClear();
+		for (let i = 0; i < 5; i++) {
+			connectivity.reportFailure();
+			connectivity.reportSuccess();
+		}
+		await settle();
+		expect(connectivity.online).toBe(true);
+		expect(reconnected).not.toHaveBeenCalled();
+		expect(probe).toHaveBeenCalledTimes(1);
+	});
+
 	it('stops notifying an unsubscribed listener', async () => {
-		const { connectivity, settle } = setup();
+		const { connectivity, fire, settle } = setup();
 		const listener = vi.fn();
 		const off = connectivity.onReconnect(listener);
 		connectivity.start();
 		await settle();
 		off();
-		connectivity.reportFailure();
-		connectivity.reportSuccess();
+		fire('offline');
+		fire('online');
+		await settle();
 		expect(listener).not.toHaveBeenCalled();
 	});
 });
