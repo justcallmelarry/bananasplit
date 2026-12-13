@@ -176,6 +176,31 @@ entrypoint fail with CRLF.
 | `scripts/`           | Dev, backup, build and check scripts                                            |
 | `docs/`              | The documents above                                                             |
 
+## How it is built
+
+Almost all of Bananasplit's code was written by AI coding agents, and that is a deliberate choice.
+Software development is changing quickly: more and more of the work is moving from typing code to
+describing what should exist, setting the boundaries it has to respect, and judging whether the
+result is right. Whatever one thinks of that shift, it is where the industry is heading, and as a
+developer I would rather understand these tools from the inside than watch the change happen
+around me. Learning to work with them well is no longer optional, whether I would have chosen it or
+not.
+
+So this project is also an experiment in how far that approach goes when it is taken seriously. I
+decide what gets built, review what comes back and steer the design; the agents do most of the
+writing.
+
+That is also why the foundations are deliberately conventional. Instead of having agents invent
+the parts that are hardest to get right, Bananasplit stands on established, widely used open-source
+projects: [PocketBase](https://pocketbase.io) for the database, authentication, API and admin
+interface, and [SvelteKit](https://svelte.dev/docs/kit) for the app. Accounts, passwords, email
+verification and storage are handled by code that many others already run and rely on; the agents
+build the application on top of it, not the ground it stands on.
+
+What keeps it honest is the same as in any project: written-down decisions in
+[ARCHITECTURE.md](ARCHITECTURE.md) and [CLAUDE.md](CLAUDE.md), and a test suite (unit, integration,
+permission matrix, end-to-end and offline) that has to pass before anything lands.
+
 ## Credits and licence
 
 Bananasplit is built on the ideas, rules and translations of [Spliit](https://github.com/spliit-app/spliit)
