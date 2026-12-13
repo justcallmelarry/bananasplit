@@ -23,6 +23,22 @@ test.describe('setup notice', () => {
 		await expect(page.getByTestId('setup-notice')).toHaveCount(0);
 	});
 
+	test('has room below it, on the landing page too where the hero reaches up to the header', async ({
+		page
+	}) => {
+		await withSetupPending(page, true);
+		for (const path of ['/landing', '/sign-in']) {
+			await page.goto(path);
+			const alert = page.getByTestId('setup-notice').getByRole('alert');
+			await expect(alert).toBeVisible();
+			const box = (await alert.boundingBox())!;
+			const gap = await page
+				.locator('main > :first-child')
+				.evaluate((el, bottom) => el.getBoundingClientRect().top - bottom, box.y + box.height);
+			expect(gap, path).toBeGreaterThanOrEqual(16);
+		}
+	});
+
 	test('is not there once an administrator exists', async ({ page }) => {
 		await page.goto('/landing');
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

@@ -16,7 +16,7 @@
 </script>
 
 {#if shown}
-	<div class="mx-auto max-w-4xl px-4 pt-4" data-testid="setup-notice">
+	<div class="mx-auto max-w-4xl px-4 py-4" data-testid="setup-notice">
 		<Alert>
 			<TriangleAlert />
 			<AlertTitle>{m('SetupNotice.title')}</AlertTitle>
