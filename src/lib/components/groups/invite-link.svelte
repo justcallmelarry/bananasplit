@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { copyText } from '#lib/clipboard.js';
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { Check, Copy, QrCode, RefreshCw, Share2 } from '@lucide/svelte';
+	import { Check, Copy, QrCode, RefreshCw, Send, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { regenerateInvite, sendInviteEmail } from '#lib/api/groups.js';
 	import { emailSchema } from '#lib/auth-schemas.js';
@@ -10,7 +10,7 @@
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { config } from '#lib/config.svelte.js';
 	import { inviteEmailErrorMessage } from '#lib/groups/invite-email.js';
@@ -112,17 +112,19 @@
 
 <SectionCard title={m('InviteLink.title')} description={m('InviteLink.description')}>
 	<div class="flex flex-col gap-3">
-		<div class="flex gap-2">
-			<Input
+		<InputGroup.Root>
+			<InputGroup.Input
 				readonly
 				value={url}
 				aria-label={m('InviteLink.label')}
 				onfocus={(e) => e.currentTarget.select()}
 			/>
-			<Button variant="outline" size="icon" aria-label={m('Share.copyLink')} onclick={copy}>
-				{#if copied}<Check />{:else}<Copy />{/if}
-			</Button>
-		</div>
+			<InputGroup.Addon align="inline-end">
+				<InputGroup.Button size="icon-sm" aria-label={m('Share.copyLink')} onclick={copy}>
+					{#if copied}<Check />{:else}<Copy />{/if}
+				</InputGroup.Button>
+			</InputGroup.Addon>
+		</InputGroup.Root>
 		<div class="flex flex-wrap gap-2">
 			<Button variant="outline" onclick={() => (qrOpen = true)}>
 				<QrCode />
@@ -157,8 +159,8 @@
 						error={addressError}
 					>
 						{#snippet children({ id, invalid, describedBy })}
-							<div class="flex gap-2">
-								<Input
+							<InputGroup.Root data-disabled={disabled || undefined}>
+								<InputGroup.Input
 									{id}
 									type="email"
 									bind:value={address}
@@ -169,11 +171,17 @@
 									aria-describedby={describedBy}
 									{disabled}
 								/>
-								<Button type="submit" variant="outline" disabled={disabled || sending}>
-									{#if sending}<Spinner />{/if}
-									{m('InviteLink.email.send')}
-								</Button>
-							</div>
+								<InputGroup.Addon align="inline-end">
+									<InputGroup.Button
+										type="submit"
+										size="icon-sm"
+										disabled={disabled || sending}
+										aria-label={m('InviteLink.email.send')}
+									>
+										{#if sending}<Spinner />{:else}<Send />{/if}
+									</InputGroup.Button>
+								</InputGroup.Addon>
+							</InputGroup.Root>
 						{/snippet}
 					</FormField>
 				{/snippet}

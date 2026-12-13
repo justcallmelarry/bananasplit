@@ -137,6 +137,12 @@ When you add a token, add its pairs to the script.
 | `<Logo>`, `<BananaMark>`                                      | Brand                                                                                           |
 | `<AuthCard title description footer>`                         | Centred card for sign-in, register and email flows                                              |
 
+A field with one action of its own (add a participant, send an invitation, copy a link) is one
+control: `InputGroup.Root` with the input and an `InputGroup.Button size="icon-sm"` in an
+`inline-end` addon, its `aria-label` naming the action. Never an input with a separate button
+beside it, whose heights differ on touch screens (inputs grow to 44px, buttons only widen their hit
+area).
+
 Toasts (`toast.*` from `svelte-sonner`) are for outcomes that are not tied to one field: saved,
 offline, rate limited, session expired. Form failures go inline with `<InlineError>` or the
 field's error. Every toast type uses the popover surface; only the text takes `success`,

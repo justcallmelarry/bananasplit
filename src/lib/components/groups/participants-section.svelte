@@ -9,6 +9,8 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import type { ParticipantRow } from '#lib/db/types.js';
 	import { participantNote } from '#lib/groups/group-settings.js';
 	import { GROUP_PARTICIPANTS } from '#lib/rules.js';
@@ -222,8 +224,8 @@
 		<label class="text-sm font-medium" for="new-participant">
 			{m('ParticipantsSection.addLabel')}
 		</label>
-		<div class="flex gap-2">
-			<Input
+		<InputGroup.Root data-disabled={full || undefined}>
+			<InputGroup.Input
 				id="new-participant"
 				bind:value={newName}
 				autocomplete="off"
@@ -232,15 +234,21 @@
 				disabled={full}
 				oninput={() => (addError = undefined)}
 			/>
-			<OnlineOnly reason={m('ParticipantsSection.offline')}>
-				{#snippet children({ disabled })}
-					<Button type="submit" variant="outline" disabled={disabled || adding || full}>
-						<Plus />
-						{m('GroupForm.Participants.add')}
-					</Button>
-				{/snippet}
-			</OnlineOnly>
-		</div>
+			<InputGroup.Addon align="inline-end">
+				<OnlineOnly reason={m('ParticipantsSection.offline')}>
+					{#snippet children({ disabled })}
+						<InputGroup.Button
+							type="submit"
+							size="icon-sm"
+							disabled={disabled || adding || full}
+							aria-label={m('GroupForm.Participants.add')}
+						>
+							{#if adding}<Spinner />{:else}<Plus />{/if}
+						</InputGroup.Button>
+					{/snippet}
+				</OnlineOnly>
+			</InputGroup.Addon>
+		</InputGroup.Root>
 		{#if addError}
 			<p id="new-participant-error" class="text-sm text-destructive" role="alert">{addError}</p>
 		{/if}
