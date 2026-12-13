@@ -45,4 +45,26 @@ test.describe('features that need a connection', () => {
 			page().getByRole('heading', { name: `You're already in ${group.name}` })
 		).toBeVisible();
 	});
+
+	test('the receipt button is disabled offline, with its reason, and works again online', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const phone = await device(owner);
+		const page = () => phone.page;
+		await openGroup(page(), group);
+		await phone.installed();
+		await openGroup(page(), group);
+
+		const button = page().getByTestId('create-from-receipt');
+		await expect(button).toBeEnabled();
+
+		await phone.goOffline();
+		await expect(button).toBeDisabled();
+		await expect(page().getByTitle('Reading a receipt needs a connection.')).toBeVisible();
+
+		await phone.goOnline();
+		await expect(button).toBeEnabled();
+	});
 });
