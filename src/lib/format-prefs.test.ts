@@ -94,7 +94,12 @@ describe('parseStoredPrefs', () => {
 			dateShort: 'dmy-dot',
 			dateLong: 'dmy'
 		});
-		expect(read({ dateShort: 'yyyy', dateLong: 7 })).toMatchObject({ dateShort: '', dateLong: '' });
+		expect(read({ dateShort: 'yyyy', dateLong: 7 })).toMatchObject({
+			dateShort: 'iso',
+			dateLong: 'iso'
+		});
+		expect(read({})).toMatchObject({ dateShort: 'iso', dateLong: 'iso' });
+		expect(read({ dateShort: '', dateLong: '' })).toMatchObject({ dateShort: '', dateLong: '' });
 	});
 });
 
@@ -104,10 +109,13 @@ describe('reconcile', () => {
 		pending: null,
 		...over
 	});
+	/** What a new account starts with. */
+	const fresh = { date_short: 'iso', date_long: 'iso' };
 
 	it('adopts the account when nothing is waiting', () => {
 		const out = reconcile(stored({ formatLocale: 'de-DE' }), {
 			id: 'u1',
+			...fresh,
 			format_locale: 'fi-FI',
 			currency_display: 'code'
 		});
@@ -148,6 +156,7 @@ describe('reconcile', () => {
 	it('does not send what the account already has', () => {
 		const out = reconcile(stored({ formatLocale: 'fi-FI', pending: { userId: 'u1' } }), {
 			id: 'u1',
+			...fresh,
 			format_locale: 'fi-FI'
 		});
 		expect(out).toMatchObject({ push: false, keepPending: false });
@@ -155,7 +164,8 @@ describe('reconcile', () => {
 
 	it('offers a signed-out choice to an account with none', () => {
 		const out = reconcile(stored({ formatLocale: 'sv-SE', pending: { userId: null } }), {
-			id: 'u1'
+			id: 'u1',
+			...fresh
 		});
 		expect(out).toEqual({
 			choice: { ...DEFAULT_CHOICE, formatLocale: 'sv-SE', display: 'symbol' },
@@ -164,9 +174,30 @@ describe('reconcile', () => {
 		});
 	});
 
+	it('offers a signed-out choice to an older account that never chose, with regional dates', () => {
+		const out = reconcile(stored({ formatLocale: 'sv-SE', pending: { userId: null } }), {
+			id: 'u1',
+			date_short: '',
+			date_long: ''
+		});
+		expect(out).toMatchObject({ push: true, choice: { formatLocale: 'sv-SE', dateShort: 'iso' } });
+	});
+
+	it('lets an older account with only its locale chosen win, keeping its regional dates', () => {
+		const out = reconcile(stored({ formatLocale: 'sv-SE', pending: { userId: null } }), {
+			id: 'u1',
+			format_locale: 'en-GB'
+		});
+		expect(out).toMatchObject({
+			push: false,
+			choice: { formatLocale: 'en-GB', dateShort: '', dateLong: '' }
+		});
+	});
+
 	it('lets the account win over a signed-out choice', () => {
 		const out = reconcile(stored({ formatLocale: 'sv-SE', pending: { userId: null } }), {
 			id: 'u1',
+			...fresh,
 			format_locale: 'en-GB'
 		});
 		expect(out).toEqual({
@@ -188,10 +219,11 @@ describe('reconcile', () => {
 
 describe('formatPreview', () => {
 	it('shows the amount and date the way the format writes them', () => {
-		const fi = formatPreview({ ...DEFAULT_CHOICE, formatLocale: 'fi-FI' }, undefined);
+		const regional = { ...DEFAULT_CHOICE, dateShort: '', dateLong: '' } as const;
+		const fi = formatPreview({ ...regional, formatLocale: 'fi-FI' }, undefined);
 		expect(fi.money).toMatch(/^1\s234\s567,89\s€$/u);
 		expect(fi.shortDate).toBe('12.3.2026');
-		const us = formatPreview({ ...DEFAULT_CHOICE, formatLocale: 'en-US' }, undefined);
+		const us = formatPreview({ ...regional, formatLocale: 'en-US' }, undefined);
 		expect(us.money).toBe('€1,234,567.89');
 		expect(us.shortDate).toBe('3/12/2026');
 		expect(us.longDate).toBe('Mar 12, 2026');

@@ -33,8 +33,8 @@ export type StoredPrefs = FormatChoice & { pending: PendingChange | null };
 export const DEFAULT_CHOICE: FormatChoice = {
 	formatLocale: '',
 	display: 'symbol',
-	dateShort: '',
-	dateLong: ''
+	dateShort: 'iso',
+	dateLong: 'iso'
 };
 
 /** Common regional formats offered in the settings; anything else already stored is added to it. */
@@ -135,8 +135,8 @@ export function autoFormatLocale(languages: readonly string[] | undefined): stri
 	return tag === undefined ? undefined : withRegionalPatterns(tag);
 }
 
-const oneOf = <T extends string>(allowed: readonly T[], value: unknown): T =>
-	allowed.find((option) => option === value) ?? allowed[0];
+const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback = allowed[0]): T =>
+	allowed.find((option) => option === value) ?? fallback;
 
 export function parseStoredPrefs(raw: string | null): StoredPrefs {
 	const empty: StoredPrefs = { ...DEFAULT_CHOICE, pending: null };
@@ -158,8 +158,8 @@ export function parseStoredPrefs(raw: string | null): StoredPrefs {
 		return {
 			formatLocale,
 			display: value.display === 'code' ? 'code' : 'symbol',
-			dateShort: oneOf(DATE_SHORTS, value.dateShort),
-			dateLong: oneOf(DATE_LONGS, value.dateLong),
+			dateShort: oneOf(DATE_SHORTS, value.dateShort, DEFAULT_CHOICE.dateShort),
+			dateLong: oneOf(DATE_LONGS, value.dateLong, DEFAULT_CHOICE.dateLong),
 			pending
 		};
 	} catch {
@@ -204,7 +204,10 @@ export function reconcile(
 	const { pending } = stored;
 	if (pending) {
 		const mine = pending.userId === user.id;
-		const accountIsDefault = sameChoice(account, DEFAULT_CHOICE);
+		// Accounts from before ISO became the default have regional dates when untouched.
+		const accountIsDefault =
+			sameChoice(account, DEFAULT_CHOICE) ||
+			sameChoice(account, { ...DEFAULT_CHOICE, dateShort: '', dateLong: '' });
 		if (mine || (pending.userId === null && accountIsDefault)) {
 			const { pending: _, ...choice } = stored;
 			const push = !sameChoice(choice, account);

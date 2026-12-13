@@ -143,7 +143,7 @@ test.describe('an expense in another currency', () => {
 		await page.getByLabel('Date').fill('2026-01-04');
 		await openAdvanced(page);
 		await chooseCurrency(page, 'SEK');
-		await expect(page.getByTestId('rate-status')).toContainText('This rate is from Jan 2, 2026');
+		await expect(page.getByTestId('rate-status')).toContainText('This rate is from 2026-01-02');
 	});
 
 	test('asks for all three, and the group currency is the way back to none', async ({ as }) => {

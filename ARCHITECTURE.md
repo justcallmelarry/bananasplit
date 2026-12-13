@@ -567,7 +567,10 @@ Feature flags and the default currency reach the SPA through the runtime-config 
   bananasplit#23). `npm run test:browser-format` covers it in Chromium.
 - **Date formats** (bananasplit#125): the choice also holds `dateShort` and `dateLong`
   (`users.date_short`, `users.date_long`, same storage and sync as the regional format; `''` follows
-  the regional format). _Short_ is digits (`2026-12-13`, `13/12/2026`, `12/13/2026`, `13.12.2026`)
+  the regional format). Both default to `iso` (bananasplit#134): `hooks/users.pb.js` sets it on
+  every new account that sends none, and `DEFAULT_CHOICE` uses it signed out and for stored choices
+  without dates. Accounts from before keep `''`; `reconcile` still treats `''` dates as untouched,
+  so a signed-out choice reaches such an account. _Short_ is digits (`2026-12-13`, `13/12/2026`, `12/13/2026`, `13.12.2026`)
   and is what date fields show; _long_ has the month as a word (`13 Dec 2026`, `Dec 13, 2026`, or
   `2026-12-13`) and is what lists and sentences show. Both are pure functions in `#lib/format.ts`
   (`formatShortDate`, `formatLongDate`, `formatLongDateTime`, `shortDateOrder`, `parseShortDate`);
@@ -1329,7 +1332,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 - **`users`** (PocketBase auth collection, bananasplit#5): email + password only (no username),
   password 8-71 chars, auth token 30 days (`AUTH_TOKEN_DAYS`). Extra fields: `name` (required,
   max 50, defaults to the email local part on create), `locale`, `format_locale` (BCP-47-ish
-  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), `date_short` (`iso` | `dmy` | `mdy` | `dmy-dot`) and `date_long` (`iso` | `dmy` | `mdy`), both empty = follow the regional format (bananasplit#125), plus
+  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), `date_short` (`iso` | `dmy` | `mdy` | `dmy-dot`) and `date_long` (`iso` | `dmy` | `mdy`), both empty = follow the regional format (bananasplit#125), set to `iso` on creation (bananasplit#134), plus
   PocketBase's default `avatar`. Rules: public create, self-only list/view/update; **delete is
   superuser only**, an account is deleted by `DELETE /api/bananasplit/account` (below);
   `emailVisibility` is forced off. Verification, password-reset and email-change mails link to

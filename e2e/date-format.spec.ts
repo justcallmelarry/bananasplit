@@ -23,23 +23,26 @@ async function seed() {
 }
 
 test.describe('date formats', () => {
-	test('long dates follow the setting, and it reaches the account', async ({ as }) => {
+	test('a new account writes dates as YYYY-MM-DD, and the regional format reaches the account', async ({
+		as
+	}) => {
 		const { owner, group } = await seed();
 		const page = await as(owner);
-		await openGroup(page, group);
-		await expect(page.getByText('Mar 2, 2026')).toBeVisible();
-
-		await page.goto('/account');
-		await choose(page, 'date-long', '2026-12-13');
-		await expect(page.getByTestId('format-preview-long-date')).toContainText('2026-03-12');
-
 		await openGroup(page, group);
 		await expect(page.getByText('2026-03-02')).toBeVisible();
 		await expect(page.getByText('Mar 2, 2026')).toHaveCount(0);
 
+		await page.goto('/account');
+		await page.getByTestId('date-long').click();
+		await page.getByTestId('date-long-regional').click();
+		await expect(page.getByTestId('format-preview-long-date')).toContainText('Mar 12, 2026');
+
+		await openGroup(page, group);
+		await expect(page.getByText('Mar 2, 2026')).toBeVisible();
+
 		await expect
 			.poll(async () => (await accountOf(owner.email, owner.password))?.date_long)
-			.toBe('iso');
+			.toBe('');
 	});
 
 	test('the expense date field is written and read in the short format', async ({ as }) => {
@@ -90,11 +93,9 @@ test.describe('date formats', () => {
 			.toContain('2026-05-06');
 	});
 
-	test('the calendar picks a date into the field', async ({ as }) => {
+	test('the calendar picks a date into the field, in the default YYYY-MM-DD', async ({ as }) => {
 		const { owner, group } = await seed();
 		const page = await as(owner);
-		await page.goto('/account');
-		await choose(page, 'date-short', '2026-12-13');
 
 		await openGroup(page, group);
 		await page.getByRole('link', { name: 'Add expense' }).first().click();

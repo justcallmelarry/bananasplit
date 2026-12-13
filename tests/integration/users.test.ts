@@ -103,6 +103,14 @@ describe('users: registration and verification', () => {
 		expect(record.currency_display).toBe('symbol');
 	});
 
+	it('writes dates as YYYY-MM-DD for a new account unless it chose otherwise', async () => {
+		const { record } = await register();
+		expect(record).toMatchObject({ date_short: 'iso', date_long: 'iso' });
+
+		const chosen = await register({ date_short: 'dmy', date_long: 'mdy' });
+		expect(chosen.record).toMatchObject({ date_short: 'dmy', date_long: 'mdy' });
+	});
+
 	it('keeps a provided name and limits it to 50 characters', async () => {
 		const { record } = await register({ name: 'Banana Fan' });
 		expect(record.name).toBe('Banana Fan');
@@ -126,9 +134,9 @@ describe('users: access rules', () => {
 		expect((await client().collection('users').getList()).totalItems).toBe(0);
 	});
 
-	it('stores the date formats, empty by default, and refuses unknown ones', async () => {
+	it('stores the date formats, ISO by default, and refuses unknown ones', async () => {
 		const alice = await createUser();
-		expect(alice.user).toMatchObject({ date_short: '', date_long: '' });
+		expect(alice.user).toMatchObject({ date_short: 'iso', date_long: 'iso' });
 
 		const updated = await alice.pb
 			.collection('users')

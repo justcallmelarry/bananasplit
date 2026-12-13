@@ -9,6 +9,11 @@ onRecordCreateRequest((e) => {
 	if (!e.record.get('currency_display')) {
 		e.record.set('currency_display', 'symbol');
 	}
+	// New accounts write dates as YYYY-MM-DD; empty (regional) stays a choice in the settings, and
+	// accounts from before keep what they had.
+	for (const field of ['date_short', 'date_long']) {
+		if (!e.record.get(field)) e.record.set(field, 'iso');
+	}
 	// Co-members never see each other's user records, but keep emails private regardless.
 	e.record.setEmailVisibility(false);
 	e.next();
