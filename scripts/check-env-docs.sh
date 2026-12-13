@@ -2,7 +2,8 @@
 # Fails when an environment variable the code reads is missing from docs/configuration.md, or is
 # documented but not passed through by compose.yml. Reads: hooks/ (getEnv, env, $os.getenv) and
 # docker-entrypoint.sh (${NAME}). The variables for settings PocketBase's admin UI also has
-# (hooks/settings.pb.js) must be documented but are deliberately not passed through by compose.yml.
+# (hooks/settings.pb.js) must be documented but are deliberately not passed through by compose.yml. A line in compose.yml that is
+# commented out counts: it is there for people to uncomment.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,7 +26,7 @@ for name in $used; do
 		echo "docs/configuration.md does not document $name" >&2
 		status=1
 	fi
-	if [[ "$ui_settings" != *" $name "* ]] && ! grep -qE "^\s+$name:" "$compose"; then
+	if [[ "$ui_settings" != *" $name "* ]] && ! grep -qE "^\s+(# *)?$name:" "$compose"; then
 		echo "compose.yml does not pass $name through" >&2
 		status=1
 	fi
