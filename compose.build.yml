@@ -1,0 +1,18 @@
+# Builds the images from this checkout instead of pulling the published ones, for development:
+#
+#   docker compose -f compose.yml -f compose.build.yml up --build
+#
+# The database stays in ./pocketbase/pb_data (shared with scripts/dev.sh), and hooks/ and
+# migrations/ are mounted from the checkout so they can be edited without rebuilding. Never use
+# this file on a server: there the image's own copies are the point.
+services:
+  bananasplit:
+    build: .
+    image: bananasplit:local
+    volumes:
+      - ./pocketbase/pb_data:/pb/pb_data
+      - ./hooks:/pb/pb_hooks
+      - ./migrations:/pb/pb_migrations
+  push:
+    build: ./push
+    image: bananasplit-push:local

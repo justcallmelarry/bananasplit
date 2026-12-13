@@ -443,8 +443,9 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 - Multi-stage Dockerfile: a Node (current LTS) stage builds the SPA into `/pb/pb_public`; the final
   alpine image has the PocketBase binary (downloaded from the new host, amd64 + arm64),
   `migrations/` copied to `/pb/pb_migrations` and `hooks/` to `/pb/pb_hooks`.
-- `compose.yml` mounts `./pocketbase/pb_data`, plus `hooks/` and `migrations/` so they can be
-  edited without rebuilding.
+- `compose.yml` runs the published images with a named volume for `pb_data`; `compose.build.yml`
+  (`-f compose.yml -f compose.build.yml`) builds from the checkout and mounts `./pocketbase/pb_data`,
+  `hooks/` and `migrations/` so they can be edited without rebuilding.
 - The Dockerfile reads the PocketBase version from `.pb-version` (override with
   `--build-arg PB_VERSION=x.y.z`) and downloads the binary for `TARGETARCH`.
 - First run: create the superuser from the installer link PocketBase prints in the logs, or run

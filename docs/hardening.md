@@ -177,8 +177,8 @@ ownership of the directory on start. Migrations newer than the backup are applie
   (`restart: unless-stopped`) and sets `no-new-privileges`.
 - **Read-only root filesystem.** PocketBase writes only to `/pb/pb_data` and the temp directory, so
   `read_only: true` with `tmpfs: [/tmp]` works (the lines are commented in `compose.yml`).
-- Mounting `./hooks` and `./migrations` from the checkout, as `compose.yml` does, is for
-  development. In production remove those two lines so the image's own copies are used.
+- Mounting `./hooks` and `./migrations` from the checkout is for development only, and lives in
+  `compose.build.yml`. `compose.yml` uses the image's own copies.
 
 ## Logs
 

@@ -1,6 +1,8 @@
 services:
   bananasplit:
-    build: .
+    # The published image. BANANASPLIT_VERSION pins a release (X.Y.Z) for this and the push helper;
+    # to build from a checkout instead, add compose.build.yml (see there).
+    image: ghcr.io/justcallmelarry/bananasplit:${BANANASPLIT_VERSION:-latest}
     # Values come from the shell or a .env file next to this file (see .env.example). Empty means
     # "leave the stored PocketBase setting alone". The application URL, mail, proxy header, log
     # retention and backup settings are not listed: set them in the admin UI at /_/ (docs/configuration.md).
@@ -33,12 +35,11 @@ services:
       # EXTERNAL_ID_RETENTION_DAYS: ${EXTERNAL_ID_RETENTION_DAYS:-}
       # FORCE_HSTS: ${FORCE_HSTS:-}
       # CORS_ORIGINS: ${CORS_ORIGINS:-}
+    # Behind a reverse proxy on the same host, publish only to loopback: '127.0.0.1:8090:8090'.
     ports:
       - '8090:8090'
     volumes:
-      - ./pocketbase/pb_data:/pb/pb_data
-      - ./hooks:/pb/pb_hooks
-      - ./migrations:/pb/pb_migrations
+      - bananasplit-data:/pb/pb_data
     healthcheck:
       test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:8090/api/health']
       interval: 30s
@@ -56,8 +57,7 @@ services:
   # Optional web push sender (docs/configuration.md, "Web push"): docker compose --profile push up
   push:
     profiles: ['push']
-    build: ./push
-    image: ghcr.io/justcallmelarry/bananasplit-push:latest
+    image: ghcr.io/justcallmelarry/bananasplit-push:${BANANASPLIT_VERSION:-latest}
     environment:
       PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET:-}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
@@ -66,3 +66,6 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  bananasplit-data:

@@ -14,36 +14,19 @@ what the image already does for security and what is left to you.
 
 ## Compose
 
-The repository's `compose.yml` builds the image from source and mounts `hooks/` and `migrations/`
-from the checkout, which is what you want for development. For a server, use the published image
-and one volume:
+The repository's `compose.yml` runs the published images (`ghcr.io/justcallmelarry/bananasplit`, and
+`-push` for the optional notifications) with the data in one named volume, `bananasplit-data`. Copy
+it and `.env.example` to the server (a checkout is not needed), then:
 
-```yaml
-services:
-  bananasplit:
-    image: ghcr.io/justcallmelarry/bananasplit:latest # or pin X.Y.Z
-    env_file: .env
-    environment:
-      HIDE_ADMIN_CONTROLS: ${HIDE_ADMIN_CONTROLS:-true}
-    ports:
-      - '127.0.0.1:8090:8090'
-    volumes:
-      - bananasplit-data:/pb/pb_data
-    healthcheck:
-      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:8090/api/health']
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+- `cp .env.example .env` and set what you need; a minimal `.env`, with the optional variables
+  uncommented in `compose.yml` where you want them, is below.
+- Publish the port to loopback only when a proxy on the same host fronts it: change `ports` to
+  `'127.0.0.1:8090:8090'`.
+- Pin a release with `BANANASPLIT_VERSION=X.Y.Z` in `.env` rather than following `latest`; the app
+  and the push helper share that version.
 
-volumes:
-  bananasplit-data:
-```
-
-`env_file` passes every variable in `.env` through, so you do not have to list them as
-`compose.yml` does. A minimal `.env`:
+`compose.yml` lists each variable it passes through. To pass everything in `.env` instead, replace
+its `environment` block with `env_file: .env`. A minimal `.env`:
 
 ```sh
 TZ=Europe/Helsinki
@@ -51,6 +34,8 @@ FORCE_HSTS=true
 SUPERUSER_EMAIL=you@example.com
 SUPERUSER_PASSWORD=a-long-passphrase
 ```
+
+(`TZ` and `FORCE_HSTS` are commented out in `compose.yml`; uncomment them, or use `env_file`.)
 
 Start it and check:
 
@@ -74,30 +59,19 @@ be set with an environment variable instead (`APP_URL`, `SMTP_*`, `MAIL_SENDER_*
 `TRUSTED_PROXY_HEADERS`, `BACKUP_*`, `LOGS_MAX_DAYS`), which then overwrites the stored value at
 every start; use one or the other.
 
-Building from source instead: `docker compose up --build` in a checkout, which builds the image
-and reads `.env` through `compose.yml`. Remove the `./hooks` and `./migrations` mounts there before
-using it in production, so the image's own copies are used.
+Building from source instead: `docker compose -f compose.yml -f compose.build.yml up --build` in a
+checkout. That is for development: it mounts `hooks/` and `migrations/` from the checkout and keeps
+the data in `pocketbase/pb_data`.
 
 ## Web push (optional)
 
 Notifications need the push helper next to the app, as its own container from the published image
-`ghcr.io/justcallmelarry/bananasplit-push`. It is released together with the app, so it carries
-the same version tags: pin both to the same `X.Y.Z`. Add to the compose file above:
-
-```yaml
-push:
-  image: ghcr.io/justcallmelarry/bananasplit-push:latest # same tag as the app
-  environment:
-    PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET}
-    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
-    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
-    VAPID_SUBJECT: ${VAPID_SUBJECT}
-  restart: unless-stopped
-  security_opt:
-    - no-new-privileges:true
-```
-
-and set `PUSH_SERVICE_URL=http://push:8080` in `.env`, together with the secret and the key pair.
+`ghcr.io/justcallmelarry/bananasplit-push`. It is released together with the app and carries the
+same version tags, which `BANANASPLIT_VERSION` pins for both. It is the `push` service in
+`compose.yml`, behind a profile: set `PUSH_SERVICE_URL=http://push:8080`, `PUSH_SERVICE_SECRET`,
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in `.env`, uncomment the `PUSH_*` and
+`VAPID_PUBLIC_KEY` lines of the app in `compose.yml`, and start with
+`docker compose --profile push up -d`.
 Make the key pair with `docker run --rm ghcr.io/justcallmelarry/bananasplit-push keys`. The helper
 has no published port: only the app talks to it. [configuration](configuration.md#web-push-optional)
 has the rest.

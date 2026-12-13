@@ -57,7 +57,7 @@ Optionally edit `.env`: `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` creates the 
 first start. Then:
 
 ```sh
-docker compose up --build
+docker compose up
 ```
 
 The app is at <http://localhost:8090> and the administration UI at <http://localhost:8090/_/>.
@@ -74,8 +74,12 @@ SMTP account and sender (Settings, Mail settings); the links in emails come from
 register, follow the link in the verification email, and create a group. For a server with a
 domain, HTTPS and backups, follow the [deployment guide](docs/deployment.md).
 
-Prebuilt multi-arch images (amd64, arm64) are published to GitHub Container Registry for every
-release tag:
+The compose file pulls the prebuilt multi-arch images (amd64, arm64) that are published to GitHub
+Container Registry for every release tag: `ghcr.io/justcallmelarry/bananasplit`, and
+`ghcr.io/justcallmelarry/bananasplit-push` for the optional notifications helper. Set
+`BANANASPLIT_VERSION=X.Y.Z` in `.env` to pin a release instead of `latest`. To build from your
+checkout instead, for development: `docker compose -f compose.yml -f compose.build.yml up --build`.
+The image also runs without compose:
 
 ```sh
 docker run -p 8090:8090 -v bananasplit-data:/pb/pb_data ghcr.io/justcallmelarry/bananasplit:latest

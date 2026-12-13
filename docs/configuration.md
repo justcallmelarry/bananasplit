@@ -5,6 +5,9 @@ has a screen for, which you can set in its admin UI at `/_/` instead. With Docke
 variables in a `.env` file next to `compose.yml` (start from [`.env.example`](../.env.example));
 `compose.yml` passes each of them through.
 
+Compose also reads `BANANASPLIT_VERSION` from `.env` (an `X.Y.Z` release, default `latest`) to choose
+the image tag of the app and the push helper. The app itself never sees it.
+
 ## Settings that live in the admin UI
 
 These are stored in the database and edited at `/_/`. The example `compose.yml` and `.env.example`
@@ -111,9 +114,9 @@ Set it up:
    again (the app does it when someone turns notifications off and on).
 2. Set `PUSH_SERVICE_SECRET` (for example `openssl rand -hex 32`), `VAPID_SUBJECT` and
    `PUSH_SERVICE_URL=http://push:8080` in `.env`.
-3. Start both: `docker compose --profile push up -d --build`. With the deployment guide's compose
-   file, which uses published images, add the `push` service from
-   [deployment](deployment.md#web-push-optional) instead.
+3. Start both: `docker compose --profile push up -d` (uncomment the three variables of the app in
+   `compose.yml` first; see [deployment](deployment.md#web-push-optional)). To build the helper from
+   a checkout, add `-f compose.build.yml` and `--build`.
 
 The helper can also run on another host: it only needs to be reachable from PocketBase and to reach
 the internet. Keep it off the public internet or behind TLS; the secret is its only guard.

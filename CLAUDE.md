@@ -86,7 +86,8 @@ current when your task changes any of them.
   Tests make their own users and groups through the APIs (`e2e/api.ts`), use the `as(user)`
   fixture for each person, and never sleep. `e2e/offline/` is the offline project (`device`
   fixture, see ARCHITECTURE.md); `npm run e2e -- --project=offline` runs just that.
-- `docker compose up --build`: production image on :8090 (SPA at `/`, admin at `/_/`).
+- `docker compose -f compose.yml -f compose.build.yml up --build`: production image built from the
+  checkout on :8090 (plain `docker compose up` pulls the published image) (SPA at `/`, admin at `/_/`).
 - `npm run seed`: demo users (`alice@example.com`, `bob@example.com`, `carol@example.com`, password
   `demo-password-123`), five groups and about sixty expenses through the real routes, for a running
   app (`scripts/dev.sh` or `docker compose up`). Needs `SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD`
