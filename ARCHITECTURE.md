@@ -584,6 +584,20 @@ Feature flags and the default currency reach the SPA through the runtime-config 
   symbols/codes; more fraction digits than the currency has is an error, never a rounding. Input
   adornments come from `getCurrencyAdornment()` (`prefix`/`suffix`, text, spacer), not hard-coded
   prefixes. `amountAsMinorUnits` works on the number's decimal string (1.005 USD -> 101).
+- **Arithmetic in amounts** (bananasplit#140): `parseMoneyInput` also evaluates `+ - * /` (and
+  `×`, `÷`, U+2212), parentheses and one sign per operand, with the usual precedence, so every
+  caller (form schema, drafts, `normalizeShare`) takes `12.50+3*2` unchanged. A text is arithmetic
+  when an operator remains after dropping a leading sign and a trailing minus (`isMoneyExpression`),
+  so `-12.30`, `12,30-` and `--1` keep the plain rules. No library: the expression libraries on npm
+  compute in floats or are megabytes (mathjs); this is a small recursive-descent parser on exact
+  BigInt fractions. Each operand is read by `parseDecimalInput` with the format locale (`12,50+3`
+  in de-DE) to 8 decimals, so `1.5*3` works in JPY; the result is rounded **once**, half away from
+  zero, to the currency's minor units (`10/3` -> 3.33), the one place an amount input rounds.
+  Division by zero, unbalanced parentheses, a dangling operator or over 100 characters are
+  `invalid`; past the safe integer range is `too-large`; the schema still checks zero and the cap.
+  `MoneyInput` shows `= €27.47` in place of its suffix while an expression is valid and replaces
+  the text with the result on blur. It keeps `inputmode="decimal"`, so phones' decimal pads offer
+  no operators (pasting and hardware keyboards work).
 - **Validation** (bananasplit#10): limits live in `#lib/rules.ts` (dependency-free, for the
   server routes too): group name 2-50, information <= 10000, currency 1-5 chars, currency code
   `^[A-Z]{3}$` or empty, 1-100 participants named 2-50 and unique case-insensitively; expense

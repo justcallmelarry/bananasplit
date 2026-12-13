@@ -11,6 +11,7 @@ import {
 	parseRateInput,
 	formatMoneyParts,
 	getCurrencyAdornment,
+	isMoneyExpression,
 	minorToDecimalString,
 	parseDecimalInput,
 	parseMoneyInput
@@ -292,6 +293,80 @@ describe('parseMoneyInput', () => {
 		expect(parseMoneyInput('1,234', USD, { formatLocale: 'de-DE' })).toEqual(err('too-precise'));
 		expect(parseMoneyInput('1,234', KWD, { formatLocale: 'de-DE' })).toEqual(ok(1234));
 		expect(parseMoneyInput('1.234', USD, { formatLocale: 'fi-FI' })).toEqual(err('too-precise'));
+	});
+});
+
+describe('parseMoneyInput, arithmetic', () => {
+	const parse = (text: string, locale = 'en-US', currency: Currency = USD) =>
+		parseMoneyInput(text, currency, { formatLocale: locale });
+
+	it.each([
+		['12.50+3.20', 1570],
+		['3*4.99', 1497],
+		['1+2*3', 700],
+		['(1+2)*3', 900],
+		['10-2-3', 500],
+		['12/2/3', 200],
+		['2*3/4', 150],
+		['10/4*2', 500],
+		['-5+3', -200],
+		['5*-2', -1000],
+		['5--3', 800],
+		['1++2', 300],
+		['((2))', 200],
+		['0.1+0.2', 30],
+		['$12 + $3', 1500],
+		['1,234+1', 123500],
+		['10 × 2 ÷ 4', 500],
+		['10 − 4', 600]
+	])('%j is %d', (text, amount) => {
+		expect(parse(text)).toEqual({ ok: true, amount });
+	});
+
+	it('reads operands with the format locale', () => {
+		expect(parse('12,50+3', 'de-DE', EUR)).toEqual({ ok: true, amount: 1550 });
+		expect(parse('1.234,5*2', 'de-DE', EUR)).toEqual({ ok: true, amount: 246900 });
+		expect(parse('1 234,56 € + 1 €', 'fi-FI', EUR)).toEqual({ ok: true, amount: 123556 });
+	});
+
+	it('rounds the result once, half away from zero', () => {
+		expect(parse('10/3')).toEqual({ ok: true, amount: 333 });
+		expect(parse('20/3')).toEqual({ ok: true, amount: 667 });
+		expect(parse('-20/3')).toEqual({ ok: true, amount: -667 });
+		expect(parse('0.005+0')).toEqual({ ok: true, amount: 1 });
+		expect(parse('1/3*3')).toEqual({ ok: true, amount: 100 });
+		expect(parse('1.5*3', 'en-US', JPY)).toEqual({ ok: true, amount: 5 });
+	});
+
+	it.each([
+		'1+',
+		'*2',
+		'(1+2',
+		'1+2)',
+		'()',
+		'1/0',
+		'1/(2-2)',
+		'2(3)',
+		'1+abc',
+		'1.2.3+1',
+		'--1+1',
+		'5+3-',
+		'1+'.repeat(60) + '1'
+	])('rejects %j', (text) => {
+		expect(parse(text)).toEqual({ ok: false, error: 'invalid' });
+	});
+
+	it('reports a result past the safe range as too large', () => {
+		expect(parse('99999999999999*99999999999999')).toEqual({ ok: false, error: 'too-large' });
+	});
+
+	it('leaves a single signed amount to the plain parser', () => {
+		for (const text of ['-12.30', '12,30-', '+7', '−5']) {
+			expect(isMoneyExpression(text, USD), text).toBe(false);
+		}
+		expect(isMoneyExpression('12+3', USD)).toBe(true);
+		expect(isMoneyExpression('(12)', USD)).toBe(true);
+		expect(parse('--1')).toEqual({ ok: false, error: 'invalid' });
 	});
 });
 

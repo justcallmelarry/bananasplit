@@ -255,6 +255,9 @@
 	"DateInput": {
 		"openCalendar": "Open calendar"
 	},
+	"MoneyInput": {
+		"result": "= {amount}"
+	},
 	"EditPage": {
 		"saved": "Expense saved",
 		"deleted": "Expense deleted",

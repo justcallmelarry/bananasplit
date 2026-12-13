@@ -179,6 +179,27 @@ test.describe('expenses', () => {
 		await expect(page.getByText('No expenses yet')).toBeVisible();
 	});
 
+	test('take arithmetic in the amount, showing the result and saving it', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await page.getByLabel('Title').fill('Pizzas');
+		const amount = page.getByRole('textbox', { name: 'Amount', exact: true });
+		await amount.fill('12.50+3*4.99');
+		await expect(page.getByTestId('money-input-result')).toHaveText('= €27.47');
+		await amount.blur();
+		await expect(amount).toHaveValue('27.47');
+		await expect(page.getByTestId('money-input-result')).toHaveCount(0);
+
+		await amount.fill('100/3');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		const created = await onlyExpense(owner, group);
+		expect(created.amount).toBe(3333);
+		expect(created.paidFor.reduce((sum, row) => sum + row.amount, 0)).toBe(3333);
+	});
+
 	test('are refused with the reasons next to the fields, and nothing is created', async ({
 		as
 	}) => {

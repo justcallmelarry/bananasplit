@@ -205,23 +205,169 @@ function separators(formatLocale: string | undefined) {
  * grouping (including no-break and narrow no-break spaces and apostrophes), a leading or trailing
  * minus (ASCII or U+2212) or plus, and the currency's symbol or code. A single `,`/`.` followed
  * by exactly three digits is grouping when the locale groups with it, otherwise a decimal point.
- * More fraction digits than the currency has is an error, not a rounding.
+ * More fraction digits than the currency has is an error, not a rounding. Arithmetic
+ * (`12.50+3*2`) is evaluated instead, see `evaluateMoneyExpression`.
  */
 export function parseMoneyInput(
 	text: string,
 	currency: Currency,
 	options: MoneyFormatOptions = {}
 ): ParseMoneyResult {
-	const currencyTexts = [
+	const strip = currencyTexts(currency, options);
+	const expression = expressionText(text, strip);
+	if (expression !== null) {
+		return evaluateMoneyExpression(expression, currency.decimal_digits, options.formatLocale);
+	}
+	return parseDecimalInput(text, currency.decimal_digits, {
+		formatLocale: options.formatLocale,
+		strip
+	});
+}
+
+/**
+ * Whether `text` is arithmetic (`12.50+3*2`) rather than a single amount, so the field can show
+ * the result while it is typed.
+ */
+export function isMoneyExpression(
+	text: string,
+	currency: Currency,
+	options: MoneyFormatOptions = {}
+): boolean {
+	return expressionText(text, currencyTexts(currency, options)) !== null;
+}
+
+function currencyTexts(currency: Currency, options: MoneyFormatOptions): string[] {
+	return [
 		currency.code,
 		currency.symbol,
 		currency.symbol_native,
 		getCurrencyAdornment(currency, options).text
 	];
-	return parseDecimalInput(text, currency.decimal_digits, {
-		formatLocale: options.formatLocale,
-		strip: currencyTexts
-	});
+}
+
+function stripTexts(text: string, strip: string[]): string {
+	let s = text;
+	for (const t of strip.filter((t) => t !== '').sort((a, b) => b.length - a.length)) {
+		s = s.split(t).join('');
+	}
+	return s.replace(SPACES, '').replace(APOSTROPHES, '');
+}
+
+const OPERATORS = /[+\-−*/×÷()]/;
+/** Longer input is not arithmetic anyone types into an amount field, and bounds the BigInt sizes. */
+const MAX_EXPRESSION_LENGTH = 100;
+
+/**
+ * The input without currency texts and spaces when it holds an operator besides the sign of a
+ * single amount (a leading `+`/`-`, a trailing `-`), otherwise null.
+ */
+function expressionText(text: string, strip: string[]): string | null {
+	const s = stripTexts(text, strip);
+	const unsigned = s.replace(/^[+\-−]/, '').replace(/[-−]$/, '');
+	return OPERATORS.test(unsigned) ? s : null;
+}
+
+/** Operands are read to this many decimals: `1.5*3` is fine in a currency without decimals. */
+const OPERAND_DIGITS = 8;
+
+type Fraction = { n: bigint; d: bigint };
+
+function gcd(a: bigint, b: bigint): bigint {
+	let [x, y] = [a < 0n ? -a : a, b < 0n ? -b : b];
+	while (y !== 0n) [x, y] = [y, x % y];
+	return x;
+}
+
+function fraction(n: bigint, d: bigint): Fraction {
+	const sign = d < 0n ? -1n : 1n;
+	const g = gcd(n, d) || 1n;
+	return { n: (sign * n) / g, d: (sign * d) / g };
+}
+
+class ExpressionError extends Error {
+	constructor(readonly code: ParseMoneyError) {
+		super(code);
+	}
+}
+
+/**
+ * Evaluates `+ - * /` with the usual precedence, parentheses and one sign per operand, on exact
+ * fractions. Each operand follows `parseDecimalInput`'s locale rules; the result is rounded once,
+ * half away from zero, to the currency's minor units (division needs it, `10/3`).
+ */
+function evaluateMoneyExpression(
+	text: string,
+	decimalDigits: number,
+	formatLocale: string | undefined
+): ParseMoneyResult {
+	if (text.length > MAX_EXPRESSION_LENGTH) return { ok: false, error: 'invalid' };
+	const tokens = text.match(/[\d.,]+|[+\-−*/×÷()]|./g) ?? [];
+	let at = 0;
+
+	const peek = () => tokens[at];
+	const fail = (code: ParseMoneyError = 'invalid'): never => {
+		throw new ExpressionError(code);
+	};
+
+	function sum(): Fraction {
+		let value = product();
+		while (peek() === '+' || peek() === '-' || peek() === '−') {
+			const minus = tokens[at++] !== '+';
+			const right = product();
+			value = fraction(
+				value.n * right.d + (minus ? -right.n : right.n) * value.d,
+				value.d * right.d
+			);
+		}
+		return value;
+	}
+
+	function product(): Fraction {
+		let value = operand();
+		while (peek() === '*' || peek() === '×' || peek() === '/' || peek() === '÷') {
+			const divide = tokens[at] === '/' || tokens[at] === '÷';
+			at++;
+			const right = operand();
+			if (divide && right.n === 0n) fail();
+			value = divide
+				? fraction(value.n * right.d, value.d * right.n)
+				: fraction(value.n * right.n, value.d * right.d);
+		}
+		return value;
+	}
+
+	function operand(): Fraction {
+		let negative = false;
+		if (peek() === '+' || peek() === '-' || peek() === '−') negative = tokens[at++] !== '+';
+		const token = tokens[at++];
+		let value: Fraction;
+		if (token === '(') {
+			value = sum();
+			if (tokens[at++] !== ')') fail();
+		} else if (token !== undefined && /^[\d.,]+$/.test(token)) {
+			const parsed = parseDecimalInput(token, OPERAND_DIGITS, { formatLocale });
+			if (!parsed.ok) fail(parsed.error === 'too-large' ? 'too-large' : 'invalid');
+			value = fraction(BigInt(parsed.ok ? parsed.amount : 0), 10n ** BigInt(OPERAND_DIGITS));
+		} else {
+			return fail();
+		}
+		return negative ? { n: -value.n, d: value.d } : value;
+	}
+
+	try {
+		const value = sum();
+		if (at !== tokens.length) return { ok: false, error: 'invalid' };
+		const scaled = value.n * 10n ** BigInt(decimalDigits);
+		const magnitude = scaled < 0n ? -scaled : scaled;
+		let minor = magnitude / value.d;
+		if ((magnitude % value.d) * 2n >= value.d) minor += 1n;
+		if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return { ok: false, error: 'too-large' };
+		const amount = Number(minor);
+		return { ok: true, amount: scaled < 0n && amount !== 0 ? -amount : amount };
+	} catch (err) {
+		if (err instanceof ExpressionError) return { ok: false, error: err.code };
+		throw err;
+	}
 }
 
 /**
@@ -237,9 +383,7 @@ export function parseDecimalInput(
 	let s = text.trim();
 	if (s === '') return { ok: false, error: 'empty' };
 
-	const strip = (options.strip ?? []).filter((t) => t !== '').sort((a, b) => b.length - a.length);
-	for (const t of strip) s = s.split(t).join('');
-	s = s.replace(SPACES, '').replace(APOSTROPHES, '');
+	s = stripTexts(s, options.strip ?? []);
 
 	let negative = false;
 	if (MINUS.test(s)) {
