@@ -45,6 +45,8 @@ function materializeSeriesTx(app, seriesId, day) {
 
 	const group = findOrNull(app, 'groups', series.getString('group'));
 	if (!group || !group.getDateTime('delete_at').isZero()) return 0;
+	// An archived group is over; unarchiving skips what came due meanwhile (group-archive.js).
+	if (!group.getDateTime('archived_at').isZero()) return 0;
 	const templateId = series.getString('last_expense');
 	const template = templateId ? findOrNull(app, 'expenses', templateId) : null;
 	if (!template) return 0;

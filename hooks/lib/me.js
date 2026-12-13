@@ -43,6 +43,7 @@ function describeMe(app, user) {
 			decimalDigits: getCurrency(g.getString('currency_code')).decimal_digits,
 			owner: g.getString('owner') === user.id,
 			deleteAt: g.getString('delete_at'),
+			archivedAt: g.getString('archived_at'),
 			participants: participants[g.id] || []
 		})),
 		categories: app.findAllRecords('categories').map((c) => ({

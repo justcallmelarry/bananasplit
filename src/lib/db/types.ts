@@ -13,6 +13,8 @@ export type GroupRow = {
 	members: string[];
 	invite_key: string;
 	delete_at: string;
+	/** Empty unless the owner archived the group. */
+	archived_at: string;
 	rev: number;
 	created: string;
 	updated: string;

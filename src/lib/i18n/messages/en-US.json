@@ -41,7 +41,9 @@
 			"PARTICIPANT_UNLINKED_SELF": "{actor} unlinked their account from their name in the group",
 			"INVITE_REGENERATED": "{actor} created a new invite link; the old one no longer works",
 			"EXPENSES_BATCH_CREATED": "{actor} imported {count, plural, one {# expense} other {# expenses}} from {source}",
-			"unknown": "{actor} made a change"
+			"unknown": "{actor} made a change",
+			"ARCHIVE_GROUP": "{actor} archived the group",
+			"UNARCHIVE_GROUP": "{actor} restored the group from the archive"
 		}
 	},
 	"AuthGuard": {
@@ -1582,5 +1584,32 @@
 		"network": "Couldn't reach the server. Check your connection and try again.",
 		"rateLimited": "Too many attempts. Wait a minute and try again.",
 		"failed": "Couldn't restore the account. Try again."
+	},
+	"GroupArchive": {
+		"title": "Archive group",
+		"description": "For a group that is over, such as a trip. It stays open and editable, but it moves to Archived in the groups list and leaves your total balance, and its recurring expenses pause.",
+		"archivedDescription": "This group is archived. Unarchive it to bring it back to the groups list and the total balance. Recurring expenses that came due meanwhile are skipped.",
+		"button": "Archive group",
+		"archiveOffline": "Archiving a group needs a connection.",
+		"confirmTitle": "Archive {name}?",
+		"confirmDescription": "It moves to Archived in the groups list for every member and leaves the total balance. You can still add expenses, and you can unarchive it at any time.",
+		"confirmUnsettled": "Some balances in this group are not settled, and archiving does not settle them. The group moves to Archived for every member and leaves the total balance. You can still add expenses, and you can unarchive it at any time.",
+		"confirm": "Archive group",
+		"archived": "{name} was archived",
+		"archiveFailed": "Couldn't archive the group. Try again.",
+		"unarchive": "Unarchive",
+		"unarchiveOffline": "Unarchiving a group needs a connection.",
+		"unarchived": "{name} was unarchived",
+		"unarchiveFailed": "Couldn't unarchive the group. Try again.",
+		"banner": "This group is archived. It stays open, but it is left out of your total balance.",
+		"listTitle": "Archived ({count})",
+		"row": "Archived on {date}",
+		"errors": {
+			"offline": "You're offline. This needs a connection.",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"forbidden": "Only the owner can do this.",
+			"notFound": "This group no longer exists.",
+			"deleting": "This group is scheduled for deletion, so it can't be archived or unarchived."
+		}
 	}
 }

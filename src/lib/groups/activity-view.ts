@@ -45,7 +45,9 @@ const SENTENCES: Record<ActivityType, MessageKey> = {
 	OWNERSHIP_TRANSFERRED: 'ActivityPage.sentences.OWNERSHIP_TRANSFERRED',
 	PARTICIPANT_LINKED: 'ActivityPage.sentences.PARTICIPANT_LINKED',
 	PARTICIPANT_UNLINKED: 'ActivityPage.sentences.PARTICIPANT_UNLINKED',
-	INVITE_REGENERATED: 'ActivityPage.sentences.INVITE_REGENERATED'
+	INVITE_REGENERATED: 'ActivityPage.sentences.INVITE_REGENERATED',
+	ARCHIVE_GROUP: 'ActivityPage.sentences.ARCHIVE_GROUP',
+	UNARCHIVE_GROUP: 'ActivityPage.sentences.UNARCHIVE_GROUP'
 };
 
 const PERSON_TYPES: readonly ActivityType[] = [

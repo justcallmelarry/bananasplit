@@ -219,6 +219,37 @@ function stopSeriesTx(app, user, series) {
 	return series;
 }
 
+/**
+ * Moves every active series of the group past the occurrences that came due while it was
+ * archived, so unarchiving does not make a backlog of expenses: the next one is the first on or
+ * after today. Runs inside the caller's transaction.
+ */
+function skipMissedOccurrences(app, groupId) {
+	const day = today();
+	const behind = app.findRecordsByFilter(
+		'recurring_series',
+		'group = {:g} && status = "active" && next_date != "" && next_date < {:day}',
+		'',
+		0,
+		0,
+		{ g: groupId, day }
+	);
+	for (const series of behind) {
+		const template = templateOf(app, series);
+		if (!template) continue;
+		series.set(
+			'next_date',
+			nextRecurringOnOrAfter(
+				series.getString('rule'),
+				template.getString('expense_date'),
+				anchorOf(series),
+				day
+			)
+		);
+		app.save(series);
+	}
+}
+
 module.exports = {
 	applyRecurrence,
 	findSeries,
@@ -226,5 +257,6 @@ module.exports = {
 	onExpenseDeleting,
 	pauseSeriesTx,
 	resumeSeriesTx,
+	skipMissedOccurrences,
 	stopSeriesTx
 };

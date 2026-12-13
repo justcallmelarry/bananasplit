@@ -23,6 +23,7 @@ export const groupRow = (r: RecordModel): GroupRow => ({
 	members: r.members ?? [],
 	invite_key: r.invite_key ?? '',
 	delete_at: r.delete_at ?? '',
+	archived_at: r.archived_at ?? '',
 	rev: r.rev ?? 0,
 	created: r.created,
 	updated: r.updated

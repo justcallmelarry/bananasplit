@@ -12,12 +12,14 @@
 		type GroupFormSubmit
 	} from '#lib/components/groups/group-form.svelte';
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
+	import ArchiveGroupSection from '#lib/components/groups/archive-group-section.svelte';
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
 	import ParticipantsSection from '#lib/components/groups/participants-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
+	import { hasUnsettled } from '#lib/groups/archive.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
@@ -33,6 +35,9 @@
 	const hasExpenses = $derived(store.expenses.length > 0);
 
 	const isOwner = $derived(group?.owner === userId);
+	const unsettled = $derived(
+		hasUnsettled(Object.values(store.balances).map((balance) => balance.total))
+	);
 	let leaveOpen = $state(false);
 
 	async function leave() {
@@ -152,6 +157,16 @@
 				{/snippet}
 			</OnlineOnly>
 		</SectionCard>
+
+		{#if isOwner && !context.readOnly}
+			<ArchiveGroupSection
+				groupId={group.id}
+				groupName={group.name}
+				archived={context.archived}
+				{unsettled}
+				onDone={() => store.refresh()}
+			/>
+		{/if}
 
 		{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
 			<DeleteGroupSection groupId={group.id} groupName={group.name} />

@@ -156,6 +156,7 @@ paths:
                         decimalDigits: 2
                         owner: true
                         deleteAt: ''
+                        archivedAt: ''
                         participants:
                           - { id: p1a2b3c4d5e6f7g, name: Anna, me: true }
                           - { id: p2a2b3c4d5e6f7g, name: Bob, me: false }
@@ -630,6 +631,8 @@ components:
               owner: { type: boolean }
               deleteAt:
                 { type: string, description: 'Empty unless the group is scheduled for deletion.' }
+              archivedAt:
+                { type: string, description: 'Empty unless the group is archived (the owner did).' }
               participants:
                 type: array
                 items:

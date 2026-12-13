@@ -31,6 +31,11 @@ export class GroupContext {
 		return Boolean(this.group?.delete_at);
 	}
 
+	/** The owner archived the group: it stays editable, but the totals leave it out. */
+	get archived() {
+		return Boolean(this.group?.archived_at);
+	}
+
 	/** The participant linked to the signed-in user; undefined only if the link is missing. */
 	get activeParticipant() {
 		return findActiveParticipant(this.store.participants, this.getUserId());

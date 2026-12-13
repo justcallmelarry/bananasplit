@@ -2,7 +2,7 @@
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { TriangleAlert, WifiOff } from '@lucide/svelte';
+	import { Archive, TriangleAlert, WifiOff } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { auth } from '#lib/auth.svelte.js';
@@ -11,6 +11,7 @@
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import ChooseParticipantDialog from '#lib/components/groups/choose-participant-dialog.svelte';
 	import GroupTabs from '#lib/components/groups/group-tabs.svelte';
+	import UnarchiveGroupButton from '#lib/components/groups/unarchive-group-button.svelte';
 	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -117,6 +118,9 @@
 	const restorable = $derived(
 		group !== undefined && group.owner === auth.user?.id && canRestore(group.delete_at)
 	);
+	const unarchivable = $derived(
+		group !== undefined && group.owner === auth.user?.id && context.archived && !context.readOnly
+	);
 	const creating = $derived(page.url.pathname.endsWith('/expenses/create'));
 	const unlinked = $derived(store.participants.filter((p) => p.user === ''));
 	const needsParticipant = $derived(
@@ -148,6 +152,22 @@
 						groupId={group.id}
 						groupName={group.name}
 						onRestored={() => store.refresh()}
+					/>
+				{/if}
+			</Alert.Description>
+		</Alert.Root>
+	{/if}
+
+	{#if context.archived && !deletionDate}
+		<Alert.Root class="mb-4" data-testid="archived-banner">
+			<Archive />
+			<Alert.Description class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<span>{m('GroupArchive.banner')}</span>
+				{#if unarchivable}
+					<UnarchiveGroupButton
+						groupId={group.id}
+						groupName={group.name}
+						onDone={() => store.refresh()}
 					/>
 				{/if}
 			</Alert.Description>

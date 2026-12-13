@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { group, participant } from '../repo/test-support.js';
 import {
+	buildArchivedGroups,
 	buildGroupCards,
 	buildScheduledGroups,
 	inviteUrl,
@@ -107,6 +108,19 @@ describe('buildGroupCards', () => {
 		expect(ids(cards)).toEqual(['kept']);
 	});
 
+	it('leaves out archived groups, favourites too', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [
+					created('kept', '2026-01-01'),
+					created('over', '2026-01-02', { archived_at: '2026-06-01 00:00:00.000Z' })
+				],
+				favoriteIds: new Set(['over'])
+			})
+		);
+		expect(ids(cards)).toEqual(['kept']);
+	});
+
 	it('breaks ties by name and then id, so the order never jumps around', () => {
 		const cards = buildGroupCards(
 			input({
@@ -142,5 +156,34 @@ describe('buildScheduledGroups', () => {
 
 	it('is empty when nothing is scheduled', () => {
 		expect(buildScheduledGroups([created('a', '2026-01-01')], 'u1')).toEqual([]);
+	});
+});
+
+describe('buildArchivedGroups', () => {
+	it('lists only archived groups, the latest archived first, and says which the user owns', () => {
+		const groups = [
+			created('active', '2026-01-01'),
+			created('old', '2026-01-02', { archived_at: '2026-03-01 00:00:00.000Z', owner: 'u2' }),
+			created('new', '2026-01-03', { archived_at: '2026-06-01 00:00:00.000Z' })
+		];
+		expect(buildArchivedGroups(groups, 'u1')).toEqual([
+			{ id: 'new', name: 'new', archivedAt: '2026-06-01 00:00:00.000Z', isOwner: true },
+			{ id: 'old', name: 'old', archivedAt: '2026-03-01 00:00:00.000Z', isOwner: false }
+		]);
+	});
+
+	it('leaves out a group that is also scheduled for deletion, which is listed as that', () => {
+		const groups = [
+			created('both', '2026-01-01', {
+				archived_at: '2026-03-01 00:00:00.000Z',
+				delete_at: '2026-12-31 00:00:00.000Z'
+			})
+		];
+		expect(buildArchivedGroups(groups, 'u1')).toEqual([]);
+		expect(buildScheduledGroups(groups, 'u1').map((g) => g.id)).toEqual(['both']);
+	});
+
+	it('is empty when nothing is archived', () => {
+		expect(buildArchivedGroups([created('a', '2026-01-01')], 'u1')).toEqual([]);
 	});
 });

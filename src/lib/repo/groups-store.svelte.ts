@@ -12,7 +12,9 @@ import type {
 import { buildGlobalBalance, type CurrencyBalance } from '../groups/global-balance.js';
 import {
 	buildGroupCards,
+	buildArchivedGroups,
 	buildScheduledGroups,
+	type ArchivedGroup,
 	type GroupCard,
 	type ScheduledGroup
 } from '../groups/group-list.js';
@@ -68,6 +70,8 @@ export class GroupsStore {
 	readonly globalBalance: CurrencyBalance[];
 	/** The groups waiting for their deletion date. */
 	readonly scheduled: ScheduledGroup[];
+	/** The groups the owner archived, most recently archived first. */
+	readonly archived: ArchivedGroup[];
 	private readonly prefsSync: SyncState;
 	private readonly view: Live<OverviewView>;
 
@@ -147,6 +151,7 @@ export class GroupsStore {
 			return ids;
 		});
 		this.scheduled = $derived(buildScheduledGroups(this.view.value.groups, ctx.userId));
+		this.archived = $derived(buildArchivedGroups(this.view.value.groups, ctx.userId));
 		this.globalBalance = $derived(
 			buildGlobalBalance({
 				userId: ctx.userId,

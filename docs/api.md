@@ -641,8 +641,8 @@ group, for the global balance card. Verified accounts only (401 anonymous, 403 u
 `balance` is in minor units of the group's currency and is positive when the caller is owed money:
 what the caller's participant paid, minus what the expenses make it owe (the stored
 `paidFor` amounts), reimbursements included, the same as the balances page. Only groups the caller
-is a member of **and** has a participant in are listed, and groups scheduled for deletion are left
-out. Balances in different currencies are separate entries: add them per `currencyCode` (custom
+is a member of **and** has a participant in are listed, and groups scheduled for deletion and
+archived groups are left out. Balances in different currencies are separate entries: add them per `currencyCode` (custom
 currencies have an empty one; group those by `currency`), never across.
 
 ### Group deletion (bananasplit#29)
@@ -665,6 +665,26 @@ While a group is scheduled, the routes that change its content (create, edit and
 expenses, pause/resume/stop a series, `PUT` the group, regenerate the invite) answer **423**
 `group: scheduledForDeletion`; the invite lookup answers 410. A daily job (`purgeDeletedGroups`,
 03:17) deletes groups whose date has passed together with everything in them.
+
+### Group archive (bananasplit#113)
+
+`hooks/group-archive.pb.js`, logic in `hooks/lib/group-archive.js`. Verified accounts; a stranger
+gets 404.
+
+| Method   | Path                                        | Who   | Answer                                              |
+| -------- | ------------------------------------------- | ----- | --------------------------------------------------- |
+| `POST`   | `/api/bananasplit/groups/{groupId}/archive` | owner | 200 `{ "archivedAt": "2026-12-31 08:30:00.000Z" }`  |
+| `DELETE` | `/api/bananasplit/groups/{groupId}/archive` | owner | 204; nothing changes when the group is not archived |
+
+Archiving marks a group that is over, such as a trip, for every member. It logs `ARCHIVE_GROUP` and
+keeps the first date when repeated. Unarchiving logs `UNARCHIVE_GROUP`. Errors: 403 for a member who
+is not the owner, 423 `group: scheduledForDeletion` while the group is scheduled for deletion.
+
+The group stays open and editable. An archived group is left out of `GET /api/bananasplit/balances/me`
+and of the app's total balance, its recurring expenses stop being made, and `GET /api/bananasplit/me`
+shows it with `archivedAt`. Unarchiving **skips** the recurring expenses that came due meanwhile: each
+active series continues from its first occurrence on or after today. `archived_at` cannot be written
+through the `groups` collection API.
 
 ### `PUT /api/bananasplit/groups/{groupId}`
 

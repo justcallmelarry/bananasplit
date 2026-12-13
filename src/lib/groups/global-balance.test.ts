@@ -12,6 +12,31 @@ const me = (...ids: string[]) => ids.map((id) => ({ group: id, user: 'u1' }));
 const summary = (group: string, balance: number | undefined) => ({ group, balance });
 
 describe('buildGlobalBalance', () => {
+	it('leaves archived groups out of the total and the list', () => {
+		const result = buildGlobalBalance({
+			userId: 'u1',
+			groups: [row('trip', { archived_at: '2026-06-01 00:00:00.000Z' }), row('flat')],
+			participants: me('trip', 'flat'),
+			summaries: [summary('trip', 9000), summary('flat', 400)],
+			local: new Map([['trip', 9000]])
+		});
+		expect(result.map((r) => [r.key, r.total, r.groups.map((g) => g.groupId)])).toEqual([
+			['USD', 400, ['flat']]
+		]);
+	});
+
+	it('is empty when the only group with a balance is archived', () => {
+		expect(
+			buildGlobalBalance({
+				userId: 'u1',
+				groups: [row('trip', { archived_at: '2026-06-01 00:00:00.000Z' })],
+				participants: me('trip'),
+				summaries: [summary('trip', 9000)],
+				local: new Map()
+			})
+		).toEqual([]);
+	});
+
 	it('adds groups of one currency and keeps currencies apart', () => {
 		const result = buildGlobalBalance({
 			userId: 'u1',

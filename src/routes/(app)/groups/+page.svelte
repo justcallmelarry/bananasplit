@@ -12,6 +12,7 @@
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import GlobalBalanceCard from '#lib/components/groups/global-balance-card.svelte';
 	import GroupRow from '#lib/components/groups/group-row.svelte';
+	import UnarchiveGroupButton from '#lib/components/groups/unarchive-group-button.svelte';
 	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatDateOnly } from '#lib/format.js';
@@ -89,7 +90,7 @@
 		error={m('GroupsPage.unavailableHint')}
 		retry={() => void groups.refresh()}
 	/>
-{:else if groups.cards.length === 0 && groups.scheduled.length === 0}
+{:else if groups.cards.length === 0 && groups.scheduled.length === 0 && groups.archived.length === 0}
 	<EmptyState
 		title={m('GroupsPage.emptyTitle')}
 		description={m('GroupsPage.emptyHint')}
@@ -116,6 +117,40 @@
 				/>
 			{/each}
 		</ul>
+	{/if}
+	{#if groups.archived.length > 0}
+		<details class="mt-8 rounded-xl border bg-card" data-testid="archived-groups">
+			<summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-muted-foreground">
+				{m('GroupArchive.listTitle', { count: groups.archived.length })}
+			</summary>
+			<ul class="divide-y border-t">
+				{#each groups.archived as item (item.id)}
+					<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
+						<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
+							<span class="block truncate font-medium">{item.name}</span>
+							<span class="block text-sm text-muted-foreground">
+								{m('GroupArchive.row', {
+									date: formatDateOnly(
+										item.archivedAt.slice(0, 10),
+										formatPrefs.formatLocale ?? 'en',
+										{
+											dateStyle: 'medium'
+										}
+									)
+								})}
+							</span>
+						</a>
+						{#if item.isOwner}
+							<UnarchiveGroupButton
+								groupId={item.id}
+								groupName={item.name}
+								onDone={() => groups.refresh()}
+							/>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</details>
 	{/if}
 	{#if groups.scheduled.length > 0}
 		<section class="mt-8" aria-labelledby="scheduled-title" data-testid="scheduled-groups">

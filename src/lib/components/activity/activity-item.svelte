@@ -11,6 +11,8 @@
 		Play,
 		Plus,
 		RefreshCw,
+		Archive,
+		ArchiveRestore,
 		Repeat,
 		Settings,
 		Square,
@@ -51,7 +53,9 @@
 		OWNERSHIP_TRANSFERRED: Crown,
 		PARTICIPANT_LINKED: Link,
 		PARTICIPANT_UNLINKED: Unlink,
-		INVITE_REGENERATED: RefreshCw
+		INVITE_REGENERATED: RefreshCw,
+		ARCHIVE_GROUP: Archive,
+		UNARCHIVE_GROUP: ArchiveRestore
 	};
 
 	const locale = $derived(formatPrefs.formatLocale ?? 'en');

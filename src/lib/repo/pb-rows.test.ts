@@ -53,7 +53,13 @@ describe('pb-rows', () => {
 		const row = groupRow(
 			record({ id: 'g1', name: 'Trip', currency: '$', owner: 'u1', created: 'c', updated: 'u' })
 		);
-		expect(row).toMatchObject({ members: [], information: '', delete_at: '', rev: 0 });
+		expect(row).toMatchObject({
+			members: [],
+			information: '',
+			delete_at: '',
+			archived_at: '',
+			rev: 0
+		});
 	});
 
 	it('keeps default splitting only when it is an object', () => {

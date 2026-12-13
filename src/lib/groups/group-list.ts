@@ -31,7 +31,7 @@ const activityDate = (card: GroupCard, created: string) =>
 
 /**
  * The cards of the groups list: favourites first, then the most recently active. Groups scheduled
- * for deletion are left out (see `buildScheduledGroups`). Dates are compared as `YYYY-MM-DD` text, which orders correctly.
+ * for deletion and archived ones are left out (see `buildScheduledGroups`, `buildArchivedGroups`). Dates are compared as `YYYY-MM-DD` text, which orders correctly.
  */
 export function buildGroupCards(input: GroupListInput): GroupCard[] {
 	const counts = new Map<string, number>();
@@ -39,7 +39,7 @@ export function buildGroupCards(input: GroupListInput): GroupCard[] {
 	const summarised = new Map(input.summaries.map((s) => [s.group, s.last_expense_date]));
 
 	const entries = input.groups
-		.filter((group) => !group.delete_at)
+		.filter((group) => !group.delete_at && !group.archived_at)
 		.map((group) => {
 			const card: GroupCard = {
 				id: group.id,
@@ -85,6 +85,36 @@ export function buildScheduledGroups(
 		.sort(
 			(a, b) =>
 				a.deleteAt.localeCompare(b.deleteAt) ||
+				a.name.localeCompare(b.name) ||
+				a.id.localeCompare(b.id)
+		);
+}
+
+/** An archived group, as the collapsed section of the groups list shows it. */
+export type ArchivedGroup = {
+	id: string;
+	name: string;
+	/** `YYYY-MM-DD HH:MM:SS.mmmZ`. */
+	archivedAt: string;
+	isOwner: boolean;
+};
+
+/**
+ * The archived groups, the most recently archived first. A group scheduled for deletion is listed
+ * as that, not here. Favourites do not matter: an archived favourite is only listed here.
+ */
+export function buildArchivedGroups(groups: readonly GroupRow[], userId: string): ArchivedGroup[] {
+	return groups
+		.filter((group) => group.archived_at && !group.delete_at)
+		.map((group) => ({
+			id: group.id,
+			name: group.name,
+			archivedAt: group.archived_at,
+			isOwner: group.owner === userId
+		}))
+		.sort(
+			(a, b) =>
+				b.archivedAt.localeCompare(a.archivedAt) ||
 				a.name.localeCompare(b.name) ||
 				a.id.localeCompare(b.id)
 		);

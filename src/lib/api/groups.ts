@@ -117,3 +117,19 @@ export async function restoreGroup(groupId: string): Promise<void> {
 		method: 'POST'
 	});
 }
+
+/** Archives the group (owner only) and returns the date. The group stays open. */
+export async function archiveGroup(groupId: string): Promise<string> {
+	const { archivedAt } = await pb.send<{ archivedAt: string }>(
+		`/api/bananasplit/groups/${encodeURIComponent(groupId)}/archive`,
+		{ method: 'POST' }
+	);
+	return archivedAt;
+}
+
+/** Takes the group out of the archive (owner only). */
+export async function unarchiveGroup(groupId: string): Promise<void> {
+	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}/archive`, {
+		method: 'DELETE'
+	});
+}

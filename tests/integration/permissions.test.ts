@@ -1048,6 +1048,20 @@ const ROUTES: RouteCase[] = [
 		fresh: true
 	},
 	{
+		route: 'POST /api/bananasplit/groups/{groupId}/archive',
+		call: (who, w) => send(who, `${base(w)}/archive`, 'POST'),
+		expect: GROUP_OWNER,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'DELETE /api/bananasplit/groups/{groupId}/archive',
+		call: (who, w) => send(who, `${base(w)}/archive`, 'DELETE'),
+		expect: GROUP_OWNER,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
 		route: 'POST /api/bananasplit/groups/{groupId}/expenses',
 		call: (who, w) => send(who, `${base(w)}/expenses`, 'POST', expenseBody(w)),
 		expect: GROUP_MEMBERS,

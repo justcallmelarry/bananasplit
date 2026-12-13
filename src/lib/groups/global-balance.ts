@@ -30,7 +30,7 @@ export type GlobalBalanceInput = {
 
 /**
  * What the user owes or is owed in each currency, never added across currencies. A group counts
- * when it is not scheduled for deletion, the user has a participant in it and its balance is
+ * when it is not scheduled for deletion or archived, the user has a participant in it and its balance is
  * known: from the device's own expenses when it holds them, otherwise from the server's figure.
  * Currencies and groups that are settled up are left out, so an empty answer means nothing to show.
  */
@@ -42,7 +42,7 @@ export function buildGlobalBalance(input: GlobalBalanceInput): CurrencyBalance[]
 	const byCurrency = new Map<string, CurrencyBalance>();
 
 	for (const group of input.groups) {
-		if (group.delete_at || !linked.has(group.id)) continue;
+		if (group.delete_at || group.archived_at || !linked.has(group.id)) continue;
 		const balance = input.local.get(group.id) ?? server.get(group.id);
 		if (balance === undefined || balance === null) continue;
 		const key = group.currency_code || `custom:${group.currency}`;

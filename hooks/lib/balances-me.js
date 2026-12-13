@@ -7,7 +7,7 @@ const MEMBER_OF = 'EXISTS (SELECT 1 FROM json_each(g.members) WHERE json_each.va
 
 /**
  * `[{ groupId, groupName, currency, currencyCode, balance }]` for every group the caller is a
- * member of and has a participant in, leaving out groups scheduled for deletion. `balance` is in
+ * member of and has a participant in, leaving out groups scheduled for deletion and archived ones. `balance` is in
  * minor units of the group's currency: positive when the caller is owed money. Reimbursements count
  * like any other expense, as in the balances page.
  */
@@ -30,7 +30,8 @@ function myBalances(app, userId) {
 			        - COALESCE((SELECT SUM(pf.amount) FROM expense_paid_for pf WHERE pf.participant = p.id), 0)
 			        AS balance
 			 FROM participants p JOIN groups g ON g.id = p."group"
-			 WHERE p.user = {:u} AND ${MEMBER_OF} AND (g.delete_at = '' OR g.delete_at IS NULL)`
+			 WHERE p.user = {:u} AND ${MEMBER_OF} AND (g.delete_at = '' OR g.delete_at IS NULL)
+			   AND (g.archived_at = '' OR g.archived_at IS NULL)`
 		)
 		.bind({ u: userId })
 		.all(rows);
