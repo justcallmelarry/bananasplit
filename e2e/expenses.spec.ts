@@ -78,6 +78,19 @@ test.describe('expenses', () => {
 		await expect(back).toHaveAttribute('href', `/groups/${group.id}/expenses`);
 	});
 
+	test('keep the same room on both sides of a row in the list', async ({ as }) => {
+		const { owner, group, me } = await setup();
+		await createExpense(owner, group, { title: 'Pizza', paidBy: me, paidFor: [me] });
+		const page = await as(owner);
+		await openGroup(page, group);
+
+		const padding = await expenseLink(page, 'Pizza').evaluate((el) => {
+			const style = getComputedStyle(el);
+			return [parseFloat(style.paddingLeft), parseFloat(style.paddingRight)];
+		});
+		expect(padding[1]).toBe(padding[0]);
+	});
+
 	test('are created with a category and notes, edited, and deleted', async ({ as }) => {
 		const { owner, group, id } = await setup();
 		const page = await as(owner);

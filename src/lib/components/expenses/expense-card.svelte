@@ -56,11 +56,25 @@
 	const date = $derived(formatPrefs.longDate(expense.expense_date));
 </script>
 
+{#snippet viewDocuments()}
+	<button
+		type="button"
+		class="me-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 self-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+		aria-label={m('ExpenseCard.viewDocuments', { count: documentCount })}
+		data-testid="expense-documents-open"
+		onclick={onViewDocuments}
+	>
+		<Paperclip class="size-3.5" aria-hidden="true" />
+		{documentCount}
+	</button>
+{/snippet}
+
 <ListRow
 	title={expense.title}
 	{subtitle}
 	href={`/groups/${groupId}/expenses/${expense.id}/edit`}
 	titleClass={expense.is_reimbursement ? 'italic' : undefined}
+	action={documentCount > 0 && onViewDocuments ? viewDocuments : undefined}
 >
 	{#snippet leading()}
 		<CategoryIcon icon={categoryIcon(categoryKey)} />
@@ -121,19 +135,5 @@
 			{/if}
 			<span>{date}</span>
 		</div>
-	{/snippet}
-	{#snippet action()}
-		{#if documentCount > 0 && onViewDocuments}
-			<button
-				type="button"
-				class="me-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 self-center rounded-md px-2 text-xs text-muted-foreground outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
-				aria-label={m('ExpenseCard.viewDocuments', { count: documentCount })}
-				data-testid="expense-documents-open"
-				onclick={onViewDocuments}
-			>
-				<Paperclip class="size-3.5" aria-hidden="true" />
-				{documentCount}
-			</button>
-		{/if}
 	{/snippet}
 </ListRow>
