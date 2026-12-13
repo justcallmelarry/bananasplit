@@ -1888,7 +1888,7 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`, or
     `E2E_DOCKER=1` to run Playwright in `mcr.microsoft.com/playwright` (tag from the installed
     Playwright, host network) where the local Chromium lacks system libraries. `npm run
-    screenshots` always does, so the README images render the same on every machine. Inside Docker
+screenshots` always does, so the README images render the same on every machine. Inside Docker
     the mail, receipt and push specs fail (the same on main), most likely because the app
     container cannot reach the stubs Playwright starts there.
   - The app sends mail over SMTP to `e2e/mail-sink.ts` (Playwright's `webServer`), which keeps
