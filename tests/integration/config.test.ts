@@ -14,6 +14,7 @@ const DEFAULTS = {
 	enableGroupDeletion: false,
 	groupDeletionGraceDays: 30,
 	enableInviteEmail: true,
+	requireEmailVerification: true,
 	defaultCurrencyCode: 'USD'
 };
 
@@ -49,6 +50,7 @@ describe('GET /api/bananasplit/config', () => {
 				enableGroupDeletion: true,
 				groupDeletionGraceDays: 30,
 				enableInviteEmail: true,
+				requireEmailVerification: true,
 				defaultCurrencyCode: 'EUR'
 			});
 		});

@@ -9,8 +9,8 @@ what the image already does for security and what is left to you.
 - A host with Docker and Docker Compose.
 - A domain and a reverse proxy that terminates HTTPS. The app is a PWA, and browsers only install it
   and run its service worker over HTTPS (plain `http://localhost` works for trying it out).
-- **An SMTP account.** Without it nobody can verify an email address and so nobody can use the app
-  (see [Email](#email)).
+- **An SMTP account.** Without it nobody can verify an email address and so nobody can use the app,
+  unless you turn verification off (see [Email](#email)).
 
 ## Compose
 
@@ -87,9 +87,12 @@ changes nothing. Password resets and email changes use mail too.
 3. Restart, register an account and check that the mail arrives.
 
 If no SMTP is configured, PocketBase falls back to the server's `sendmail`, which a container does
-not have; the failure is logged and the user never gets the link. There is no switch that skips
-verification. To let someone in without mail (a test instance, or while SMTP is being sorted out),
-open the admin UI at `/_/`, the `users` collection, and tick `verified` on their record.
+not have; the failure is logged and the user never gets the link. To let people in without
+mail (a private instance, or while SMTP is being sorted out), set `REQUIRE_EMAIL_VERIFICATION=false`:
+new accounts start verified, and the ones waiting are verified at the next start. Anyone who can
+reach the server can then sign up with an address they do not own, so use it where that is fine.
+Password reset and email change still need SMTP. For one person only, you can instead open the admin
+UI at `/_/`, the `users` collection, and tick `verified` on their record.
 
 ## Reverse proxy
 

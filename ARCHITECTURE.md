@@ -488,6 +488,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `SMTP_TLS`                                | `true` for implicit TLS                                                                   |
 | `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                           |
 | `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                                          |
+| `REQUIRE_EMAIL_VERIFICATION`              | `false` starts new accounts verified (bananasplit#115); default on                        |
 | `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off       |
 | `MAX_DOCUMENTS_PER_GROUP`                 | optional cap on documents per group, 0 or blank for none (bananasplit#41)                 |
 | `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43); also needs documents on and `OPENAI_API_KEY` |
@@ -1303,7 +1304,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   superuser only**, an account is deleted by `DELETE /api/bananasplit/account` (below);
   `emailVisibility` is forced off. Verification, password-reset and email-change mails link to
   the SPA routes `/confirm-verification/{TOKEN}`, `/confirm-password-reset/{TOKEN}` and
-  `/confirm-email-change/{TOKEN}`. Email verification is required before using the app. Rate
+  `/confirm-email-change/{TOKEN}`. Email verification is required before using the app, unless `REQUIRE_EMAIL_VERIFICATION=false` (bananasplit#115): `onRecordAfterCreateSuccess` on `users` then sets `verified` by SQL (validation refuses a client-created record that already says it, so it cannot be set in the create request), `onBootstrap` verifies the accounts still waiting, so every rule that checks `verified` works untouched, and the config route tells the SPA (`requireEmailVerification`, default on): `register()` mails no link, the register page goes straight to `next` and clears the remembered one, and `/verify-email` refreshes a stale unverified session. Turning it back on leaves verified accounts verified. Rate
   limiting is enabled with per-IP limits on auth, request/confirm and guest sign-up endpoints.
 - **`groups`** (bananasplit#6): `name` (2-50), `information` (text, max 10000), `currency`
   (symbol, 1-5 chars, defaults to `$` via `hooks/groups.pb.js`), `currency_code` (three upper-case
@@ -1638,6 +1639,10 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   creates a monthly expense through the Advanced section and drives the recurring list: status,
   next date, count badge and summary after pause / resume / stop without a reload, offline
   disabled actions, the occurrences filter and the edit page note.
+- `scripts/no-verification-browser-check.mjs` (`npm run test:browser-no-verification`, after
+  `npm run build`) starts PocketBase with `REQUIRE_EMAIL_VERIFICATION=false` and no SMTP and
+  registers in Chromium: the account lands in the app without the verification page, a `next`
+  path is followed and nothing stays remembered (bananasplit#115).
 - `scripts/browser-docker.sh` runs these `test:browser-*` scripts in
   `mcr.microsoft.com/playwright:v<installed playwright-core>-noble` (host network, repo mounted, the
   host's `node_modules` and PocketBase binary) for machines whose Chromium cannot start; CI

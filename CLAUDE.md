@@ -68,7 +68,7 @@ current when your task changes any of them.
   `restartPocketBase(env)` (fresh instance with extra env vars), `setRateLimitBypass()`.
   `PB_TEST_LOG=1` streams PocketBase output.
   Node-side test files add `/// <reference types="node" />`.
-- `npm run test:browser-*` (landing, recurring, format, password-reset after `npm run build`;
+- `npm run test:browser-*` (landing, recurring, format, password-reset, no-verification after `npm run build`;
   parity needs no build): Chromium checks. Where the local Chromium lacks system libraries, run
   them in Microsoft's Playwright image with `scripts/browser-docker.sh [script...]` (all
   `test:browser-*` without arguments; needs Docker, the tag follows the installed Playwright).

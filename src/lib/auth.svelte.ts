@@ -159,9 +159,10 @@ class Auth {
 	}
 
 	/**
-	 * Creates an unverified account, signs it in (the guard then keeps it on /verify-email) and
-	 * mails the verification link. A failed mail request does not fail registration: the user can
-	 * resend from /verify-email.
+	 * Creates an account, signs it in and, unless the server already verified it (it does when
+	 * REQUIRE_EMAIL_VERIFICATION is off), mails the verification link; the guard then keeps it on
+	 * /verify-email. A failed mail request does not fail registration: the user can resend from
+	 * /verify-email.
 	 */
 	async register(values: {
 		name: string;
@@ -173,7 +174,8 @@ class Auth {
 		await users.create({ ...values, emailVisibility: false });
 		await users.authWithPassword(values.email, values.password);
 		this.confirm();
-		await users.requestVerification(values.email).catch(() => {});
+		// A server that does not require verification creates the account verified.
+		if (!this.verified) await users.requestVerification(values.email).catch(() => {});
 	}
 
 	async requestVerification(email: string) {

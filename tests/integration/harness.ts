@@ -77,11 +77,11 @@ async function waitForHealth(inst: Instance, timeoutMs = 20_000) {
 export async function startPocketBase(
 	env: Record<string, string> = {},
 	serveArgs: string[] = [],
-	options: { createSuperuser?: boolean } = {}
+	options: { createSuperuser?: boolean; dir?: string } = {}
 ): Promise<string> {
 	if (instance) throw new Error('PocketBase already started for this test file');
 	const bin = inject('pocketbaseBin');
-	const dir = await mkdtemp(join(tmpdir(), 'bananasplit-it-'));
+	const dir = options.dir ?? (await mkdtemp(join(tmpdir(), 'bananasplit-it-')));
 	// Without --automigrate=false, a test that edits a collection through the admin API would
 	// write a migration file into the repo's migrations/, and every later run would apply it.
 	const common = [
@@ -151,7 +151,7 @@ export async function startPocketBase(
 	return instance.url;
 }
 
-export async function stopPocketBase() {
+export async function stopPocketBase(options: { keepDir?: boolean } = {}) {
 	if (!instance) return;
 	const { proc, dir, mail } = instance;
 	instance = undefined;
@@ -161,20 +161,22 @@ export async function stopPocketBase() {
 		proc.kill('SIGTERM');
 		await exited;
 	}
-	await rm(dir, { recursive: true, force: true });
+	if (!options.keepDir) await rm(dir, { recursive: true, force: true });
 }
 
 /**
  * Replaces this file's PocketBase with a fresh one (empty DB) started with `env` and `serveArgs`.
- * `createSuperuser: false` starts it without the test superuser.
+ * `createSuperuser: false` starts it without the test superuser; `keepData: true` starts it on the
+ * data of the one it replaces, for a test of what a restart with other settings does.
  */
 export async function restartPocketBase(
 	env: Record<string, string> = {},
 	serveArgs: string[] = [],
-	options: { createSuperuser?: boolean } = {}
+	options: { createSuperuser?: boolean; keepData?: boolean } = {}
 ): Promise<string> {
-	await stopPocketBase();
-	return startPocketBase(env, serveArgs, options);
+	const dir = options.keepData ? instance?.dir : undefined;
+	await stopPocketBase({ keepDir: dir !== undefined });
+	return startPocketBase(env, serveArgs, { ...options, dir });
 }
 
 /**

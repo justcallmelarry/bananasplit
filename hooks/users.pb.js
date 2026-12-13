@@ -13,3 +13,36 @@ onRecordCreateRequest((e) => {
 	e.record.setEmailVisibility(false);
 	e.next();
 }, 'users');
+
+// With verification off, every rule that checks `verified` just works: the account starts
+// verified. Done after the save, because validation refuses a client-created record that already
+// says `verified`.
+onRecordAfterCreateSuccess((e) => {
+	const { emailVerificationRequired } = require(`${__hooks}/lib/env.js`);
+
+	if (emailVerificationRequired() || e.record.verified()) {
+		e.next();
+		return;
+	}
+	e.app
+		.db()
+		.newQuery('UPDATE users SET verified = 1 WHERE id = {:id}')
+		.bind({ id: e.record.id })
+		.execute();
+	e.record.setVerified(true);
+	e.next();
+}, 'users');
+
+// Turning verification off must not strand accounts that signed up while it was on. Accounts stay
+// verified when it is turned on again. A first start has no users table yet, and no accounts.
+onBootstrap((e) => {
+	e.next();
+
+	const { emailVerificationRequired } = require(`${__hooks}/lib/env.js`);
+	if (emailVerificationRequired()) return;
+	try {
+		e.app.db().newQuery('UPDATE users SET verified = 1 WHERE verified = 0').execute();
+	} catch (_) {
+		// no users table yet
+	}
+});

@@ -15,4 +15,13 @@ function parseBool(value) {
 	);
 }
 
-module.exports = { getEnv, parseBool };
+/**
+ * `REQUIRE_EMAIL_VERIFICATION`: on unless it says `false`, `no`, `0` or `off` (any case), so a
+ * typo never turns the protection off.
+ */
+function emailVerificationRequired() {
+	const raw = getEnv('REQUIRE_EMAIL_VERIFICATION');
+	return raw === undefined || !['false', 'no', '0', 'off'].includes(raw.toLowerCase());
+}
+
+module.exports = { emailVerificationRequired, getEnv, parseBool };

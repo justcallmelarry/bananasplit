@@ -25,8 +25,8 @@ or from `compose.yml`.
 
 ## Email
 
-Sign-up needs working email: an account must verify its address before it can see anything (see
-[deployment](deployment.md#email)).
+Sign-up needs working email unless you turn verification off: an account must verify its address
+before it can see anything (see [deployment](deployment.md#email)).
 
 | Variable              | Default       | Effect                                                                                                                         |
 | --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -40,10 +40,11 @@ Sign-up needs working email: an account must verify its address before it can se
 
 ## Accounts and sessions
 
-| Variable                                | Default | Effect                                                                                                                             |
-| --------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_TOKEN_DAYS`                       | `30`    | How long a sign-in lasts, in whole days. Long enough for stretches offline; the app renews it whenever it is online.               |
-| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD` | none    | Creates an administrator on start, only when there is none yet. Never changes an existing one; remove the password once it exists. |
+| Variable                                | Default | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUIRE_EMAIL_VERIFICATION`            | on      | Set `false` (or `no`, `0`, `off`) to skip email verification, for a private instance or one without SMTP. New accounts start verified, no verification mail is sent, and registering goes straight into the app. Accounts waiting for verification are verified when the server starts with it off. Turning it back on leaves every account verified so far as it is; only new sign-ups need to verify. **With it off, anyone who can reach the server can sign up with an address they do not own.** Group access is still only through invite links, but treat the address on an account as unconfirmed. Password reset and email change still send mail and need SMTP. Any other value means on. |
+| `AUTH_TOKEN_DAYS`                       | `30`    | How long a sign-in lasts, in whole days. Long enough for stretches offline; the app renews it whenever it is online.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD` | none    | Creates an administrator on start, only when there is none yet. Never changes an existing one; remove the password once it exists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Features
 

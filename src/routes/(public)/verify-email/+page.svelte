@@ -8,6 +8,7 @@
 	import AuthCard from '#lib/components/app/auth-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import { config } from '#lib/config.svelte.js';
 	import { Cooldown } from '#lib/cooldown.svelte.js';
 	import { safeNext, signInUrl, takeNext, urlWith } from '#lib/navigation.js';
 	import { isNetworkError, isRateLimited } from '#lib/pb-errors.js';
@@ -29,6 +30,14 @@
 	// Verified elsewhere (another tab updates the stored session) or already verified.
 	$effect(() => {
 		if (auth.hasSession && auth.verified) proceed();
+	});
+
+	// A session from before the server stopped requiring verification: the server verified the
+	// account at start, so fetching the session again shows it.
+	$effect(() => {
+		if (auth.hasSession && !auth.verified && !config.current.requireEmailVerification) {
+			void auth.refresh();
+		}
 	});
 
 	async function resend() {

@@ -28,6 +28,7 @@
 		"e2e:down": "scripts/e2e.sh down",
 		"e2e:test": "scripts/e2e.sh test",
 		"test:browser-password-reset": "node scripts/password-reset-browser-check.mjs",
+		"test:browser-no-verification": "node scripts/no-verification-browser-check.mjs",
 		"test:mutation": "stryker run",
 		"check:contrast": "node scripts/check-contrast.mjs",
 		"i18n:check": "node scripts/i18n-check.mjs",

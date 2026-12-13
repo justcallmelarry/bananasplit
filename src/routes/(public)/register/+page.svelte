@@ -18,6 +18,7 @@
 		rememberNext,
 		safeNext,
 		signInUrl,
+		takeNext,
 		verifyEmailUrl
 	} from '#lib/navigation.js';
 	import { Cooldown } from '#lib/cooldown.svelte.js';
@@ -59,6 +60,12 @@
 		try {
 			rememberNext(next);
 			await auth.register(parsed.data);
+			if (auth.verified) {
+				// The server needs no verification, so there is nothing to carry across it.
+				takeNext();
+				await goto(safeNext(next), { replace: true });
+				return;
+			}
 			// The first link was just mailed; /verify-email offers a resend after the cooldown.
 			const cooldown = new Cooldown(`verify:${parsed.data.email}`);
 			cooldown.start();

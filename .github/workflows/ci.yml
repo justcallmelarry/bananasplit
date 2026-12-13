@@ -94,6 +94,8 @@ jobs:
         run: npm run test:browser-format
       - name: Forgot and reset password in Chromium (mail, old password, old session)
         run: npm run test:browser-password-reset
+      - name: Registering with email verification turned off in Chromium (straight into the app, no SMTP)
+        run: npm run test:browser-no-verification
 
   integration:
     runs-on: ubuntu-latest

@@ -18,6 +18,7 @@ const SERVER = {
 	enableGroupDeletion: true,
 	groupDeletionGraceDays: 14,
 	enableInviteEmail: true,
+	requireEmailVerification: false,
 	defaultCurrencyCode: 'EUR'
 };
 
@@ -33,6 +34,8 @@ describe('ConfigStore', () => {
 		await store.load();
 		expect(store.current).toEqual(DEFAULT_CONFIG);
 		expect(store.current.enableReceiptExtract).toBe(false);
+		// Until the server says otherwise, verification is assumed to be required.
+		expect(store.current.requireEmailVerification).toBe(true);
 		expect(store.source).toBe('default');
 	});
 

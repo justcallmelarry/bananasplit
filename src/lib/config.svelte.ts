@@ -8,6 +8,7 @@ const configSchema = z.object({
 	enableGroupDeletion: z.boolean().catch(false),
 	groupDeletionGraceDays: z.number().int().min(1).max(3650).catch(30),
 	enableInviteEmail: z.boolean().catch(false),
+	requireEmailVerification: z.boolean().catch(true),
 	defaultCurrencyCode: z
 		.string()
 		.regex(/^[A-Z]{3}$/)

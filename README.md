@@ -107,7 +107,7 @@ scripts/dev.sh          # PocketBase on :8090 and the app on :5173
 
 Open <http://localhost:5173>. Create a superuser for the admin UI with
 `pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert EMAIL PASSWORD --dir=pocketbase/pb_data`.
-Without SMTP, verification mail cannot be sent; mark the user `verified` in the admin UI.
+Without SMTP, verification mail cannot be sent; set `REQUIRE_EMAIL_VERIFICATION=false`, or mark the user `verified` in the admin UI.
 
 Demo data: with a superuser (`SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD`, in `.env` or the shell) and
 the app running, `npm run seed` adds `alice@example.com`, `bob@example.com` and

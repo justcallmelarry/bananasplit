@@ -2,7 +2,7 @@
 
 // Public on purpose: the sign-in page needs the defaults. Never add secrets here.
 routerAdd('GET', '/api/bananasplit/config', (e) => {
-	const { getEnv, parseBool } = require(`${__hooks}/lib/env.js`);
+	const { emailVerificationRequired, getEnv, parseBool } = require(`${__hooks}/lib/env.js`);
 	const { graceDays } = require(`${__hooks}/lib/group-deletion.js`);
 	const { inviteEmailEnabled } = require(`${__hooks}/lib/invite-email.js`);
 	const { receiptExtractEnabled } = require(`${__hooks}/lib/receipt.js`);
@@ -16,6 +16,7 @@ routerAdd('GET', '/api/bananasplit/config', (e) => {
 		enableGroupDeletion: parseBool(getEnv('ENABLE_GROUP_DELETION')),
 		groupDeletionGraceDays: graceDays(),
 		enableInviteEmail: inviteEmailEnabled(e.app),
+		requireEmailVerification: emailVerificationRequired(),
 		defaultCurrencyCode: /^[A-Z]{3}$/.test(currency) ? currency : 'USD'
 	});
 });
