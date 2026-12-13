@@ -1,18 +1,24 @@
 import { test as base, expect, type Browser, type Page } from '@playwright/test';
 import { createUser, type TestUser } from './api.js';
 
-type As = (user: TestUser, options?: { locale?: string }) => Promise<Page>;
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+type As = (user: TestUser, options?: { locale?: string; touch?: boolean }) => Promise<Page>;
 
 /**
  * `as(user)` opens a page in a fresh browser context that is already signed in as `user`, by
  * storing the session the way the app does. Use one per person in a multi-user test; they are
- * closed when the test ends. The sign-in pages themselves are covered by auth.spec.ts.
+ * closed when the test ends. `touch` makes it a phone (coarse pointer, phone viewport). The
+ * sign-in pages themselves are covered by auth.spec.ts.
  */
 export const test = base.extend<{ as: As; user: TestUser }>({
 	as: async ({ browser }: { browser: Browser }, use) => {
 		const contexts: Awaited<ReturnType<Browser['newContext']>>[] = [];
 		await use(async (user, options) => {
-			const context = await browser.newContext({ locale: options?.locale });
+			const context = await browser.newContext({
+				locale: options?.locale,
+				...(options?.touch && PHONE)
+			});
 			contexts.push(context);
 			await context.addInitScript(
 				([token, record]) =>

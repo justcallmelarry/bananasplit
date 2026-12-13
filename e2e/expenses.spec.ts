@@ -200,6 +200,42 @@ test.describe('expenses', () => {
 		expect(created.paidFor.reduce((sum, row) => sum + row.amount, 0)).toBe(3333);
 	});
 
+	test('on a phone, the calculator keys type operators without leaving the amount', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner, { touch: true });
+		await openCreate(page, group);
+
+		await page.getByLabel('Title').fill('Taxis');
+		const amount = page.getByRole('textbox', { name: 'Amount', exact: true });
+		await amount.fill('20');
+		await page.getByRole('button', { name: 'Calculator keys' }).first().tap();
+		await expect(amount).toBeFocused();
+		await page.getByRole('button', { name: 'Plus' }).tap();
+		await expect(amount).toBeFocused();
+		await page.keyboard.type('5');
+		await page.getByRole('button', { name: 'Divided by' }).tap();
+		await page.keyboard.type('2');
+		await expect(amount).toHaveValue('20+5÷2');
+		await expect(page.getByTestId('money-input-result')).toHaveText('= €22.50');
+
+		await page.getByLabel('Title').tap();
+		await expect(amount).toHaveValue('22.50');
+		await expect(page.getByRole('button', { name: 'Plus' })).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Add expense' }).tap();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		expect((await onlyExpense(owner, group)).amount).toBe(2250);
+	});
+
+	test('the calculator keys are only offered on touch screens', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+		await expect(page.getByRole('button', { name: 'Calculator keys' })).toBeHidden();
+	});
+
 	test('are refused with the reasons next to the fields, and nothing is created', async ({
 		as
 	}) => {

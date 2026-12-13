@@ -256,7 +256,16 @@
 		"openCalendar": "Open calendar"
 	},
 	"MoneyInput": {
-		"result": "= {amount}"
+		"result": "= {amount}",
+		"calculator": "Calculator keys",
+		"keys": {
+			"plus": "Plus",
+			"minus": "Minus",
+			"times": "Times",
+			"dividedBy": "Divided by",
+			"open": "Opening parenthesis",
+			"close": "Closing parenthesis"
+		}
 	},
 	"EditPage": {
 		"saved": "Expense saved",

@@ -596,8 +596,12 @@ Feature flags and the default currency reach the SPA through the runtime-config 
   Division by zero, unbalanced parentheses, a dangling operator or over 100 characters are
   `invalid`; past the safe integer range is `too-large`; the schema still checks zero and the cap.
   `MoneyInput` shows `= €27.47` in place of its suffix while an expression is valid and replaces
-  the text with the result on blur. It keeps `inputmode="decimal"`, so phones' decimal pads offer
-  no operators (pasting and hardware keyboards work).
+  the text with the result when focus leaves the field. It keeps `inputmode="decimal"` for the
+  number pad, which has no operators, so on touch screens (`pointer-coarse`) a calculator button in
+  the field opens a row of keys (`+ − × ÷ ( )`, three per line when the field is narrow, by a
+  container query) under it. A key inserts at the caret and cancels its `mousedown` so the input
+  keeps focus and the keypad stays up; the row closes and the result settles when focus leaves the
+  field and its keys (user decision, option (c) on the ticket).
 - **Validation** (bananasplit#10): limits live in `#lib/rules.ts` (dependency-free, for the
   server routes too): group name 2-50, information <= 10000, currency 1-5 chars, currency code
   `^[A-Z]{3}$` or empty, 1-100 participants named 2-50 and unique case-insensitively; expense
