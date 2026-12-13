@@ -118,7 +118,6 @@ for (const scheme of SCHEMES) {
 					inGroup(group, '/balances'),
 					inGroup(group, '/stats'),
 					inGroup(group, '/activity'),
-					inGroup(group, '/recurring'),
 					inGroup(group, '/information'),
 					inGroup(group, '/settings')
 				];

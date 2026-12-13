@@ -5,12 +5,11 @@
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
 	import CreateFromReceiptButton from '#lib/components/expenses/create-from-receipt-button.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
-	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
-	import { recurringPath, tabPath } from '#lib/groups/shell.js';
+	import { seriesPath, tabPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 
 	const context = getGroupContext();
@@ -42,7 +41,6 @@
 				}
 			: null
 	);
-	const activeSeries = $derived(store.series.filter((s) => s.status === 'active').length);
 
 	$effect(() => {
 		if (!store.ready) return;
@@ -54,8 +52,7 @@
 
 {#if group && currency}
 	<div class="flex flex-col gap-4">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<ExpensesSwitch groupId={store.groupId} active="expenses" {activeSeries} />
+		<div class="flex flex-wrap items-center justify-end gap-2">
 			<div class="flex flex-wrap items-center gap-2">
 				{#if !context.readOnly}<CreateFromReceiptButton groupId={store.groupId} />{/if}
 				{#if exportData}<ExportMenu
@@ -74,11 +71,7 @@
 					{m('ExpensesPage.filtered', { title: seriesTitle })}
 				</p>
 				<div class="flex gap-1">
-					<Button
-						variant="ghost"
-						size="sm"
-						href={`${recurringPath(store.groupId)}?series=${seriesId}`}
-					>
+					<Button variant="ghost" size="sm" href={seriesPath(store.groupId, seriesId)}>
 						{m('ExpensesPage.series')}
 					</Button>
 					<Button variant="ghost" size="sm" href={tabPath(store.groupId, 'expenses')}>

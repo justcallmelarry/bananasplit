@@ -84,7 +84,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Išlaidos",
 		"ActiveUserModal": {
 			"save": "Išsaugoti pakeitimus"
 		}

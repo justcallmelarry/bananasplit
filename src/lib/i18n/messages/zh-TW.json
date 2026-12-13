@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "消費",
 		"ActiveUserModal": {
 			"save": "儲存更改"
 		}

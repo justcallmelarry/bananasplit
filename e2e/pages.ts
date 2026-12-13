@@ -22,12 +22,12 @@ export async function memberAction(page: Page, member: string, action: string, c
 }
 
 export const recurringLink = (page: Page, group: Pick<TestGroup, 'id'>) =>
-	page.locator(`a[href="/groups/${group.id}/recurring"]`);
+	page.locator(`a[href="/groups/${group.id}/information"]`);
 
 export async function openRecurring(page: Page, group: Pick<TestGroup, 'id' | 'name'>) {
 	await openGroup(page, group);
 	await recurringLink(page, group).click();
-	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
 }
 
 /** Runs an entry of the action menu of a row on the recurring list. */

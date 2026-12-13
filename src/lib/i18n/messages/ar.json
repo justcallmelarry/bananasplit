@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "المصاريف",
 		"ActiveUserModal": {
 			"save": "حفظ التغييرات"
 		}

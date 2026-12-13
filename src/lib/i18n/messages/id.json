@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Pengeluaran",
 		"ActiveUserModal": {
 			"save": "Simpan perubahan"
 		}

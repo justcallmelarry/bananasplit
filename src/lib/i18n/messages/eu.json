@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Gastuak",
 		"ActiveUserModal": {
 			"save": "Gorde aldaketak"
 		}

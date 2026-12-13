@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Gastos",
 		"ActiveUserModal": {
 			"save": "Guardar cambios"
 		}

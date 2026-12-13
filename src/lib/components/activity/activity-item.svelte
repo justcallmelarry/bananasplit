@@ -29,6 +29,7 @@
 	import { formatLongDateTime } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { activitySentence, type ActivityEntry } from '#lib/groups/activity-view.js';
+	import { seriesPath } from '#lib/groups/shell.js';
 	import type { ActivityType } from '#lib/types.js';
 
 	let { entry, groupId }: { entry: ActivityEntry; groupId: string } = $props();
@@ -63,9 +64,7 @@
 	const expenseHref = $derived(
 		entry.expenseId ? `/groups/${groupId}/expenses/${entry.expenseId}/edit` : null
 	);
-	const seriesHref = $derived(
-		entry.seriesId ? `/groups/${groupId}/recurring?series=${entry.seriesId}` : null
-	);
+	const seriesHref = $derived(entry.seriesId ? seriesPath(groupId, entry.seriesId) : null);
 </script>
 
 <li class="flex gap-3 px-4 py-3" data-type={entry.type}>

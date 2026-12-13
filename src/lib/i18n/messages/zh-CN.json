@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "消费",
 		"ActiveUserModal": {
 			"save": "保存变更"
 		}

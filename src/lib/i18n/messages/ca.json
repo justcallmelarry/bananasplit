@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Despeses",
 		"ActiveUserModal": {
 			"save": "Desa els canvis"
 		}

@@ -193,7 +193,7 @@ test.describe('stats', () => {
 		await expect(card).toContainText('€12.00');
 		await expect(card).toContainText('€144.00');
 		await card.getByRole('link', { name: 'Manage recurring expenses' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
 	});
 
 	test('a group without recurring expenses has no recurring card', async ({ as }) => {

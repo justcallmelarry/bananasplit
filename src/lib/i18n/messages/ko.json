@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "지출",
 		"ActiveUserModal": {
 			"save": "변경내용 저장하기"
 		}

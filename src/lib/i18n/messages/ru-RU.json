@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Расходы",
 		"ActiveUserModal": {
 			"save": "Сохранить изменения"
 		}

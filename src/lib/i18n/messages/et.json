@@ -84,7 +84,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Kulud",
 		"ActiveUserModal": {
 			"save": "Salvesta muudatused"
 		}

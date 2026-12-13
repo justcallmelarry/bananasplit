@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "支出",
 		"ActiveUserModal": {
 			"save": "変更を保存"
 		}

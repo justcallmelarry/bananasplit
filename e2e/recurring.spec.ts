@@ -134,4 +134,31 @@ test.describe('recurring expenses', () => {
 			.poll(async () => (await serverExpenses(owner, group.id)).filter((e) => e.series).length)
 			.toBe(3);
 	});
+
+	test('the list lives on the Information tab, and old recurring links land there', async ({
+		as
+	}) => {
+		const { owner, group, ada, bo } = await setup();
+		await createExpense(owner, group, {
+			title: 'Rent',
+			amount: 1000,
+			paidBy: ada,
+			paidFor: [ada, bo],
+			expenseDate: dateOffset(0),
+			recurrence: { rule: 'MONTHLY' }
+		});
+		const [{ series }] = await serverExpenses(owner, group.id);
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(page.getByRole('link', { name: /^Recurring/ })).toHaveCount(0);
+
+		await page.goto(`/groups/${group.id}/recurring?series=${series}`);
+		await expect(page).toHaveURL(
+			(u) =>
+				u.pathname === `/groups/${group.id}/information` && u.searchParams.get('series') === series
+		);
+		await expect(page.getByRole('heading', { name: 'Recurring expenses' })).toBeVisible();
+		await expect(filter(page, 'all')).toHaveAttribute('aria-pressed', 'true');
+		await expect(rowOf(page, 'Rent')).toBeInViewport();
+	});
 });

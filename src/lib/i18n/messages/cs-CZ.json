@@ -84,7 +84,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Výdaje",
 		"ActiveUserModal": {
 			"save": "Uložit změny"
 		}

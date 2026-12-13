@@ -22,7 +22,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Výdavky/Náklady",
 		"ActiveUserModal": {
 			"save": "Uložiť zmeny"
 		}

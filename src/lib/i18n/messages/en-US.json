@@ -457,7 +457,6 @@
 		"noMatchesHint": "Check the spelling or try a shorter search."
 	},
 	"Expenses": {
-		"title": "Expenses",
 		"ActiveUserModal": {
 			"save": "Save changes"
 		}
@@ -556,11 +555,6 @@
 		"unknown": "a recurring expense",
 		"clear": "Show all expenses",
 		"series": "View recurring expense"
-	},
-	"ExpensesSwitch": {
-		"label": "Expense views",
-		"recurring": "Recurring",
-		"count": "{n} active"
 	},
 	"ForgotPasswordPage": {
 		"title": "Forgot your password?",
@@ -1150,7 +1144,7 @@
 		"otherDescriptionClean": "Signing out removes the data stored on this device for this account. You can sync it again by signing back in."
 	},
 	"RecurringPage": {
-		"title": "Recurring · bananasplit",
+		"heading": "Recurring expenses",
 		"unknownTitle": "Deleted expense",
 		"summary": {
 			"label": "Active recurring cost",

@@ -6,6 +6,7 @@ import {
 	isGroupRoot,
 	occurrencesPath,
 	recurringPath,
+	seriesPath,
 	shellState,
 	tabPath
 } from './shell.js';
@@ -28,7 +29,7 @@ describe('activeTab', () => {
 			expect(activeTab(`/groups/g1/${key}/`, 'g1')).toBe(key);
 		}
 		expect(activeTab('/groups/g1/expenses/new', 'g1')).toBe('expenses');
-		expect(activeTab('/groups/g1/recurring', 'g1')).toBe('expenses');
+		expect(activeTab('/groups/g1/recurring', 'g1')).toBe('information');
 		expect(activeTab('/groups/g1/expenses/abc/edit', 'g1')).toBe('expenses');
 	});
 
@@ -114,8 +115,9 @@ describe('findActiveParticipant', () => {
 });
 
 describe('expense view paths', () => {
-	it('names the recurring list and the occurrences of a series', () => {
-		expect(recurringPath('g1')).toBe('/groups/g1/recurring');
+	it('names the recurring list, one series on it and the occurrences of a series', () => {
+		expect(recurringPath('g1')).toBe('/groups/g1/information');
+		expect(seriesPath('g1', 's 1')).toBe('/groups/g1/information?series=s%201');
 		expect(occurrencesPath('g1', 's 1')).toBe('/groups/g1/expenses?series=s%201');
 	});
 });

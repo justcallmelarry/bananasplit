@@ -70,7 +70,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Витрати",
 		"ActiveUserModal": {
 			"save": "Зберегти зміни"
 		}

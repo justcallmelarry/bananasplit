@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Uitgaven",
 		"ActiveUserModal": {
 			"save": "Opslaan"
 		}

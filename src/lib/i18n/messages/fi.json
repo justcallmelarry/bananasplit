@@ -70,7 +70,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Kulut",
 		"ActiveUserModal": {
 			"save": "Tallenna muutokset"
 		}

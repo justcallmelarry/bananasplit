@@ -13,7 +13,7 @@
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
-	import { recurringPath } from '#lib/groups/shell.js';
+	import { seriesPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
 
@@ -87,7 +87,7 @@
 			<span class="min-w-0 flex-1">{isLatest ? m('EditPage.latest') : m('EditPage.older')}</span>
 			<a
 				class="font-medium underline underline-offset-2"
-				href={`${recurringPath(store.groupId)}?series=${series.id}`}
+				href={seriesPath(store.groupId, series.id)}
 			>
 				{m('EditPage.manage')}
 			</a>

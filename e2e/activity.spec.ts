@@ -66,7 +66,7 @@ test.describe('activity', () => {
 		const started = entry(page, 'started the recurring expense Firewood');
 		await expect(started).toContainText('Every month on the 5th');
 		await started.getByRole('link', { name: 'Recurring expense' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/recurring`);
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
 	});
 
 	test('records a new invite link and the freeing of a participant', async ({ as }) => {

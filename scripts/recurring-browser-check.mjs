@@ -121,6 +121,8 @@ try {
 	// The toast comes before the list is fetched again, so wait for the row itself.
 	const statusBecomes = (value) =>
 		page.locator(`[data-testid="series-status"][data-status="${value}"]`).first().waitFor();
+	const activeCount = async () =>
+		(await page.getByTestId('filter-active').locator('span').innerText()).trim();
 	const menu = async (name) => {
 		await page
 			.getByRole('button', { name: /^Actions for / })
@@ -132,13 +134,10 @@ try {
 	// Empty states before anything exists.
 	await page.goto(`${base}/groups`);
 	await page.getByRole('link', { name: /Flat/ }).first().waitFor();
-	await page.goto(`${group}/recurring`);
+	await page.goto(`${group}/information`);
 	await page.getByText('No active recurring expenses').waitFor();
 	check('empty: the active filter explains itself', true);
-	check(
-		'empty: the switch shows no count badge',
-		(await page.getByTestId('active-series-count').count()) === 0
-	);
+	check('empty: the Active filter counts 0', (await activeCount()) === '0');
 
 	// Create a monthly expense through the Advanced section.
 	await page.goto(`${group}/expenses/create`);
@@ -154,8 +153,8 @@ try {
 	await page.getByRole('button', { name: 'Add expense' }).first().click();
 	await page.waitForURL(`**/groups/${groupId}/expenses`);
 
-	await page.getByRole('link', { name: /^Recurring/ }).click();
-	await page.waitForURL('**/recurring');
+	await page.getByRole('link', { name: 'Information' }).click();
+	await page.waitForURL('**/information');
 	await page.getByTestId('series-list').waitFor();
 	check('create: the series is Active', (await status()) === 'active');
 	check(
@@ -163,10 +162,7 @@ try {
 		(await page.getByTestId('series-next').innerText()).includes(nextInForm),
 		`${nextInForm} vs ${await page.getByTestId('series-next').innerText()}`
 	);
-	check(
-		'create: the count badge says 1',
-		(await page.getByTestId('active-series-count').innerText()).trim().startsWith('1')
-	);
+	check('create: the Active filter counts 1', (await activeCount()) === '1');
 	check(
 		'create: the summary shows the monthly cost',
 		(await page.getByTestId('recurring-summary').innerText()).includes('900')
@@ -184,10 +180,7 @@ try {
 	await statusBecomes('paused');
 	check('pause: the series is Paused', (await status()) === 'paused');
 	check('pause: no next date', (await page.getByTestId('series-next').count()) === 0);
-	check(
-		'pause: the count badge is gone',
-		(await page.getByTestId('active-series-count').count()) === 0
-	);
+	check('pause: the Active filter counts 0', (await activeCount()) === '0');
 	check('pause: the summary is gone', (await page.getByTestId('recurring-summary').count()) === 0);
 
 	// Resume: nothing was missed, so no question.
@@ -274,7 +267,7 @@ try {
 		(await page.getByTestId('series-note').innerText()).includes('occurrences made from now on')
 	);
 	await page.getByRole('link', { name: 'Manage the recurring expense' }).click();
-	await page.waitForURL(/recurring\?series=/);
+	await page.waitForURL(/information\?series=/);
 	check('edit: the link opens the series list', (await status()) === 'active');
 
 	// Stop: confirm, Ended, no actions beyond viewing.
@@ -284,10 +277,7 @@ try {
 	await statusBecomes('ended');
 	check('stop: the series is Ended', (await status()) === 'ended');
 	check('stop: no next date', (await page.getByTestId('series-next').count()) === 0);
-	check(
-		'stop: the count badge is gone',
-		(await page.getByTestId('active-series-count').count()) === 0
-	);
+	check('stop: the Active filter counts 0', (await activeCount()) === '0');
 	await page
 		.getByRole('button', { name: /^Actions for / })
 		.first()

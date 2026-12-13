@@ -79,7 +79,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Masraflar",
 		"ActiveUserModal": {
 			"save": "Değişiklikleri kaydet"
 		}

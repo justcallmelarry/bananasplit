@@ -277,12 +277,14 @@ Update this table when a ticket installs a package or bumps a version.
   expense, original amount, document count and a "Recurring" chip when the expense belongs to a
   series. Reimbursements are italic. The banner above the list is the participant's total from
   `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
-  conflicted one "Conflict"). The "Expenses | Recurring" switch (`ExpensesSwitch`, with the active
-  series count) sits above the list; `?series=<id>` limits the list to one series' occurrences,
-  with a banner that clears it. The occurrence's "Recurring" chip is inside the row link, so the
-  way back to the series is on the edit page ("Manage the recurring expense").
-- Recurring list (bananasplit#57): `/groups/[groupId]/recurring`, the second view of the Expenses
-  tab, deep-linkable (`?series=<id>` shows every status and highlights the row). All logic is in
+  conflicted one "Conflict"). `?series=<id>` limits the list to one series' occurrences, with a
+  banner that clears it. The occurrence's "Recurring" chip is inside the row link, so the way back
+  to the series is on the edit page ("Manage the recurring expense").
+- Recurring list (bananasplit#57, moved by bananasplit#133): the "Recurring expenses" section of
+  the Information tab, below the group information (`RecurringSection`), since it is rarely needed
+  and cluttered the Expenses tab. `recurringPath` is the Information tab and `seriesPath` adds
+  `?series=<id>`, which shows every status, highlights the row and scrolls it into view; the old
+  `/groups/[groupId]/recurring` route only redirects there, keeping the query. All logic is in
   `#lib/groups/recurring-list.ts` (rows joined from `store.series` + `store.expenses`, filter
   Active (default) / Paused / Ended / All with counts, sort next occurrence / name / amount,
   cadence in words, `recurringCostSummary` = the stats card's normalised monthly and yearly cost
@@ -1715,7 +1717,7 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
   hydration warnings, and the prerendered HTML and SEO files.
 - `scripts/recurring-browser-check.mjs` (`npm run test:browser-recurring`, after `npm run build`)
   creates a monthly expense through the Advanced section and drives the recurring list: status,
-  next date, count badge and summary after pause / resume / stop without a reload, offline
+  next date, Active count and summary after pause / resume / stop without a reload, offline
   disabled actions, the occurrences filter and the edit page note.
 - `scripts/no-verification-browser-check.mjs` (`npm run test:browser-no-verification`, after
   `npm run build`) starts PocketBase with `REQUIRE_EMAIL_VERIFICATION=false` and no SMTP and

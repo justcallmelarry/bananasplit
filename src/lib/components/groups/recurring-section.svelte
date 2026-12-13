@@ -9,7 +9,6 @@
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
-	import ExpensesSwitch from '#lib/components/groups/expenses-switch.svelte';
 	import RecurringRow from '#lib/components/groups/recurring-row.svelte';
 	import ResumeSeriesDialog from '#lib/components/groups/resume-series-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -36,6 +35,7 @@
 	import { repo } from '#lib/repo/index.js';
 	import { cn } from '#lib/utils.js';
 
+	/** The group's recurring expenses with their actions, a section of the Information tab. */
 	const context = getGroupContext();
 	const store = $derived(context.store);
 	const group = $derived(context.group);
@@ -63,6 +63,13 @@
 	const highlightedId = $derived(page.url.searchParams.get('series'));
 	$effect(() => {
 		if (highlightedId) filter = 'all';
+	});
+	// The list sits below the group information, so a deep link has to bring its row into view.
+	$effect(() => {
+		if (!highlightedId || !store.ready) return;
+		document
+			.getElementById(`series-${highlightedId}`)
+			?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	});
 
 	let stopping = $state<Row | null>(null);
@@ -141,11 +148,12 @@
 	}
 </script>
 
-<svelte:head><title>{m('RecurringPage.title')}</title></svelte:head>
-
-{#if group && currency}
-	<div class="flex flex-col gap-4">
-		<ExpensesSwitch groupId={store.groupId} active="recurring" activeSeries={counts.active} />
+{#if currency}
+	<section class="flex flex-col gap-4" aria-labelledby="recurring-heading" data-testid="recurring">
+		<h2 id="recurring-heading" class="flex items-center gap-2 font-semibold">
+			<Repeat class="size-4 text-automatic" aria-hidden="true" />
+			{m('RecurringPage.heading')}
+		</h2>
 
 		{#if offline}
 			<p class="text-sm text-muted-foreground" data-testid="recurring-offline">
@@ -229,7 +237,7 @@
 				{/each}
 			</ul>
 		{/if}
-	</div>
+	</section>
 
 	<ConfirmDialog
 		bind:open={stopOpen}

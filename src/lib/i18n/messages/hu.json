@@ -84,7 +84,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Kiadások",
 		"ActiveUserModal": {
 			"save": "Változások mentése"
 		}

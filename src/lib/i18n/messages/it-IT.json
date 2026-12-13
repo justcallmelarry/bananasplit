@@ -84,7 +84,6 @@
 		}
 	},
 	"Expenses": {
-		"title": "Spese",
 		"ActiveUserModal": {
 			"save": "Salva i cambiamenti"
 		}
