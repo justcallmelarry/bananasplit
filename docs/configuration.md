@@ -111,7 +111,9 @@ Set it up:
    again (the app does it when someone turns notifications off and on).
 2. Set `PUSH_SERVICE_SECRET` (for example `openssl rand -hex 32`), `VAPID_SUBJECT` and
    `PUSH_SERVICE_URL=http://push:8080` in `.env`.
-3. Start both: `docker compose --profile push up -d --build`.
+3. Start both: `docker compose --profile push up -d --build`. With the deployment guide's compose
+   file, which uses published images, add the `push` service from
+   [deployment](deployment.md#web-push-optional) instead.
 
 The helper can also run on another host: it only needs to be reachable from PocketBase and to reach
 the internet. Keep it off the public internet or behind TLS; the secret is its only guard.

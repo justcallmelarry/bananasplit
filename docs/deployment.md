@@ -78,6 +78,30 @@ Building from source instead: `docker compose up --build` in a checkout, which b
 and reads `.env` through `compose.yml`. Remove the `./hooks` and `./migrations` mounts there before
 using it in production, so the image's own copies are used.
 
+## Web push (optional)
+
+Notifications need the push helper next to the app, as its own container from the published image
+`ghcr.io/justcallmelarry/bananasplit-push`. It is released together with the app, so it carries
+the same version tags: pin both to the same `X.Y.Z`. Add to the compose file above:
+
+```yaml
+push:
+  image: ghcr.io/justcallmelarry/bananasplit-push:latest # same tag as the app
+  environment:
+    PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+    VAPID_SUBJECT: ${VAPID_SUBJECT}
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+```
+
+and set `PUSH_SERVICE_URL=http://push:8080` in `.env`, together with the secret and the key pair.
+Make the key pair with `docker run --rm ghcr.io/justcallmelarry/bananasplit-push keys`. The helper
+has no published port: only the app talks to it. [configuration](configuration.md#web-push-optional)
+has the rest.
+
 ## Email
 
 Bananasplit has real accounts. After registering, a person gets an email with a link and must

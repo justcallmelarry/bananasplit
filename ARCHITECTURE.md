@@ -1910,7 +1910,12 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   config): `npm run test:mutation`, failing under a 95 % mutation score; the HTML report is an
   artifact.
 - `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
-  amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. The Dockerfile's build and
+  amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. A second job does the same for
+  the push helper (`push/`) and pushes `ghcr.io/justcallmelarry/bananasplit-push`. **Both images
+  share the tag of the release** (`X.Y.Z`, `X.Y`, `latest`; `latest` skips pre-releases such as
+  `v0.1.0-rc1`), even when the helper's code did not change, so one version always means a matching
+  pair. To release: make sure `main` is green, `git tag vX.Y.Z && git push origin vX.Y.Z`; the first
+  time, set each new GHCR package to public in its settings (new packages start private). The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
 - `e2e.yml` (pushes to main and PRs that touch `src/`, `hooks/`, `migrations/`, `e2e/`, `static/`,
   the Dockerfile, `compose.e2e.yaml`, the Playwright, Svelte or Vite config, `package*.json` or
