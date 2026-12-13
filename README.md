@@ -53,14 +53,23 @@ cd bananasplit
 cp .env.example .env
 ```
 
-Edit `.env`: at least `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` for the administrator. Then:
+Optionally edit `.env`: `SUPERUSER_EMAIL` with `SUPERUSER_PASSWORD` creates the administrator on the
+first start. Then:
 
 ```sh
 docker compose up --build
 ```
 
 The app is at <http://localhost:8090> and the administration UI at <http://localhost:8090/_/>.
-Sign in there with the administrator and set the application URL (Settings, Application) and your
+
+**Creating the administrator.** If you left `SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD` out, the
+first start prints a link in the log (`docker compose logs bananasplit`), something like
+`http://localhost:8090/_/#/pbinstall/<token>`. Open it and choose an email and password. It expires
+after about 30 minutes; restarting the container prints a new one. The link is the only way in
+because it proves you run the server, so nothing in the app hands it out. Until an administrator
+exists, the landing and sign-in pages say so.
+
+Sign in at `/_/` with the administrator and set the application URL (Settings, Application) and your
 SMTP account and sender (Settings, Mail settings); the links in emails come from them. Then
 register, follow the link in the verification email, and create a group. For a server with a
 domain, HTTPS and backups, follow the [deployment guide](docs/deployment.md).

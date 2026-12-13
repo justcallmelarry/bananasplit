@@ -1657,5 +1657,9 @@
 		"label": "Notify me about this group",
 		"failed": "Could not save the setting. Try again.",
 		"offline": "Connect to the internet to change notifications."
+	},
+	"SetupNotice": {
+		"title": "Setup is not finished",
+		"description": "This server has no administrator yet. Open the link PocketBase printed in its log (docker compose logs bananasplit) to create one, or set SUPERUSER_EMAIL and SUPERUSER_PASSWORD and restart. Only the person who runs the server can do this."
 	}
 }

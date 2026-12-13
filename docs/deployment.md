@@ -61,7 +61,11 @@ curl -s http://127.0.0.1:8090/api/health
 ```
 
 The app is at the root, the PocketBase admin UI at `/_/`. The first start creates the database and
-runs the migrations. Once the administrator exists, remove `SUPERUSER_PASSWORD` from `.env`.
+runs the migrations. Once the administrator exists, remove `SUPERUSER_PASSWORD` from `.env`. Without those two variables,
+the first start prints an installer link in the log (`docker compose logs`) that creates the
+administrator; it expires after about 30 minutes, and a restart prints a new one until an
+administrator exists. Until then the landing and sign-in pages tell visitors that setup is not
+finished (they cannot do anything about it without the link).
 
 Then sign in to `/_/` and set what lives in PocketBase's own settings (listed in
 [configuration](configuration.md#settings-that-live-in-the-admin-ui)): the application URL, the

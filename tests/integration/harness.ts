@@ -147,7 +147,10 @@ export async function startPocketBase(
 			}
 		}
 	}
-	await setRateLimitBypass(true);
+	// With no superuser at all (a test of the first-run state) there is nobody to ask for it.
+	if (options.createSuperuser !== false || env.SUPERUSER_EMAIL === SUPERUSER_EMAIL) {
+		await setRateLimitBypass(true);
+	}
 	return instance.url;
 }
 

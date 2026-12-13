@@ -15,6 +15,7 @@ const DEFAULTS = {
 	groupDeletionGraceDays: 30,
 	enableInviteEmail: true,
 	pushPublicKey: '',
+	setupPending: false,
 	requireEmailVerification: true,
 	defaultCurrencyCode: 'USD'
 };
@@ -52,6 +53,7 @@ describe('GET /api/bananasplit/config', () => {
 				groupDeletionGraceDays: 30,
 				enableInviteEmail: true,
 				pushPublicKey: '',
+				setupPending: false,
 				requireEmailVerification: true,
 				defaultCurrencyCode: 'EUR'
 			});
@@ -60,6 +62,16 @@ describe('GET /api/bananasplit/config', () => {
 		it('never leaks secrets', async () => {
 			const text = await (await fetch(`${pbUrl()}/api/bananasplit/config`)).text();
 			for (const secret of Object.values(SECRETS)) expect(text).not.toContain(secret);
+		});
+	});
+
+	describe('setupPending', () => {
+		it('is true until a superuser exists', async () => {
+			await restartPocketBase({}, [], { createSuperuser: false });
+			expect((await getConfig()).body.setupPending).toBe(true);
+
+			await restartPocketBase();
+			expect((await getConfig()).body.setupPending).toBe(false);
 		});
 	});
 

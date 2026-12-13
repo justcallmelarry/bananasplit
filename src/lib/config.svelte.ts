@@ -9,6 +9,7 @@ const configSchema = z.object({
 	groupDeletionGraceDays: z.number().int().min(1).max(3650).catch(30),
 	enableInviteEmail: z.boolean().catch(false),
 	pushPublicKey: z.string().catch(''),
+	setupPending: z.boolean().catch(false),
 	requireEmailVerification: z.boolean().catch(true),
 	defaultCurrencyCode: z
 		.string()

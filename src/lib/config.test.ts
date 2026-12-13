@@ -19,6 +19,7 @@ const SERVER = {
 	groupDeletionGraceDays: 14,
 	enableInviteEmail: true,
 	pushPublicKey: 'BKey',
+	setupPending: true,
 	requireEmailVerification: false,
 	defaultCurrencyCode: 'EUR'
 };
