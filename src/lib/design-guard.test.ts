@@ -56,7 +56,6 @@ it('uses colour tokens only, never raw colours', () => {
 /** Files where a physical side is the point, with the reason (docs/design.md, right to left). */
 const PHYSICAL_ALLOWED: Record<string, string> = {
 	'lib/components/ui/sheet/sheet-content.svelte': 'the sheet slides in from a named side',
-	'lib/components/ui/drawer/drawer-content.svelte': 'the drawer opens from a named side',
 	'lib/components/ui/scroll-area/scroll-area-scrollbar.svelte':
 		'the scrollbar track sits on a named side',
 	'routes/dev/styleguide/styleguide.svelte': 'developer reference page'

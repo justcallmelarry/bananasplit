@@ -36,7 +36,6 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
@@ -528,19 +527,6 @@
 								</Sheet.Header>
 							</Sheet.Content>
 						</Sheet.Root>
-						<Drawer.Root>
-							<Drawer.Trigger>
-								{#snippet child({ props })}<Button {...props} variant="outline">
-										Drawer
-									</Button>{/snippet}
-							</Drawer.Trigger>
-							<Drawer.Content>
-								<Drawer.Header>
-									<Drawer.Title>Add expense</Drawer.Title>
-									<Drawer.Description>The mobile form opens like this.</Drawer.Description>
-								</Drawer.Header>
-							</Drawer.Content>
-						</Drawer.Root>
 						<Popover.Root>
 							<Popover.Trigger>
 								{#snippet child({ props })}<Button {...props} variant="outline">
