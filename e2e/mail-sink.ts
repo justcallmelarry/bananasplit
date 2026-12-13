@@ -1,11 +1,11 @@
-// A throwaway mail server for the e2e suite: an SMTP sink that PocketBase (in its container)
-// sends to, and a small HTTP API the tests read the mails from. Playwright starts it as its
-// `webServer`, so every worker shares it.
+// A throwaway mail server for the e2e suite: an SMTP sink that PocketBase sends to, and a small
+// HTTP API the tests read the mails from. It runs as the `mail` service of compose.e2e.yaml, so
+// every worker shares it.
 import { createServer as createSmtp } from 'node:net';
 import { createServer as createHttp } from 'node:http';
 
-const smtpPort = Number(process.env.E2E_SMTP_PORT ?? 2525);
-const apiPort = Number(process.env.E2E_MAIL_API_PORT ?? 2526);
+const smtpPort = 2525;
+const apiPort = 2526;
 type Mail = { to: string[]; subject: string; body: string; receivedAt: number };
 const mails: Mail[] = [];
 
@@ -79,4 +79,4 @@ const api = createHttp((req, res) => {
 });
 
 smtp.listen(smtpPort, '0.0.0.0');
-api.listen(apiPort, '127.0.0.1');
+api.listen(apiPort, '0.0.0.0');

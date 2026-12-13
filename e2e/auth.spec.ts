@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createUser, unique } from './api.js';
-import { PASSWORD } from './env.js';
+import { mailApi, PASSWORD } from './env.js';
 import { expect, pathOf, test } from './fixtures.js';
 import { appLink, waitForMail } from './mail.js';
 
@@ -221,7 +221,7 @@ test.describe('password reset', () => {
 		await page.getByRole('button', { name: 'Send reset link' }).click();
 		await expect(page.getByTestId('reset-sent')).toContainText('If there is an account');
 		await page.waitForLoadState('networkidle');
-		const response = await fetch(`http://127.0.0.1:2526/mails?to=${encodeURIComponent(ghost)}`);
+		const response = await fetch(`${mailApi}/mails?to=${encodeURIComponent(ghost)}`);
 		expect(await response.json()).toEqual([]);
 	});
 

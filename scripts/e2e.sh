@@ -31,7 +31,7 @@ playwright() {
 	version=$(node -p "require('./node_modules/playwright-core/package.json').version")
 	docker run --rm --network host --init \
 		--user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_update_notifier=false \
-		-e E2E_BASE_URL -e E2E_PORT -e E2E_SMTP_PORT -e E2E_OPENAI_PORT -e SCREENSHOTS -e CI \
+		-e E2E_BASE_URL -e E2E_PORT -e E2E_MAIL_API_PORT -e SCREENSHOTS -e CI \
 		-v "$PWD:/app" -w /app \
 		"mcr.microsoft.com/playwright:v${version}-noble" \
 		npx playwright test "$@"

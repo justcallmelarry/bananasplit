@@ -1928,13 +1928,16 @@ button usage, touch targets, motion and brand assets. The rules that apply every
     `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`, or
     `E2E_DOCKER=1` to run Playwright in `mcr.microsoft.com/playwright` (tag from the installed
     Playwright, host network) where the local Chromium lacks system libraries. `npm run
-screenshots` always does, so the README images render the same on every machine. Inside Docker
-    the mail, receipt and push specs fail (the same on main), most likely because the app
-    container cannot reach the stubs Playwright starts there.
-  - The app sends mail over SMTP to `e2e/mail-sink.ts` (Playwright's `webServer`), which keeps
-    every message and serves them on :2526; `e2e/mail.ts` waits for one and takes the link out.
-  - The receipt reader talks to `e2e/openai-stub.ts` (also a `webServer`, :2527, set through
-    `OPENAI_BASE_URL` in `compose.e2e.yaml`). It answers from the width of the picture it is shown:
+screenshots` always does, so the README images render the same on every machine.
+  - The two fakes run as services of `compose.e2e.yaml` (`node:26-alpine` running the scripts
+    from a read-only mount of `e2e/`), not on the host: the app reaches them by service name, and
+    nothing goes from a container to the host, which a firewall that does not trust Docker's
+    bridges (NixOS by default) drops (bananasplit#145).
+  - The app sends mail over SMTP to `e2e/mail-sink.ts` (service `mail`), which keeps every message
+    and serves them on :2526, published on `127.0.0.1` (`E2E_MAIL_API_PORT`); `e2e/mail.ts` waits
+    for one and takes the link out.
+  - The receipt reader talks to `e2e/openai-stub.ts` (service `openai`, :2527, set through
+    `OPENAI_BASE_URL` in `compose.e2e.yaml`, not published). It answers from the width of the picture it is shown:
     13 px wide is an empty receipt, 14 px makes the provider fail, anything else is a receipt.
   - `e2e/global-setup.ts` turns the rate limits off through the settings API. Tests create their
     users and groups through the superuser and group APIs (`e2e/api.ts`) with unique names, so

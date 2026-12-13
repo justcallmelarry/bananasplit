@@ -1,6 +1,8 @@
 # The image the end-to-end suite (e2e/, `npm run e2e`) runs against: a fresh database in memory, a
-# known superuser, mail sent to the sink the suite starts on the host (e2e/mail-sink.ts) and the
-# receipt reader pointed at a stub provider there too (e2e/openai-stub.ts).
+# known superuser, mail sent to a sink (e2e/mail-sink.ts) and the receipt reader pointed at a stub
+# provider (e2e/openai-stub.ts). The two fakes run here, next to the app, rather than on the host:
+# a host firewall that does not trust Docker's bridges (NixOS by default) would drop the app's
+# connections to them. The tests read mail through the sink's port on 127.0.0.1.
 # Never use this file for anything but tests.
 name: bananasplit-e2e
 services:
@@ -15,14 +17,17 @@ services:
       ENABLE_EXPENSE_DOCUMENTS: '1'
       ENABLE_RECEIPT_EXTRACT: '1'
       OPENAI_API_KEY: e2e-key
-      OPENAI_BASE_URL: http://host.docker.internal:${E2E_OPENAI_PORT:-2527}/v1
-      SMTP_HOST: host.docker.internal
-      SMTP_PORT: ${E2E_SMTP_PORT:-2525}
+      OPENAI_BASE_URL: http://openai:2527/v1
+      SMTP_HOST: mail
+      SMTP_PORT: '2525'
       MAIL_SENDER_ADDRESS: noreply@e2e.test
       SUPERUSER_EMAIL: ${E2E_SUPERUSER_EMAIL:-e2e-root@example.test}
       SUPERUSER_PASSWORD: ${E2E_SUPERUSER_PASSWORD:-e2e-root-password-1}
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
+    depends_on:
+      mail:
+        condition: service_healthy
+      openai:
+        condition: service_healthy
     tmpfs:
       - /pb/pb_data
     healthcheck:
@@ -30,3 +35,30 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # The fakes are the repository's own scripts, run by the Node the build uses.
+  mail:
+    image: node:26-alpine
+    working_dir: /suite
+    command: ['node', 'e2e/mail-sink.ts']
+    volumes:
+      - ./e2e:/suite/e2e:ro
+      - ./package.json:/suite/package.json:ro
+    ports:
+      - '127.0.0.1:${E2E_MAIL_API_PORT:-2526}:2526'
+    healthcheck: &fake-health
+      test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:2526/health']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  openai:
+    image: node:26-alpine
+    working_dir: /suite
+    command: ['node', 'e2e/openai-stub.ts']
+    volumes:
+      - ./e2e:/suite/e2e:ro
+      - ./package.json:/suite/package.json:ro
+    healthcheck:
+      <<: *fake-health
+      test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:2527/health']

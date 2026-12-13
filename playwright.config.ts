@@ -1,11 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:8190';
-const mailPort = process.env.E2E_MAIL_API_PORT ?? '2526';
-const openaiPort = process.env.E2E_OPENAI_PORT ?? '2527';
 
-// The suite drives the production image (compose.e2e.yaml) against a throwaway database. Tests
-// create their own users and groups with unique names, so they run in parallel on one server.
+// The suite drives the production image (compose.e2e.yaml) against a throwaway database, with the
+// mail sink and the AI stub running next to it there. Tests create their own users and groups
+// with unique names, so they run in parallel on one server.
 export default defineConfig({
 	testDir: 'e2e',
 	globalSetup: './e2e/global-setup.ts',
@@ -36,18 +35,6 @@ export default defineConfig({
 			name: 'offline-update',
 			testMatch: 'offline/update.spec.ts',
 			dependencies: ['app', 'offline', 'cron']
-		}
-	],
-	webServer: [
-		{
-			command: 'node e2e/mail-sink.ts',
-			url: `http://127.0.0.1:${mailPort}/health`,
-			reuseExistingServer: true
-		},
-		{
-			command: 'node e2e/openai-stub.ts',
-			url: `http://127.0.0.1:${openaiPort}/health`,
-			reuseExistingServer: true
 		}
 	]
 });

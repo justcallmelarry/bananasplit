@@ -1,11 +1,10 @@
 // A stand-in for the OpenAI-compatible provider the receipt feature calls (bananasplit#43).
-// Playwright starts it as a `webServer`; the app container reaches it through
-// OPENAI_BASE_URL in compose.e2e.yaml. What it answers depends on the width of the picture it is
+// It runs as the `openai` service of compose.e2e.yaml; the app reaches it through OPENAI_BASE_URL. What it answers depends on the width of the picture it is
 // shown, so each test picks its outcome by the picture it uploads:
 //   width 13: a receipt with nothing on it, width 14: the provider fails, anything else: a receipt.
 import { createServer } from 'node:http';
 
-const port = Number(process.env.E2E_OPENAI_PORT ?? 2527);
+const port = 2527;
 
 type Part = { type: string; image_url?: { url: string } };
 

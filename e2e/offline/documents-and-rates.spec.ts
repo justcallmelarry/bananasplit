@@ -111,10 +111,13 @@ test.describe('receipt photos picked offline', () => {
 			'ticket.pdf'
 		);
 
+		// The edit form shows no pending marks, so the server is what is waited on.
 		await phone.goOnline();
-		await expect(pendingMarks(page())).toHaveCount(0);
+		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(1);
+		const [expense] = await serverExpenses(owner, group.id);
 		const stored = await serverDocuments(owner, group.id);
 		expect(stored).toHaveLength(1);
+		expect(stored[0]).toMatchObject({ expense: expense.id });
 		expect(stored[0].file).toMatch(/^ticket_\w{10}\.pdf$/);
 	});
 
