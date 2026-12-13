@@ -979,9 +979,37 @@ const ROUTES: RouteCase[] = [
 				name: 'Edited',
 				information: '',
 				currency: '€',
-				currencyCode: 'EUR',
-				participants: w.participants.map((p) => ({ id: p.id, name: p.name }))
+				currencyCode: 'EUR'
 			}),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'POST /api/bananasplit/groups/{groupId}/participants',
+		call: (who, w) =>
+			send(who, `${base(w)}/participants`, 'POST', { name: `Guest of ${who.actor}` }),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'PATCH /api/bananasplit/groups/{groupId}/participants/{participantId}',
+		call: (who, w) =>
+			send(who, `${base(w)}/participants/${w.gus.id}`, 'PATCH', { name: `Gus by ${who.actor}` }),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'DELETE /api/bananasplit/groups/{groupId}/participants/{participantId}',
+		call: async (who, w) => {
+			const admin = await adminClient();
+			const spare = await admin
+				.collection('participants')
+				.create({ group: w.group.id, name: `Spare ${crypto.randomUUID().slice(0, 8)}` });
+			return send(who, `${base(w)}/participants/${spare.id}`, 'DELETE');
+		},
 		expect: GROUP_MEMBERS,
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true
@@ -1205,7 +1233,7 @@ describe('routes: ids of another group', () => {
 		for (const [name, call] of calls) expect(await outcome(call()), name).toBe(404);
 	});
 
-	it('participants of another group cannot be linked, unlinked or listed in an edit', async () => {
+	it('participants of another group cannot be linked, unlinked, renamed or removed', async () => {
 		const foreign = B.participantOf.owner!;
 		expect(
 			await outcome(send(cast.owner, `${mine()}/participants/${foreign.id}/link`, 'POST', {}))
@@ -1213,17 +1241,18 @@ describe('routes: ids of another group', () => {
 		expect(
 			await outcome(send(cast.owner, `${mine()}/participants/${foreign.id}/unlink`, 'POST'))
 		).toBe(404);
-		const edit = await outcome(
-			send(cast.owner, mine(), 'PUT', {
-				name: 'Alpha',
-				currency: '€',
-				currencyCode: 'EUR',
-				participants: [...A.participants, foreign].map((p) => ({ id: p.id, name: p.name }))
-			})
+		expect(
+			await outcome(
+				send(cast.owner, `${mine()}/participants/${foreign.id}`, 'PATCH', { name: 'Hijacked' })
+			)
+		).toBe(404);
+		expect(await outcome(send(cast.owner, `${mine()}/participants/${foreign.id}`, 'DELETE'))).toBe(
+			404
 		);
-		expect(edit).toBe(409);
 		const admin = await adminClient();
-		expect((await admin.collection('participants').getOne(foreign.id)).group).toBe(B.group.id);
+		const stored = await admin.collection('participants').getOne(foreign.id);
+		expect(stored.group).toBe(B.group.id);
+		expect(stored.name).toBe(foreign.name);
 	});
 
 	it('removing or promoting someone who is not a member of the group is refused', async () => {

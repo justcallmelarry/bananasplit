@@ -26,10 +26,8 @@ export type CreateGroupInput = {
 	me: number | null;
 };
 
-/** What a group edit sends: the form's output, with the id of each participant that already exists. */
-export type UpdateGroupInput = Omit<CreateGroupInput, 'me' | 'participants'> & {
-	participants: { id?: string; name: string }[];
-};
+/** What a group edit sends: the group's own fields. Participants have their own requests. */
+export type UpdateGroupInput = Omit<CreateGroupInput, 'me' | 'participants'>;
 
 export type Validated<T> = { value: T; errors: null } | { value: null; errors: FieldErrors };
 
@@ -172,10 +170,26 @@ export function validateCreateGroup(body: unknown): Validated<CreateGroupInput> 
 	};
 }
 
-/** The edit of an existing group: the same fields, and participants may carry their `id`. */
+/**
+ * The edit of an existing group: the fields group creation has, minus the participants. The
+ * shared fields are checked by the same code, with a stand-in list that always passes.
+ */
 export function validateUpdateGroup(body: unknown): Validated<UpdateGroupInput> {
-	const { value, errors } = validateGroupBody(body, false);
+	const withList = isObject(body) ? { ...body, participants: [{ name: 'Ok' }] } : body;
+	const { value, errors } = validateGroupBody(withList, false);
 	if (errors) return { value: null, errors };
-	const { me: _me, ...rest } = value;
+	const { me: _me, participants: _participants, ...rest } = value;
 	return { value: rest, errors: null };
+}
+
+/** One participant's name, for adding or renaming one. Duplicates are for the route to check. */
+export function validateParticipantName(body: unknown): Validated<{ name: string }> {
+	if (!isObject(body)) return { value: null, errors: { '': 'invalid' } };
+	const errors: FieldErrors = {};
+	const name = limitedText(errors, 'name', body.name, PARTICIPANT_NAME, {
+		min: 'min2',
+		max: 'max50'
+	});
+	if (Object.keys(errors).length) return { value: null, errors };
+	return { value: { name }, errors: null };
 }

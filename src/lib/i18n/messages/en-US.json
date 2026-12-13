@@ -647,9 +647,6 @@
 			"currencyCode": "Pick a currency from the list.",
 			"duplicateParticipantName": "Another participant already has this name.",
 			"meRequired": "Choose which participant is you.",
-			"participantInUse": "A participant you removed has expenses, so it cannot be removed. Add them back and save again.",
-			"participantLinked": "A participant you removed is linked to an account, so it cannot be removed. Add them back and save again.",
-			"participantGone": "Someone else removed this participant. Reload the page to see the current list.",
 			"invalid": "Check this field."
 		},
 		"fieldErrors": {
@@ -1452,5 +1449,37 @@
 		"network": "Couldn't reach the server. Check your connection and try again.",
 		"rateLimited": "Too many emails sent. Wait a few minutes and try again.",
 		"failed": "Couldn't send the email. Try again."
+	},
+	"ParticipantsSection": {
+		"title": "Participants",
+		"description": "Everyone in the group can add, rename and remove participants. Someone with expenses or an account stays.",
+		"addLabel": "New participant",
+		"added": "Participant added",
+		"renamed": "Participant renamed",
+		"removed": "{name} removed",
+		"rename": "Rename {name}",
+		"remove": "Remove {name}",
+		"nameOf": "Name of {name}",
+		"save": "Save name",
+		"cancel": "Cancel",
+		"offline": "Changing participants needs a connection.",
+		"removeTitle": "Remove {name}?",
+		"removeDescription": "They are taken out of the group. This cannot be undone.",
+		"removeConfirm": "Remove",
+		"errors": {
+			"min2": "Use at least 2 characters.",
+			"max50": "Use at most 50 characters.",
+			"invalid": "Enter a name.",
+			"duplicateParticipantName": "Another participant already has this name.",
+			"groupFull": "A group can have at most {max} participants.",
+			"gone": "Someone else already removed this participant.",
+			"offline": "You're offline. Changing participants needs a connection.",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"failed": "Couldn't save the change. Try again."
+		},
+		"removeErrors": {
+			"participantInUse": "This participant has expenses, so it cannot be removed.",
+			"participantLinked": "This participant is linked to an account, so it cannot be removed."
+		}
 	}
 }

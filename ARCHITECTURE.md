@@ -352,15 +352,17 @@ Update this table when a ticket installs a package or bumps a version.
   (`hooks/lib/balances-me.js`: paid minus `expense_paid_for.amount` of the user's participant);
   `tests/integration/balances-me.test.ts` checks it equals `getBalances` per group, currencies
   separate.
-- Group settings (bananasplit#26): `/groups/[groupId]/settings` is the create-group form
-  (`GroupForm`, `ParticipantsEditor`) filled from the mirror, plus an invite section. Saving is
-  online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}` through
-  `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store and **remounts the form**
-  (`{#key}`), so participants created by the save carry their ids; without that a second save
-  would send them as new again. Each existing participant shows a chip (You, Member, Guest) and
-  the reason it cannot be removed, computed from the mirror by `participantNote`
-  (`#lib/groups/group-settings.ts`): linked to an account, or named by an expense. The server
-  enforces the same rules (409), so a stale mirror only gets the error later. Changing the
+- Group settings (bananasplit#26, #105): `/groups/[groupId]/settings` has the group form
+  (`GroupForm` with `withParticipants={false}`: name, currency, information) filled from the
+  mirror, a participants section (`ParticipantsSection`), members and an invite section. Saving the
+  details is online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}`
+  through `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store. Participants are
+  changed one request at a time (`addParticipant`, `renameParticipant`, `removeParticipant`), so
+  two people editing at once keep each other's work; each action refreshes the store. Each
+  participant shows a chip (You, Member, Guest) and the reason it cannot be removed, computed from
+  the mirror by `participantNote` (`#lib/groups/group-settings.ts`): linked to an account, or
+  named by an expense. The server enforces the same rules (409), so a stale mirror only gets the
+  error later, in the confirmation dialog. Changing the
   currency of a group with expenses shows a warning that amounts are not converted. The invite
   section (`InviteLink`) copies the link, shows a QR code, offers `navigator.share` where the
   browser has it, and for the owner makes a new link behind a confirmation. Copy and QR work
@@ -1371,19 +1373,18 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     back and is rethrown with its own status and data.
 - Group settings routes (bananasplit#26, `hooks/groups.pb.js`, logic in
   `hooks/lib/group-settings.js`), verified users only:
-  - `PUT /api/bananasplit/groups/{groupId}`: any member may edit (as in Spliit). Body is the group
-    form's output, `participants` being the **whole new list**: an entry with an `id` is renamed
-    (its `user` link is never touched), one without is created, an existing participant that is
-    missing is deleted. Validation is `validateUpdateGroup`, the same rules, keys and paths as
-    `groupFormSchema` plus `participants.N.id`. 409 when a participant to delete is named by an
-    expense (payer or paid-for) or linked to an account (`participants: participantInUse |
-participantLinked`), or when a listed id no longer exists (`participants.N.id:
-participantGone`); deleting such a participant would cascade-delete expenses or leave a member
-    with no participant. Deletes run first, then renames (through placeholder names when a rename
-    takes a name another row still holds, so swaps work), then creates. One transaction; logs
-    one `UPDATE_GROUP` activity (`data` = the group name, `participant` = the editor's). Because
-    the list is complete, a participant someone else added a moment earlier is deleted by an edit
-    made from a stale form; the same last-writer-wins as Spliit.
+  - `PUT /api/bananasplit/groups/{groupId}`: any member may edit (as in Spliit). Body is the
+    group's own fields (`validateUpdateGroup`); `participants` is ignored. Logs one `UPDATE_GROUP`
+    activity (`data` = the group name, `participant` = the editor's).
+  - `POST .../participants` (201 `{ id }`), `PATCH .../participants/{participantId}` and
+    `DELETE .../participants/{participantId}` (204), all under `/api/bananasplit/groups/{groupId}`: any
+    member (bananasplit#105, replacing the whole-list `PUT` that was last-writer-wins, where an
+    edit from a stale form deleted a participant someone else had just added). Names are
+    validated by `validateParticipantName` and unique case-insensitively (`name: duplicateParticipantName`), at most 100 per group
+    (`name: groupFull`). `DELETE` is 409 for a
+    participant named by an expense (`participants: participantInUse`) or linked to an account
+    (`participants: participantLinked`); a participant of another group is a 404. Each call is one
+    transaction and logs one `UPDATE_GROUP`.
   - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
     member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
     once. Responds `{ inviteKey }`.

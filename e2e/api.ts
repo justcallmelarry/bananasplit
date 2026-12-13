@@ -105,6 +105,16 @@ export async function createGroup(
 	return { id, name, inviteKey: group.invite_key, participants: await participantsOf(owner, id) };
 }
 
+/** Adds a guest through the participants route and returns its id. */
+export async function addParticipant(user: TestUser, groupId: string, name: string) {
+	const { id } = await request<{ id: string }>(`/api/bananasplit/groups/${groupId}/participants`, {
+		method: 'POST',
+		token: user.token,
+		body: { name }
+	});
+	return id;
+}
+
 /** The participants of a group the user can read. */
 export async function participantsOf(
 	user: TestUser,

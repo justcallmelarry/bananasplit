@@ -44,42 +44,51 @@ function limitedText(
 		.refine((s) => textLength(s) <= max, keys.max);
 }
 
-export const groupFormSchema = z
-	.object({
-		name: limitedText(GROUP_NAME, { min: 'min2', max: 'max50' }),
-		information: z
-			.string()
-			.refine((s) => textLength(s) <= GROUP_INFORMATION_MAX, 'max10000')
-			.optional(),
-		currency: limitedText(GROUP_CURRENCY, { min: 'min1', max: 'max5' }),
-		currencyCode: z
-			.union([z.string().regex(CURRENCY_CODE_PATTERN, 'currencyCode'), z.literal('')])
-			.nullish(),
-		participants: z
-			.array(
-				z.object({
-					id: recordId.optional(),
-					name: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' })
-				})
-			)
-			.min(GROUP_PARTICIPANTS.min, 'min1')
-			.max(GROUP_PARTICIPANTS.max, 'max100')
-	})
-	.superRefine(({ participants }, ctx) => {
-		// Case-insensitive, like the participants (group, name) unique index.
-		const seen = new Set<string>();
-		participants.forEach(({ name }, i) => {
-			const key = name.toLowerCase();
-			if (seen.has(key)) {
-				ctx.addIssue({
-					code: 'custom',
-					message: 'duplicateParticipantName',
-					path: ['participants', i, 'name']
-				});
-			}
-			seen.add(key);
-		});
+const groupObject = z.object({
+	name: limitedText(GROUP_NAME, { min: 'min2', max: 'max50' }),
+	information: z
+		.string()
+		.refine((s) => textLength(s) <= GROUP_INFORMATION_MAX, 'max10000')
+		.optional(),
+	currency: limitedText(GROUP_CURRENCY, { min: 'min1', max: 'max5' }),
+	currencyCode: z
+		.union([z.string().regex(CURRENCY_CODE_PATTERN, 'currencyCode'), z.literal('')])
+		.nullish(),
+	participants: z
+		.array(
+			z.object({
+				id: recordId.optional(),
+				name: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' })
+			})
+		)
+		.min(GROUP_PARTICIPANTS.min, 'min1')
+		.max(GROUP_PARTICIPANTS.max, 'max100')
+});
+
+/** The group's own fields, which group settings edit; participants have their own requests. */
+export const groupDetailsSchema = groupObject.omit({ participants: true });
+export type GroupDetailsValues = z.output<typeof groupDetailsSchema>;
+
+/** The name of one participant, as added or renamed in group settings. */
+export const participantNameSchema = z.object({
+	name: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' })
+});
+
+export const groupFormSchema = groupObject.superRefine(({ participants }, ctx) => {
+	// Case-insensitive, like the participants (group, name) unique index.
+	const seen = new Set<string>();
+	participants.forEach(({ name }, i) => {
+		const key = name.toLowerCase();
+		if (seen.has(key)) {
+			ctx.addIssue({
+				code: 'custom',
+				message: 'duplicateParticipantName',
+				path: ['participants', i, 'name']
+			});
+		}
+		seen.add(key);
 	});
+});
 
 export type GroupFormValues = z.output<typeof groupFormSchema>;
 

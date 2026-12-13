@@ -1,5 +1,9 @@
 // Entry point of hooks/lib/validation.js (npm run build:hooks).
-export { validateCreateGroup, validateUpdateGroup } from './group-input.js';
+export {
+	validateCreateGroup,
+	validateParticipantName,
+	validateUpdateGroup
+} from './group-input.js';
 export { validateJoinGroup } from './invite-input.js';
 export {
 	EXTERNAL_ID_MAX,

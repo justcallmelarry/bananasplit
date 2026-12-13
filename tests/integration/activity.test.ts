@@ -118,8 +118,7 @@ describe('every mutating route logs exactly one activity', () => {
 					name: 'Trip 2',
 					information: '',
 					currency: '€',
-					currencyCode: 'EUR',
-					participants: [s.olive, s.mia, s.gus].map((p) => ({ id: p.id, name: p.name }))
+					currencyCode: 'EUR'
 				}
 			})
 		);
@@ -293,16 +292,7 @@ describe('the actor of an entry (bananasplit#76)', () => {
 		);
 		expect(before).toMatchObject({ participant: s.mia.id, actor_name: 'Mia' });
 
-		await s.owner.pb.send(base(s.group.id), {
-			method: 'PUT',
-			body: {
-				name: 'Trip',
-				information: '',
-				currency: '€',
-				currencyCode: 'EUR',
-				participants: [s.olive, s.gus].map((p) => ({ id: p.id, name: p.name }))
-			}
-		});
+		await s.owner.pb.send(`${base(s.group.id)}/participants/${s.mia.id}`, { method: 'DELETE' });
 
 		const rows = await logOf(s.group.id);
 		const hers = rows.filter((row) => row.activity_type === 'CREATE_EXPENSE');

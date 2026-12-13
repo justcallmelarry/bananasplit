@@ -88,12 +88,10 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
-// Edits a group and reconciles its participants in one transaction (bananasplit#26). Any member
-// may edit, as in Spliit. Body: the group form's output, `{ name, information?, currency,
-// currencyCode?, participants: [{ id?, name }] }`, where `participants` is the whole new list:
-// an entry with an `id` is renamed, one without is created, an existing one that is missing is
-// deleted. 409 when a participant to delete has expenses or is linked to an account, or when an id
-// no longer exists. Logs UPDATE_GROUP. Responds { id }.
+// Edits a group's own fields (bananasplit#26). Any member may edit, as in Spliit. Body:
+// `{ name, information?, currency, currencyCode? }`. Participants have their own routes below, so
+// two people editing at once never overwrite each other's changes. Logs UPDATE_GROUP. Responds
+// { id }.
 routerAdd(
 	'PUT',
 	'/api/bananasplit/groups/{groupId}',
@@ -114,6 +112,97 @@ routerAdd(
 			applyGroupEdit(txApp, txApp.findRecordById('groups', group.id), e.auth, value);
 		});
 		return e.json(200, { id: group.id });
+	},
+	$apis.requireAuth('users')
+);
+
+// Adds a participant (bananasplit#105). Any member. Body `{ name }`. 400 `name:
+// duplicateParticipantName` or `name: groupFull`. Logs UPDATE_GROUP. Responds 201 { id }.
+routerAdd(
+	'POST',
+	'/api/bananasplit/groups/{groupId}/participants',
+	(e) => {
+		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
+			`${__hooks}/lib/http.js`
+		);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { addParticipant } = require(`${__hooks}/lib/group-settings.js`);
+		const { GROUP_PARTICIPANTS, validateParticipantName } = require(`${__hooks}/lib/validation.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const { value, errors } = validateParticipantName(jsonBody(e));
+		if (errors) throw fieldErrors(errors);
+
+		const id = transaction(e.app, (txApp) =>
+			addParticipant(
+				txApp,
+				txApp.findRecordById('groups', group.id),
+				e.auth,
+				value,
+				GROUP_PARTICIPANTS.max
+			)
+		);
+		return e.json(201, { id });
+	},
+	$apis.requireAuth('users')
+);
+
+// Renames a participant (bananasplit#105); who is linked to it does not change. Any member. Body
+// `{ name }`. 400 `name: duplicateParticipantName`; 404 when the participant is not in the group.
+// Logs UPDATE_GROUP. Responds 204.
+routerAdd(
+	'PATCH',
+	'/api/bananasplit/groups/{groupId}/participants/{participantId}',
+	(e) => {
+		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
+			`${__hooks}/lib/http.js`
+		);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { renameParticipant } = require(`${__hooks}/lib/group-settings.js`);
+		const { validateParticipantName } = require(`${__hooks}/lib/validation.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const { value, errors } = validateParticipantName(jsonBody(e));
+		if (errors) throw fieldErrors(errors);
+
+		transaction(e.app, (txApp) =>
+			renameParticipant(
+				txApp,
+				txApp.findRecordById('groups', group.id),
+				e.auth,
+				e.request.pathValue('participantId'),
+				value
+			)
+		);
+		return e.noContent(204);
+	},
+	$apis.requireAuth('users')
+);
+
+// Removes a participant (bananasplit#105). Any member. 409 `participants: participantInUse` when
+// expenses refer to it, `participants: participantLinked` when a member is linked to it; 404 when
+// it is not in the group. Logs UPDATE_GROUP. Responds 204.
+routerAdd(
+	'DELETE',
+	'/api/bananasplit/groups/{groupId}/participants/{participantId}',
+	(e) => {
+		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { removeParticipant } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		transaction(e.app, (txApp) =>
+			removeParticipant(
+				txApp,
+				txApp.findRecordById('groups', group.id),
+				e.auth,
+				e.request.pathValue('participantId')
+			)
+		);
+		return e.noContent(204);
 	},
 	$apis.requireAuth('users')
 );

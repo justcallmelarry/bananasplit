@@ -63,6 +63,7 @@ __export(index_exports, {
   validateCreateGroup: () => validateCreateGroup,
   validateExpenseInput: () => validateExpenseInput,
   validateJoinGroup: () => validateJoinGroup,
+  validateParticipantName: () => validateParticipantName,
   validateUpdateGroup: () => validateUpdateGroup
 });
 module.exports = __toCommonJS(index_exports);
@@ -194,10 +195,21 @@ function validateCreateGroup(body) {
   };
 }
 function validateUpdateGroup(body) {
-  const { value, errors } = validateGroupBody(body, false);
+  const withList = isObject(body) ? __spreadProps(__spreadValues({}, body), { participants: [{ name: "Ok" }] }) : body;
+  const { value, errors } = validateGroupBody(withList, false);
   if (errors) return { value: null, errors };
-  const _a = value, { me: _me } = _a, rest = __objRest(_a, ["me"]);
+  const _a = value, { me: _me, participants: _participants } = _a, rest = __objRest(_a, ["me", "participants"]);
   return { value: rest, errors: null };
+}
+function validateParticipantName(body) {
+  if (!isObject(body)) return { value: null, errors: { "": "invalid" } };
+  const errors = {};
+  const name = limitedText(errors, "name", body.name, PARTICIPANT_NAME, {
+    min: "min2",
+    max: "max50"
+  });
+  if (Object.keys(errors).length) return { value: null, errors };
+  return { value: { name }, errors: null };
 }
 
 // src/lib/validation/invite-input.ts

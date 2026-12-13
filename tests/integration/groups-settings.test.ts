@@ -3,6 +3,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { addGuest, createExpense, createGroup, type TestUser } from './fixtures.js';
 import { adminClient, client, createUser } from './harness.js';
+import { GROUP_PARTICIPANTS } from '../../src/lib/rules.js';
 
 type Failure = { status: number; data: Record<string, { code: string }> };
 
@@ -51,7 +52,6 @@ async function setup() {
 		information: '',
 		currency: '€',
 		currencyCode: 'EUR',
-		participants: [olive, mia, gus, ann].map((p) => ({ id: p.id, name: p.name })),
 		...overrides
 	});
 	return { owner, member, group, olive, mia, gus, ann, body };
@@ -89,211 +89,10 @@ describe('PUT /api/bananasplit/groups/{groupId}', () => {
 		expect((await admin.collection('groups').getOne(group.id)).name).toBe('Renamed by Mia');
 	});
 
-	it('renames, adds and removes unused participants in one go', async () => {
-		const { owner, group, olive, mia, gus, ann } = await setup();
-		await edit(owner, group.id, {
-			name: 'Trip',
-			currency: '€',
-			currencyCode: 'EUR',
-			participants: [
-				{ id: olive.id, name: olive.name },
-				{ id: mia.id, name: mia.name },
-				{ id: gus.id, name: 'Gustav' },
-				{ name: 'Zed' }
-			]
-		});
-
-		const after = await participantsOf(group.id);
-		expect(after.map((p) => p.name).sort()).toEqual(['Gustav', 'Mia', 'Olive', 'Zed']);
-		expect(after.find((p) => p.name === 'Gustav')?.id).toBe(gus.id);
-		expect(after.find((p) => p.id === ann.id)).toBeUndefined();
-		expect(after.find((p) => p.name === 'Zed')?.user).toBe('');
-	});
-
-	it('handles renames that swap or chain names', async () => {
-		const { owner, group, olive, mia, gus, ann } = await setup();
-		await edit(owner, group.id, {
-			name: 'Trip',
-			currency: '€',
-			currencyCode: 'EUR',
-			participants: [
-				{ id: olive.id, name: olive.name },
-				{ id: mia.id, name: mia.name },
-				{ id: gus.id, name: 'Ann' },
-				{ id: ann.id, name: 'Gus' }
-			]
-		});
-		const after = await participantsOf(group.id);
-		expect(after.find((p) => p.id === gus.id)?.name).toBe('Ann');
-		expect(after.find((p) => p.id === ann.id)?.name).toBe('Gus');
-
-		await edit(owner, group.id, {
-			name: 'Trip',
-			currency: '€',
-			currencyCode: 'EUR',
-			participants: [
-				{ id: olive.id, name: olive.name },
-				{ id: mia.id, name: mia.name },
-				{ id: gus.id, name: 'Cleo' },
-				{ id: ann.id, name: 'Ann' }
-			]
-		});
-		expect(await namesOf(group.id)).toEqual(['Ann', 'Cleo', 'Mia', 'Olive']);
-	});
-
-	it('allows a name that only changes case and the name of a participant removed in the same edit', async () => {
-		const { owner, group, olive, mia, gus, ann } = await setup();
-		await edit(owner, group.id, {
-			name: 'Trip',
-			currency: '€',
-			currencyCode: 'EUR',
-			participants: [
-				{ id: olive.id, name: olive.name },
-				{ id: mia.id, name: mia.name },
-				{ id: gus.id, name: 'GUS' },
-				{ name: 'Ann' }
-			]
-		});
-		const after = await participantsOf(group.id);
-		expect(after.map((p) => p.name).sort()).toEqual(['Ann', 'GUS', 'Mia', 'Olive']);
-		expect(after.find((p) => p.name === 'Ann')?.id).not.toBe(ann.id);
-	});
-
-	it('rejects duplicate names, field by field, and changes nothing', async () => {
-		const { owner, group, body, olive, mia } = await setup();
-		const failure = await fails(
-			edit(
-				owner,
-				group.id,
-				body({
-					name: 'Changed',
-					participants: [
-						{ id: olive.id, name: 'Olive' },
-						{ id: mia.id, name: 'olive' },
-						{ name: 'X' }
-					]
-				})
-			)
-		);
-		expect(failure.status).toBe(400);
-		expect(codes(failure)).toEqual({
-			'participants.1.name': 'duplicateParticipantName',
-			'participants.2.name': 'min2'
-		});
-		expect((await adminClient().then((a) => a.collection('groups').getOne(group.id))).name).toBe(
-			'Trip'
-		);
-		expect(await participantsOf(group.id)).toHaveLength(4);
-	});
-
-	it('refuses to remove a participant with expenses (409) and keeps everything', async () => {
-		const { owner, group, body, olive, mia, gus, ann } = await setup();
-		await createExpense(group, olive, [
-			{ participant: olive, amount: 500 },
-			{ participant: gus, amount: 500 }
-		]);
-
-		const failure = await fails(
-			edit(
-				owner,
-				group.id,
-				body({
-					name: 'Changed',
-					participants: [mia, olive, ann].map((p) => ({ id: p.id, name: p.name }))
-				})
-			)
-		);
-		expect(failure.status).toBe(409);
-		expect(codes(failure)).toEqual({ participants: 'participantInUse' });
-
-		const after = await participantsOf(group.id);
-		expect(after).toHaveLength(4);
-		const admin = await adminClient();
-		expect(await admin.collection('expenses').getFullList()).toHaveLength(1);
-		expect((await admin.collection('groups').getOne(group.id)).name).toBe('Trip');
-	});
-
-	it('refuses to remove the payer of an expense', async () => {
-		const { owner, group, body, olive, mia, gus, ann } = await setup();
-		await createExpense(group, gus, [{ participant: olive, amount: 700 }]);
-		const failure = await fails(
-			edit(
-				owner,
-				group.id,
-				body({ participants: [olive, mia, ann].map((p) => ({ id: p.id, name: p.name })) })
-			)
-		);
-		expect(failure.status).toBe(409);
-		expect(codes(failure)).toEqual({ participants: 'participantInUse' });
-	});
-
-	it('refuses to remove a participant linked to an account', async () => {
-		const { owner, group, body, olive, gus, ann } = await setup();
-		const failure = await fails(
-			edit(
-				owner,
-				group.id,
-				body({ participants: [olive, gus, ann].map((p) => ({ id: p.id, name: p.name })) })
-			)
-		);
-		expect(failure.status).toBe(409);
-		expect(codes(failure)).toEqual({ participants: 'participantLinked' });
-		expect(await participantsOf(group.id)).toHaveLength(4);
-	});
-
-	it('answers 409 for a participant id that is gone and 400 for one listed twice', async () => {
-		const { owner, group, body, olive, mia, gus } = await setup();
-		const admin = await adminClient();
-		await admin.collection('participants').delete(gus.id);
-
-		const gone = await fails(
-			edit(
-				owner,
-				group.id,
-				body({ participants: [olive, mia, gus].map((p) => ({ id: p.id, name: p.name })) })
-			)
-		);
-		expect(gone.status).toBe(409);
-		expect(codes(gone)).toEqual({ 'participants.2.id': 'participantGone' });
-
-		const twice = await fails(
-			edit(
-				owner,
-				group.id,
-				body({
-					participants: [
-						{ id: olive.id, name: 'Olive' },
-						{ id: olive.id, name: 'Olivia' }
-					]
-				})
-			)
-		);
-		expect(twice.status).toBe(400);
-	});
-
-	it('does not edit another group’s participants', async () => {
-		const { owner, group, body, olive, mia } = await setup();
-		const other = await createUser();
-		const foreign = await createGroup(other, []);
-		const foreignParticipant = foreign.participantOf[other.user.id];
-		const failure = await fails(
-			edit(
-				owner,
-				group.id,
-				body({
-					participants: [
-						{ id: olive.id, name: olive.name },
-						{ id: mia.id, name: mia.name },
-						{ id: foreignParticipant.id, name: 'Hijacked' }
-					]
-				})
-			)
-		);
-		expect(failure.status).toBe(409);
-		const untouched = (await adminClient())
-			.collection('participants')
-			.getOne(foreignParticipant.id);
-		expect((await untouched).name).toBe(foreignParticipant.name);
+	it('does not touch the participants, whatever the body lists', async () => {
+		const { owner, group, body } = await setup();
+		await edit(owner, group.id, body({ participants: [{ name: 'Only Me' }] }));
+		expect(await namesOf(group.id)).toEqual(['Ann', 'Gus', 'Mia', 'Olive']);
 	});
 
 	it('logs exactly one UPDATE_GROUP activity by the acting participant', async () => {
@@ -353,6 +152,174 @@ describe('PUT /api/bananasplit/groups/{groupId}', () => {
 		expect(stored.members.sort()).toEqual([owner.user.id, member.user.id].sort());
 		expect(stored.invite_key).toBe(group.invite_key);
 		expect(stored.delete_at).toBe('');
+	});
+});
+
+const participantPath = (groupId: string, participantId = '') =>
+	`/api/bananasplit/groups/${groupId}/participants${participantId ? `/${participantId}` : ''}`;
+
+const addParticipant = (user: TestUser, groupId: string, name: unknown) =>
+	user.pb.send<{ id: string }>(participantPath(groupId), { method: 'POST', body: { name } });
+
+const renameParticipant = (user: TestUser, groupId: string, id: string, name: unknown) =>
+	user.pb.send(participantPath(groupId, id), { method: 'PATCH', body: { name } });
+
+const removeParticipant = (user: TestUser, groupId: string, id: string) =>
+	user.pb.send(participantPath(groupId, id), { method: 'DELETE' });
+
+async function activitiesOf(groupId: string) {
+	const admin = await adminClient();
+	return admin
+		.collection('activities')
+		.getFullList({ filter: admin.filter('group = {:g}', { g: groupId }), sort: 'time' });
+}
+
+describe('participants, one request each (bananasplit#105)', () => {
+	it('adds a guest, for any member, and logs it', async () => {
+		const { member, group, mia } = await setup();
+		const { id } = await addParticipant(member, group.id, '  Zed ');
+		const added = (await participantsOf(group.id)).find((p) => p.id === id);
+		expect(added).toMatchObject({ name: 'Zed', user: '' });
+		const [activity] = await activitiesOf(group.id);
+		expect(activity).toMatchObject({
+			activity_type: 'UPDATE_GROUP',
+			user: member.user.id,
+			participant: mia.id,
+			data: 'Trip'
+		});
+	});
+
+	it('refuses a name someone has, in any case, and a group that is full', async () => {
+		const { owner, group } = await setup();
+		for (const name of ['Gus', 'gus', 'OLIVE']) {
+			const failure = await fails(addParticipant(owner, group.id, name));
+			expect(failure.status).toBe(400);
+			expect(codes(failure)).toEqual({ name: 'duplicateParticipantName' });
+		}
+		const admin = await adminClient();
+		const participants = admin.collection('participants');
+		for (let i = 0; i < GROUP_PARTICIPANTS.max - 4; i++) {
+			await participants.create({ group: group.id, name: `Filler ${i}` });
+		}
+		const full = await fails(addParticipant(owner, group.id, 'One too many'));
+		expect(codes(full)).toEqual({ name: 'groupFull' });
+	});
+
+	it('validates the name', async () => {
+		const { owner, group } = await setup();
+		expect(codes(await fails(addParticipant(owner, group.id, 'x')))).toEqual({ name: 'min2' });
+		expect(codes(await fails(addParticipant(owner, group.id, 7)))).toEqual({ name: 'invalid' });
+		expect(await participantsOf(group.id)).toHaveLength(4);
+	});
+
+	it('renames one participant and leaves the others, and who is linked, alone', async () => {
+		const { owner, group, mia, gus } = await setup();
+		await renameParticipant(owner, group.id, gus.id, 'Gustav');
+		await renameParticipant(owner, group.id, mia.id, 'Mia B');
+		const after = await participantsOf(group.id);
+		expect(after.map((p) => p.name).sort()).toEqual(['Ann', 'Gustav', 'Mia B', 'Olive']);
+		expect(after.find((p) => p.id === mia.id)?.user).toBe(mia.user);
+		expect(await activitiesOf(group.id)).toHaveLength(2);
+	});
+
+	it('allows a rename that only changes case and refuses another participant’s name', async () => {
+		const { owner, group, gus, ann } = await setup();
+		await renameParticipant(owner, group.id, gus.id, 'GUS');
+		expect((await participantsOf(group.id)).find((p) => p.id === gus.id)?.name).toBe('GUS');
+
+		const failure = await fails(renameParticipant(owner, group.id, gus.id, 'ann'));
+		expect(failure.status).toBe(400);
+		expect(codes(failure)).toEqual({ name: 'duplicateParticipantName' });
+		expect((await participantsOf(group.id)).find((p) => p.id === ann.id)?.name).toBe('Ann');
+	});
+
+	it('renaming to the same name changes and logs nothing', async () => {
+		const { owner, group, gus } = await setup();
+		await renameParticipant(owner, group.id, gus.id, 'Gus');
+		expect(await activitiesOf(group.id)).toHaveLength(0);
+	});
+
+	it('removes an unused guest', async () => {
+		const { owner, group, ann } = await setup();
+		await removeParticipant(owner, group.id, ann.id);
+		expect(await namesOf(group.id)).toEqual(['Gus', 'Mia', 'Olive']);
+		expect(await activitiesOf(group.id)).toHaveLength(1);
+	});
+
+	it('refuses to remove a participant with expenses, as payer or payee (409)', async () => {
+		const { owner, group, olive, gus, ann } = await setup();
+		await createExpense(group, olive, [
+			{ participant: olive, amount: 500 },
+			{ participant: gus, amount: 500 }
+		]);
+		await createExpense(group, ann, [{ participant: olive, amount: 700 }]);
+
+		for (const target of [gus, ann]) {
+			const failure = await fails(removeParticipant(owner, group.id, target.id));
+			expect(failure.status).toBe(409);
+			expect(codes(failure)).toEqual({ participants: 'participantInUse' });
+		}
+		expect(await participantsOf(group.id)).toHaveLength(4);
+		expect(await activitiesOf(group.id)).toHaveLength(0);
+	});
+
+	it('refuses to remove a participant linked to an account (409)', async () => {
+		const { owner, group, mia } = await setup();
+		const failure = await fails(removeParticipant(owner, group.id, mia.id));
+		expect(failure.status).toBe(409);
+		expect(codes(failure)).toEqual({ participants: 'participantLinked' });
+	});
+
+	it('answers 404 for a participant that is gone or belongs to another group', async () => {
+		const { owner, group, gus } = await setup();
+		const other = await createUser();
+		const foreign = await createGroup(other, []);
+		const foreignParticipant = foreign.participantOf[other.user.id];
+		const admin = await adminClient();
+		await admin.collection('participants').delete(gus.id);
+
+		for (const id of [gus.id, foreignParticipant.id, 'doesnotexist123']) {
+			expect((await fails(renameParticipant(owner, group.id, id, 'Hijacked'))).status).toBe(404);
+			expect((await fails(removeParticipant(owner, group.id, id))).status).toBe(404);
+		}
+		const untouched = await admin.collection('participants').getOne(foreignParticipant.id);
+		expect(untouched.name).toBe(foreignParticipant.name);
+	});
+
+	it('two people editing at once do not overwrite each other', async () => {
+		const { owner, member, group, gus } = await setup();
+		await Promise.all([
+			addParticipant(owner, group.id, 'Zed'),
+			addParticipant(member, group.id, 'Yan'),
+			renameParticipant(owner, group.id, gus.id, 'Gustav')
+		]);
+		expect(await namesOf(group.id)).toEqual(['Ann', 'Gustav', 'Mia', 'Olive', 'Yan', 'Zed']);
+	});
+
+	it('is invisible to non-members and refused to anonymous and unverified callers', async () => {
+		const { group, gus } = await setup();
+		const stranger = await createUser();
+		expect((await fails(addParticipant(stranger, group.id, 'Zed'))).status).toBe(404);
+		expect((await fails(renameParticipant(stranger, group.id, gus.id, 'Zed'))).status).toBe(404);
+		expect((await fails(removeParticipant(stranger, group.id, gus.id))).status).toBe(404);
+		expect(
+			(
+				await fails(
+					client().send(participantPath(group.id), { method: 'POST', body: { name: 'Zed' } })
+				)
+			).status
+		).toBe(401);
+		const unverified = await createUser(undefined, { verified: false });
+		expect((await fails(addParticipant(unverified, group.id, 'Zed'))).status).toBe(403);
+	});
+
+	it('is refused while the group is scheduled for deletion (423)', async () => {
+		const { owner, group, gus } = await setup();
+		const admin = await adminClient();
+		await admin.collection('groups').update(group.id, { delete_at: '2099-01-01 00:00:00.000Z' });
+		expect((await fails(addParticipant(owner, group.id, 'Zed'))).status).toBe(423);
+		expect((await fails(renameParticipant(owner, group.id, gus.id, 'Zed'))).status).toBe(423);
+		expect((await fails(removeParticipant(owner, group.id, gus.id))).status).toBe(423);
 	});
 });
 

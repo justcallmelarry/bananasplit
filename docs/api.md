@@ -668,32 +668,43 @@ expenses, pause/resume/stop a series, `PUT` the group, regenerate the invite) an
 
 ### `PUT /api/bananasplit/groups/{groupId}`
 
-Edits a group and its participants (bananasplit#26). Any member may call it; a stranger gets 404.
+Edits the group's own fields (bananasplit#26). Any member may call it; a stranger gets 404.
+Participants have their own routes below, so two people editing at once never overwrite each
+other's list (bananasplit#105).
 
 ```json
-{
-	"name": "Trip",
-	"information": "",
-	"currency": "€",
-	"currencyCode": "EUR",
-	"participants": [{ "id": "abcdefghij12345", "name": "Alice" }, { "name": "New person" }]
-}
+{ "name": "Trip", "information": "", "currency": "€", "currencyCode": "EUR" }
 ```
 
-`participants` is the complete new list. An entry with an `id` keeps that participant (renamed
-when the name differs; the account link is untouched), an entry without one is created, and an
-existing participant that is not listed is deleted. Rules and error keys are those of the create
-form (`min2`, `max50`, `duplicateParticipantName`, ...), by path, plus `participants.N.id:
-invalid` (wrong type or length, or listed twice).
+Rules and error keys are those of the create form (`min2`, `max50`, `max10000`, `currencyCode`,
+...). A `participants` key in the body is ignored.
 
-| Status | When                                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 200    | `{ "id": "<groupId>" }`                                                                                                         |
-| 400    | field errors                                                                                                                    |
-| 409    | `participants: participantInUse` (an expense names it), `participants: participantLinked`, `participants.N.id: participantGone` |
+| Status | When                                |
+| ------ | ----------------------------------- |
+| 200    | `{ "id": "<groupId>" }`             |
+| 400    | field errors                        |
+| 423    | the group is scheduled for deletion |
 
 A rejected edit changes nothing. Success logs one `UPDATE_GROUP` activity. `owner`, `members`,
 `invite_key`, `delete_at` and `rev` in the body are ignored.
+
+### Participants
+
+Any member may add, rename and remove guests; a stranger gets 404 for all three, an unverified
+account 403, and a group scheduled for deletion 423. Each call runs in a transaction and logs one
+`UPDATE_GROUP` activity (a rename to the same name changes and logs nothing).
+
+| Method   | Path                                                  | Body / answer                    |
+| -------- | ----------------------------------------------------- | -------------------------------- |
+| `POST`   | `/api/bananasplit/groups/{groupId}/participants`      | `{ "name": "…" }` → 201 `{ id }` |
+| `PATCH`  | `/api/bananasplit/groups/{groupId}/participants/{id}` | `{ "name": "…" }` → 204          |
+| `DELETE` | `/api/bananasplit/groups/{groupId}/participants/{id}` | 204                              |
+
+Errors: 400 `name` with `min2`, `max50`, `invalid`, `duplicateParticipantName` (case-insensitive,
+another participant has it) or `groupFull` (100 participants); 404 when the participant is gone or
+belongs to another group; 409 for `DELETE` with `participants: participantInUse` (an expense
+names them as payer or among who it was paid for) or `participants: participantLinked` (they are
+linked to an account; renaming one is allowed).
 
 ### `POST /api/bananasplit/groups/{groupId}/invite/regenerate`
 

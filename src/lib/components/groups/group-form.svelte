@@ -8,7 +8,7 @@
 		information: string;
 		currency: string;
 		currencyCode: string;
-		participants: { id?: string; name: string }[];
+		participants?: { id?: string; name: string }[];
 		/** Index of the user's own participant; leave out to hide the "this is me" choice. */
 		me?: number;
 	};
@@ -30,25 +30,28 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { GROUP_INFORMATION_MAX, GROUP_PARTICIPANTS } from '#lib/rules.js';
-	import { groupFormSchema } from '#lib/schemas.js';
+	import { groupDetailsSchema, groupFormSchema } from '#lib/schemas.js';
 	import CurrencySelect from './currency-select.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { TriangleAlert } from '@lucide/svelte';
-	import ParticipantsEditor, { participantRow, type RowNote } from './participants-editor.svelte';
+	import ParticipantsEditor, { participantRow } from './participants-editor.svelte';
 
-	/** Create and edit form for a group (bananasplit#18, reused by group settings). */
+	/** Create form for a group (bananasplit#18); group settings reuse it for the group's own fields. */
 	let {
 		initial,
 		submitLabel,
 		onsubmit,
-		noteFor,
+		withParticipants = true,
 		currencyWarning
 	}: {
 		initial: GroupFormInitial;
 		submitLabel: string;
 		onsubmit: GroupFormSubmit;
-		/** Status chips under existing participants (group settings). */
-		noteFor?: (row: { id?: string; name: string }) => RowNote | undefined;
+		/**
+		 * Off for group settings, which edit the participants one request at a time. The submit
+		 * then gets an empty participant list.
+		 */
+		withParticipants?: boolean;
 		/** Shown while the currency differs from the one the form started with. */
 		currencyWarning?: string;
 	} = $props();
@@ -59,7 +62,7 @@
 	let information = $state(seed.information);
 	let currency = $state(seed.currency);
 	let currencyCode = $state(seed.currencyCode);
-	const seedRows = seed.participants.map((p) => participantRow(p.name, p.id));
+	const seedRows = (seed.participants ?? []).map((p) => participantRow(p.name, p.id));
 	let rows = $state(seedRows);
 	let meKey = $state(
 		seed.me === undefined ? undefined : (seedRows[seed.me]?.key ?? seedRows[0]?.key)
@@ -119,13 +122,13 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		const parsed = groupFormSchema.safeParse({
-			name,
-			information,
-			currency,
-			currencyCode,
-			participants: rows.map(({ id, name }) => (id ? { id, name } : { name }))
-		});
+		const details = { name, information, currency, currencyCode };
+		const parsed = withParticipants
+			? groupFormSchema.safeParse({
+					...details,
+					participants: rows.map(({ id, name }) => (id ? { id, name } : { name }))
+				})
+			: groupDetailsSchema.safeParse(details);
 		if (!parsed.success) {
 			setErrors(fieldErrors(parsed.error));
 			focusFirstError();
@@ -135,7 +138,10 @@
 		submitting = true;
 		try {
 			const me = meKey === undefined ? null : rows.findIndex((r) => r.key === meKey);
-			const serverErrors = await onsubmit(parsed.data, me === -1 ? null : me);
+			const serverErrors = await onsubmit(
+				{ participants: [], ...parsed.data },
+				me === -1 ? null : me
+			);
 			if (serverErrors) {
 				setErrors(serverErrors);
 				focusFirstError();
@@ -217,13 +223,14 @@
 		</Alert.Root>
 	{/if}
 
-	<ParticipantsEditor
-		bind:rows
-		bind:meKey
-		{noteFor}
-		errorAt={(i) => message(`row:${rows[i]?.key}`)}
-		error={message('participants') ?? message('me')}
-	/>
+	{#if withParticipants}
+		<ParticipantsEditor
+			bind:rows
+			bind:meKey
+			errorAt={(i) => message(`row:${rows[i]?.key}`)}
+			error={message('participants') ?? message('me')}
+		/>
+	{/if}
 
 	<FormField
 		id="group-information"

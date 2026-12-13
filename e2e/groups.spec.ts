@@ -1,4 +1,12 @@
-import { createExpense, createGroup, createUser, groupOf, unique } from './api.js';
+import {
+	addParticipant,
+	createExpense,
+	createGroup,
+	createUser,
+	groupOf,
+	participantsOf,
+	unique
+} from './api.js';
 import { expect, test } from './fixtures.js';
 import { openGroup, openSettings } from './pages.js';
 
@@ -35,23 +43,53 @@ test.describe('creating a group', () => {
 });
 
 test.describe('group settings', () => {
-	test('renames the group and edits its participants', async ({ as }) => {
+	test('renames the group and changes its details', async ({ as }) => {
 		const owner = await createUser();
-		const group = await createGroup(owner, { participants: [owner.name, 'Pat', 'Sam'] });
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
 		const page = await as(owner);
 		await openSettings(page, group);
 
 		const renamed = unique('Renamed');
 		await page.getByLabel('Group name').fill(renamed);
-		await page.getByRole('button', { name: 'Remove Sam' }).click();
-		await page.getByRole('button', { name: 'Add participant' }).click();
-		await page.getByLabel('Participant 3', { exact: true }).fill('Robin');
 		await page.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect(page.getByText('Group saved')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Remove Robin' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Remove Sam' })).toHaveCount(0);
 		expect((await groupOf(owner, group.id))?.name).toBe(renamed);
+	});
+
+	test('adds, renames and removes participants one at a time', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat', 'Sam'] });
+		const page = await as(owner);
+		await openSettings(page, group);
+		const list = page.getByTestId('participants');
+
+		await page.getByLabel('New participant').fill('Robin');
+		await page.getByRole('button', { name: 'Add participant' }).click();
+		await expect(list.getByText('Robin', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Rename Pat' }).click();
+		await page.getByLabel('Name of Pat').fill('Patricia');
+		await page.getByRole('button', { name: 'Save name' }).click();
+		await expect(list.getByText('Patricia', { exact: true })).toBeVisible();
+		await expect(list.getByText('Pat', { exact: true })).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Remove Sam' }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+		await expect(list.getByText('Sam', { exact: true })).toHaveCount(0);
+		await expect(page.getByText('Sam removed')).toBeVisible();
+	});
+
+	test('refuses a name someone already has', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const page = await as(owner);
+		await openSettings(page, group);
+
+		await page.getByLabel('New participant').fill('pat');
+		await page.getByRole('button', { name: 'Add participant' }).click();
+		await expect(page.getByText('Another participant already has this name.')).toBeVisible();
+		await expect(page.getByTestId('participants').getByRole('listitem')).toHaveCount(2);
 	});
 
 	test('keeps a participant with expenses and one linked to an account', async ({ as }) => {
@@ -70,7 +108,7 @@ test.describe('group settings', () => {
 		await expect(page.getByRole('button', { name: 'Remove Sam' })).toBeEnabled();
 	});
 
-	test('a participant that gained expenses elsewhere cannot be removed by a stale form', async ({
+	test('a participant that gained expenses elsewhere cannot be removed from a stale page', async ({
 		as
 	}) => {
 		const owner = await createUser();
@@ -83,11 +121,26 @@ test.describe('group settings', () => {
 		await createExpense(owner, group, { paidBy: self.id, paidFor: [self.id, sam.id] });
 
 		await page.getByRole('button', { name: 'Remove Sam' }).click();
-		await page.getByRole('button', { name: 'Save changes' }).click();
+		const dialog = page.getByRole('alertdialog');
+		await dialog.getByRole('button', { name: 'Remove' }).click();
 		await expect(
-			page.getByText('A participant you removed has expenses, so it cannot be removed.')
+			dialog.getByText('This participant has expenses, so it cannot be removed.')
 		).toBeVisible();
-		await expect(page.getByText('Group saved')).toHaveCount(0);
+	});
+
+	test('someone else adding a participant does not undo mine', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const page = await as(owner);
+		await openSettings(page, group);
+
+		await addParticipant(owner, group.id, 'Elsewhere');
+		await page.getByLabel('New participant').fill('Here');
+		await page.getByRole('button', { name: 'Add participant' }).click();
+		await expect(page.getByText('Participant added')).toBeVisible();
+
+		const names = (await participantsOf(owner, group.id)).map((p) => p.name);
+		expect(names.sort()).toEqual([owner.name, 'Elsewhere', 'Here', 'Pat'].sort());
 	});
 });
 

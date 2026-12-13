@@ -15,12 +15,13 @@
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
+	import ParticipantsSection from '#lib/components/groups/participants-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
-	import { participantNote, participantsWithExpenses } from '#lib/groups/group-settings.js';
+	import { participantsWithExpenses } from '#lib/groups/group-settings.js';
 	import { isNetworkError, isRateLimited, pbFieldCodes } from '#lib/pb-errors.js';
 
 	const context = getGroupContext();
@@ -46,17 +47,13 @@
 		void repo.groups.refresh();
 	}
 
-	// Remounting the form after a save gives every new participant its id.
-	let formVersion = $state(0);
-
 	function initialValues(): GroupFormInitial | null {
 		if (!group) return null;
 		return {
 			name: group.name,
 			information: group.information,
 			currency: group.currency,
-			currencyCode: group.currency_code,
-			participants: participants.map(({ id, name }) => ({ id, name }))
+			currencyCode: group.currency_code
 		};
 	}
 
@@ -73,7 +70,6 @@
 			return;
 		}
 		await store.refresh();
-		formVersion++;
 		toast.success(m('SettingsPage.saved'));
 	};
 </script>
@@ -91,23 +87,24 @@
 			</SectionCard>
 		{:else}
 			<SectionCard title={m('SettingsPage.formTitle')}>
-				{#key formVersion}
-					{#if initial}
-						<GroupForm
-							{initial}
-							submitLabel={m('Expenses.ActiveUserModal.save')}
-							onsubmit={submit}
-							currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
-							noteFor={(row) =>
-								participantNote(
-									row.id ? participants.find((p) => p.id === row.id) : undefined,
-									userId,
-									withExpenses
-								)}
-						/>
-					{/if}
-				{/key}
+				{#if initial}
+					<GroupForm
+						{initial}
+						withParticipants={false}
+						submitLabel={m('Expenses.ActiveUserModal.save')}
+						onsubmit={submit}
+						currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
+					/>
+				{/if}
 			</SectionCard>
+
+			<ParticipantsSection
+				groupId={group.id}
+				{participants}
+				{userId}
+				{withExpenses}
+				onChanged={() => store.refresh()}
+			/>
 		{/if}
 
 		<MembersSection

@@ -8,9 +8,6 @@
 		name: string;
 	};
 
-	/** What the editor shows under a row of an existing group, and why it cannot be removed. */
-	export type RowNote = { label: string; keepReason?: string };
-
 	let keyCounter = 0;
 	export function participantRow(name = '', id?: string): ParticipantRow {
 		return { key: `p${++keyCounter}`, id, name };
@@ -21,7 +18,6 @@
 	import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
@@ -29,21 +25,18 @@
 
 	/**
 	 * The participant list of a group form. With `meKey` bound, each row has a "this is me" radio.
-	 * `errorAt(i)` is the message for row i; `error` is one for the list as a whole. `noteFor` adds
-	 * a status chip under a row and, with `keepReason`, stops it from being removed.
+	 * `errorAt(i)` is the message for row i; `error` is one for the list as a whole.
 	 */
 	let {
 		rows = $bindable(),
 		meKey = $bindable(),
 		errorAt,
-		error,
-		noteFor
+		error
 	}: {
 		rows: ParticipantRow[];
 		meKey?: string;
 		errorAt: (index: number) => string | undefined;
 		error?: string;
-		noteFor?: (row: ParticipantRow) => RowNote | undefined;
 	} = $props();
 
 	const withMe = $derived(meKey !== undefined);
@@ -74,7 +67,6 @@
 
 {#snippet row(participant: ParticipantRow, i: number)}
 	{@const rowError = errorAt(i)}
-	{@const note = noteFor?.(participant)}
 	<li class="flex flex-col gap-1">
 		<div class="flex items-center gap-2">
 			{#if withMe}
@@ -122,22 +114,12 @@
 				aria-label={m('ParticipantsEditor.remove', {
 					name: participant.name || m('ParticipantsEditor.unnamed')
 				})}
-				disabled={rows.length === 1 || !!note?.keepReason}
-				title={note?.keepReason}
+				disabled={rows.length === 1}
 				onclick={() => remove(i)}
 			>
 				<Trash2 />
 			</Button>
 		</div>
-		{#if note}
-			<p
-				class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"
-				class:ps-6={withMe}
-			>
-				<Badge variant="outline">{note.label}</Badge>
-				{#if note.keepReason}<span>{note.keepReason}</span>{/if}
-			</p>
-		{/if}
 		{#if rowError}
 			<p id="{participant.key}-error" class="text-sm text-destructive" class:ps-6={withMe}>
 				{rowError}

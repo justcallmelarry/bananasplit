@@ -1,6 +1,7 @@
 /// <reference path="../../pocketbase/pb_data/types.d.ts" />
 
-// Editing a group and its invite link (bananasplit#26). Contract: docs/api.md.
+// Editing a group, its participants one request at a time (bananasplit#105), and its invite link
+// (bananasplit#26). Contract: docs/api.md.
 
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
@@ -31,100 +32,99 @@ function hasExpenses(app, groupId, participantId) {
 	);
 }
 
-/**
- * Applies a validated group edit inside a transaction: the group's own fields, then the
- * participants. `input.participants` is the complete new list; an entry with an `id` is an
- * existing participant (renamed when its name differs, its `user` link untouched), one without is
- * new, and an existing participant that is missing is deleted. Deleting is refused (409) for a
- * participant that expenses refer to or that a member is linked to, because removing the former
- * would delete those expenses with it and the latter would leave a member without a participant.
- */
-function applyGroupEdit(app, group, user, input) {
-	const existing = app.findRecordsByFilter('participants', 'group = {:g}', '', 0, 0, {
-		g: group.id
-	});
-	const byId = new Map(existing.map((p) => [p.id, p]));
-
-	const kept = new Set();
-	input.participants.forEach((entry, i) => {
-		if (!entry.id) return;
-		if (!byId.has(entry.id)) {
-			throw new ApiError(409, 'This participant no longer exists. Reload the group.', {
-				[`participants.${i}.id`]: new ValidationError('participantGone', 'participantGone')
-			});
-		}
-		if (kept.has(entry.id)) throw fieldErrors({ [`participants.${i}.id`]: 'invalid' });
-		kept.add(entry.id);
-	});
-
-	for (const participant of existing) {
-		if (kept.has(participant.id)) continue;
-		const name = participant.getString('name');
-		if (participant.getString('user')) {
-			throw new ApiError(409, `${name} is linked to an account and cannot be removed.`, {
-				participants: new ValidationError('participantLinked', name)
-			});
-		}
-		if (hasExpenses(app, group.id, participant.id)) {
-			throw new ApiError(409, `${name} has expenses and cannot be removed.`, {
-				participants: new ValidationError('participantInUse', name)
-			});
-		}
-	}
-
-	group.set('name', input.name);
-	group.set('information', input.information);
-	group.set('currency', input.currency);
-	group.set('currency_code', input.currencyCode);
-	app.save(group);
-
-	for (const participant of existing) {
-		if (!kept.has(participant.id)) app.delete(participant);
-	}
-
-	// A rename may take a name that another row holds until its own rename (a swap, or a chain
-	// such as A to B and B to C). When that happens every renamed row passes through a placeholder,
-	// so the unique name index never sees two rows with one name.
-	const renames = input.participants.filter(
-		(entry) => entry.id && byId.get(entry.id).getString('name') !== entry.name
-	);
-	const heldNow = new Map(
-		existing.filter((p) => kept.has(p.id)).map((p) => [p.getString('name').toLowerCase(), p.id])
-	);
-	const collides = renames.some((entry) => {
-		const holder = heldNow.get(entry.name.toLowerCase());
-		return holder !== undefined && holder !== entry.id;
-	});
-	if (collides) {
-		for (const entry of renames) {
-			const participant = byId.get(entry.id);
-			participant.set('name', `~${participant.id}`);
-			app.save(participant);
-		}
-	}
-	for (const entry of renames) {
-		const participant = byId.get(entry.id);
-		participant.set('name', entry.name);
-		app.save(participant);
-	}
-
-	const collection = app.findCollectionByNameOrId('participants');
-	for (const entry of input.participants) {
-		if (entry.id) continue;
-		const participant = new Record(collection);
-		participant.set('group', group.id);
-		participant.set('name', entry.name);
-		app.save(participant);
-	}
-
+function logGroupUpdate(app, group, user) {
 	const own = linkedParticipant(app, group, user.id);
 	logActivity(app, {
 		groupId: group.id,
 		userId: user.id,
 		type: 'UPDATE_GROUP',
 		participantId: own ? own.id : '',
-		data: input.name
+		data: group.getString('name')
 	});
+}
+
+/** Applies a validated edit of the group's own fields inside a transaction. */
+function applyGroupEdit(app, group, user, input) {
+	group.set('name', input.name);
+	group.set('information', input.information);
+	group.set('currency', input.currency);
+	group.set('currency_code', input.currencyCode);
+	app.save(group);
+	logGroupUpdate(app, group, user);
+}
+
+function participantsOf(app, group) {
+	return app.findRecordsByFilter('participants', 'group = {:g}', '', 0, 0, { g: group.id });
+}
+
+function nameTaken(participants, name, exceptId) {
+	const key = name.toLowerCase();
+	return participants.some((p) => p.id !== exceptId && p.getString('name').toLowerCase() === key);
+}
+
+function participantOfGroup(app, group, participantId) {
+	let participant;
+	try {
+		participant = app.findRecordById('participants', participantId);
+	} catch (_) {
+		throw new NotFoundError('Participant not found.');
+	}
+	if (participant.getString('group') !== group.id)
+		throw new NotFoundError('Participant not found.');
+	return participant;
+}
+
+/**
+ * Adds a participant to the group. 400 `name: duplicateParticipantName` when someone in the group
+ * has the name (any case), `name: groupFull` at the limit. Each participant change is its own
+ * request, so two people editing the list at once never overwrite each other.
+ */
+function addParticipant(app, group, user, input, max) {
+	const all = participantsOf(app, group);
+	if (nameTaken(all, input.name, '')) {
+		throw fieldErrors({ name: 'duplicateParticipantName' });
+	}
+	if (all.length >= max) throw fieldErrors({ name: 'groupFull' });
+	const participant = new Record(app.findCollectionByNameOrId('participants'));
+	participant.set('group', group.id);
+	participant.set('name', input.name);
+	app.save(participant);
+	logGroupUpdate(app, group, user);
+	return participant.id;
+}
+
+/** Renames a participant; its account link is untouched. 404 when it is not in the group. */
+function renameParticipant(app, group, user, participantId, input) {
+	const participant = participantOfGroup(app, group, participantId);
+	if (participant.getString('name') === input.name) return;
+	if (nameTaken(participantsOf(app, group), input.name, participant.id)) {
+		throw fieldErrors({ name: 'duplicateParticipantName' });
+	}
+	participant.set('name', input.name);
+	app.save(participant);
+	logGroupUpdate(app, group, user);
+}
+
+/**
+ * Removes a participant. 409 for one that expenses refer to (removing it would delete them) or
+ * that a member is linked to (the member would be left without a participant); 404 when it is
+ * not in the group.
+ */
+function removeParticipant(app, group, user, participantId) {
+	const participant = participantOfGroup(app, group, participantId);
+	const name = participant.getString('name');
+	if (participant.getString('user')) {
+		throw new ApiError(409, `${name} is linked to an account and cannot be removed.`, {
+			participants: new ValidationError('participantLinked', name)
+		});
+	}
+	if (hasExpenses(app, group.id, participant.id)) {
+		throw new ApiError(409, `${name} has expenses and cannot be removed.`, {
+			participants: new ValidationError('participantInUse', name)
+		});
+	}
+	app.delete(participant);
+	logGroupUpdate(app, group, user);
 }
 
 /** A new invite key; the old link stops working at once. */
@@ -134,4 +134,10 @@ function regenerateInviteKey(app, group) {
 	return group.getString('invite_key');
 }
 
-module.exports = { applyGroupEdit, regenerateInviteKey };
+module.exports = {
+	addParticipant,
+	applyGroupEdit,
+	regenerateInviteKey,
+	removeParticipant,
+	renameParticipant
+};

@@ -1,5 +1,7 @@
 import { pb } from '#lib/pocketbase.js';
-import type { GroupFormValues } from '#lib/schemas.js';
+import type { GroupDetailsValues, GroupFormValues } from '#lib/schemas.js';
+
+const group = (groupId: string) => `/api/bananasplit/groups/${encodeURIComponent(groupId)}`;
 
 /**
  * Online-only group administration (ARCHITECTURE.md, Offline-first), so these call the custom
@@ -37,21 +39,53 @@ export async function leaveGroup(groupId: string): Promise<void> {
 }
 
 /**
- * Saves the group form of an existing group: the group's fields and its whole participant list
- * (entries with an `id` are kept or renamed, entries without are new, missing ones are deleted).
- * Failures are `ClientResponseError`s; field errors carry the schema keys by path, and a 409
- * names the participant that cannot be removed (`participantInUse`, `participantLinked`).
+ * Saves the group's own fields (name, information, currency). Participants have their own
+ * requests below, so two people editing at once do not overwrite each other's list. Failures are
+ * `ClientResponseError`s; field errors carry the schema keys.
  */
-export async function updateGroup(groupId: string, values: GroupFormValues): Promise<void> {
-	await pb.send(`/api/bananasplit/groups/${encodeURIComponent(groupId)}`, {
+export async function updateGroup(groupId: string, values: GroupDetailsValues): Promise<void> {
+	await pb.send(group(groupId), {
 		method: 'PUT',
 		body: {
 			name: values.name,
 			information: values.information ?? '',
 			currency: values.currency,
-			currencyCode: values.currencyCode ?? '',
-			participants: values.participants.map(({ id, name }) => (id ? { id, name } : { name }))
+			currencyCode: values.currencyCode ?? ''
 		}
+	});
+}
+
+/**
+ * Adds a guest to the group and returns its id. Field errors on `name`: `duplicateParticipantName`
+ * (case-insensitive), `groupFull`, or the schema keys.
+ */
+export async function addParticipant(groupId: string, name: string): Promise<string> {
+	const { id } = await pb.send<{ id: string }>(`${group(groupId)}/participants`, {
+		method: 'POST',
+		body: { name }
+	});
+	return id;
+}
+
+/** Renames a participant, linked to an account or not. Same field errors as `addParticipant`. */
+export async function renameParticipant(
+	groupId: string,
+	participantId: string,
+	name: string
+): Promise<void> {
+	await pb.send(`${group(groupId)}/participants/${encodeURIComponent(participantId)}`, {
+		method: 'PATCH',
+		body: { name }
+	});
+}
+
+/**
+ * Removes a guest. 409 with `participantInUse` when expenses name them and `participantLinked`
+ * when they are linked to an account; 404 when they are already gone.
+ */
+export async function removeParticipant(groupId: string, participantId: string): Promise<void> {
+	await pb.send(`${group(groupId)}/participants/${encodeURIComponent(participantId)}`, {
+		method: 'DELETE'
 	});
 }
 

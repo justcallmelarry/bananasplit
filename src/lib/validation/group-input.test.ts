@@ -1,8 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fieldErrors } from '../form-errors.js';
-import { groupFormSchema } from '../schemas.js';
-import { validateCreateGroup, validateUpdateGroup, type FieldErrors } from './group-input.js';
+import { groupDetailsSchema, groupFormSchema, participantNameSchema } from '../schemas.js';
+import {
+	validateCreateGroup,
+	validateParticipantName,
+	validateUpdateGroup,
+	type FieldErrors
+} from './group-input.js';
 
 function zodErrors(body: unknown): FieldErrors | null {
 	const result = groupFormSchema.safeParse(body);
@@ -178,36 +183,81 @@ describe('parity with groupFormSchema', () => {
 });
 
 describe('validateUpdateGroup', () => {
-	it('keeps the id of participants that exist and drops `me`', () => {
+	it('keeps the group fields, trims them, and ignores participants and `me`', () => {
 		const result = validateUpdateGroup({
 			...valid,
 			name: ' Trip ',
 			me: 5,
-			participants: [{ id: 'abcdefghij12345', name: ' Alice ' }, { name: 'Bob' }]
+			participants: 'not even a list'
 		});
 		expect(result).toEqual({
 			value: {
 				name: 'Trip',
 				information: 'Flights booked',
 				currency: '€',
-				currencyCode: 'EUR',
-				participants: [{ id: 'abcdefghij12345', name: 'Alice' }, { name: 'Bob' }]
+				currencyCode: 'EUR'
 			},
 			errors: null
 		});
 	});
 
-	it('reports a bad id at its path', () => {
-		expect(
-			validateUpdateGroup({ ...valid, participants: [{ id: 7, name: 'Alice' }] }).errors
-		).toEqual({ 'participants.0.id': 'invalid' });
+	it('works without any participants in the body', () => {
+		const { participants: _participants, ...body } = valid;
+		expect(validateUpdateGroup(body).errors).toBeNull();
 	});
 
 	it('reports the same errors as group creation for the shared fields', () => {
-		const bad = { ...valid, name: 'x', participants: [{ name: 'Al' }, { name: 'al' }] };
+		const bad = { ...valid, name: 'x', currency: '', currencyCode: 'euro' };
 		expect(validateUpdateGroup(bad).errors).toEqual(validateCreateGroup(bad).errors);
 	});
 
+	it('agrees with groupDetailsSchema', () => {
+		const cases = [
+			valid,
+			{ ...valid, name: '' },
+			{ ...valid, information: 'x'.repeat(10001) },
+			{ ...valid, currency: 'toolong' },
+			{ ...valid, currencyCode: 'EU' },
+			{ ...valid, name: 7 },
+			'nope'
+		];
+		for (const body of cases) {
+			const zod = groupDetailsSchema.safeParse(body);
+			const server = validateUpdateGroup(body);
+			expect(server.errors === null, JSON.stringify(body)).toBe(zod.success);
+			if (!zod.success) expect(server.errors).toEqual(fieldErrors(zod.error));
+		}
+	});
+});
+
+describe('validateParticipantName', () => {
+	it('trims the name', () => {
+		expect(validateParticipantName({ name: '  Ann ' })).toEqual({
+			value: { name: 'Ann' },
+			errors: null
+		});
+	});
+
+	it('agrees with participantNameSchema', () => {
+		for (const body of [
+			{ name: 'Ann' },
+			{ name: 'A' },
+			{ name: 'x'.repeat(51) },
+			{ name: 3 },
+			{},
+			'x'
+		]) {
+			const zod = participantNameSchema.safeParse(body);
+			const server = validateParticipantName(body);
+			expect(server.errors === null, JSON.stringify(body)).toBe(zod.success);
+			if (!zod.success && typeof body === 'object') {
+				expect(Object.values(server.errors ?? {})).toEqual(Object.values(fieldErrors(zod.error)));
+			}
+		}
+	});
+});
+
+describe('validateCreateGroup ids', () => {
 	it('creation ignores ids', () => {
 		expect(
 			validateCreateGroup({ ...valid, participants: [{ id: 'abcdefghij12345', name: 'Alice' }] })
