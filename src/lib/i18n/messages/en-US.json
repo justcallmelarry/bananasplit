@@ -689,7 +689,10 @@
 		"menu": "Actions for {name}",
 		"copyInvite": "Copy invite link",
 		"leave": "Leave group",
-		"leaveOffline": "Leaving a group needs a connection."
+		"leaveOffline": "Leaving a group needs a connection.",
+		"owedToYou": "You are owed",
+		"youOwe": "You owe",
+		"settled": "Settled up"
 	},
 	"Groups": {
 		"GlobalBalance": {

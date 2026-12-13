@@ -22,6 +22,7 @@ function input(overrides: Partial<GroupListInput> = {}): GroupListInput {
 		participants: [],
 		favoriteIds: new Set(),
 		summaries: [],
+		localBalances: new Map(),
 		localLastExpense: new Map(),
 		...overrides
 	};
@@ -132,6 +133,66 @@ describe('buildGroupCards', () => {
 
 	it('is empty without groups', () => {
 		expect(buildGroupCards(input())).toEqual([]);
+	});
+});
+
+describe('buildGroupCards balances', () => {
+	const mine = (groupId: string) => participant(`me-${groupId}`, groupId, 'u1');
+	const summary = (groupId: string, balance?: number) => ({
+		group: groupId,
+		last_expense_date: '',
+		balance
+	});
+
+	it('carries what the user owes or is owed, in the currency of the group', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [
+					created('trip', '2026-01-01', { currency: 'kr', currency_code: 'SEK' }),
+					created('flat', '2026-01-02')
+				],
+				participants: [mine('trip'), mine('flat')],
+				summaries: [summary('trip', -784688), summary('flat', 1500)]
+			})
+		);
+		const trip = cards.find((c) => c.id === 'trip')!.balance!;
+		expect([trip.amount, trip.currency.code]).toEqual([-784688, 'SEK']);
+		const flat = cards.find((c) => c.id === 'flat')!.balance!;
+		expect([flat.amount, flat.currency.code]).toEqual([1500, 'USD']);
+	});
+
+	it("prefers the device's own figure to the server's", () => {
+		const [card] = buildGroupCards(
+			input({
+				groups: [created('g1', '2026-01-01')],
+				participants: [mine('g1')],
+				summaries: [summary('g1', 100)],
+				localBalances: new Map([['g1', 250]])
+			})
+		);
+		expect(card.balance?.amount).toBe(250);
+	});
+
+	it('keeps a settled group at zero, so the row can say so', () => {
+		const [card] = buildGroupCards(
+			input({
+				groups: [created('g1', '2026-01-01')],
+				participants: [mine('g1')],
+				summaries: [summary('g1', 0)]
+			})
+		);
+		expect(card.balance?.amount).toBe(0);
+	});
+
+	it('has none without a participant of the user or without a known figure', () => {
+		const cards = buildGroupCards(
+			input({
+				groups: [created('guest', '2026-01-01'), created('unknown', '2026-01-02')],
+				participants: [participant('x', 'guest', 'u2'), mine('unknown')],
+				summaries: [summary('guest', 500), summary('unknown', undefined)]
+			})
+		);
+		expect(cards.map((c) => c.balance)).toEqual([null, null]);
 	});
 });
 

@@ -168,6 +168,7 @@ export class GroupsStore {
 				participants: this.view.value.participants,
 				favoriteIds: this.favoriteIds,
 				summaries: this.view.value.summaries,
+				localBalances: this.view.value.localBalances,
 				localLastExpense: this.view.value.localLastExpense
 			})
 		);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import type { Snippet } from 'svelte';
 	import { Copy, Ellipsis, LogOut, Star } from '@lucide/svelte';
+	import Money from '#lib/components/app/money.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -12,20 +12,19 @@
 
 	/**
 	 * One group of the groups list: a link to the group, its star and its menu. The star and the
-	 * menu are siblings of the link, never inside it. `balance` is an optional slot after the name.
+	 * menu are siblings of the link, never inside it. The card's balance sits after the name: the
+	 * amount in the group's currency with a word for the direction, so colour is never the only signal.
 	 */
 	let {
 		card,
 		onToggleFavorite,
 		onCopyInvite,
-		onLeave,
-		balance
+		onLeave
 	}: {
 		card: GroupCard;
 		onToggleFavorite: () => void;
 		onCopyInvite: () => void;
 		onLeave: () => void;
-		balance?: Snippet;
 	} = $props();
 
 	const lastExpense = $derived(
@@ -63,7 +62,18 @@
 				{m('GroupRow.people', { n: card.participantCount })} · {lastExpense}
 			</p>
 		</div>
-		{@render balance?.()}
+		{#if card.balance}
+			<div class="shrink-0 text-end" data-testid="group-balance">
+				{#if card.balance.amount === 0}
+					<p class="text-sm text-muted-foreground">{m('GroupRow.settled')}</p>
+				{:else}
+					<Money amount={card.balance.amount} currency={card.balance.currency} bold colored />
+					<p class="text-xs text-muted-foreground">
+						{card.balance.amount > 0 ? m('GroupRow.owedToYou') : m('GroupRow.youOwe')}
+					</p>
+				{/if}
+			</div>
+		{/if}
 	</a>
 
 	<DropdownMenu.DropdownMenu>

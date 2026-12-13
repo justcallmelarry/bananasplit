@@ -25,6 +25,27 @@ async function seed(
 	return group;
 }
 
+test.describe('balance on each group of the list', () => {
+	test('says what you owe or are owed in the group, and when it is settled up', async ({ as }) => {
+		const owner = await createUser();
+		await seed(owner, 'Trip', { symbol: '€', code: 'EUR' }, 3000);
+		await seed(owner, 'Flat', { symbol: 'kr', code: 'SEK' }, 1000, 'Bo');
+		await createGroup(owner, { name: 'Quiet', participants: ['Ada', 'Bo'] });
+
+		const page = await as(owner);
+		await page.goto('/groups');
+
+		const balanceOf = (name: string) =>
+			page.getByRole('listitem').filter({ hasText: name }).getByTestId('group-balance');
+		await expect(balanceOf('Trip')).toContainText('+€15.00');
+		await expect(balanceOf('Trip')).toContainText('You are owed');
+		await expect(balanceOf('Flat')).toContainText('-');
+		await expect(balanceOf('Flat')).toContainText('5.00');
+		await expect(balanceOf('Flat')).toContainText('You owe');
+		await expect(balanceOf('Quiet')).toHaveText('Settled up');
+	});
+});
+
 test.describe('global balance card', () => {
 	test('adds what is owed per currency, never across currencies, and opens to the groups', async ({
 		as
