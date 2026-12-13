@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { Repeat } from '@lucide/svelte';
+	import { ArrowDownUp, Repeat } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
@@ -12,6 +12,7 @@
 	import RecurringRow from '#lib/components/groups/recurring-row.svelte';
 	import ResumeSeriesDialog from '#lib/components/groups/resume-series-dialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { todayDateOnly } from '#lib/format.js';
@@ -200,18 +201,25 @@
 					</Button>
 				{/each}
 			</div>
-			<label class="flex items-center gap-2 text-sm text-muted-foreground">
-				{m('RecurringPage.sortLabel')}
-				<select
-					class="h-8 rounded-md border bg-background px-2 text-sm text-foreground"
-					bind:value={sort}
+			<Select.Root type="single" bind:value={sort}>
+				<Select.Trigger
+					size="sm"
+					aria-label={m('RecurringPage.sortLabel')}
 					data-testid="series-sort"
 				>
+					<ArrowDownUp class="size-4 text-muted-foreground" aria-hidden="true" />
+					{m(`RecurringPage.sorts.${sort}`)}
+				</Select.Trigger>
+				<Select.Content>
 					{#each SERIES_SORTS as option (option)}
-						<option value={option}>{m(`RecurringPage.sorts.${option}`)}</option>
+						<Select.Item
+							value={option}
+							label={m(`RecurringPage.sorts.${option}`)}
+							data-testid={`series-sort-${option}`}
+						/>
 					{/each}
-				</select>
-			</label>
+				</Select.Content>
+			</Select.Root>
 		</div>
 
 		{#if !store.ready}

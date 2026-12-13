@@ -161,4 +161,41 @@ test.describe('recurring expenses', () => {
 		await expect(filter(page, 'all')).toHaveAttribute('aria-pressed', 'true');
 		await expect(rowOf(page, 'Rent')).toBeInViewport();
 	});
+
+	test('sorts the list by next occurrence, name or amount', async ({ as }) => {
+		const { owner, group, ada, bo } = await setup();
+		// Next occurrence, name and amount each give a different order.
+		for (const [title, amount, rule] of [
+			['Rent', 90000, 'WEEKLY'],
+			['Gym', 3000, 'YEARLY'],
+			['Netflix', 1500, 'MONTHLY']
+		] as const)
+			await createExpense(owner, group, {
+				title,
+				amount,
+				paidBy: ada,
+				paidFor: [ada, bo],
+				expenseDate: dateOffset(0),
+				recurrence: { rule }
+			});
+		const page = await as(owner);
+		await openRecurring(page, group);
+		const inOrder = async (titles: string[]) => {
+			await expect(seriesRows(page)).toHaveCount(titles.length);
+			for (const [i, title] of titles.entries())
+				await expect(seriesRows(page).nth(i)).toContainText(title);
+		};
+		const sortBy = async (name: string) => {
+			await page.getByRole('combobox', { name: 'Sort by' }).click();
+			await page.getByRole('option', { name }).click();
+			await expect(page.getByRole('combobox', { name: 'Sort by' })).toContainText(name);
+		};
+
+		await expect(page.getByRole('combobox', { name: 'Sort by' })).toContainText('Next occurrence');
+		await inOrder(['Rent', 'Netflix', 'Gym']);
+		await sortBy('Name');
+		await inOrder(['Gym', 'Netflix', 'Rent']);
+		await sortBy('Amount');
+		await inOrder(['Rent', 'Gym', 'Netflix']);
+	});
 });
