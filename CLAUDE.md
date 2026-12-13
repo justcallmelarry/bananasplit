@@ -61,8 +61,9 @@ current when your task changes any of them.
   lacks, and every message is valid ICU with the same arguments as English.
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.
-- `cd push && npm ci && npm test`: the push helper's own tests (`push/`, bananasplit#116; Node's test
-  runner, decrypts what it sends against a local HTTPS stub, needs `openssl`).
+- `cd push && go test ./...`: the push helper's own tests (`push/`, a small Go service,
+  bananasplit#116; decrypts what it sends against a local HTTPS stub). `go vet ./...` and `gofmt -l .`
+  must be clean. `docker compose --profile push run --rm push keys` prints a VAPID key pair.
 - `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the
   pinned PocketBase (downloaded on demand). Each test file gets its own PocketBase and empty DB,
   started by `tests/integration/setup.ts`. Use the helpers in `tests/integration/harness.ts`:

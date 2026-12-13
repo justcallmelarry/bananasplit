@@ -85,7 +85,7 @@ holds no data. It reads `PUSH_SERVICE_SECRET` and `VAPID_PUBLIC_KEY` too, plus:
 
 Set it up:
 
-1. Make a key pair once: `npx web-push generate-vapid-keys`. Put the public key in `VAPID_PUBLIC_KEY`
+1. Make a key pair once: `docker compose --profile push run --rm push keys`. Put the public key in `VAPID_PUBLIC_KEY`
    and the private key in `VAPID_PRIVATE_KEY`. Changing the pair later makes every browser subscribe
    again (the app does it when someone turns notifications off and on).
 2. Set `PUSH_SERVICE_SECRET` (for example `openssl rand -hex 32`), `VAPID_SUBJECT` and
