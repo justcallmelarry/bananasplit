@@ -1885,7 +1885,12 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   - `npm run e2e` builds the image, starts it with `compose.e2e.yaml` (data on tmpfs, port 8190,
     first-run superuser from `SUPERUSER_EMAIL/PASSWORD`), runs the suite and tears it down.
     `npm run e2e:up`, `e2e:test` and `e2e:down` keep the app up between runs; locally set
-    `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`.
+    `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`, or
+    `E2E_DOCKER=1` to run Playwright in `mcr.microsoft.com/playwright` (tag from the installed
+    Playwright, host network) where the local Chromium lacks system libraries. `npm run
+    screenshots` always does, so the README images render the same on every machine. Inside Docker
+    the mail, receipt and push specs fail (the same on main), most likely because the app
+    container cannot reach the stubs Playwright starts there.
   - The app sends mail over SMTP to `e2e/mail-sink.ts` (Playwright's `webServer`), which keeps
     every message and serves them on :2526; `e2e/mail.ts` waits for one and takes the link out.
   - The receipt reader talks to `e2e/openai-stub.ts` (also a `webServer`, :2527, set through

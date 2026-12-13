@@ -82,11 +82,12 @@ current when your task changes any of them.
 - `npm run e2e`: Playwright suite in `e2e/` against the production image (`compose.e2e.yaml`,
   built, started and removed by `scripts/e2e.sh`; needs Docker). Extra arguments go to Playwright
   (`npm run e2e -- auth`); `e2e:up`, `e2e:test` and `e2e:down` keep the app running between runs.
-  Locally set `CHROME_PATH` to an installed Chrome, or run `npx playwright install chromium`.
+  Locally set `CHROME_PATH` to an installed Chrome, or run `npx playwright install chromium`;
+  where that Chromium cannot start, `E2E_DOCKER=1` runs Playwright in Microsoft's Playwright image.
   Tests make their own users and groups through the APIs (`e2e/api.ts`), use the `as(user)`
   fixture for each person, and never sleep. `e2e/offline/` is the offline project (`device`
   fixture, see ARCHITECTURE.md); `npm run e2e -- --project=offline` runs just that.
-- `npm run screenshots`: retakes the README pictures in `docs/screenshots/` (light and dark, phone size) through `e2e/screenshots.spec.ts` against the e2e image; the spec is skipped in `npm run e2e`. Commit the changed PNGs.
+- `npm run screenshots`: retakes the README pictures in `docs/screenshots/` (light and dark, phone size) through `e2e/screenshots.spec.ts` against the e2e image, always with Playwright in Docker (`E2E_DOCKER=1`); the spec is skipped in `npm run e2e`. Commit the changed PNGs.
 - `docker compose -f compose.yml -f compose.build.yml up --build`: production image built from the
   checkout on :8090 (plain `docker compose up` pulls the published image) (SPA at `/`, admin at `/_/`).
 - `npm run seed`: demo users (`alice@example.com`, `bob@example.com`, `carol@example.com`, password

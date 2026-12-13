@@ -24,7 +24,7 @@
 		"test:browser-recurring": "node scripts/recurring-browser-check.mjs",
 		"test:browser-format": "node scripts/format-browser-check.mjs",
 		"e2e": "scripts/e2e.sh",
-		"screenshots": "SCREENSHOTS=1 scripts/e2e.sh --project=app screenshots",
+		"screenshots": "SCREENSHOTS=1 E2E_DOCKER=1 scripts/e2e.sh --project=app screenshots",
 		"e2e:up": "scripts/e2e.sh up",
 		"e2e:down": "scripts/e2e.sh down",
 		"e2e:test": "scripts/e2e.sh test",
