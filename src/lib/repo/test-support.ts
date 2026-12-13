@@ -37,6 +37,7 @@ export const group = (id: string, members: string[] = ['u1']): GroupRow => ({
 	invite_key: 'k'.repeat(32),
 	delete_at: '',
 	archived_at: '',
+	hidden_categories: [],
 	rev: 0,
 	created: STAMP,
 	updated: STAMP

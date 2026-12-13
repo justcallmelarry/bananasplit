@@ -1475,6 +1475,12 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
   - `PUT /api/bananasplit/groups/{groupId}`: any member may edit (as in Spliit). Body is the
     group's own fields (`validateUpdateGroup`); `participants` is ignored. Logs one `UPDATE_GROUP`
     activity (`data` = the group name, `participant` = the editor's).
+  - `PUT .../hidden-categories` (bananasplit#117): any member replaces the group's
+    `hidden_categories` (a multi-relation to `categories` on `groups`, written only here, the
+    collection rule refuses it). Body `{ categories: [id] }`; `categories: invalidCategory` for an
+    unknown id or the default category. The field travels with the group row to the offline
+    mirror (`GroupRow.hidden_categories`, absent on rows from before it, read as none). Logs
+    `UPDATE_GROUP`.
   - `POST .../participants` (201 `{ id }`), `PATCH .../participants/{participantId}` and
     `DELETE .../participants/{participantId}` (204), all under `/api/bananasplit/groups/{groupId}`: any
     member (bananasplit#105, replacing the whole-list `PUT` that was last-writer-wins, where an

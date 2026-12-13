@@ -53,6 +53,30 @@ function applyGroupEdit(app, group, user, input) {
 	logGroupUpdate(app, group, user);
 }
 
+/**
+ * Replaces the group's hidden categories (bananasplit#117) with `ids`. 400 `categories:
+ * invalidCategory` for an id that is not a category, or for the default one, which is always
+ * offered. Duplicates are dropped.
+ */
+function setHiddenCategories(app, group, user, ids) {
+	const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
+
+	const unique = [...new Set(ids)];
+	const fallback = defaultCategoryId(app);
+	for (const id of unique) {
+		let exists = true;
+		try {
+			app.findRecordById('categories', id);
+		} catch (_) {
+			exists = false;
+		}
+		if (!exists || id === fallback) throw fieldErrors({ categories: 'invalidCategory' });
+	}
+	group.set('hidden_categories', unique);
+	app.save(group);
+	logGroupUpdate(app, group, user);
+}
+
 function participantsOf(app, group) {
 	return app.findRecordsByFilter('participants', 'group = {:g}', '', 0, 0, { g: group.id });
 }
@@ -135,6 +159,7 @@ function regenerateInviteKey(app, group) {
 }
 
 module.exports = {
+	setHiddenCategories,
 	addParticipant,
 	applyGroupEdit,
 	regenerateInviteKey,

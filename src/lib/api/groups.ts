@@ -55,6 +55,11 @@ export async function updateGroup(groupId: string, values: GroupDetailsValues): 
 	});
 }
 
+/** Replaces the categories the group hides from its expense form (the whole list). */
+export async function setHiddenCategories(groupId: string, categories: string[]): Promise<void> {
+	await pb.send(`${group(groupId)}/hidden-categories`, { method: 'PUT', body: { categories } });
+}
+
 /**
  * Adds a guest to the group and returns its id. Field errors on `name`: `duplicateParticipantName`
  * (case-insensitive), `groupFull`, or the schema keys.

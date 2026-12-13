@@ -15,6 +15,8 @@ export type GroupRow = {
 	delete_at: string;
 	/** Empty unless the owner archived the group. */
 	archived_at: string;
+	/** Category ids the group leaves out of its expense form; absent on rows saved before it existed. */
+	hidden_categories?: string[];
 	rev: number;
 	created: string;
 	updated: string;

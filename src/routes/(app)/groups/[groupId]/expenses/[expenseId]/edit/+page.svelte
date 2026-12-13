@@ -121,6 +121,7 @@
 				{currency}
 				participants={available}
 				categories={repo.groups.categories}
+				hiddenCategories={group?.hidden_categories ?? []}
 				history={store.expenses}
 				submitLabel={m('Expenses.ActiveUserModal.save')}
 				cancelHref={listHref}

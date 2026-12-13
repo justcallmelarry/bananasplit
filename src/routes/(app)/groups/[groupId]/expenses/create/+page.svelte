@@ -18,6 +18,7 @@
 		reimbursementDraft,
 		splittingOptionsOf
 	} from '#lib/groups/expense-draft.js';
+	import { visibleCategories } from '#lib/groups/category-visibility.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { receiptFromQuery } from '#lib/documents/receipt.js';
 	import { newRecordId } from '#lib/records.js';
@@ -34,8 +35,12 @@
 	const expenseId = newRecordId();
 
 	// A receipt reading arrives in the URL; its picture is looked up first so the form shows it.
+	const hiddenCategories = $derived(group?.hidden_categories ?? []);
 	const receipt = $derived(
-		receiptFromQuery(page.url.searchParams, new Set(repo.groups.categories.map((c) => c.id)))
+		receiptFromQuery(
+			page.url.searchParams,
+			new Set(visibleCategories(repo.groups.categories, hiddenCategories).map((c) => c.id))
+		)
 	);
 	const receiptDocumentId = $derived(receipt?.documentId ?? null);
 	let receiptPicture = $state<UploadedDocument | null | undefined>(undefined);
@@ -145,6 +150,7 @@
 		{currency}
 		participants={store.participants}
 		categories={repo.groups.categories}
+		{hiddenCategories}
 		documents={known}
 		history={store.expenses}
 		submitLabel={m('CreatePage.save')}

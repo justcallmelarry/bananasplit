@@ -380,3 +380,102 @@ describe('POST /api/bananasplit/groups/{groupId}/invite/regenerate', () => {
 		expect((await fails(regenerate(unverified, group.id))).status).toBe(403);
 	});
 });
+
+describe('PUT /api/bananasplit/groups/{groupId}/hidden-categories', () => {
+	const hide = (user: TestUser, groupId: string, categories: unknown) =>
+		user.pb.send<{ id: string }>(`/api/bananasplit/groups/${groupId}/hidden-categories`, {
+			method: 'PUT',
+			body: { categories }
+		});
+
+	const idOf = async (key: string) =>
+		(await (await adminClient()).collection('categories').getFirstListItem(`key = "${key}"`)).id;
+
+	const hiddenOf = async (groupId: string) =>
+		((await (await adminClient()).collection('groups').getOne(groupId)).hidden_categories ??
+			[]) as string[];
+
+	it('starts with nothing hidden, and lets any member replace the list', async () => {
+		const { owner, member, group } = await setup();
+		expect(await hiddenOf(group.id)).toEqual([]);
+
+		const groceries = await idOf('food-and-drink.groceries');
+		const taxi = await idOf('transportation.taxi');
+		await hide(member, group.id, [groceries, taxi]);
+		expect((await hiddenOf(group.id)).sort()).toEqual([groceries, taxi].sort());
+
+		await hide(owner, group.id, [taxi]);
+		expect(await hiddenOf(group.id)).toEqual([taxi]);
+
+		await hide(owner, group.id, []);
+		expect(await hiddenOf(group.id)).toEqual([]);
+	});
+
+	it('bumps the group revision so devices pick the change up, and logs the update', async () => {
+		const { owner, group } = await setup();
+		const before = await (await adminClient()).collection('groups').getOne(group.id);
+		await hide(owner, group.id, [await idOf('food-and-drink.groceries')]);
+		const after = await (await adminClient()).collection('groups').getOne(group.id);
+		expect(after.rev).toBe(before.rev + 1);
+		const activity = await (
+			await adminClient()
+		)
+			.collection('activities')
+			.getFullList({ filter: `group = "${group.id}" && activity_type = "UPDATE_GROUP"` });
+		expect(activity.length).toBeGreaterThan(0);
+	});
+
+	it('drops duplicates', async () => {
+		const { owner, group } = await setup();
+		const groceries = await idOf('food-and-drink.groceries');
+		await hide(owner, group.id, [groceries, groceries]);
+		expect(await hiddenOf(group.id)).toEqual([groceries]);
+	});
+
+	it('refuses ids that are not categories, the default category and malformed bodies', async () => {
+		const { owner, group } = await setup();
+		const groceries = await idOf('food-and-drink.groceries');
+		const general = await idOf('uncategorized.general');
+		for (const categories of [
+			['nope'],
+			[groceries, 'nope'],
+			[general],
+			[groceries, general],
+			[7],
+			'groceries',
+			null,
+			Array.from({ length: 201 }, () => groceries)
+		]) {
+			const failure = await fails(hide(owner, group.id, categories));
+			expect(failure.status, JSON.stringify(categories)).toBe(400);
+			expect(codes(failure)).toEqual({ categories: 'invalidCategory' });
+		}
+		expect(await hiddenOf(group.id)).toEqual([]);
+	});
+
+	it('is closed to strangers (404) and anonymous callers (401)', async () => {
+		const { group } = await setup();
+		const stranger = await createUser();
+		expect((await fails(hide(stranger, group.id, []))).status).toBe(404);
+		expect(
+			(
+				await fails(
+					client().send(`/api/bananasplit/groups/${group.id}/hidden-categories`, {
+						method: 'PUT',
+						body: { categories: [] }
+					})
+				)
+			).status
+		).toBe(401);
+	});
+
+	it('is not writable through the collection API, even by the owner', async () => {
+		const { owner, group } = await setup();
+		const groceries = await idOf('food-and-drink.groceries');
+		const failure = await fails(
+			owner.pb.collection('groups').update(group.id, { hidden_categories: [groceries] })
+		);
+		expect(failure.status).toBe(404);
+		expect(await hiddenOf(group.id)).toEqual([]);
+	});
+});

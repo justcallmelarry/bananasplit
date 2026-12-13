@@ -58,6 +58,7 @@ describe('pb-rows', () => {
 			information: '',
 			delete_at: '',
 			archived_at: '',
+			hidden_categories: [],
 			rev: 0
 		});
 	});

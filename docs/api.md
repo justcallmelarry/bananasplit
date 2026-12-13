@@ -708,6 +708,27 @@ Rules and error keys are those of the create form (`min2`, `max50`, `max10000`, 
 A rejected edit changes nothing. Success logs one `UPDATE_GROUP` activity. `owner`, `members`,
 `invite_key`, `delete_at` and `rev` in the body are ignored.
 
+### `PUT /api/bananasplit/groups/{groupId}/hidden-categories` (bananasplit#117)
+
+Sets which categories the group leaves out of its expense form. Any member may call it; a stranger
+gets 404. The body is the whole list, so an empty one shows every category again; the last write
+wins.
+
+```json
+{ "categories": ["<categoryId>", "<categoryId>"] }
+```
+
+| Status | When                                                                                                           |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| 200    | `{ "id": "<groupId>" }`                                                                                        |
+| 400    | `categories: invalidCategory`: an unknown id, the default (General) category, or not a list of at most 200 ids |
+| 423    | the group is scheduled for deletion                                                                            |
+
+Hiding only affects choosing a category: expenses keep theirs, and the list, stats and exports are
+unchanged. Duplicates are dropped. The list is the group's `hidden_categories` field, which
+reaches devices through the usual sync; the `groups` collection API refuses a body with it.
+Success logs one `UPDATE_GROUP` activity.
+
 ### Participants
 
 Any member may add, rename and remove guests; a stranger gets 404 for all three, an unverified

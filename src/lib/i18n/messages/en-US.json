@@ -216,6 +216,18 @@
 		"saved": "Expense added",
 		"defaultNotSaved": "The expense was added, but your default split could not be saved."
 	},
+	"CategoriesSection": {
+		"title": "Categories",
+		"description": "Hide the categories this group never uses, so the expense form is quicker to go through. Expenses keep the category they have.",
+		"allShown": "All categories are shown",
+		"someHidden": "{count, plural, one {# category is hidden} other {# categories are hidden}}",
+		"alwaysShown": "always shown",
+		"showAll": "Show all",
+		"save": "Save categories",
+		"saved": "Categories saved",
+		"failed": "Couldn't save the categories. Try again.",
+		"offline": "Changing the categories needs a connection."
+	},
 	"CategorySelect": {
 		"search": "Search categories",
 		"empty": "No category found."

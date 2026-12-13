@@ -12,6 +12,7 @@
 		type GroupFormSubmit
 	} from '#lib/components/groups/group-form.svelte';
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
+	import CategoriesSection from '#lib/components/groups/categories-section.svelte';
 	import ArchiveGroupSection from '#lib/components/groups/archive-group-section.svelte';
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
@@ -110,6 +111,13 @@
 				{userId}
 				{withExpenses}
 				onChanged={() => store.refresh()}
+			/>
+
+			<CategoriesSection
+				groupId={group.id}
+				categories={repo.groups.categories}
+				hidden={group.hidden_categories ?? []}
+				onSaved={() => store.refresh()}
 			/>
 		{/if}
 

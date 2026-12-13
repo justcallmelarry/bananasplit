@@ -47,6 +47,7 @@
 		suggestCategory,
 		type HistoryExpense
 	} from '#lib/groups/category-suggestion.js';
+	import { visibleCategories, visibleHistory } from '#lib/groups/category-visibility.js';
 	import { frequentCategories } from '#lib/groups/frequent-categories.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
@@ -64,6 +65,7 @@
 		currency,
 		participants,
 		categories,
+		hiddenCategories = [],
 		history = [],
 		submitLabel,
 		cancelHref,
@@ -81,6 +83,8 @@
 		currency: Currency;
 		participants: readonly { id: string; name: string }[];
 		categories: readonly CategoryRow[];
+		/** Ids the group leaves out of the picker; the expense's own category stays. */
+		hiddenCategories?: readonly string[];
 		/** The group's earlier expenses, which the category suggestion learns from. */
 		history?: readonly HistoryExpense[];
 		submitLabel: string;
@@ -119,9 +123,12 @@
 	const context = $derived({ currency, formatLocale: formatPrefs.formatLocale });
 	const schema = $derived(expenseFormSchema(context));
 	const names = $derived(new Map(participants.map((p) => [p.id, p.name])));
-	const categoryIndex = $derived(buildCategoryIndex(history));
+	const keepCategories = $derived([untrack(() => initial.category), draft.category]);
+	const offered = $derived(visibleCategories(categories, hiddenCategories, keepCategories));
+	const evidence = $derived(visibleHistory(history, hiddenCategories));
+	const categoryIndex = $derived(buildCategoryIndex(evidence));
 	const frequent = $derived(
-		frequentCategories(history).flatMap((id) => categories.find((c) => c.id === id) ?? [])
+		frequentCategories(evidence).flatMap((id) => offered.find((c) => c.id === id) ?? [])
 	);
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
@@ -293,7 +300,7 @@
 				<CategorySelect
 					{id}
 					value={draft.category}
-					{categories}
+					categories={offered}
 					{frequent}
 					onchange={chooseCategory}
 					{invalid}

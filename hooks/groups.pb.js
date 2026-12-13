@@ -116,6 +116,36 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
+// Sets which categories the group hides from its expense form (bananasplit#117). Any member. Body
+// `{ categories: [categoryId, ...] }`, the whole list: an empty one shows every category again.
+// 400 `categories: invalidCategory` for an unknown id or the default category. Logs UPDATE_GROUP.
+// Responds { id }.
+routerAdd(
+	'PUT',
+	'/api/bananasplit/groups/{groupId}/hidden-categories',
+	(e) => {
+		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
+			`${__hooks}/lib/http.js`
+		);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { setHiddenCategories } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const body = jsonBody(e);
+		const ids = body && body.categories;
+		if (!Array.isArray(ids) || ids.length > 200 || ids.some((id) => typeof id !== 'string')) {
+			throw fieldErrors({ categories: 'invalidCategory' });
+		}
+
+		transaction(e.app, (txApp) => {
+			setHiddenCategories(txApp, txApp.findRecordById('groups', group.id), e.auth, ids);
+		});
+		return e.json(200, { id: group.id });
+	},
+	$apis.requireAuth('users')
+);
+
 // Adds a participant (bananasplit#105). Any member. Body `{ name }`. 400 `name:
 // duplicateParticipantName` or `name: groupFull`. Logs UPDATE_GROUP. Responds 201 { id }.
 routerAdd(
