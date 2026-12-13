@@ -205,4 +205,4 @@ permission matrix, end-to-end and offline) that has to pass before anything land
 
 Bananasplit is built on the ideas, rules and translations of [Spliit](https://github.com/spliit-app/spliit)
 by Sebastien Castiel, which is MIT licensed; its notice is in [LICENSE-SPLIIT](LICENSE-SPLIIT).
-Bananasplit's own licence has not been chosen yet.
+Bananasplit itself is MIT licensed too; see [LICENCE.md](LICENCE.md).
