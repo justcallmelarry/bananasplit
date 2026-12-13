@@ -86,6 +86,7 @@ current when your task changes any of them.
   Tests make their own users and groups through the APIs (`e2e/api.ts`), use the `as(user)`
   fixture for each person, and never sleep. `e2e/offline/` is the offline project (`device`
   fixture, see ARCHITECTURE.md); `npm run e2e -- --project=offline` runs just that.
+- `npm run screenshots`: retakes the README pictures in `docs/screenshots/` (light and dark, phone size) through `e2e/screenshots.spec.ts` against the e2e image; the spec is skipped in `npm run e2e`. Commit the changed PNGs.
 - `docker compose -f compose.yml -f compose.build.yml up --build`: production image built from the
   checkout on :8090 (plain `docker compose up` pulls the published image) (SPA at `/`, admin at `/_/`).
 - `npm run seed`: demo users (`alice@example.com`, `bob@example.com`, `carol@example.com`, password

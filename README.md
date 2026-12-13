@@ -5,6 +5,18 @@ features on a [PocketBase](https://pocketbase.io) backend with a SvelteKit singl
 adds real accounts with email verification, group invite links, and an app that keeps working
 offline. It is self-hosted, one container, and ships no analytics or tracking.
 
+## Screenshots
+
+|                                               | Light                                                                                                                     | Dark                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Groups, with what you owe or are owed in each | <img src="docs/screenshots/groups-light.png" width="220" alt="Groups, with what you owe or are owed in each, light mode"> | <img src="docs/screenshots/groups-dark.png" width="220" alt="Groups, with what you owe or are owed in each, dark mode"> |
+| A group's expenses                            | <img src="docs/screenshots/expenses-light.png" width="220" alt="A group's expenses, light mode">                          | <img src="docs/screenshots/expenses-dark.png" width="220" alt="A group's expenses, dark mode">                          |
+| Adding an expense                             | <img src="docs/screenshots/add-expense-light.png" width="220" alt="Adding an expense, light mode">                        | <img src="docs/screenshots/add-expense-dark.png" width="220" alt="Adding an expense, dark mode">                        |
+| Balances and suggested reimbursements         | <img src="docs/screenshots/balances-light.png" width="220" alt="Balances and suggested reimbursements, light mode">       | <img src="docs/screenshots/balances-dark.png" width="220" alt="Balances and suggested reimbursements, dark mode">       |
+| Statistics                                    | <img src="docs/screenshots/stats-light.png" width="220" alt="Statistics, light mode">                                     | <img src="docs/screenshots/stats-dark.png" width="220" alt="Statistics, dark mode">                                     |
+
+Retake them with `npm run screenshots` (needs Docker; see [CLAUDE.md](CLAUDE.md)).
+
 ## Features
 
 - **Groups** with participants, invite links and QR codes, member management, ownership transfer,
