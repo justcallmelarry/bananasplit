@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fitWithin, isSupportedImage, jpegName, mimeTypeOf } from './prepare.js';
+import { DOCUMENT_MAX_BYTES } from './limits.js';
+import {
+	DocumentError,
+	fitWithin,
+	isPdf,
+	isSupportedImage,
+	jpegName,
+	mimeTypeOf,
+	prepareDocument
+} from './prepare.js';
 
 describe('fitWithin', () => {
 	it('leaves pictures that fit alone', () => {
@@ -40,5 +49,39 @@ describe('jpegName', () => {
 		expect(jpegName('IMG_0001.HEIC')).toBe('IMG_0001.jpg');
 		expect(jpegName('a.b.png')).toBe('a.b.jpg');
 		expect(jpegName('receipt')).toBe('receipt.jpg');
+	});
+});
+
+describe('prepareDocument (bananasplit#142)', () => {
+	const problem = async (file: File) => {
+		try {
+			await prepareDocument(file);
+		} catch (err) {
+			return err instanceof DocumentError ? err.problem : err;
+		}
+		return null;
+	};
+
+	it('sends a PDF as it is, without a size', async () => {
+		const pdf = new File(['%PDF-1.4'], 'invoice.pdf', { type: 'application/pdf' });
+		expect(await prepareDocument(pdf)).toEqual({ file: pdf });
+	});
+
+	it('gives a PDF the browser left untyped its type, by the extension', async () => {
+		const untyped = new File(['%PDF-1.4'], 'Ticket.PDF');
+		expect(isPdf(untyped)).toBe(true);
+		const { file } = await prepareDocument(untyped);
+		expect(file.type).toBe('application/pdf');
+		expect(file.name).toBe('Ticket.PDF');
+	});
+
+	it('refuses a PDF over the limit, and what is neither a picture nor a PDF', async () => {
+		const big = new File([new Uint8Array(DOCUMENT_MAX_BYTES + 1)], 'big.pdf', {
+			type: 'application/pdf'
+		});
+		expect(await problem(big)).toBe('tooLarge');
+		expect(await problem(new File(['notes'], 'notes.txt', { type: 'text/plain' }))).toBe(
+			'notSupported'
+		);
 	});
 });

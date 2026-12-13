@@ -287,7 +287,13 @@ export async function deleteExpense(user: TestUser, group: TestGroup, expenseId:
 	});
 }
 
-export type ServerDocument = { id: string; expense: string; width: number; height: number };
+export type ServerDocument = {
+	id: string;
+	expense: string;
+	file: string;
+	width: number;
+	height: number;
+};
 
 /** The documents of a group as the server holds them, attached or not. */
 export async function serverDocuments(user: TestUser, groupId: string): Promise<ServerDocument[]> {

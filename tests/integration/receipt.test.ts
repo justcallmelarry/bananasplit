@@ -2,7 +2,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createExpense, createGroup, tinyPng, type TestUser } from './fixtures.js';
+import { createExpense, createGroup, tinyPdf, tinyPng, type TestUser } from './fixtures.js';
 import {
 	adminClient,
 	client,
@@ -224,6 +224,19 @@ describe('POST /api/bananasplit/ai/receipt', () => {
 			const err = await failure(extract(s.owner, document.id));
 			expect(err.status).toBe(400);
 			expect(err.response.data.documentId.code).toBe('attached');
+			expect(seen).toHaveLength(before);
+		});
+
+		it('refuses a PDF without calling the provider (bananasplit#142)', async () => {
+			const s = await setup();
+			const body = new FormData();
+			body.append('group', s.group.id);
+			body.append('file', tinyPdf(), 'invoice.pdf');
+			const document = await s.owner.pb.collection('expense_documents').create(body);
+			const before = seen.length;
+			const err = await failure(extract(s.owner, document.id));
+			expect(err.status).toBe(400);
+			expect(err.response.data.documentId.code).toBe('notImage');
 			expect(seen).toHaveLength(before);
 		});
 

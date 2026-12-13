@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
-import { picture } from '../images.js';
+import { pdf, picture } from '../images.js';
 import { openGroup, expenseLink, pendingMarks } from './actions.js';
 import { openAdvanced } from '../pages.js';
 import { expect, test } from './fixtures.js';
@@ -81,6 +81,41 @@ test.describe('receipt photos picked offline', () => {
 
 		const left = await phone.dumpIndexedDb();
 		for (const tables of Object.values(left)) expect(tables.pending_documents).toEqual([]);
+	});
+
+	test('a PDF picked offline waits as a file tile and uploads with the expense', async ({
+		device
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const phone = await device(owner);
+		const page = () => phone.page;
+		await openGroup(page(), group);
+		await phone.installed();
+		await phone.goOffline();
+
+		await openCreate(page(), group);
+		await page().getByLabel('Title').fill('Train');
+		await page().getByRole('textbox', { name: 'Amount', exact: true }).fill('42');
+		await picker(page()).setInputFiles(pdf('ticket.pdf'));
+		await expect(page().getByTestId('documents').getByTestId('document-pdf')).toContainText(
+			'ticket.pdf'
+		);
+		await expect(page().getByTestId('document-pending')).toHaveCount(1);
+		await page().getByRole('button', { name: 'Add expense' }).click();
+		await expect(page().getByLabel('1 document')).toBeVisible();
+
+		await phone.restart(`/groups/${group.id}/expenses`);
+		await expenseLink(page(), 'Train').click();
+		await expect(page().getByTestId('documents').getByTestId('document-pdf')).toContainText(
+			'ticket.pdf'
+		);
+
+		await phone.goOnline();
+		await expect(pendingMarks(page())).toHaveCount(0);
+		const stored = await serverDocuments(owner, group.id);
+		expect(stored).toHaveLength(1);
+		expect(stored[0].file).toMatch(/^ticket_\w{10}\.pdf$/);
 	});
 
 	test('discarding the change drops the pictures that waited for it', async ({ device }) => {

@@ -79,6 +79,20 @@ export async function createExpense(
 }
 
 /** A 1x1 transparent PNG. */
+/** A one-page PDF, valid enough for PocketBase's type sniffing and a browser's viewer. */
+export function tinyPdf(): Blob {
+	const body = [
+		'%PDF-1.4',
+		'1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+		'2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+		'3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj',
+		'trailer << /Root 1 0 R >>',
+		'%%EOF',
+		''
+	].join('\n');
+	return new Blob([body], { type: 'application/pdf' });
+}
+
 export function tinyPng(): Blob {
 	const bytes = Uint8Array.from(
 		atob(

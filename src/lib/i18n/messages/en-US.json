@@ -330,12 +330,12 @@
 	},
 	"ExpenseDocuments": {
 		"title": "Documents",
-		"hint": "Photos of receipts. Big photos are scaled down before they upload.",
-		"add": "Add photos",
+		"hint": "Photos of receipts, or PDFs such as invoices and tickets. Big photos are scaled down before they upload.",
+		"add": "Add files",
 		"camera": "Take a photo",
-		"drop": "or drop images here",
+		"drop": "or drop pictures or PDFs here",
 		"pending": "Waiting to upload",
-		"pendingNote": "Photos marked as waiting are saved on this device. They upload when you are back online and the expense syncs.",
+		"pendingNote": "Files marked as waiting are saved on this device. They upload when you are back online and the expense syncs.",
 		"uploading": "Uploading {name}",
 		"progress": "{fraction, number, percent}",
 		"cancel": "Cancel uploading {name}",
@@ -344,6 +344,8 @@
 		"unavailable": "Not available right now",
 		"full": "An expense can have up to {max} documents.",
 		"list": "Attached documents",
+		"openPdf": "Open PDF",
+		"openFailed": "The file could not be opened. Allow pop-ups for this site, or try again when you are online.",
 		"viewer": {
 			"title": "Document {index} of {total}",
 			"previous": "Previous document",
@@ -351,12 +353,13 @@
 		},
 		"errors": {
 			"notImage": "{name} is not an image. Use JPEG, PNG, WebP, GIF or HEIC.",
+			"notSupported": "{name} cannot be attached. Use a picture (JPEG, PNG, WebP, GIF or HEIC) or a PDF.",
 			"tooLarge": "{name} is too large. The limit is 10 MB.",
 			"uploadFailed": "{name} could not be uploaded. Try again.",
 			"groupLimit": "This group has reached its limit of documents.",
 			"disabled": "Documents are turned off on this server.",
 			"offline": "{name} could not be uploaded because there is no connection.",
-			"pendingFull": "Too many photos are waiting on this device. Connect to the internet to upload them, then try again.",
+			"pendingFull": "Too many files are waiting on this device. Connect to the internet to upload them, then try again.",
 			"storageFull": "This device has no room left for {name}."
 		}
 	},

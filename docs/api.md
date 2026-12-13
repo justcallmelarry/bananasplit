@@ -488,7 +488,9 @@ and caches the answer (`rate_cache`).
 
 ## Documents (bananasplit#41)
 
-Receipt photos are `expense_documents` records, written through the collection API (not a custom
+Receipt photos and PDFs are `expense_documents` records (pictures as JPEG, PNG, WebP, GIF or
+HEIC/HEIF, or `application/pdf`; at most 10 MB; a PDF has no `width`/`height` and no thumbnails,
+bananasplit#142), written through the collection API (not a custom
 route). A member uploads one with a multipart `POST /api/collections/expense_documents/records`
 (`group`, `file`, optional `width` and `height`, and optionally an `id` of your own: 15
 characters of `[a-z0-9]`, which the app uses for photos picked offline; an id that exists is a 400

@@ -68,6 +68,8 @@ function handleReceipt(e, today) {
 	if (!document) throw new NotFoundError('Document not found.');
 	const group = writableGroup(e.app, document.getString('group'), e.auth.id);
 	if (document.getString('expense') !== '') throw fieldErrors({ documentId: 'attached' });
+	// PDFs are documents too (bananasplit#142), but the model is only sent pictures.
+	if (/\.pdf$/i.test(document.getString('file'))) throw fieldErrors({ documentId: 'notImage' });
 
 	const categories = e.app.findAllRecords('categories').map((c) => ({
 		id: c.id,

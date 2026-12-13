@@ -7,6 +7,7 @@ import {
 	storeDocumentFile
 } from '../db/document-files.js';
 import type { DocumentRow } from '../db/types.js';
+import { isPdfFileName } from '../documents/kind.js';
 import { DOCUMENT_THUMB } from '../documents/limits.js';
 import type { StoreContext } from './context.js';
 
@@ -58,7 +59,7 @@ export class DocumentFilesStore {
 			await pruneDocumentFiles(db, groupId, new Set(documents.map((d) => d.id)));
 			if (!online) return;
 			const newest = documents
-				.filter((d) => d.file)
+				.filter((d) => d.file && !isPdfFileName(d.file))
 				.sort((a, b) => b.created.localeCompare(a.created))
 				.slice(0, PREFETCH_DOCUMENTS);
 			for (const doc of newest) {

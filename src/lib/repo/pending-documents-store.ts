@@ -31,6 +31,12 @@ export class PendingDocumentsStore {
 		return sweepPendingDocuments(this.ctx.db, this.ctx.now());
 	}
 
+	/** The name and type of a file waiting under `id`, so a PDF is shown as one. */
+	async info(id: string): Promise<{ name: string; type: string } | null> {
+		const row = await this.ctx.db.pending_documents.get(id);
+		return row ? { name: row.name, type: row.type } : null;
+	}
+
 	/**
 	 * An address for showing a waiting picture, or null when none is waiting under `id`. Every
 	 * successful call must be matched by one `release`; the address is revoked with the last one.

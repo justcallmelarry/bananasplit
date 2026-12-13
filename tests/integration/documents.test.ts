@@ -3,7 +3,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { PocketBaseRemote } from '../../src/lib/repo/pb-remote.js';
 import { RemoteUploadError } from '../../src/lib/repo/remote.js';
-import { createGroup, tinyPng, type TestUser } from './fixtures.js';
+import { createGroup, tinyPdf, tinyPng, type TestUser } from './fixtures.js';
 import { adminClient, createUser, pbUrl, restartPocketBase, sql } from './harness.js';
 
 const DAY = 86_400_000;
@@ -105,6 +105,38 @@ describe('uploading with the feature on', () => {
 		const token = await s.member.pb.files.getToken();
 		await s.member.pb.collection('expense_documents').delete(doc.id);
 		await fileGone(doc, token);
+	});
+});
+
+describe('PDFs (bananasplit#142)', () => {
+	it('accepts a PDF without a size, serves it, and the original for any thumbnail', async () => {
+		const s = await setup();
+		const body = new FormData();
+		body.append('group', s.group.id);
+		body.append('file', tinyPdf(), 'hotel invoice.pdf');
+		const doc = await s.member.pb.collection('expense_documents').create(body);
+		expect(doc).toMatchObject({ expense: '', width: 0, height: 0 });
+		expect(doc.file).toMatch(/^hotel_invoice_[a-z0-9]{10}\.pdf$/);
+
+		const token = await s.member.pb.files.getToken();
+		const url = (thumb?: string) =>
+			`${pbUrl()}/api/files/expense_documents/${doc.id}/${doc.file}?token=${token}${thumb ? `&thumb=${thumb}` : ''}`;
+		const original = await fetch(url());
+		expect(original.status).toBe(200);
+		expect(original.headers.get('content-type')).toContain('application/pdf');
+		const bytes = new Uint8Array(await original.arrayBuffer());
+		const thumb = await fetch(url('256x256'));
+		expect(new Uint8Array(await thumb.arrayBuffer())).toEqual(bytes);
+	});
+
+	it('still refuses other types', async () => {
+		const s = await setup();
+		const body = new FormData();
+		body.append('group', s.group.id);
+		body.append('file', new Blob(['just some notes'], { type: 'text/plain' }), 'notes.txt');
+		const err = await rejection(s.member.pb.collection('expense_documents').create(body));
+		expect(err.status).toBe(400);
+		expect(err.response.data.file).toBeDefined();
 	});
 });
 

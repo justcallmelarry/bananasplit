@@ -7,16 +7,16 @@
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import type { DocumentRow } from '#lib/db/types.js';
 	import { DOCUMENT_THUMB } from '#lib/documents/limits.js';
-	import { DocumentError, prepareImage } from '#lib/documents/prepare.js';
+	import { DocumentError, prepareDocument } from '#lib/documents/prepare.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { repo } from '#lib/repo/index.js';
 	import { EXPENSE_DOCUMENTS_MAX } from '#lib/rules.js';
 	import { cn } from '#lib/utils.js';
-	import DocumentImage from './document-image.svelte';
+	import DocumentPreview from './document-preview.svelte';
 	import DocumentViewer from './document-viewer.svelte';
 
 	/**
-	 * Receipt photos on an expense (bananasplit#41). Pictures upload as soon as they are picked,
+	 * Receipt photos and PDFs on an expense (bananasplit#41, bananasplit#142). Pictures upload as soon as they are picked,
 	 * unattached; `ids` is what the expense is saved with, so removing a picture the expense
 	 * already has only takes it off the list and the server deletes it on save. One uploaded in
 	 * this visit is deleted straight away, and the hourly cleanup catches any left behind.
@@ -73,7 +73,7 @@
 
 	async function addOne(file: File, upload: Upload) {
 		try {
-			const image = await prepareImage(file);
+			const image = await prepareDocument(file);
 			if (upload.controller.signal.aborted) return;
 			if (connectivity.online) {
 				try {
@@ -189,7 +189,7 @@
 						aria-label={m('ExpenseDocuments.open', { index: i + 1 })}
 						onclick={() => view(i)}
 					>
-						<DocumentImage
+						<DocumentPreview
 							{doc}
 							thumb={DOCUMENT_THUMB}
 							alt={m('ExpenseDocuments.open', { index: i + 1 })}
@@ -279,7 +279,7 @@
 		class="sr-only"
 		tabindex="-1"
 		aria-hidden="true"
-		accept="image/*,.heic,.heif"
+		accept="image/*,.heic,.heif,application/pdf,.pdf"
 		multiple
 		data-testid="document-picker"
 		onchange={picked}

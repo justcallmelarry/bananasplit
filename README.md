@@ -30,7 +30,7 @@ Retake them with `npm run screenshots` (needs Docker; see [CLAUDE.md](CLAUDE.md)
   back-fill them.
 - **Multi-currency**: spend in another currency at the day's exchange rate (looked up through the
   server, editable, or typed by hand) and settle in another currency.
-- **Receipt photos** on expenses (opt-in), scaled down on the device before they are uploaded, and
+- **Receipt photos and PDFs** on expenses (opt-in), photos scaled down on the device before they are uploaded, and
   optionally **create an expense from a receipt photo** through an OpenAI-compatible provider
   (opt-in, online only; the picture leaves your server only when someone asks for it).
 - **Balances** and suggested reimbursements, a **global balance** card on the groups page (per

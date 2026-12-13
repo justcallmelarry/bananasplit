@@ -1,7 +1,7 @@
-/** What `expense_documents` accepts (migrations/1796827000_expenses.js). */
+/** What `expense_documents` accepts (migrations/1796827000_expenses.js, 1798500000_document_pdfs.js). */
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 
-export const DOCUMENT_MIME_TYPES = [
+export const DOCUMENT_IMAGE_TYPES = [
 	'image/jpeg',
 	'image/png',
 	'image/webp',
@@ -9,6 +9,8 @@ export const DOCUMENT_MIME_TYPES = [
 	'image/heic',
 	'image/heif'
 ] as const;
+
+export const DOCUMENT_PDF_TYPE = 'application/pdf';
 
 /** Photos are scaled down to this on their longest side before they are uploaded. */
 export const DOCUMENT_MAX_EDGE = 2000;

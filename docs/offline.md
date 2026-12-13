@@ -12,9 +12,9 @@ this page is what a user or an operator needs to know.
   have not opened yet, your own numbers for the ones on the device), expenses, balances, statistics, the activity log and the recurring list.
 - Creating, editing and deleting expenses and reimbursements, and your own preferences. Balances
   include the waiting changes at once.
-- Adding receipt photos to an expense. They wait on the device (marked "Waiting to upload"), can be
+- Adding receipt photos or PDFs to an expense. They wait on the device (marked "Waiting to upload"), can be
   viewed and removed there, and upload before the expense when the connection returns. At most 50 MB
-  of photos can wait; past that the app asks you to connect first.
+  of files can wait; past that the app asks you to connect first.
 - Exchange rates: a rate you looked up before is saved on the device and used again offline, and
   you can always type the rate yourself. An expense that uses a saved or typed rate says so in the
   sync status until the server has it.

@@ -15,7 +15,7 @@ const ALLOWED: Record<string, string> = {
 const PALETTE =
 	'(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}';
 const RULES: [RegExp, string][] = [
-	[/#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/, 'hex colour'],
+	[/(?<!bananasplit)#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/, 'hex colour'],
 	[/\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/, 'colour function'],
 	[
 		new RegExp(

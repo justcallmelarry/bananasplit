@@ -1093,6 +1093,20 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   the expense. While a change is still queued, `overlayDocuments` shows the documents it lists (a
   file the mirror has not seen has no `file`), so editing again never drops one.
 - Duplicating an expense and recurrence occurrences do not copy documents.
+- **PDFs** (bananasplit#142): `1798500000_document_pdfs.js` adds `application/pdf` to the field.
+  `prepareDocument` (`#lib/documents/prepare.ts`) sends a PDF as it is (typed by its extension when
+  the browser left it untyped), anything else that is not a picture is `notSupported`; the receipt
+  button keeps `prepareImage`. A document's kind comes from its stored name (`isPdfFileName`,
+  `#lib/documents/kind.ts`; PocketBase keeps the extension), or for one waiting on the device from
+  the type it was kept with (`PendingDocumentsStore.info`). `DocumentPreview` shows a PDF as a
+  tile with an icon and the uploaded name (`uploadedName` drops PocketBase's `_` + ten character
+  suffix; PocketBase also turns characters such as `-` into `_`), never asking for a thumbnail;
+  `DocumentFilesStore.sync` skips PDFs, since PocketBase would answer a thumbnail request with the
+  whole file. The viewer offers _Open PDF_ (`openDocument`, `#lib/documents/open-document.ts`): it
+  opens the tab before awaiting anything (pop-up blockers), then points it at the signed URL
+  online (and keeps the original for offline, like an opened picture), at the waiting blob, or at
+  the kept original offline. `POST /ai/receipt` refuses a PDF with `documentId: notImage` before
+  calling the provider.
 
 ### Offline documents and rates (bananasplit#60)
 
@@ -1410,8 +1424,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   minor units, the stored owed amount computed by the split engine). Unique (expense, participant). Σ `amount` per expense == `expense.amount` is
   guaranteed by the write route and checked by the integrity job.
 - **`expense_documents`**: `group` (cascade), `expense` (optional until the expense route attaches
-  it; cascade), `file` (one protected image: jpeg/png/webp/gif/heic/heif, <= 10 MB, thumb
-  `100x100` and `256x256`), `width`, `height`, `created`, `updated`. Members may upload unattached documents and
+  it; cascade), `file` (one protected file: jpeg/png/webp/gif/heic/heif or pdf (bananasplit#142),
+  <= 10 MB, thumb `100x100` and `256x256` for pictures), `width`, `height`, `created`, `updated`. Members may upload unattached documents and
   delete them while `expense` is empty; nothing else is client-writable.
 - **`recurring_series`** (replaces Spliit's `RecurringExpenseLink`): `group` (cascade), `rule`
   (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),

@@ -2,12 +2,15 @@ import {
 	DOCUMENT_JPEG_QUALITY,
 	DOCUMENT_KEEP_BYTES,
 	DOCUMENT_MAX_BYTES,
+	DOCUMENT_IMAGE_TYPES,
 	DOCUMENT_MAX_EDGE,
-	DOCUMENT_MIME_TYPES
+	DOCUMENT_PDF_TYPE
 } from './limits.js';
 
 export type DocumentProblem =
 	| 'notImage'
+	/** Neither a picture nor a PDF. */
+	| 'notSupported'
 	| 'tooLarge'
 	| 'uploadFailed'
 	| 'groupLimit'
@@ -32,7 +35,11 @@ export type PreparedImage = {
 	height?: number;
 };
 
-const EXTENSION_TYPES: Record<string, string> = { heic: 'image/heic', heif: 'image/heif' };
+const EXTENSION_TYPES: Record<string, string> = {
+	heic: 'image/heic',
+	heif: 'image/heif',
+	pdf: DOCUMENT_PDF_TYPE
+};
 
 /** Some browsers report no type for HEIC files, so the extension decides then. */
 export function mimeTypeOf(file: Pick<File, 'name' | 'type'>): string {
@@ -41,8 +48,12 @@ export function mimeTypeOf(file: Pick<File, 'name' | 'type'>): string {
 	return EXTENSION_TYPES[extension] ?? '';
 }
 
+export function isPdf(file: Pick<File, 'name' | 'type'>): boolean {
+	return mimeTypeOf(file) === DOCUMENT_PDF_TYPE;
+}
+
 export function isSupportedImage(file: Pick<File, 'name' | 'type'>): boolean {
-	return (DOCUMENT_MIME_TYPES as readonly string[]).includes(mimeTypeOf(file));
+	return (DOCUMENT_IMAGE_TYPES as readonly string[]).includes(mimeTypeOf(file));
 }
 
 /** The size that fits `max` on its longest side, keeping the proportions. */
@@ -128,4 +139,17 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
 	} finally {
 		bitmap.close();
 	}
+}
+
+/**
+ * Checks a file picked for an expense (bananasplit#142): a PDF goes up as it is, a picture through
+ * `prepareImage`.
+ */
+export async function prepareDocument(file: File): Promise<PreparedImage> {
+	if (isPdf(file)) {
+		if (file.size > DOCUMENT_MAX_BYTES) throw new DocumentError('tooLarge');
+		return { file: file.type ? file : new File([file], file.name, { type: DOCUMENT_PDF_TYPE }) };
+	}
+	if (!isSupportedImage(file)) throw new DocumentError('notSupported');
+	return prepareImage(file);
 }

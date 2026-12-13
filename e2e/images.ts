@@ -30,3 +30,20 @@ export const picture = (name: string, width = 40, height = 30) => ({
 	mimeType: 'image/png',
 	buffer: png(width, height)
 });
+
+/** A one-page PDF, enough for PocketBase's type check and a browser's viewer. */
+export const pdf = (name: string) => ({
+	name,
+	mimeType: 'application/pdf',
+	buffer: Buffer.from(
+		[
+			'%PDF-1.4',
+			'1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+			'2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+			'3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj',
+			'trailer << /Root 1 0 R >>',
+			'%%EOF',
+			''
+		].join('\n')
+	)
+});

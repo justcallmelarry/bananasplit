@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { swipeStep } from '#lib/documents/swipe.js';
 	import { m } from '#lib/i18n/index.svelte.js';
-	import DocumentImage from './document-image.svelte';
+	import { openDocument } from '#lib/documents/open-document.js';
+	import DocumentPreview from './document-preview.svelte';
 
 	/** The documents of an expense at full size, one at a time. */
 	let {
@@ -33,6 +35,10 @@
 		const by = swipeStep(event.clientX - start.x, event.clientY - start.y, document.dir === 'rtl');
 		start = null;
 		if (by !== 0) step(by);
+	}
+
+	async function openPdf(doc: { id: string; file: string }) {
+		if (!(await openDocument(doc))) toast.error(m('ExpenseDocuments.openFailed'));
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -71,10 +77,11 @@
 					onpointerup={swipeEnd}
 					onpointercancel={() => (start = null)}
 				>
-					<DocumentImage
+					<DocumentPreview
 						doc={current}
 						alt={label}
 						class="max-h-[70vh] max-w-full rounded-md object-contain"
+						onOpen={() => openPdf(current)}
 					/>
 				</div>
 				<Button

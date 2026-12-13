@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createGroup, createUser, serverDocuments, serverExpenses, type TestGroup } from './api.js';
 import { expect, test } from './fixtures.js';
-import { picture } from './images.js';
+import { pdf, picture } from './images.js';
 import { openGroup } from './pages.js';
 
 const picker = (page: Page) => page.getByTestId('document-picker');
@@ -98,7 +98,7 @@ test.describe('receipt photos on an expense', () => {
 		await expect.poll(async () => (await serverDocuments(owner, group.id)).length).toBe(0);
 	});
 
-	test('refuses what is not an image and keeps going', async ({ as }) => {
+	test('refuses what is neither a picture nor a PDF and keeps going', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
 		const page = await as(owner);
@@ -109,10 +109,56 @@ test.describe('receipt photos on an expense', () => {
 			picture('ok.png')
 		]);
 		await expect(
-			page.getByRole('alert').filter({ hasText: 'notes.txt is not an image' })
+			page.getByRole('alert').filter({ hasText: 'notes.txt cannot be attached' })
 		).toBeVisible();
 		await loaded(page, 1);
 		expect(await serverDocuments(owner, group.id)).toHaveLength(1);
+	});
+
+	test('a PDF is attached as a file, shown by its name and opened in a new tab', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await page.getByLabel('Title').fill('Hotel');
+		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('180');
+		await picker(page).setInputFiles([pdf('hotel-invoice.pdf'), picture('lobby.png')]);
+		const tile = page.getByTestId('documents').getByTestId('document-pdf');
+		await expect(tile).toContainText('hotel_invoice.pdf');
+		await expect(page.getByTestId('documents').locator('img')).toHaveCount(1);
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page.getByLabel('2 documents')).toBeVisible();
+
+		await expect.poll(async () => (await serverDocuments(owner, group.id)).length).toBe(2);
+		const stored = await serverDocuments(owner, group.id);
+		const invoice = stored.find((doc) => doc.file.endsWith('.pdf'))!;
+		expect(invoice.file).toMatch(/^hotel_invoice_\w{10}\.pdf$/);
+		expect(invoice.width).toBe(0);
+
+		const thumbs: string[] = [];
+		page.on('request', (request) => {
+			if (request.url().includes('.pdf') && request.url().includes('thumb=')) {
+				thumbs.push(request.url());
+			}
+		});
+		await page.getByLabel('2 documents').click();
+		const viewer = page.getByTestId('document-viewer');
+		// The list shows the documents in the order the server returns them.
+		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
+		if ((await viewer.getByTestId('document-pdf').count()) === 0) {
+			await viewer.getByRole('button', { name: 'Next document' }).click();
+		}
+		await expect(viewer.getByTestId('document-pdf')).toContainText('hotel_invoice.pdf');
+		// Headless Chromium downloads a PDF instead of showing it, so the request is what is checked.
+		const path = `/api/files/expense_documents/${invoice.id}/${invoice.file}`;
+		const [request] = await Promise.all([
+			page.context().waitForEvent('request', (r) => r.url().includes(path)),
+			viewer.getByRole('button', { name: 'Open PDF' }).click()
+		]);
+		expect(request.frame().page()).not.toBe(page);
+		expect(new URL(request.url()).searchParams.get('token')).toBeTruthy();
+		expect(thumbs).toEqual([]);
 	});
 
 	test('an expense with photos keeps them when it is edited without touching them', async ({
