@@ -31,16 +31,42 @@ const MIN_TITLE_LENGTH = 3;
  * much, so a group that changed its habit is followed within a few expenses.
  */
 const RECENCY_HALF_LIFE = 3;
-/** Shorter words ("for", "the", "at") are too often filler to carry a match on their own. */
+/** Shorter words ("for", "the", "at") are too often filler to carry a match on their own; not in scripts without spaces, whose words are short. */
 const MIN_WORD_LENGTH = 4;
 
-/** The words of a title: lower case, no accents, letters and digits only, no bare numbers. */
+/** Scripts written without spaces between words, where one character already says a lot. */
+const UNSPACED =
+	/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+
+const segmenter =
+	typeof Intl.Segmenter === 'function'
+		? new Intl.Segmenter(undefined, { granularity: 'word' })
+		: null;
+
+/**
+ * A run of letters as words. Scripts without spaces go through the platform's dictionary, with
+ * their marks kept (stripping a dakuten would change the word); the rest lose accents.
+ */
+function wordsOf(run: string): string[] {
+	if (segmenter && UNSPACED.test(run)) {
+		return [...segmenter.segment(run)]
+			.filter((part) => part.isWordLike)
+			.map((part) => part.segment);
+	}
+	return [run.normalize('NFKD').replace(/\p{M}/gu, '')];
+}
+
+/**
+ * The words of a title: lower case, no accents, letters and digits only, no bare numbers. Chinese,
+ * Japanese, Thai and similar text is cut into words with `Intl.Segmenter`, where the platform has
+ * it, otherwise such a run counts as one word.
+ */
 export function titleWords(title: string): Set<string> {
 	const words = title
-		.normalize('NFKD')
-		.replace(/\p{M}/gu, '')
+		.normalize('NFC')
 		.toLowerCase()
-		.split(/[^\p{L}\p{N}]+/u)
+		.split(/[^\p{L}\p{N}\p{M}]+/u)
+		.flatMap(wordsOf)
 		.filter((word) => word.length >= 2 && !/^\p{N}+$/u.test(word));
 	return new Set(words);
 }
@@ -96,7 +122,7 @@ export function suggestCategory(index: CategoryIndex, title: string): CategorySu
 	};
 	const typedWeight = [...typed].reduce((sum, word) => sum + weight(word), 0);
 	const distinctive = (word: string) =>
-		word.length >= MIN_WORD_LENGTH &&
+		(word.length >= MIN_WORD_LENGTH || UNSPACED.test(word)) &&
 		(total <= SMALL_HISTORY || (index.frequency.get(word) ?? 0) / total <= COMMON_SHARE);
 
 	const votes = new Map<string, number>();

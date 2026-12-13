@@ -30,7 +30,32 @@ describe('titleWords', () => {
 	});
 });
 
+describe('titleWords in scripts without spaces', () => {
+	it('cuts Chinese, Japanese and Thai titles into words', () => {
+		expect([...titleWords('全家便利商店台北店')]).toEqual(['全家', '便利', '商店', '台北']);
+		expect([...titleWords('セブンイレブンで買い物')]).toEqual(['セブン', 'イレブン', '買い物']);
+		expect([...titleWords('ตลาดนัดจตุจักรอาหารเย็น')]).toEqual(['ตลาด', 'นัด', 'จตุจักร', 'อาหาร', 'เย็น']);
+	});
+
+	it('keeps Latin words next to them and the voiced marks of kana', () => {
+		expect([...titleWords('Lidl ガソリン')]).toEqual(['lidl', 'ガソリン']);
+	});
+});
+
 describe('suggestCategory', () => {
+	it('recognises a Chinese, Japanese or Thai store inside a longer title', () => {
+		const history = [
+			past('全家便利商店', 'groceries'),
+			past('超市午餐', 'eating out'),
+			past('ตลาดนัดจตุจักร', 'shopping'),
+			past('東京ランチ', 'eating out')
+		];
+		expect(suggest(history, '全家便利商店台北店')).toBe('groceries');
+		expect(suggest(history, '台北 ランチ')).toBe('eating out');
+		expect(suggest(history, 'ตลาดนัดจตุจักรอาหารเย็น')).toBe('shopping');
+		expect(suggest(history, '加油站')).toBeNull();
+	});
+
 	it('suggests the category of an earlier expense with the same title, ignoring case and accents', () => {
 		const history = [past('Lidl', 'groceries'), past('Taxi', 'transport')];
 		expect(suggest(history, 'LIDL')).toBe('groceries');

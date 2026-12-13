@@ -920,7 +920,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   from earlier expenses" only while the user has not chosen one: picking any category (or "No
   category") makes it theirs for good, an expense that already has a category is never touched, and
   a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline.
-  Titles in scripts without spaces only match as a whole. The opt-in OpenAI version is bananasplit#90.
+  Titles in Chinese, Japanese, Thai and similar scripts are cut into words with `Intl.Segmenter` (bananasplit#107; marks of kana are kept, short words count as distinctive), so a store inside a longer title matches; where the platform has no segmenter such a run is one word. The opt-in OpenAI version is bananasplit#90.
 - Switching the split mode, or changing who is included, reseeds the typed shares
   (`changeSplitMode`, `setIncluded`): one share each, an exact 100 % (`evenPercentages`), or the
   even split of the amount in BY_AMOUNT. The running "total" or "left to assign" line comes from
