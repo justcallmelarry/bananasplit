@@ -78,6 +78,19 @@ test.describe('expenses', () => {
 		await expect(back).toHaveAttribute('href', `/groups/${group.id}/expenses`);
 	});
 
+	test('the reimbursement checkbox sits between who paid and who it was for', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		const y = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!.y;
+		const paidBy = await y(page.getByRole('combobox', { name: 'Paid by' }));
+		const reimbursement = await y(page.getByLabel('This is a reimbursement'));
+		const paidFor = await y(page.getByRole('group', { name: 'Paid for' }));
+		expect(paidBy).toBeLessThan(reimbursement);
+		expect(reimbursement).toBeLessThan(paidFor);
+	});
+
 	test('keep the same room on both sides of a row in the list', async ({ as }) => {
 		const { owner, group, me } = await setup();
 		await createExpense(owner, group, { title: 'Pizza', paidBy: me, paidFor: [me] });

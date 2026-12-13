@@ -283,14 +283,6 @@
 		</FormField>
 	</div>
 
-	<div class="flex items-start gap-3">
-		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />
-		<div class="grid gap-1">
-			<Label for="expense-reimbursement">{m('ExpenseForm.isReimbursementField.label')}</Label>
-			<p class="text-sm text-muted-foreground">{m('ExpenseForm.reimbursementHelp')}</p>
-		</div>
-	</div>
-
 	<div class="grid gap-4 sm:grid-cols-2">
 		<FormField
 			id="expense-category"
@@ -342,6 +334,14 @@
 				</Select.Root>
 			{/snippet}
 		</FormField>
+	</div>
+
+	<div class="flex items-start gap-3">
+		<Checkbox id="expense-reimbursement" bind:checked={draft.isReimbursement} class="mt-0.5" />
+		<div class="grid gap-1">
+			<Label for="expense-reimbursement">{m('ExpenseForm.isReimbursementField.label')}</Label>
+			<p class="text-sm text-muted-foreground">{m('ExpenseForm.reimbursementHelp')}</p>
+		</div>
 	</div>
 
 	<fieldset

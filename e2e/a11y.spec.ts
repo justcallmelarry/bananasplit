@@ -147,6 +147,8 @@ for (const scheme of SCHEMES) {
 				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(inGroup(group, `/expenses/${dinnerId}/edit`));
 				await settle(page);
+				// At the top, whichever small control sits at the fold is under the fixed save bar.
+				await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 				await page.getByRole('button', { name: 'Delete' }).first().click();
 				await expect(page.getByRole('alertdialog')).toBeVisible();
 				await audit(page, 'delete dialog');
