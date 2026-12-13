@@ -4,6 +4,10 @@
 	import { toast } from 'svelte-sonner';
 	import { deleteAccount } from '#lib/api/account.js';
 	import { auth } from '#lib/auth.svelte.js';
+	import { config } from '#lib/config.svelte.js';
+	import { formatDateOnly } from '#lib/format.js';
+	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { deletionDay, plannedDeletionDay } from '#lib/groups/deletion.js';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PasswordConfirmDialog from '#lib/components/app/password-confirm-dialog.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
@@ -17,11 +21,15 @@
 			[]
 	);
 
+	const show = (day: string) =>
+		formatDateOnly(day, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' });
+	const planned = $derived(show(plannedDeletionDay(config.current.groupDeletionGraceDays)));
+
 	async function confirm(password: string) {
-		await deleteAccount(password);
+		const { deleteAt } = await deleteAccount(password);
 		await goto('/landing', { replace: true });
 		auth.signOut();
-		toast.success(m('DangerSection.done'));
+		toast.success(m('DangerSection.done', { date: show(deletionDay(deleteAt)) }));
 	}
 </script>
 
@@ -49,6 +57,7 @@
 >
 	{#snippet details()}
 		<ul class="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+			<li>{m('DangerSection.consequenceGrace', { date: planned })}</li>
 			<li>{m('DangerSection.consequenceLeave')}</li>
 			<li>{m('DangerSection.consequenceOwner')}</li>
 			{#if aloneIn.length}

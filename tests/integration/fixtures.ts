@@ -1,5 +1,5 @@
 import type { RecordModel } from 'pocketbase';
-import { adminClient, type createUser } from './harness.js';
+import { adminClient, USER_PASSWORD, type createUser } from './harness.js';
 
 export type TestUser = Awaited<ReturnType<typeof createUser>>;
 
@@ -87,4 +87,32 @@ export function tinyPng(): Blob {
 		(c) => c.charCodeAt(0)
 	);
 	return new Blob([bytes], { type: 'image/png' });
+}
+
+/**
+ * Deletes an account the way a user ends up with one gone: the route schedules it, then the date
+ * is moved into the past and the purge job removes it.
+ */
+export async function deleteAccountNow(user: TestUser): Promise<void> {
+	await user.pb.send('/api/bananasplit/account', {
+		method: 'DELETE',
+		body: { password: USER_PASSWORD }
+	});
+	const admin = await adminClient();
+	await admin.collection('users').update(user.user.id, {
+		delete_at: new Date(Date.now() - 1000).toISOString().replace('T', ' ')
+	});
+	await admin.send('/api/crons/purgeDeletedAccounts', { method: 'POST', requestKey: null });
+	for (let attempt = 0; attempt < 100; attempt++) {
+		const gone = await admin
+			.collection('users')
+			.getOne(user.user.id)
+			.then(
+				() => false,
+				() => true
+			);
+		if (gone) return;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	throw new Error('the purge job did not remove the account');
 }

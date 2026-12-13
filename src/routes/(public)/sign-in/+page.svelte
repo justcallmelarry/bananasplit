@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import { restoreAccount } from '#lib/api/account.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import { signInSchema } from '#lib/auth-schemas.js';
 	import { fieldErrors } from '#lib/form-errors.js';
@@ -14,7 +15,15 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { rememberNext, safeNext, urlWith, verifyEmailUrl } from '#lib/navigation.js';
-	import { isBadRequest, isNetworkError, isRateLimited } from '#lib/pb-errors.js';
+	import { formatDateOnly } from '#lib/format.js';
+	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { deletionDay } from '#lib/groups/deletion.js';
+	import {
+		isBadRequest,
+		isNetworkError,
+		isRateLimited,
+		scheduledDeletionDate
+	} from '#lib/pb-errors.js';
 
 	const next = $derived(page.url.searchParams.get('next'));
 
@@ -22,6 +31,7 @@
 	let errors = $state<Record<string, string>>({});
 	let formError = $state('');
 	let submitting = $state(false);
+	let scheduledFor = $state<string | null>(null);
 	// Not reactive: the effect below must not re-run (and navigate twice) when a submit ends.
 	let signingIn = false;
 
@@ -46,6 +56,7 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		formError = '';
+		scheduledFor = null;
 		const parsed = signInSchema.safeParse(values);
 		if (!parsed.success) {
 			errors = fieldErrors(parsed.error);
@@ -59,12 +70,33 @@
 			proceed();
 		} catch (err) {
 			signingIn = false;
-			if (isNetworkError(err)) toast.error(m('SignInPage.network'));
+			const scheduled = scheduledDeletionDate(err);
+			if (scheduled) scheduledFor = scheduled;
+			else if (isNetworkError(err)) toast.error(m('SignInPage.network'));
 			else if (isRateLimited(err)) toast.error(m('SignInPage.rateLimited'));
 			else if (isBadRequest(err)) {
 				formError = m('SignInPage.invalidCredentials');
 				values.password = '';
 			} else toast.error(m('SignInPage.failed'));
+		} finally {
+			submitting = false;
+		}
+	}
+
+	async function restore() {
+		submitting = true;
+		signingIn = true;
+		try {
+			await restoreAccount({ email: values.email.trim(), password: values.password });
+			scheduledFor = null;
+			await auth.signIn(values.email.trim(), values.password);
+			toast.success(m('SignInPage.restored'));
+			proceed();
+		} catch (err) {
+			signingIn = false;
+			if (isNetworkError(err)) toast.error(m('SignInPage.network'));
+			else if (isRateLimited(err)) toast.error(m('SignInPage.rateLimited'));
+			else toast.error(m('SignInPage.restoreFailed'));
 		} finally {
 			submitting = false;
 		}
@@ -77,6 +109,25 @@
 	<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
 		{#if !connectivity.online}<InlineError message={m('SignInPage.offline')} />{/if}
 		{#if formError}<InlineError message={formError} />{/if}
+		{#if scheduledFor}
+			<div class="flex flex-col gap-3" data-testid="scheduled-account">
+				<InlineError
+					message={m('SignInPage.scheduled', {
+						date: formatDateOnly(deletionDay(scheduledFor), formatPrefs.formatLocale ?? 'en', {
+							dateStyle: 'medium'
+						})
+					})}
+				/>
+				<Button
+					type="button"
+					variant="outline"
+					disabled={submitting || !connectivity.online}
+					onclick={restore}
+				>
+					{m('SignInPage.restore')}
+				</Button>
+			</div>
+		{/if}
 		<FormField id="email" label={m('SignInPage.email')} error={message(errors.email)}>
 			{#snippet children({ id, invalid, describedBy })}
 				<Input

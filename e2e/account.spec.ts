@@ -193,7 +193,7 @@ test.describe('sessions', () => {
 });
 
 test.describe('deleting the account', () => {
-	test('asks for the password, names the groups that go with it, and leaves the others intact', async ({
+	test('asks for the password, schedules the deletion and leaves every group as it was', async ({
 		as,
 		page: anonymous
 	}) => {
@@ -223,17 +223,62 @@ test.describe('deleting the account', () => {
 		await dialog.getByLabel('Your password').fill(leaver.password);
 		await dialog.getByRole('button', { name: 'Delete account' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === '/landing');
+		await expect(page.getByText(/Your account will be removed on/)).toBeVisible();
 
 		expect(await accountOf(leaver.email, leaver.password)).toBeNull();
-		expect(await groupExists(alone.id)).toBe(false);
+		expect(await groupExists(alone.id)).toBe(true);
 		const kept = await groupOf(friend, shared.id);
-		expect(kept?.owner).toBe(friend.id);
-		expect(kept?.members).toEqual([friend.id]);
+		expect(kept?.owner).toBe(leaver.id);
+		expect(kept?.members).toContain(leaver.id);
 
 		await anonymous.goto('/sign-in');
 		await anonymous.getByLabel('Email').fill(leaver.email);
 		await anonymous.getByLabel('Password').fill(leaver.password);
 		await anonymous.getByRole('button', { name: 'Sign in' }).click();
-		await expect(anonymous.getByText('Invalid email or password.')).toBeVisible();
+		await expect(anonymous.getByTestId('scheduled-account')).toContainText(
+			'scheduled for deletion'
+		);
+		await expect(anonymous.getByText('Invalid email or password.')).toBeHidden();
+	});
+
+	test('is restored from the sign-in page with the password', async ({ as, page: anonymous }) => {
+		const user = await createUser();
+		const page = await as(user);
+		await page.goto('/account');
+		await page.getByRole('button', { name: 'Delete my account' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
+		await dialog.getByLabel('Your password').fill(user.password);
+		await dialog.getByRole('button', { name: 'Delete account' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === '/landing');
+
+		await anonymous.goto('/sign-in');
+		await anonymous.getByLabel('Email').fill(user.email);
+		await anonymous.getByLabel('Password').fill(user.password);
+		await anonymous.getByRole('button', { name: 'Sign in' }).click();
+		await anonymous.getByRole('button', { name: 'Restore my account' }).click();
+		await expect(anonymous).toHaveURL((u) => u.pathname === '/groups');
+		expect(await accountOf(user.email, user.password)).not.toBeNull();
+	});
+
+	test('is restored once from the mailed link', async ({ as, page: anonymous }) => {
+		const user = await createUser();
+		const page = await as(user);
+		await page.goto('/account');
+		await page.getByRole('button', { name: 'Delete my account' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
+		await dialog.getByLabel('Your password').fill(user.password);
+		await dialog.getByRole('button', { name: 'Delete account' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === '/landing');
+
+		const mail = await waitForMail(user.email, /scheduled for deletion/);
+		const link = appLink(mail, 'restore-account');
+		await anonymous.goto(link);
+		await anonymous.getByRole('button', { name: 'Restore my account' }).click();
+		await expect(anonymous.getByRole('heading', { name: 'Account restored' })).toBeVisible();
+		expect(await accountOf(user.email, user.password)).not.toBeNull();
+
+		await anonymous.goto(link);
+		await anonymous.getByRole('button', { name: 'Restore my account' }).click();
+		await expect(anonymous.getByRole('heading', { name: 'This link has expired' })).toBeVisible();
 	});
 });

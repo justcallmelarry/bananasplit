@@ -225,16 +225,17 @@
 	},
 	"DangerSection": {
 		"title": "Delete account",
-		"description": "Removes your account for good. Your expenses and balances stay in your groups, under your name as a guest.",
+		"description": "Removes your account after a grace period. Your expenses and balances stay in your groups, under your name as a guest.",
 		"action": "Delete my account",
 		"offline": "Deleting your account needs a connection.",
 		"dialogTitle": "Delete your account?",
-		"dialogDescription": "This cannot be undone. Enter your password to confirm.",
-		"consequenceLeave": "You leave every group. Your participant stays, as a guest, so expenses and balances do not change.",
-		"consequenceOwner": "In a group you own, the member who joined first takes over as owner.",
-		"alone": "These groups have no one else in them, so they are deleted with everything in them: {names}.",
+		"dialogDescription": "Enter your password to confirm.",
+		"consequenceLeave": "When it is removed you leave every group. Your participant stays, as a guest, so expenses and balances do not change.",
+		"consequenceOwner": "In a group you own, the member who joined first then takes over as owner.",
+		"alone": "These groups have no one else in them, so they are deleted with everything in them when your account is removed: {names}.",
 		"confirm": "Delete account",
-		"done": "Your account was deleted"
+		"done": "Your account will be removed on {date}. We emailed you a link to restore it.",
+		"consequenceGrace": "You are signed out everywhere and your account is removed on {date}. Until then you can restore it with the link we email you, or by signing in."
 	},
 	"EditPage": {
 		"saved": "Expense saved",
@@ -999,7 +1000,8 @@
 		"signIn": "Sign in · bananasplit",
 		"signingOut": "Signing out · bananasplit",
 		"notFound": "Not found · bananasplit",
-		"styleGuide": "Style guide · bananasplit"
+		"styleGuide": "Style guide · bananasplit",
+		"restoreAccount": "Restore your account · bananasplit"
 	},
 	"ParticipantNote": {
 		"you": "You",
@@ -1292,7 +1294,11 @@
 			"emailRequired": "Enter your email address.",
 			"emailInvalid": "Enter a valid email address, like name@example.com.",
 			"passwordRequired": "Enter your password."
-		}
+		},
+		"scheduled": "This account is scheduled for deletion on {date}, so signing in is off. Restore it to keep it.",
+		"restore": "Restore my account",
+		"restored": "Your account is restored",
+		"restoreFailed": "Couldn't restore the account. Try again."
 	},
 	"SplitEditor": {
 		"modes": {
@@ -1558,5 +1564,22 @@
 				"water": "Water"
 			}
 		}
+	},
+	"RestoreAccountPage": {
+		"title": "Restore your account",
+		"description": "Your account is scheduled for deletion. Restoring it cancels that, and you can sign in again.",
+		"submit": "Restore my account",
+		"doneTitle": "Account restored",
+		"done": "Your account is back. Sign in to continue.",
+		"signIn": "Sign in",
+		"invalidTitle": "This link has expired",
+		"invalid": "The link is invalid or already used. If your account is still scheduled for deletion, sign in with your password to restore it.",
+		"expiredTitle": "This account is gone",
+		"expired": "The deletion date has passed, so the account can no longer be restored.",
+		"register": "Create an account",
+		"offline": "You're offline. Restoring needs a connection.",
+		"network": "Couldn't reach the server. Check your connection and try again.",
+		"rateLimited": "Too many attempts. Wait a minute and try again.",
+		"failed": "Couldn't restore the account. Try again."
 	}
 }

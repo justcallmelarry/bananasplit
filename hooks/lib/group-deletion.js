@@ -147,6 +147,8 @@ function purgeDeletedGroups(app, now = Date.now()) {
 }
 
 module.exports = {
+	DAY_MS,
+	dateValue,
 	deletionEnabled,
 	graceDays,
 	isScheduled,

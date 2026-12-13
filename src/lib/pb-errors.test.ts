@@ -5,7 +5,8 @@ import {
 	isBadRequest,
 	isNetworkError,
 	isRateLimited,
-	pbFieldCodes
+	pbFieldCodes,
+	scheduledDeletionDate
 } from './pb-errors.js';
 
 const pbError = (status: number, data: unknown = {}) =>
@@ -30,5 +31,17 @@ describe('pb-errors', () => {
 		expect(isBadRequest(new Error('x'))).toBe(false);
 		expect(errorStatus(pbError(410))).toBe(410);
 		expect(errorStatus(new Error('x'))).toBeNull();
+	});
+
+	it('reads the deletion date of an account that cannot sign in', () => {
+		const scheduled = pbError(403, {
+			account: { code: 'scheduledForDeletion', message: '2027-01-12 11:45:03.350Z.' }
+		});
+		expect(scheduledDeletionDate(scheduled)).toBe('2027-01-12 11:45:03.350Z');
+		expect(scheduledDeletionDate(pbError(403, { account: { code: 'other', message: 'x' } }))).toBe(
+			null
+		);
+		expect(scheduledDeletionDate(pbError(400))).toBeNull();
+		expect(scheduledDeletionDate(new Error('x'))).toBeNull();
 	});
 });

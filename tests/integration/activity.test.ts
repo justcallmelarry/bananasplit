@@ -2,8 +2,8 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { PocketBaseRemote } from '../../src/lib/repo/pb-remote.js';
-import { addGuest, createGroup, type TestUser } from './fixtures.js';
-import { adminClient, createUser, sql, USER_PASSWORD } from './harness.js';
+import { addGuest, createGroup, deleteAccountNow, type TestUser } from './fixtures.js';
+import { adminClient, createUser, sql } from './harness.js';
 
 const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
 const post = (user: TestUser, path: string, body?: Record<string, unknown>) =>
@@ -266,10 +266,7 @@ describe('every mutating route logs exactly one activity', () => {
 
 	it('deleting an account logs the leave and the handover of a group it owned', async () => {
 		const s = await setup();
-		await s.owner.pb.send('/api/bananasplit/account', {
-			method: 'DELETE',
-			body: { password: USER_PASSWORD }
-		});
+		await deleteAccountNow(s.owner);
 		const rows = await logOf(s.group.id);
 		expect(rows.map((row) => row.activity_type).sort()).toEqual([
 			'MEMBER_LEFT',

@@ -34,3 +34,14 @@ export function isBadRequest(err: unknown): boolean {
 export function errorStatus(err: unknown): number | null {
 	return err instanceof ClientResponseError ? err.status : null;
 }
+
+/**
+ * The deletion date a sign-in was refused with (`YYYY-MM-DD HH:MM:SS.mmmZ` plus the full stop
+ * PocketBase adds to messages) when the account is scheduled for deletion, otherwise null.
+ */
+export function scheduledDeletionDate(err: unknown): string | null {
+	if (!(err instanceof ClientResponseError) || err.status !== 403) return null;
+	const account = err.response?.data?.account as { code?: string; message?: string } | undefined;
+	if (account?.code !== 'scheduledForDeletion') return null;
+	return account.message?.replace(/\.$/, '') ?? null;
+}

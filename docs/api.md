@@ -745,7 +745,7 @@ participant; joining through an invite logs `MEMBER_JOINED`. `link` and `unlink`
 ## Account (bananasplit#17)
 
 `hooks/account.pb.js` with the logic in `hooks/lib/account.js`. Any signed-in user, verified or
-not (an unverified account must be able to remove itself). Both routes take the account password
+not (an unverified account must be able to remove itself). Both account routes take the account password
 in the body and answer a wrong, empty or missing one with **400** `{ password: wrongPassword }`
 before changing anything. They share a per-IP rate limit (10 a minute), since a password is
 guessable here. Everything else about an account goes through the `users` collection:
@@ -757,19 +757,36 @@ guessable here. Everything else about an account goes through the `users` collec
   `confirm-email-change` with the token and the password applies it and ends every session. A
   direct `email` update is refused;
 - deleting the account through the collection API is refused (the rule is null), so it cannot
-  skip the rules below.
+  skip the rules below, and `delete_at` cannot be written through it either.
 
-| Method   | Path                                           | Answers                |
-| -------- | ---------------------------------------------- | ---------------------- |
-| `POST`   | `/api/bananasplit/account/sign-out-everywhere` | 200 `{ "token": "…" }` |
-| `DELETE` | `/api/bananasplit/account`                     | 204                    |
+| Method   | Path                                           | Answers                   |
+| -------- | ---------------------------------------------- | ------------------------- |
+| `POST`   | `/api/bananasplit/account/sign-out-everywhere` | 200 `{ "token": "…" }`    |
+| `DELETE` | `/api/bananasplit/account`                     | 200 `{ "deleteAt": "…" }` |
+| `POST`   | `/api/bananasplit/account/restore`             | 204                       |
 
 **Sign out everywhere** gives the account a new `tokenKey`, which makes every token issued before
 fail verification (they are stateless JWTs): other devices get a 401 on their next refresh and
 show "Sign in again". The caller gets a fresh token in the response and stays signed in, so
 nothing on the device is lost; the client stores it with `authStore.save`.
 
-**Delete account** runs in one transaction. In every group of the user:
+**Delete account** only schedules the deletion, `GROUP_DELETION_GRACE_DAYS` (default 30, see
+[configuration](configuration.md)) away. It answers `{ deleteAt }` (`YYYY-MM-DD HH:MM:SS.mmmZ`),
+ends every session of the account and mails a restore link (`{APP_URL}/restore-account/{token}`).
+Until the date the account's groups are untouched and the email address stays taken, but the
+account cannot sign in: password sign-in and token refresh answer **403**
+`{ account: { code: "scheduledForDeletion", message: "<deleteAt>." } }` (PocketBase adds the
+full stop).
+
+**Restore account** is open to everyone, since the account cannot sign in. Send `{ token }` from
+the mail (single use: it stops working once the account is restored, its password changes, or the
+date passes), or `{ email, password }`. A bad token is **400** `{ token: invalidToken }`, a
+wrong password or unknown email **400** `{ password: wrongPassword }`, a date in the past **409**
+`{ account: expired }`; restoring an account that is not scheduled changes nothing. It does not
+sign anyone in: sign in afterwards. It shares the per-IP limit of the other account routes.
+
+The daily job `purgeDeletedAccounts` removes the accounts whose date has passed, each in one
+transaction. In every group of the user:
 
 - they are the only member: the group is deleted with everything in it (participants, expenses,
   documents), since nobody could restore it;

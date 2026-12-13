@@ -921,6 +921,18 @@ const ROUTES: RouteCase[] = [
 		})
 	),
 	{
+		route: 'POST /api/bananasplit/account/restore',
+		// Open to everyone, since a scheduled account cannot sign in; an unknown account is refused
+		// like a wrong password. The real effects are in account.test.ts.
+		call: (who) =>
+			send(who, '/api/bananasplit/account/restore', 'POST', {
+				email: 'nobody@example.com',
+				password: 'not-the-password'
+			}),
+		expect: Object.fromEntries(ACTORS.map((actor) => [actor, 400])) as Record<Actor, Expectation>,
+		superuser: 400
+	},
+	{
 		route: 'GET /api/bananasplit/me',
 		call: (who) => send(who, '/api/bananasplit/me'),
 		expect: ANY_VERIFIED,

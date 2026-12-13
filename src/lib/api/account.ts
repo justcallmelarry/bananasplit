@@ -62,6 +62,23 @@ export async function signOutEverywhere(password: string) {
 	pb.authStore.save(token, pb.authStore.record);
 }
 
-/** Deletes the account for good (docs/api.md: what happens to its groups). */
+/**
+ * Schedules the account for deletion (docs/api.md): every session ends, a restore link is mailed
+ * and the account can be restored until the returned date, `YYYY-MM-DD HH:MM:SS.mmmZ`.
+ */
 export const deleteAccount = (password: string) =>
-	pb.send('/api/bananasplit/account', { method: 'DELETE', body: { password }, requestKey: null });
+	pb.send<{ deleteAt: string }>('/api/bananasplit/account', {
+		method: 'DELETE',
+		body: { password },
+		requestKey: null
+	});
+
+/** Takes a scheduled account back, with the mailed token or the account's email and password. */
+export const restoreAccount = (
+	credentials: { token: string } | { email: string; password: string }
+) =>
+	pb.send('/api/bananasplit/account/restore', {
+		method: 'POST',
+		body: credentials,
+		requestKey: null
+	});

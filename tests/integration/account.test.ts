@@ -1,7 +1,13 @@
 /// <reference types="node" />
 import PocketBase, { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
-import { addGuest, createExpense, createGroup, type TestUser } from './fixtures.js';
+import {
+	addGuest,
+	createExpense,
+	createGroup,
+	deleteAccountNow,
+	type TestUser
+} from './fixtures.js';
 import {
 	adminClient,
 	client,
@@ -102,7 +108,7 @@ describe('DELETE /api/bananasplit/account', () => {
 			{ participant: gus, amount: 500 }
 		]);
 
-		await deleteAccount(user.pb, USER_PASSWORD);
+		await deleteAccountNow(user);
 
 		expect(await exists('users', user.user.id)).toBe(false);
 		expect(await exists('groups', group.id)).toBe(false);
@@ -126,7 +132,7 @@ describe('DELETE /api/bananasplit/account', () => {
 		]);
 		const before = await balances(group.id);
 
-		await deleteAccount(owner.pb, USER_PASSWORD);
+		await deleteAccountNow(owner);
 
 		const admin = await adminClient();
 		const after = await admin.collection('groups').getOne(group.id);
@@ -149,7 +155,7 @@ describe('DELETE /api/bananasplit/account', () => {
 		]);
 		const before = await balances(group.id);
 
-		await deleteAccount(member.pb, USER_PASSWORD);
+		await deleteAccountNow(member);
 
 		const admin = await adminClient();
 		const after = await admin.collection('groups').getOne(group.id);
@@ -169,7 +175,7 @@ describe('DELETE /api/bananasplit/account', () => {
 		const owned = await createGroup(leaver, [other]);
 		const joined = await createGroup(other, [leaver]);
 
-		await deleteAccount(leaver.pb, USER_PASSWORD);
+		await deleteAccountNow(leaver);
 
 		expect(await exists('groups', alone.group.id)).toBe(false);
 		const admin = await adminClient();
@@ -201,7 +207,7 @@ describe('DELETE /api/bananasplit/account', () => {
 		await admin.collection('expenses').update(created.id, { created_by: user.user.id });
 		const token = user.pb.authStore.token;
 
-		await deleteAccount(user.pb, USER_PASSWORD);
+		await deleteAccountNow(user);
 
 		expect(await refreshStatus(sessionWithToken(token, user.user))).toBe(401);
 		expect(
@@ -217,7 +223,7 @@ describe('DELETE /api/bananasplit/account', () => {
 
 	it('lets an unverified account delete itself', async () => {
 		const user = await createUser(undefined, { verified: false });
-		await deleteAccount(user.pb, USER_PASSWORD);
+		await deleteAccountNow(user);
 		expect(await exists('users', user.user.id)).toBe(false);
 	});
 
@@ -226,6 +232,171 @@ describe('DELETE /api/bananasplit/account', () => {
 		const failure = await fails(user.pb.collection('users').delete(user.user.id));
 		expect([403, 404]).toContain(failure.status);
 		expect(await exists('users', user.user.id)).toBe(true);
+	});
+});
+
+describe('the grace period of a deleted account (bananasplit#103)', () => {
+	const DAY = 24 * 60 * 60 * 1000;
+	const dateValue = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+
+	const schedule = (user: TestUser) =>
+		user.pb.send<{ deleteAt: string }>('/api/bananasplit/account', {
+			method: 'DELETE',
+			body: { password: USER_PASSWORD }
+		});
+	const restore = (body: Record<string, unknown>) =>
+		client().send('/api/bananasplit/account/restore', { method: 'POST', body });
+	const signIn = (user: TestUser) =>
+		client().collection('users').authWithPassword(user.email, USER_PASSWORD);
+
+	it('only schedules the deletion: the account and its groups stay, sessions end', async () => {
+		const user = await createUser();
+		const other = await createUser();
+		const { group } = await createGroup(user, [other]);
+		const token = user.pb.authStore.token;
+		const before = Date.now();
+
+		const { deleteAt } = await schedule(user);
+
+		expect(Math.abs(Date.parse(deleteAt.replace(' ', 'T')) - (before + 30 * DAY))).toBeLessThan(
+			60_000
+		);
+		expect(await exists('users', user.user.id)).toBe(true);
+		const admin = await adminClient();
+		const after = await admin.collection('groups').getOne(group.id);
+		expect(after.owner).toBe(user.user.id);
+		expect(after.members).toContain(user.user.id);
+		expect(await refreshStatus(sessionWithToken(token, user.user))).toBe(401);
+	});
+
+	it('refuses to sign in and names the date', async () => {
+		const user = await createUser();
+		const { deleteAt } = await schedule(user);
+
+		const failure = await fails(signIn(user));
+
+		expect(failure.status).toBe(403);
+		expect(failure.data.account).toMatchObject({
+			code: 'scheduledForDeletion',
+			message: expect.stringContaining(deleteAt)
+		});
+	});
+
+	it('mails a restore link that restores once and signs nobody in', async () => {
+		const user = await createUser();
+		await schedule(user);
+		const mail = await waitForMail(
+			(m) => m.to.includes(user.email) && /scheduled for deletion/.test(m.subject)
+		);
+		const token = tokenFromMail(mail, 'restore-account');
+
+		await restore({ token });
+
+		expect(await signIn(user).then((auth) => auth.record.id)).toBe(user.user.id);
+		const again = await fails(restore({ token }));
+		expect(again.status).toBe(400);
+		expect(again.data.token.code).toBe('invalidToken');
+	});
+
+	it('restores with the email and password, and refuses a wrong one', async () => {
+		const user = await createUser();
+		await schedule(user);
+
+		const wrong = await fails(restore({ email: user.email, password: 'not-the-password' }));
+		expect(wrong.status).toBe(400);
+		expect(wrong.data.password.code).toBe('wrongPassword');
+		expect((await fails(restore({ email: uniqueEmail(), password: USER_PASSWORD }))).status).toBe(
+			400
+		);
+		expect((await fails(signIn(user))).status).toBe(403);
+
+		await restore({ email: user.email, password: USER_PASSWORD });
+
+		await signIn(user);
+		const admin = await adminClient();
+		expect((await admin.collection('users').getOne(user.user.id)).delete_at).toBe('');
+	});
+
+	it('refuses a garbage or foreign token', async () => {
+		const user = await createUser();
+		const other = await createUser();
+		await schedule(user);
+		await schedule(other);
+		const mine = tokenFromMail(
+			await waitForMail(
+				(m) => m.to.includes(user.email) && /scheduled for deletion/.test(m.subject)
+			),
+			'restore-account'
+		);
+		const [header, , signature] = mine.split('.');
+		const forged = [header, mine.split('.')[1].replace(/.$/, 'A'), signature].join('.');
+
+		for (const token of ['garbage', forged]) {
+			expect((await fails(restore({ token }))).data.token.code).toBe('invalidToken');
+		}
+		expect((await fails(signIn(user))).status).toBe(403);
+	});
+
+	it('cannot be restored once the date has passed, even before the purge has run', async () => {
+		const user = await createUser();
+		await schedule(user);
+		const admin = await adminClient();
+		await admin
+			.collection('users')
+			.update(user.user.id, { delete_at: dateValue(Date.now() - 1000) });
+
+		const failure = await fails(restore({ email: user.email, password: USER_PASSWORD }));
+
+		expect(failure.status).toBe(409);
+		expect(failure.data.account.code).toBe('expired');
+	});
+
+	it('restoring an account that is not scheduled changes nothing', async () => {
+		const user = await createUser();
+		await restore({ email: user.email, password: USER_PASSWORD });
+		expect(await refreshStatus(user.pb)).toBe(200);
+	});
+
+	it('is purged only when due, and the purge leaves a restored account alone', async () => {
+		const due = await createUser();
+		const later = await createUser();
+		const restored = await createUser();
+		await Promise.all([schedule(due), schedule(later), schedule(restored)]);
+		await restore({ email: restored.email, password: USER_PASSWORD });
+		const admin = await adminClient();
+		await admin
+			.collection('users')
+			.update(due.user.id, { delete_at: dateValue(Date.now() - 1000) });
+		await admin.collection('users').update(restored.user.id, {
+			delete_at: dateValue(Date.now() - 1000)
+		});
+		await admin.collection('users').update(restored.user.id, { delete_at: '' });
+
+		await admin.send('/api/crons/purgeDeletedAccounts', { method: 'POST', requestKey: null });
+		for (let i = 0; i < 100 && (await exists('users', due.user.id)); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+
+		expect(await exists('users', due.user.id)).toBe(false);
+		expect(await exists('users', later.user.id)).toBe(true);
+		expect(await exists('users', restored.user.id)).toBe(true);
+	});
+
+	it('is a registered cron job', async () => {
+		const admin = await adminClient();
+		const crons = (await admin.send('/api/crons', { method: 'GET' })) as { id: string }[];
+		expect(crons.map((cron) => cron.id)).toContain('purgeDeletedAccounts');
+	});
+
+	it('cannot be set through the collection API', async () => {
+		const user = await createUser();
+		await user.pb
+			.collection('users')
+			.update(user.user.id, { delete_at: dateValue(Date.now() - 1000) })
+			.catch(() => {});
+		const admin = await adminClient();
+		expect((await admin.collection('users').getOne(user.user.id)).delete_at).toBe('');
+		expect(await refreshStatus(user.pb)).toBe(200);
 	});
 });
 

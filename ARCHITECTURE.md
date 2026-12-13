@@ -211,8 +211,11 @@ Update this table when a ticket installs a package or bumps a version.
   `/confirm-email-change/{TOKEN}` asks for the password (PocketBase requires it), works signed in
   or out, and shows "Sign in with your new address" where no session of that account is stored.
   "Sign out everywhere" and "Delete account" ask for the password in `PasswordConfirmDialog`;
-  deleting names the groups that go with the account (those with one member) and ends on
-  `/landing` with the local data wiped.
+  deleting names the groups that go with the account (those with one member) and the removal date
+  (the grace period, #103), and ends on `/landing` with the local data wiped. A scheduled account
+  cannot sign in: the sign-in page shows its date with a "Restore my account" button (restores with
+  the typed email and password, then signs in), and the mailed `/restore-account/{TOKEN}` asks for
+  one click (a button, so a mail scanner opening the link restores nothing).
 - Password reset (bananasplit#16): `/forgot-password` (linked from sign-in, which passes the typed
   address) asks for the link and always shows the same "if there is an account" message, so
   it does not reveal which addresses are registered (PocketBase answers 204 either way); resend
@@ -1425,9 +1428,22 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
   - `POST /api/bananasplit/account/sign-out-everywhere` `{ password }`: `refreshTokenKey()` on the
     user, which invalidates every token (they are stateless JWTs); answers `{ token }`, a fresh one
     for the calling device, so it stays signed in and keeps its mirror.
-  - `DELETE /api/bananasplit/account` `{ password }`: one transaction; a group with nobody else is
+  - `DELETE /api/bananasplit/account` `{ password }` (#103): schedules the deletion. Sets
+    `users.delete_at` (hidden date, migration `1797800000_account_deletion.js`; the users update
+    rule refuses a body with it) `GROUP_DELETION_GRACE_DAYS` away, refreshes the `tokenKey` (every
+    session ends) and mails a restore link, a JWT signed with the new `tokenKey` and the
+    `restoreAccount` type, so it needs no stored key and dies once used (restoring refreshes the
+    key again), when the password changes, and at the deadline. Answers 200 `{ deleteAt }`. The
+    account's groups are untouched meanwhile.
+  - `POST /api/bananasplit/account/restore` (public, same per-IP limit): `{ token }` or `{ email,
+password }`; 400 `token: invalidToken` / `password: wrongPassword` (an unknown email looks
+    like a wrong password), 409 `account: expired` past the date, 204.
+  - `onRecordAuthRequest` on `users` refuses a scheduled account a session (password sign-in
+    and refresh alike): 403 `account: scheduledForDeletion`, the message being the date.
+  - Cron `purgeDeletedAccounts` (daily 03:27) runs the immediate removal for accounts past their
+    date, each in its own transaction that re-checks the date: a group with nobody else is
     deleted, an owned group goes to the earliest-joined other member, the user leaves every group
-    (their participant stays as a guest), then the user is deleted. 204.
+    (their participant stays as a guest), then the user is deleted.
 - Member routes (bananasplit#27, `hooks/members.pb.js`, logic in `hooks/lib/members.js`),
   verified members only (a stranger gets 404), all answering 204:
   - `POST /groups/{groupId}/leave`: removes the caller from `members`. **Their participant stays
