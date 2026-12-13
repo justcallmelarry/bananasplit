@@ -64,6 +64,9 @@ current when your task changes any of them.
 - `cd push && go test ./...`: the push helper's own tests (`push/`, a small Go service,
   bananasplit#116; decrypts what it sends against a local HTTPS stub). `go vet ./...` and `gofmt -l .`
   must be clean. `docker compose --profile push run --rm push keys` prints a VAPID key pair.
+- `scripts/release.sh patch|minor|major|X.Y.Z` (`npm run release`): bumps the version, commits,
+  pushes, tags `vX.Y.Z` and pushes the tag, which publishes both Docker images. Only when asked to
+  release; `--dry-run` shows the plan.
 - `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the
   pinned PocketBase (downloaded on demand). Each test file gets its own PocketBase and empty DB,
   started by `tests/integration/setup.ts`. Use the helpers in `tests/integration/harness.ts`:

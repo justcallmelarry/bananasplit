@@ -1914,8 +1914,12 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   the push helper (`push/`) and pushes `ghcr.io/justcallmelarry/bananasplit-push`. **Both images
   share the tag of the release** (`X.Y.Z`, `X.Y`, `latest`; `latest` skips pre-releases such as
   `v0.1.0-rc1`), even when the helper's code did not change, so one version always means a matching
-  pair. To release: make sure `main` is green, `git tag vX.Y.Z && git push origin vX.Y.Z`; the first
-  time, set each new GHCR package to public in its settings (new packages start private). The Dockerfile's build and
+  pair. To release: make sure `main` is green, then `scripts/release.sh patch|minor|major|X.Y.Z[-rc.1]`
+  (`npm run release -- …`; `--dry-run` shows the plan, `--yes` skips the question). It refuses unless
+  you are on a clean `main` that matches `origin/main`, sets the version in `package.json` and
+  `package-lock.json` (the only places it is written), commits `Release vX.Y.Z`, pushes, then tags
+  and pushes the tag, which starts the publishing. The first time, set each new GHCR package to
+  public in its settings (new packages start private). The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
 - `e2e.yml` (pushes to main and PRs that touch `src/`, `hooks/`, `migrations/`, `e2e/`, `static/`,
   the Dockerfile, `compose.e2e.yaml`, the Playwright, Svelte or Vite config, `package*.json` or

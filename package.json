@@ -34,7 +34,8 @@
 		"i18n:check": "node scripts/i18n-check.mjs",
 		"lint:openapi": "node scripts/lint-openapi.mjs",
 		"seed": "node --env-file-if-exists=.env scripts/seed.ts",
-		"seed:reset": "node --env-file-if-exists=.env scripts/seed.ts --reset"
+		"seed:reset": "node --env-file-if-exists=.env scripts/seed.ts --reset",
+		"release": "scripts/release.sh"
 	},
 	"devDependencies": {
 		"@apidevtools/swagger-parser": "^13.1.0",
