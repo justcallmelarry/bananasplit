@@ -54,6 +54,7 @@ async function fileGone(doc: RecordModel, token: string) {
 	await expect.poll(() => fileStatus(doc, token), { timeout: 5000 }).toBe(404);
 }
 
+/** Starts a cron job. PocketBase runs it in the background, so callers poll for its effect. */
 async function runCron(id: string) {
 	const admin = await adminClient();
 	await admin.send(`/api/crons/${id}`, { method: 'POST', requestKey: null });
@@ -139,10 +140,16 @@ describe('cleaning up abandoned uploads', () => {
 		expect(crons.map((cron) => cron.id)).toContain('pruneOrphanDocuments');
 		await runCron('pruneOrphanDocuments');
 
-		const left = await admin.collection('expense_documents').getFullList({
-			filter: admin.filter('group = {:g}', { g: s.group.id })
-		});
-		expect(left.map((doc) => doc.id).sort()).toEqual([freshLoose.id, staleAttached.id].sort());
+		const left = async () =>
+			(
+				await admin.collection('expense_documents').getFullList({
+					filter: admin.filter('group = {:g}', { g: s.group.id }),
+					requestKey: null
+				})
+			)
+				.map((doc) => doc.id)
+				.sort();
+		await expect.poll(left, { timeout: 5000 }).toEqual([freshLoose.id, staleAttached.id].sort());
 		await fileGone(staleLoose, token);
 		expect(await fileStatus(freshLoose, token)).toBe(200);
 		expect(await fileStatus(staleAttached, token)).toBe(200);
