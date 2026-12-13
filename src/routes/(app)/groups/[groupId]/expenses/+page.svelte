@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
 	import CreateFromReceiptButton from '#lib/components/expenses/create-from-receipt-button.svelte';
-	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
@@ -29,19 +28,6 @@
 					m('ExpensesPage.unknown'))
 			: m('ExpensesPage.unknown')
 	);
-	const exportData = $derived(
-		group
-			? {
-					group,
-					participants: store.participants,
-					categories: repo.groups.categories,
-					expenses: store.expenses,
-					series: store.series,
-					activities: store.activities
-				}
-			: null
-	);
-
 	$effect(() => {
 		if (!store.ready) return;
 		void repo.documentFiles?.sync(store.groupId, store.documents, connectivity.online);
@@ -55,10 +41,6 @@
 		<div class="flex flex-wrap items-center justify-end gap-2">
 			<div class="flex flex-wrap items-center gap-2">
 				{#if !context.readOnly}<CreateFromReceiptButton groupId={store.groupId} />{/if}
-				{#if exportData}<ExportMenu
-						data={exportData}
-						loadActivities={() => store.loadAllActivities()}
-					/>{/if}
 			</div>
 		</div>
 		{#if seriesId}

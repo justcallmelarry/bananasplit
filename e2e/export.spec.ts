@@ -44,6 +44,10 @@ async function setup() {
 }
 
 async function exportAs(page: Page, kind: 'Spreadsheet (CSV)' | 'Data (JSON)'): Promise<Download> {
+	if (!page.url().endsWith('/settings')) {
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page).toHaveURL(/\/settings$/);
+	}
 	await page.getByTestId('export-menu').click();
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
@@ -89,6 +93,18 @@ function records(text: string) {
 }
 
 test.describe('export', () => {
+	test('lives in the group settings, not above the expense list', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(page.getByRole('link', { name: /Fondue/ })).toBeVisible();
+		await expect(page.getByTestId('export-menu')).toHaveCount(0);
+
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByRole('heading', { name: 'Export' })).toBeVisible();
+		await expect(page.getByTestId('export-menu')).toBeVisible();
+	});
+
 	test('the CSV matches the expense list, with a share column per participant', async ({ as }) => {
 		const { owner, group } = await setup();
 		const page = await as(owner);

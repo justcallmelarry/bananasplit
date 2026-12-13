@@ -1312,6 +1312,10 @@
 	},
 	"SettingsPage": {
 		"formTitle": "Group",
+		"export": {
+			"title": "Export",
+			"description": "Save the group's expenses as a spreadsheet or a data file. It works offline too."
+		},
 		"saved": "Group saved",
 		"network": "Couldn't reach the server. Saving a group needs a connection.",
 		"rateLimited": "Too many requests. Wait a moment and try again.",

@@ -41,7 +41,7 @@ Retake them with `npm run screenshots` (needs Docker; see [CLAUDE.md](CLAUDE.md)
   blocked.
 - **Import from Spliit**: a group's JSON export becomes a group here, with Spliit's own owed
   amounts so the balances match to the cent: [docs/import.md](docs/import.md).
-- **Export** to CSV or JSON from the expenses page, offline too: [docs/export.md](docs/export.md).
+- **Export** to CSV or JSON from the group settings, offline too: [docs/export.md](docs/export.md).
 - **Offline first**: read everything and add, edit and delete expenses without a connection;
   changes sync when you are back, with conflict resolution. See [docs/offline.md](docs/offline.md).
 - **38 languages** ported from Spliit, right-to-left layouts, and a regional format (dates,

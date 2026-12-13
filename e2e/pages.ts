@@ -63,3 +63,9 @@ export async function chooseLanguage(page: Page, language: string) {
 		await expect(page.getByRole('dialog')).toBeHidden();
 	}
 }
+
+/** Opens the group's settings from the group's tabs, as a person does (works offline too). */
+export async function goToSettings(page: Page, group: Pick<TestGroup, 'id'>) {
+	await page.getByRole('link', { name: 'Settings' }).click();
+	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/settings`);
+}

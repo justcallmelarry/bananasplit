@@ -1302,7 +1302,7 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 
 ### Export (bananasplit#37)
 
-- The Export menu on the expenses page (`components/expenses/export-menu.svelte`) builds CSV and
+- The Export menu in the group's settings (bananasplit#137, `components/expenses/export-menu.svelte`; it used to sit above the expense list) builds CSV and
   JSON in the browser from the store (`store.expenses`, `participants`, `series`,
   `activities`, `repo.groups.categories`), so it works offline and includes queued changes, and
   no route or server load is added. The decision against a server route: the store already holds

@@ -13,6 +13,7 @@
 	} from '#lib/components/groups/group-form.svelte';
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
 	import CategoriesSection from '#lib/components/groups/categories-section.svelte';
+	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ArchiveGroupSection from '#lib/components/groups/archive-group-section.svelte';
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
@@ -120,6 +121,23 @@
 				onSaved={() => store.refresh()}
 			/>
 		{/if}
+
+		<SectionCard
+			title={m('SettingsPage.export.title')}
+			description={m('SettingsPage.export.description')}
+		>
+			<ExportMenu
+				data={{
+					group,
+					participants: store.participants,
+					categories: repo.groups.categories,
+					expenses: store.expenses,
+					series: store.series,
+					activities: store.activities
+				}}
+				loadActivities={() => store.loadAllActivities()}
+			/>
+		</SectionCard>
 
 		<MembersSection
 			group={{ id: group.id, members: group.members, owner: group.owner }}

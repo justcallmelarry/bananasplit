@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createExpense, createGroup, createUser } from '../api.js';
 import { expect, test } from './fixtures.js';
+import { goToSettings } from '../pages.js';
 import { addExpense, openGroup, pendingMarks } from './actions.js';
 
 test.describe('export without a connection', () => {
@@ -21,6 +22,7 @@ test.describe('export without a connection', () => {
 		await addExpense(phone.page, group, { title: 'Coffee', amount: '3.40' });
 		await expect(pendingMarks(phone.page)).toHaveCount(1);
 
+		await goToSettings(phone.page, group);
 		await phone.page.getByTestId('export-menu').click();
 		const [download] = await Promise.all([
 			phone.page.waitForEvent('download'),
@@ -58,6 +60,7 @@ test.describe('export without a connection', () => {
 		await openGroup(phone.page, group);
 		await phone.goOffline();
 
+		await goToSettings(phone.page, group);
 		await phone.page.getByTestId('export-menu').click();
 		const [download] = await Promise.all([
 			phone.page.waitForEvent('download'),
