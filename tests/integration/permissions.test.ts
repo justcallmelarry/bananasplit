@@ -44,6 +44,7 @@ import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from '
  *   tombstones           nobody (superuser only)    nobody                 nobody          nobody
  *   rate_cache           nobody (superuser only)    nobody                 nobody          nobody
  *   invite_mails         nobody (superuser only)    nobody                 nobody          nobody
+ *   push_subscriptions   nobody (superuser only)    nobody (routes only)   nobody          nobody
  *   expense_documents    owner, member              owner, member          nobody          owner, member
  *                                                   (unattached only)                      (unattached only)
  *   user_group_prefs     their own row, while       own row, own groups    own row         own row
@@ -87,7 +88,12 @@ let B: World;
 let categoryIds: string[];
 
 beforeAll(async () => {
-	await restartPocketBase({ ENABLE_GROUP_DELETION: '1' });
+	await restartPocketBase({
+		ENABLE_GROUP_DELETION: '1',
+		PUSH_SERVICE_URL: 'http://127.0.0.1:1',
+		PUSH_SERVICE_SECRET: 'matrix-secret',
+		VAPID_PUBLIC_KEY: 'matrix-public-key'
+	});
 	cast = await createCast();
 	[A, B] = await Promise.all([buildAlpha(cast), buildBeta(cast)]);
 	const admin = await adminClient();
@@ -147,6 +153,11 @@ const READS: ReadSpec[] = [
 	{
 		name: 'invite_mails',
 		universe: () => [A.inviteMail.id, B.inviteMail.id],
+		visible: () => []
+	},
+	{
+		name: 'push_subscriptions',
+		universe: () => [A.pushSubscription.id, B.pushSubscription.id],
 		visible: () => []
 	},
 	{
@@ -518,6 +529,33 @@ const WRITES: WriteCase[] = [
 		allow: NOBODY,
 		target: (_, w) => ({ collection: 'invite_mails', id: w.inviteMail.id }),
 		run: (who, w) => col(who, 'invite_mails').delete(w.inviteMail.id)
+	},
+
+	{
+		collection: 'push_subscriptions',
+		op: 'create',
+		allow: NOBODY,
+		run: (who, w) =>
+			col(who, 'push_subscriptions').create({
+				user: w.group.owner,
+				endpoint: 'https://push.example.test/matrix-create',
+				p256dh: 'k',
+				auth: 'a'
+			})
+	},
+	{
+		collection: 'push_subscriptions',
+		op: 'update',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'push_subscriptions', id: w.pushSubscription.id }),
+		run: (who, w) => col(who, 'push_subscriptions').update(w.pushSubscription.id, { label: 'y' })
+	},
+	{
+		collection: 'push_subscriptions',
+		op: 'delete',
+		allow: NOBODY,
+		target: (_, w) => ({ collection: 'push_subscriptions', id: w.pushSubscription.id }),
+		run: (who, w) => col(who, 'push_subscriptions').delete(w.pushSubscription.id)
 	},
 
 	{
@@ -967,6 +1005,31 @@ const ROUTES: RouteCase[] = [
 	{
 		route: 'GET /api/bananasplit/me',
 		call: (who) => send(who, '/api/bananasplit/me'),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		route: 'GET /api/bananasplit/push/subscriptions',
+		call: (who) => send(who, '/api/bananasplit/push/subscriptions'),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		route: 'POST /api/bananasplit/push/subscribe',
+		call: (who) =>
+			send(who, '/api/bananasplit/push/subscribe', 'POST', {
+				endpoint: `https://push.example.test/matrix-${who.user?.id ?? 'anonymous'}`,
+				keys: { p256dh: 'matrix-key', auth: 'matrix-auth' }
+			}),
+		expect: ANY_VERIFIED,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
+		route: 'POST /api/bananasplit/push/unsubscribe',
+		call: (who) =>
+			send(who, '/api/bananasplit/push/unsubscribe', 'POST', {
+				endpoint: 'https://push.example.test/matrix-unknown'
+			}),
 		expect: ANY_VERIFIED,
 		superuser: USER_ROUTE_SUPERUSER
 	},

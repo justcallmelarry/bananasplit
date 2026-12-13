@@ -3,11 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { auth } from '#lib/auth.svelte.js';
+	import { config } from '#lib/config.svelte.js';
+	import { detachPush } from '#lib/push/client.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 
 	// Cleared on mount rather than in a load function: by now the (app) guard is gone, so it can't
 	// treat the sign-out as an expired session and send the user to /sign-in?next=….
-	onMount(() => {
+	onMount(async () => {
+		if (config.current.pushPublicKey) await detachPush();
 		auth.signOut();
 		goto('/sign-in', { replace: true });
 	});

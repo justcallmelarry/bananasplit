@@ -14,6 +14,7 @@ const DEFAULTS = {
 	enableGroupDeletion: false,
 	groupDeletionGraceDays: 30,
 	enableInviteEmail: true,
+	pushPublicKey: '',
 	requireEmailVerification: true,
 	defaultCurrencyCode: 'USD'
 };
@@ -50,6 +51,7 @@ describe('GET /api/bananasplit/config', () => {
 				enableGroupDeletion: true,
 				groupDeletionGraceDays: 30,
 				enableInviteEmail: true,
+				pushPublicKey: '',
 				requireEmailVerification: true,
 				defaultCurrencyCode: 'EUR'
 			});
@@ -58,6 +60,30 @@ describe('GET /api/bananasplit/config', () => {
 		it('never leaks secrets', async () => {
 			const text = await (await fetch(`${pbUrl()}/api/bananasplit/config`)).text();
 			for (const secret of Object.values(SECRETS)) expect(text).not.toContain(secret);
+		});
+	});
+
+	describe('web push', () => {
+		it('gives out the public key only when the helper, its secret and the key are all set', async () => {
+			const helper = {
+				PUSH_SERVICE_URL: 'http://push.internal:8080',
+				PUSH_SERVICE_SECRET: 'push-secret'
+			};
+
+			await restartPocketBase({ ...helper });
+			expect((await getConfig()).body.pushPublicKey).toBe('');
+
+			await restartPocketBase({
+				PUSH_SERVICE_URL: helper.PUSH_SERVICE_URL,
+				VAPID_PUBLIC_KEY: 'BKey'
+			});
+			expect((await getConfig()).body.pushPublicKey).toBe('');
+
+			await restartPocketBase({ ...helper, VAPID_PUBLIC_KEY: ' BKey ' });
+			const { body } = await getConfig();
+			expect(body.pushPublicKey).toBe('BKey');
+			expect(JSON.stringify(body)).not.toContain(helper.PUSH_SERVICE_SECRET);
+			expect(JSON.stringify(body)).not.toContain('push.internal');
 		});
 	});
 

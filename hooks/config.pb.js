@@ -5,6 +5,7 @@ routerAdd('GET', '/api/bananasplit/config', (e) => {
 	const { emailVerificationRequired, getEnv, parseBool } = require(`${__hooks}/lib/env.js`);
 	const { graceDays } = require(`${__hooks}/lib/group-deletion.js`);
 	const { inviteEmailEnabled } = require(`${__hooks}/lib/invite-email.js`);
+	const { publicKey: pushPublicKey } = require(`${__hooks}/lib/push.js`);
 	const { receiptExtractEnabled } = require(`${__hooks}/lib/receipt.js`);
 
 	const currency = (getEnv('DEFAULT_CURRENCY_CODE') || '').toUpperCase();
@@ -16,6 +17,7 @@ routerAdd('GET', '/api/bananasplit/config', (e) => {
 		enableGroupDeletion: parseBool(getEnv('ENABLE_GROUP_DELETION')),
 		groupDeletionGraceDays: graceDays(),
 		enableInviteEmail: inviteEmailEnabled(e.app),
+		pushPublicKey: pushPublicKey(),
 		requireEmailVerification: emailVerificationRequired(),
 		defaultCurrencyCode: /^[A-Z]{3}$/.test(currency) ? currency : 'USD'
 	});

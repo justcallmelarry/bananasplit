@@ -8,7 +8,9 @@ import {
 	deleteOldShells,
 	deleteRuntimeCaches,
 	installShell,
-	respond
+	parsePush,
+	respond,
+	showTarget
 } from '#lib/pwa/sw-core.js';
 
 // The manifest paths are relative to the base path, and the app is served from the site root.
@@ -48,4 +50,17 @@ self.addEventListener('message', (event) => {
 			event.waitUntil(deleteRuntimeCaches(caches));
 			break;
 	}
+});
+
+// Only ever sent when the server has push set up (hooks/push.pb.js); the browser requires every
+// push to end in a visible notification.
+self.addEventListener('push', (event) => {
+	const notification = parsePush(event.data?.text());
+	if (!notification) return;
+	event.waitUntil(self.registration.showNotification(notification.title, notification.options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	event.waitUntil(showTarget(self.clients, event.notification.data?.url));
 });

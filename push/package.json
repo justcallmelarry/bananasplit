@@ -1,0 +1,17 @@
+{
+	"name": "bananasplit-push",
+	"version": "0.0.1",
+	"private": true,
+	"description": "Optional web push sender for bananasplit: signs the VAPID request and encrypts the payload, which PocketBase's JSVM cannot do.",
+	"type": "module",
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"start": "node index.js",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"web-push": "4.0.0"
+	}
+}

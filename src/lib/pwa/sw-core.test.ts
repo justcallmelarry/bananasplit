@@ -7,10 +7,14 @@ import {
 	deleteRuntimeCaches,
 	installShell,
 	OFFLINE_URL,
+	parsePush,
 	respond,
+	showTarget,
 	SHELL_URL,
 	type CacheLike,
-	type CacheStorageLike
+	type CacheStorageLike,
+	type ClientsLike,
+	type WindowClientLike
 } from './sw-core.js';
 
 const ORIGIN = 'https://split.example';
@@ -333,5 +337,110 @@ describe('respond', () => {
 				never
 			)
 		).rejects.toThrow('Failed to fetch');
+	});
+});
+
+describe('parsePush', () => {
+	const message = {
+		title: 'Trip to Rome',
+		body: 'Alice added Pizza, €24.00 (you owe €12.00)',
+		url: '/groups/g1/expenses/e1/edit',
+		tag: 'a1',
+		lang: 'fi'
+	};
+
+	it('turns the server message into a notification that opens its url', () => {
+		expect(parsePush(JSON.stringify(message))).toEqual({
+			title: 'Trip to Rome',
+			options: {
+				body: 'Alice added Pizza, €24.00 (you owe €12.00)',
+				tag: 'a1',
+				lang: 'fi',
+				icon: '/icon-192.png',
+				badge: '/icon-192.png',
+				data: { url: '/groups/g1/expenses/e1/edit' }
+			}
+		});
+	});
+
+	it.each([null, undefined, '', 'plain text', '[]', '"x"', '{}', '{"title":"x"}', '{"body":"x"}'])(
+		'returns nothing for %j',
+		(text) => {
+			expect(parsePush(text)).toBeNull();
+		}
+	);
+
+	it.each([
+		'https://evil.example/x',
+		'//evil.example/x',
+		'/\\evil.example',
+		'javascript:alert(1)',
+		5,
+		undefined
+	])('never points outside the app: %j', (url) => {
+		expect(parsePush(JSON.stringify({ ...message, url }))?.options.data.url).toBe('/groups');
+	});
+
+	it('leaves out a tag or language that is not text', () => {
+		const { options } = parsePush(JSON.stringify({ ...message, tag: 3, lang: null }))!;
+		expect(options).not.toHaveProperty('tag');
+		expect(options).not.toHaveProperty('lang');
+	});
+});
+
+describe('showTarget', () => {
+	function windowClient(overrides: Partial<WindowClientLike> = {}) {
+		const calls: string[] = [];
+		const client: WindowClientLike = {
+			focus: async () => {
+				calls.push('focus');
+				return client;
+			},
+			navigate: async (url) => {
+				calls.push(`navigate ${url}`);
+			},
+			...overrides
+		};
+		return { client, calls };
+	}
+
+	function clientsOf(windows: WindowClientLike[]) {
+		const opened: string[] = [];
+		const clients: ClientsLike = {
+			matchAll: async () => windows,
+			openWindow: async (url) => void opened.push(url)
+		};
+		return { clients, opened };
+	}
+
+	it('focuses an open window and takes it to the url', async () => {
+		const { client, calls } = windowClient();
+		const { clients, opened } = clientsOf([client]);
+		await showTarget(clients, '/groups/g1/expenses');
+		expect(calls).toEqual(['focus', 'navigate /groups/g1/expenses']);
+		expect(opened).toEqual([]);
+	});
+
+	it('opens a window when none is open', async () => {
+		const { clients, opened } = clientsOf([]);
+		await showTarget(clients, '/groups/g1/expenses');
+		expect(opened).toEqual(['/groups/g1/expenses']);
+	});
+
+	it('opens a window when the open one cannot be navigated', async () => {
+		const { client } = windowClient({
+			navigate: async () => {
+				throw new Error('not controlled');
+			}
+		});
+		const { clients, opened } = clientsOf([client]);
+		await showTarget(clients, '/groups/g1/expenses');
+		expect(opened).toEqual(['/groups/g1/expenses']);
+	});
+
+	it('does not leave the app, whatever the notification carries', async () => {
+		const { clients, opened } = clientsOf([]);
+		await showTarget(clients, 'https://evil.example/');
+		expect(opened).toEqual(['/groups']);
 	});
 });

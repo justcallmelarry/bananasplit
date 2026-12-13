@@ -753,6 +753,25 @@ changed) and joins through the normal invite route. The path puts the group id a
 `/api/bananasplit/invite-email/` so the per-IP rate limit (10 a minute) can match that prefix. Only
 a hash of the address is kept, for a day or two, to enforce the limits.
 
+## Web push (bananasplit#116)
+
+`hooks/push.pb.js`, logic in `hooks/lib/push.js`. Only for servers with the push helper set up
+(`pushPublicKey` in `GET /api/bananasplit/config` is empty otherwise). Verified accounts, 401
+anonymous. They keep the caller's browser subscriptions; the notifications themselves go out when
+an expense is created, edited or deleted, or someone joins, and are not part of the API.
+
+| Method | Path                                  | Answer                                                                           |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`  | `/api/bananasplit/push/subscriptions` | `{ "endpoints": ["https://…"] }`, the caller's own                               |
+| `POST` | `/api/bananasplit/push/subscribe`     | 204. Body: a `PushSubscription` as JSON, `{ endpoint, keys: { p256dh, auth } }`  |
+| `POST` | `/api/bananasplit/push/unsubscribe`   | 204. Body `{ "endpoint": "…" }`; an unknown endpoint, or someone else's, is fine |
+
+`subscribe` answers 403 when push is not set up, and 400 `endpoint: endpointInvalid` (not an
+`https://` address with a public host name, or over 2048 characters) or `keys.p256dh` /
+`keys.auth: keyInvalid`. An endpoint is one browser profile: registering one that another account
+holds moves it to the caller, and an account keeps its ten newest subscriptions. A group can be
+muted per user with `muted` on `user_group_prefs`.
+
 ## Members (bananasplit#27)
 
 `hooks/members.pb.js` with the logic in `hooks/lib/members.js`. Verified accounts; the caller must

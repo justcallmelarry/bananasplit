@@ -1631,5 +1631,31 @@
 			"notFound": "This group no longer exists.",
 			"deleting": "This group is scheduled for deletion, so it can't be archived or unarchived."
 		}
+	},
+	"Push": {
+		"someone": "Someone",
+		"created": "{actor} added {title}, {amount}",
+		"createdOwe": "{actor} added {title}, {amount} (you owe {share})",
+		"updated": "{actor} edited {title}, {amount}",
+		"updatedOwe": "{actor} edited {title}, {amount} (you owe {share})",
+		"deleted": "{actor} deleted {title}",
+		"joined": "{actor} joined the group"
+	},
+	"PushSettings": {
+		"title": "Notifications",
+		"description": "Get a notification on this device when someone else adds, edits or deletes an expense in one of your groups, or joins one.",
+		"label": "Notify me on this device",
+		"unsupported": "This browser cannot show notifications from a website.",
+		"unsupportedIos": "On an iPhone or iPad, add Bananasplit to your Home Screen first, then open it from there to turn notifications on.",
+		"denied": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",
+		"failed": "Could not change notifications. Try again.",
+		"offline": "Connect to the internet to change notifications."
+	},
+	"GroupMute": {
+		"title": "Notifications",
+		"description": "Notifications about this group, on every device you have turned them on for.",
+		"label": "Notify me about this group",
+		"failed": "Could not save the setting. Try again.",
+		"offline": "Connect to the internet to change notifications."
 	}
 }

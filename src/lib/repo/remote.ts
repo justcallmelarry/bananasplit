@@ -82,6 +82,7 @@ export type PrefsInput = {
 	id?: string;
 	group: string;
 	favorite?: boolean;
+	muted?: boolean;
 	default_splitting?: SplittingOptions | null;
 };
 

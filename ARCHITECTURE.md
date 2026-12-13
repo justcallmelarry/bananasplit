@@ -463,7 +463,8 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 A static build cannot contain feature flags or the default currency, so `hooks/config.pb.js`
 serves them at the public `GET /api/bananasplit/config` (never secrets):
 `{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
-groupDeletionGraceDays, enableInviteEmail, defaultCurrencyCode }`.
+groupDeletionGraceDays, enableInviteEmail, pushPublicKey, requireEmailVerification,
+defaultCurrencyCode }`.
 
 - Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset) and `parseBool`
   (Spliit's `true|yes|1|on`, case-insensitive). JSVM handlers run in separate runtimes, so `require()` helpers inside the handler.
@@ -478,38 +479,39 @@ groupDeletionGraceDays, enableInviteEmail, defaultCurrencyCode }`.
 Applied by `hooks/settings.pb.js` on every boot; env wins over the admin UI, unset or empty vars
 leave the stored setting alone. `compose.yml` passes them through and `.env.example` lists them.
 
-| Var                                       | Effect                                                                                    |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `TZ`                                      | server timezone (IANA name; empty = UTC): "today" for dates                               |
-| `APP_URL`                                 | `meta.appURL`, the base of links in emails (`{APP_URL}`)                                  |
-| `SMTP_HOST`                               | enables SMTP with this host                                                               |
-| `SMTP_PORT`                               | default 587                                                                               |
-| `SMTP_USERNAME`, `SMTP_PASSWORD`          | SMTP auth                                                                                 |
-| `SMTP_TLS`                                | `true` for implicit TLS                                                                   |
-| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME` | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                           |
-| `AUTH_TOKEN_DAYS`                         | `users` auth token lifetime in days (default 30)                                          |
-| `REQUIRE_EMAIL_VERIFICATION`              | `false` starts new accounts verified (bananasplit#115); default on                        |
-| `ENABLE_EXPENSE_DOCUMENTS`                | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off       |
-| `MAX_DOCUMENTS_PER_GROUP`                 | optional cap on documents per group, 0 or blank for none (bananasplit#41)                 |
-| `ENABLE_RECEIPT_EXTRACT`                  | expense from receipt photo (bananasplit#43); also needs documents on and `OPENAI_API_KEY` |
-| `OPENAI_API_KEY`                          | key for the OpenAI-compatible provider; without it AI features are off (bananasplit#43)   |
-| `OPENAI_BASE_URL`                         | provider endpoint (default `https://api.openai.com/v1`)                                   |
-| `OPENAI_MODEL_RECEIPT_EXTRACT`            | vision model for receipts (default `gpt-5-nano`)                                          |
-| `ENABLE_CATEGORY_EXTRACT`                 | category suggestion from title (bananasplit#42)                                           |
-| `ENABLE_GROUP_DELETION`                   | scheduled group deletion (bananasplit#29)                                                 |
-| `GROUP_DELETION_GRACE_DAYS`               | days between scheduling and the purge (default 30; a whole number 1 to 3650)              |
-| `DEFAULT_CURRENCY_CODE`                   | currency preselected for new groups (default `USD`)                                       |
-| `RATES_API_BASE_URL`                      | exchange rate provider, Frankfurter v2 (default `https://api.frankfurter.dev`)            |
-| `TOMBSTONE_RETENTION_DAYS`                | how long deletions are remembered for sync (default 90)                                   |
-| `EXTERNAL_ID_RETENTION_DAYS`              | the same for expenses with an external id (default 365, 0 = forever)                      |
-| `TRUSTED_PROXY_HEADERS`                   | `trustedProxy.headers`, comma-separated; the client IP for rate limits                    |
-| `FORCE_HSTS`                              | send `Strict-Transport-Security` (read per request by security.pb.js)                     |
-| `CORS_ORIGINS`                            | `--origins` of `serve`, set by `docker-entrypoint.sh` (default: none)                     |
-| `HIDE_ADMIN_CONTROLS`                     | `meta.hideControls` (compose defaults to `true`)                                          |
-| `LOGS_MAX_DAYS`                           | `logs.maxDays` (default 7)                                                                |
-| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD`   | creates a superuser on boot only if there is none                                         |
-| `BACKUP_CRON`, `BACKUP_MAX_KEEP`          | `backups.cron`, `backups.cronMaxKeep`                                                     |
-| `BACKUP_S3_*`                             | `backups.s3` (`BUCKET`, `REGION`, `ENDPOINT`, `ACCESS_KEY`, `SECRET`, `FORCE_PATH_STYLE`) |
+| Var                                                           | Effect                                                                                                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TZ`                                                          | server timezone (IANA name; empty = UTC): "today" for dates                                                                                            |
+| `APP_URL`                                                     | `meta.appURL`, the base of links in emails (`{APP_URL}`)                                                                                               |
+| `SMTP_HOST`                                                   | enables SMTP with this host                                                                                                                            |
+| `SMTP_PORT`                                                   | default 587                                                                                                                                            |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`                              | SMTP auth                                                                                                                                              |
+| `SMTP_TLS`                                                    | `true` for implicit TLS                                                                                                                                |
+| `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME`                     | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                                                                                        |
+| `AUTH_TOKEN_DAYS`                                             | `users` auth token lifetime in days (default 30)                                                                                                       |
+| `REQUIRE_EMAIL_VERIFICATION`                                  | `false` starts new accounts verified (bananasplit#115); default on                                                                                     |
+| `ENABLE_EXPENSE_DOCUMENTS`                                    | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off                                                                    |
+| `MAX_DOCUMENTS_PER_GROUP`                                     | optional cap on documents per group, 0 or blank for none (bananasplit#41)                                                                              |
+| `ENABLE_RECEIPT_EXTRACT`                                      | expense from receipt photo (bananasplit#43); also needs documents on and `OPENAI_API_KEY`                                                              |
+| `OPENAI_API_KEY`                                              | key for the OpenAI-compatible provider; without it AI features are off (bananasplit#43)                                                                |
+| `OPENAI_BASE_URL`                                             | provider endpoint (default `https://api.openai.com/v1`)                                                                                                |
+| `OPENAI_MODEL_RECEIPT_EXTRACT`                                | vision model for receipts (default `gpt-5-nano`)                                                                                                       |
+| `ENABLE_CATEGORY_EXTRACT`                                     | category suggestion from title (bananasplit#42)                                                                                                        |
+| `ENABLE_GROUP_DELETION`                                       | scheduled group deletion (bananasplit#29)                                                                                                              |
+| `GROUP_DELETION_GRACE_DAYS`                                   | days between scheduling and the purge (default 30; a whole number 1 to 3650)                                                                           |
+| `DEFAULT_CURRENCY_CODE`                                       | currency preselected for new groups (default `USD`)                                                                                                    |
+| `RATES_API_BASE_URL`                                          | exchange rate provider, Frankfurter v2 (default `https://api.frankfurter.dev`)                                                                         |
+| `PUSH_SERVICE_URL`, `PUSH_SERVICE_SECRET`, `VAPID_PUBLIC_KEY` | web push (bananasplit#116): where the helper in `push/` listens, the secret it expects, and the key browsers subscribe with; all three set turns it on |
+| `TOMBSTONE_RETENTION_DAYS`                                    | how long deletions are remembered for sync (default 90)                                                                                                |
+| `EXTERNAL_ID_RETENTION_DAYS`                                  | the same for expenses with an external id (default 365, 0 = forever)                                                                                   |
+| `TRUSTED_PROXY_HEADERS`                                       | `trustedProxy.headers`, comma-separated; the client IP for rate limits                                                                                 |
+| `FORCE_HSTS`                                                  | send `Strict-Transport-Security` (read per request by security.pb.js)                                                                                  |
+| `CORS_ORIGINS`                                                | `--origins` of `serve`, set by `docker-entrypoint.sh` (default: none)                                                                                  |
+| `HIDE_ADMIN_CONTROLS`                                         | `meta.hideControls` (compose defaults to `true`)                                                                                                       |
+| `LOGS_MAX_DAYS`                                               | `logs.maxDays` (default 7)                                                                                                                             |
+| `SUPERUSER_EMAIL`, `SUPERUSER_PASSWORD`                       | creates a superuser on boot only if there is none                                                                                                      |
+| `BACKUP_CRON`, `BACKUP_MAX_KEEP`                              | `backups.cron`, `backups.cronMaxKeep`                                                                                                                  |
+| `BACKUP_S3_*`                                                 | `backups.s3` (`BUCKET`, `REGION`, `ENDPOINT`, `ACCESS_KEY`, `SECRET`, `FORCE_PATH_STYLE`)                                                              |
 
 Without SMTP, PocketBase falls back to the local `sendmail` and logs failures, which is fine in dev.
 [docs/configuration.md](docs/configuration.md) is the user-facing reference for these variables
@@ -1378,10 +1380,13 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
   `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text). Written server-side only.
-- **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
+- **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `muted`, `default_splitting`
   (json `SplittingOptions`), `created`, `updated`. Unique (user, group). Only the user can read
   and write their own rows, only for groups they belong to, and can't move a row to another user
-  or group. Replaces Spliit's localStorage favorites and saved splitting options.
+  or group. Replaces Spliit's localStorage favorites and saved splitting options. `muted` stops push
+  notifications about the group (bananasplit#116).
+- **`push_subscriptions`** (bananasplit#116): `user` (cascade), `endpoint` (unique), `p256dh`, `auth`,
+  `label`, `created`, `updated`. No collection rule opens it; `hooks/push.pb.js` writes it.
 - Expenses, paid-for rows, series and activities are readable by verified group members and have
   no client write rules. Test fixtures for these live in `tests/integration/fixtures.ts`.
 - **`tombstones`** (bananasplit#55): `collection` (`expenses`, `participants`, `recurring_series`,
@@ -1472,6 +1477,52 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
   `/invite/<key>?email=` is only a prefill: sign-in and register read the address from `next`
   (`emailFromNext`, invite links only) and the person can change it; the verification mail cannot
   carry `next`, so `rememberNext` keeps the whole path, query included, on the device.
+- Web push (bananasplit#116, optional, `hooks/push.pb.js`, logic in `hooks/lib/push.js`, the sender
+  in `push/`). **Off unless `PUSH_SERVICE_URL`, `PUSH_SERVICE_SECRET` and `VAPID_PUBLIC_KEY` are
+  all set**: then `pushPublicKey` in the config route is empty, the SPA shows no push UI, the
+  service worker's `push` handler never fires and the hooks make no outgoing call.
+  - **Why a helper**: a push needs an ES256-signed VAPID JWT and RFC 8291 payload encryption (ECDH
+    P-256, HKDF, AES-128-GCM); the JSVM has neither and PocketBase stays the stock binary. `push/`
+    is a stateless Node service on `web-push` (own Dockerfile, compose profile `push`) that holds
+    the VAPID private key. The push service delivers to the origin the browser subscribed from
+    whichever host sends, so the helper can run anywhere that can reach both PocketBase and the
+    internet. Its tests (`cd push && npm test`) decrypt what it sends against a local HTTPS stub.
+  - **Helper contract** (deviation from the ticket's `{ subscriptions, payload }`: one payload per
+    recipient's language, so the batch is flat): `POST /send` with `x-push-secret`, body
+    `{ messages: [{ subscription: { endpoint, keys: { p256dh, auth } }, payload }] }` (1 to 500),
+    answer `{ results: [{ status }] }` in the same order, `status` being `ok`, `gone` (the push
+    service said 404 or 410) or `failed`. 401 for a wrong secret. Endpoints must be public https
+    hosts (no IP literal, no dotless host), so the helper cannot be aimed at its own network.
+  - **Subscriptions**: `push_subscriptions` (migration `1798100000_push.js`: `user` cascade,
+    unique `endpoint`, `p256dh`, `auth`, `label`; no collection rule opens it). Deviation from the
+    ticket's owner rules: three routes own it, so an endpoint registered by another account on a
+    shared device moves to the caller, endpoints are validated and a user keeps their ten newest.
+    `GET /api/bananasplit/push/subscriptions` (own endpoints), `POST .../push/subscribe`
+    (a `PushSubscription` as JSON plus `label`; 403 when push is off), `POST .../push/unsubscribe`
+    `{ endpoint }`. Sign-out (`/sign-out`) unsubscribes the browser first when push is on.
+  - **When**: `onRecordAfterCreateSuccess` on `activities`. Every change that matters is logged as an
+    activity inside its transaction and PocketBase fires the hook after the commit, so there is one
+    choke point (expense routes, keyed creates, import, recurring). It notifies for
+    `CREATE_EXPENSE`, `UPDATE_EXPENSE`, `DELETE_EXPENSE` and `MEMBER_JOINED` done by a user, to the
+    other members of the group (never the actor, nobody for a system action such as the recurring
+    cron, nobody who muted the group). "Being added to a group" is read as "someone joined": there
+    is no add-by-owner flow, people join through the invite link, and the existing members are
+    told. The call is inline with a 3 second timeout: PocketBase's JSVM has no background tasks,
+    and a queue drained by a cron would delay a push by a minute. A failure is logged, never
+    thrown; a `gone` answer deletes the subscription, `failed` keeps it.
+  - **Text**: written on the server in the recipient's `users.locale`, because the worker cannot
+    lazy-load catalogs and the JSVM has no `Intl`. `npm run build:hooks` writes
+    `hooks/lib/push-messages.js` from the `Push.*` messages of every locale (`generated` in
+    `scripts/build-hooks.mjs`; a unit test fails when it is stale); a locale without them falls back
+    to `en-US`. Messages use plain `{name}` arguments only (no ICU plurals). Amounts are integer
+    minor units written as symbol + digits (`€24.00`), not in the recipient's number format. The
+    payload is `{ title (the group), body, url, tag, lang }`; `parsePush` and `showTarget`
+    (`#lib/pwa/sw-core.ts`) turn it into a notification and open `url`, never leaving the origin.
+  - **UI**: Account has a Notifications switch for this browser (`PushSection`; asks permission on
+    that click only, so a refusal is never cached by an automatic prompt). Group settings has the
+    per-group switch (`MuteGroupSection`, `user_group_prefs.muted`, online only). iOS delivers push
+    only to a PWA added to the Home Screen (16.4 and later); elsewhere `PushManager` is missing and
+    the section says so.
 - Account routes (bananasplit#17, `hooks/account.pb.js`, logic in `hooks/lib/account.js`), any
   signed-in user, a wrong password is 400 `password: wrongPassword`, per-IP limit of 10 a minute
   (migration `1797000000_account.js`, which also nulls the users delete rule). Contract and the

@@ -62,6 +62,49 @@ before it can see anything (see [deployment](deployment.md#email)).
 The flags and the default currency reach the app through the public `GET /api/bananasplit/config`
 route, which never carries a secret.
 
+## Web push (optional)
+
+Notifications on a phone or computer when someone else adds, edits or deletes an expense in one of
+your groups, or joins one: "Alice added Pizza, €24.00 (you owe €12.00)". Off unless all three
+variables below are set; without them there is no setting in the app and nothing leaves the server.
+
+| Variable              | Default | Effect                                                                                                                                                                                                                          |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUSH_SERVICE_URL`    | none    | Where the push helper listens, for example `http://push:8080` under compose. The app posts finished messages there after the change is saved, waiting at most 3 seconds, and never fails an expense because the helper is down. |
+| `PUSH_SERVICE_SECRET` | none    | A long random string, the same on the app and the helper. The helper refuses a request without it.                                                                                                                              |
+| `VAPID_PUBLIC_KEY`    | none    | The public half of the VAPID key pair. Browsers subscribe with it, so it is served to the app; the private half stays with the helper.                                                                                          |
+
+The helper (`push/`, its own image) signs and encrypts the messages, which PocketBase cannot do. It
+holds no data. It reads `PUSH_SERVICE_SECRET` and `VAPID_PUBLIC_KEY` too, plus:
+
+| Variable            | Default | Effect                                                                                                    |
+| ------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `VAPID_PRIVATE_KEY` | none    | The private half of the key pair. Keep it secret; it is only ever given to the helper.                    |
+| `VAPID_SUBJECT`     | none    | `mailto:you@example.com` or an `https://` address the push services can reach you at. Apple requires one. |
+| `PORT`              | `8080`  | The port the helper listens on.                                                                           |
+
+Set it up:
+
+1. Make a key pair once: `npx web-push generate-vapid-keys`. Put the public key in `VAPID_PUBLIC_KEY`
+   and the private key in `VAPID_PRIVATE_KEY`. Changing the pair later makes every browser subscribe
+   again (the app does it when someone turns notifications off and on).
+2. Set `PUSH_SERVICE_SECRET` (for example `openssl rand -hex 32`), `VAPID_SUBJECT` and
+   `PUSH_SERVICE_URL=http://push:8080` in `.env`.
+3. Start both: `docker compose --profile push up -d --build`.
+
+The helper can also run on another host: it only needs to be reachable from PocketBase and to reach
+the internet. Keep it off the public internet or behind TLS; the secret is its only guard.
+Browsers deliver a push to the address the app is served from, whichever host sent it.
+
+People turn it on in **Account, Notifications** (this device only; the browser asks for permission
+then) and can mute a single group in its settings. Notes:
+
+- On an iPhone or iPad, push works only for the app added to the Home Screen (iOS 16.4 or later).
+- The text is in each person's language where a translation exists, English otherwise. Amounts
+  are written as the currency symbol and digits, without the number format of their language.
+- Nobody is told about their own changes, nor about the recurring expenses that appear by themselves.
+- A subscription the push service reports as gone is removed.
+
 ## Sync and integrations
 
 | Variable                     | Default | Effect                                                                                                                                                   |

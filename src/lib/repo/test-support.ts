@@ -381,6 +381,7 @@ export class FakeRemote implements RemoteSource {
 			user: 'u1',
 			group: input.group,
 			favorite: input.favorite ?? existing?.favorite ?? false,
+			muted: input.muted ?? existing?.muted ?? false,
 			default_splitting: input.default_splitting ?? existing?.default_splitting ?? null,
 			created: STAMP,
 			updated: STAMP

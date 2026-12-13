@@ -14,6 +14,9 @@ services:
       MAIL_SENDER_ADDRESS: ${MAIL_SENDER_ADDRESS:-}
       MAIL_SENDER_NAME: ${MAIL_SENDER_NAME:-}
       REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-}
+      PUSH_SERVICE_URL: ${PUSH_SERVICE_URL:-}
+      PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       AUTH_TOKEN_DAYS: ${AUTH_TOKEN_DAYS:-}
       ENABLE_EXPENSE_DOCUMENTS: ${ENABLE_EXPENSE_DOCUMENTS:-}
       MAX_DOCUMENTS_PER_GROUP: ${MAX_DOCUMENTS_PER_GROUP:-}
@@ -62,3 +65,16 @@ services:
     # read_only: true
     # tmpfs:
     #   - /tmp
+
+  # Optional web push sender (docs/configuration.md, "Web push"): docker compose --profile push up
+  push:
+    profiles: ['push']
+    build: ./push
+    environment:
+      PUSH_SERVICE_SECRET: ${PUSH_SERVICE_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

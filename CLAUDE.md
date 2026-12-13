@@ -52,7 +52,8 @@ current when your task changes any of them.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from
   `src/lib/validation/`, `hooks/lib/recurrence.js` from `src/lib/groups/recurrence.ts`, `hooks/lib/spliit.js` from
-  `src/lib/import/spliit.ts`) after changing them or `src/lib/rules.ts`; a unit test fails when one is
+  `src/lib/import/spliit.ts`, and `hooks/lib/push-messages.js` from the `Push.*` messages of every locale)
+  after changing them or `src/lib/rules.ts`; a unit test fails when one is
   stale. Read `docs/splits.md` before touching the split engine.
 - `npm run check`: svelte-check (types).
 - `npm run check:contrast`: WCAG AA for every colour token pair plus colour-blind-safe charts.
@@ -60,6 +61,8 @@ current when your task changes any of them.
   lacks, and every message is valid ICU with the same arguments as English.
 - `npm run prettier`: check formatting; `npm run format` fixes it.
 - `npm test`: unit tests (vitest, `src/**/*.test.ts`, node env). `npm run test:watch` watches.
+- `cd push && npm ci && npm test`: the push helper's own tests (`push/`, bananasplit#116; Node's test
+  runner, decrypts what it sends against a local HTTPS stub, needs `openssl`).
 - `npm run test:integration`: integration tests in `tests/integration/**/*.test.ts` against the
   pinned PocketBase (downloaded on demand). Each test file gets its own PocketBase and empty DB,
   started by `tests/integration/setup.ts`. Use the helpers in `tests/integration/harness.ts`:

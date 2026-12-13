@@ -164,3 +164,79 @@ export async function deleteRuntimeCaches(caches: CacheStorageLike): Promise<voi
 		if (!key.startsWith(CACHE_PREFIX)) await caches.delete(key);
 	}
 }
+
+export type PushNotification = {
+	title: string;
+	options: {
+		body: string;
+		tag?: string;
+		lang?: string;
+		icon: string;
+		badge: string;
+		data: { url: string };
+	};
+};
+
+const NOTIFICATION_ICON = '/icon-192.png';
+
+/** A same-origin path, or the groups list: a notification never sends the user elsewhere. */
+function localPath(url: unknown): string {
+	return typeof url === 'string' && /^\/(?![/\\])/.test(url) ? url : '/groups';
+}
+
+/**
+ * The notification for a push message. The server writes the text in the recipient's language
+ * (hooks/lib/push.js), so the worker only reads it. Null for anything that is not that message.
+ */
+export function parsePush(text: string | null | undefined): PushNotification | null {
+	if (!text) return null;
+	let data: unknown;
+	try {
+		data = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (!data || typeof data !== 'object') return null;
+	const { title, body, tag, lang, url } = data as Record<string, unknown>;
+	if (typeof title !== 'string' || typeof body !== 'string') return null;
+	return {
+		title,
+		options: {
+			body,
+			...(typeof tag === 'string' ? { tag } : {}),
+			...(typeof lang === 'string' ? { lang } : {}),
+			icon: NOTIFICATION_ICON,
+			badge: NOTIFICATION_ICON,
+			data: { url: localPath(url) }
+		}
+	};
+}
+
+export type WindowClientLike = {
+	focus(): Promise<WindowClientLike>;
+	navigate?(url: string): Promise<unknown>;
+};
+
+export type ClientsLike = {
+	matchAll(options: {
+		type: 'window';
+		includeUncontrolled: true;
+	}): Promise<readonly WindowClientLike[]>;
+	openWindow(url: string): Promise<unknown>;
+};
+
+/** Brings an open window of the app to `url`, or opens one. */
+export async function showTarget(clients: ClientsLike, url: unknown): Promise<void> {
+	const path = localPath(url);
+	const [open] = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+	if (open) {
+		try {
+			const focused = await open.focus();
+			await focused.navigate?.(path);
+			return;
+		} catch {
+			// a window that cannot be navigated (not controlled by this worker): open a new one
+		}
+	}
+	await clients.openWindow(path);
+}

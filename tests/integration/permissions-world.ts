@@ -49,6 +49,7 @@ export type World = {
 	tombstone: RecordModel;
 	rateCache: RecordModel;
 	inviteMail: RecordModel;
+	pushSubscription: RecordModel;
 	prefs: Partial<Record<Linked, RecordModel>>;
 };
 
@@ -141,6 +142,13 @@ export async function buildWorld(
 		email_hash: `perm-${group.id}`
 	});
 
+	const pushSubscription = await admin.collection('push_subscriptions').create({
+		user: asUser(ownerWho).id,
+		endpoint: `https://push.example.test/perm-${group.id}`,
+		p256dh: 'perm-key',
+		auth: 'perm-auth'
+	});
+
 	// Old enough not to count against the owner's daily limit on invitation mails.
 	sql(
 		'UPDATE invite_mails SET created = ? WHERE id = ?',
@@ -180,6 +188,7 @@ export async function buildWorld(
 		tombstone,
 		rateCache,
 		inviteMail,
+		pushSubscription,
 		prefs
 	};
 }

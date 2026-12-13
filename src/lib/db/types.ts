@@ -107,6 +107,8 @@ export type PrefsRow = {
 	user: string;
 	group: string;
 	favorite: boolean;
+	/** No push notifications about this group. */
+	muted: boolean;
 	default_splitting: SplittingOptions | null;
 	created: string;
 	updated: string;
