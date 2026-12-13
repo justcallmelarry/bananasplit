@@ -40,6 +40,13 @@ describe('web app manifest', () => {
 		for (const { url } of manifest.shortcuts) expect(url.startsWith(manifest.scope)).toBe(true);
 	});
 
+	it('offers "Add expense" and "Your groups" as shortcuts', () => {
+		expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual([
+			'/add-expense',
+			'/groups'
+		]);
+	});
+
 	it('uses the light background token for the theme and background colours', () => {
 		expect(manifest.theme_color).toBe(light);
 		expect(manifest.background_color).toBe(light);

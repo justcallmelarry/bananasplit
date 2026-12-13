@@ -803,10 +803,18 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   user menu; iOS and iPadOS Safari never fire it, so the menu offers "Add to Home Screen" with
   instructions. Installed iOS apps are exempt from Safari's seven-day storage eviction.
 - The manifest (`static/manifest.webmanifest`) has one `theme_color` and `background_color` (the
-  light tokens; manifests cannot vary by colour scheme), the three icons from `scripts/brand`, and a
-  "Your groups" shortcut (an "Add expense" shortcut needs a group id, so it waits for a
-  "last used group" feature). Splash images are not shipped: iOS builds one from the manifest's
-  background colour and icon.
+  light tokens; manifests cannot vary by colour scheme, so a dark-mode phone sees a light splash
+  while the page's `<meta name="theme-color">` pairs follow the scheme), the three icons from
+  `scripts/brand`, and two shortcuts: "Add expense" (`/add-expense`, bananasplit#95) and "Your
+  groups". `/add-expense` is a route with only a load function: it reads the group the signed-in
+  user last opened on this device (`rememberGroup` in the group layout, `localStorage`
+  `bananasplit:last-group:<userId>`) and redirects to its new-expense form, else to the group list,
+  so it works offline. Splash images are not shipped: iOS builds one from the manifest's
+  background colour and icon. Lighthouse 13 has no PWA category any more; installability is
+  Chrome's own `getInstallabilityErrors` (no errors). Run against the production image (Chrome
+  headless, desktop preset): `/landing` performance 98, accessibility 100, best practices 100, SEO
+  100; `/sign-in` 99, 100, 100 and SEO 54 on purpose (no description, `noindex`). The remaining
+  performance findings are unused CSS/JS and render-blocking requests on a single small bundle.
 - **Headers** (`hooks/static.pb.js`, `hooks/lib/static-headers.js`): PocketBase sets no
   `Cache-Control` on `pb_public`. The hook sends `no-cache` for everything outside `/api` and `/_`
   (the worker, the manifest, HTML, icons), `immutable` for hashed files under `/_app/immutable/`

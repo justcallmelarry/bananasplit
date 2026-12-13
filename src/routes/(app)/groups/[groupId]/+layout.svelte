@@ -19,6 +19,7 @@
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { buildActivityEntries, activitySentence } from '#lib/groups/activity-view.js';
+	import { rememberGroup } from '#lib/groups/last-group.js';
 	import { activeTab, shellState } from '#lib/groups/shell.js';
 	import { liveNotices } from '#lib/live-notices.svelte.js';
 	import type { ActivityRow } from '#lib/db/types.js';
@@ -45,6 +46,10 @@
 			lastSyncedAt: store.sync.lastSyncedAt
 		})
 	);
+
+	$effect(() => {
+		if (auth.user && store.group) rememberGroup(auth.user.id, groupId);
+	});
 
 	// The view trails a finished sync by a moment, so "missing" is confirmed against the mirror.
 	$effect(() => {

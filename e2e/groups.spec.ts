@@ -144,6 +144,20 @@ test.describe('group settings', () => {
 	});
 });
 
+test.describe('the Add expense shortcut', () => {
+	test('opens the new-expense form of the group opened last', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await page.goto('/add-expense');
+		await expect(page).toHaveURL((u) => u.pathname === '/groups');
+
+		await openGroup(page, group);
+		await page.goto('/add-expense');
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
+	});
+});
+
 test.describe('leaving and access', () => {
 	test('a member leaves and loses the group', async ({ as }) => {
 		const owner = await createUser();

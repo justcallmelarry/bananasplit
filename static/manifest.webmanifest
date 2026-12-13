@@ -17,6 +17,13 @@
 	],
 	"shortcuts": [
 		{
+			"name": "Add expense",
+			"short_name": "Add expense",
+			"description": "Add an expense to the group you used last",
+			"url": "/add-expense",
+			"icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
 			"name": "Your groups",
 			"short_name": "Groups",
 			"description": "Open your groups",
