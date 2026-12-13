@@ -58,7 +58,7 @@ test.describe('category suggestion from earlier expenses', () => {
 		await openCreate(page, group);
 
 		await page.getByRole('combobox', { name: 'Category' }).click();
-		await page.getByRole('option', { name: 'Dining Out', exact: true }).click();
+		await page.getByRole('option', { name: 'Dining Out', exact: true }).last().click();
 		await page.getByLabel('Title').fill('Lidl lunch');
 		await expect(category(page)).toContainText('Dining Out');
 		await expect(note(page)).toHaveCount(0);
@@ -74,7 +74,7 @@ test.describe('category suggestion from earlier expenses', () => {
 		await page.getByLabel('Title').fill('Lidl Itis');
 		await expect(category(page)).toContainText('Groceries');
 		await page.getByRole('combobox', { name: 'Category' }).click();
-		await page.getByRole('option', { name: 'Dining Out', exact: true }).click();
+		await page.getByRole('option', { name: 'Dining Out', exact: true }).last().click();
 		await expect(note(page)).toHaveCount(0);
 		await page.getByLabel('Title').fill('Lidl Sello');
 		await expect(category(page)).toContainText('Dining Out');
@@ -97,5 +97,43 @@ test.describe('category suggestion from earlier expenses', () => {
 		await page.getByLabel('Title').fill('Lidl Savoy');
 		await expect(category(page)).toContainText('Dining Out');
 		await expect(note(page)).toHaveCount(0);
+	});
+});
+
+test.describe('frequently used categories', () => {
+	const options = (page: Page) =>
+		page
+			.getByTestId('frequent-categories')
+			.getByRole('option')
+			.allTextContents()
+			.then((names) => names.map((name) => name.trim()));
+
+	test('a group with history lists its top categories first, and they stay in their groups too', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openCreate(page, group);
+
+		await category(page).click();
+		const frequent = page.getByTestId('frequent-categories');
+		await expect(frequent.getByText('Frequently used')).toBeVisible();
+		expect((await options(page))[0]).toBe('Groceries');
+		expect((await options(page)).sort()).toEqual(['Dining Out', 'Groceries', 'Movies']);
+		await expect(page.getByRole('option', { name: 'Groceries' })).toHaveCount(2);
+
+		await frequent.getByRole('option', { name: 'Movies' }).click();
+		await expect(category(page)).toContainText('Movies');
+	});
+
+	test('a new group shows no extra section', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
+		const page = await as(owner);
+		await openGroup(page, group);
+		await page.getByRole('link', { name: 'Add expense' }).first().click();
+		await category(page).click();
+		await expect(page.getByRole('option', { name: 'Groceries' })).toHaveCount(1);
+		await expect(page.getByTestId('frequent-categories')).toHaveCount(0);
 	});
 });

@@ -9,6 +9,16 @@ export type HistoryExpense = {
 	created?: string;
 };
 
+/** The sort key that puts newer expenses first; undated ones keep their list order. */
+export const recencyStamp = (expense: HistoryExpense) =>
+	`${expense.expense_date ?? ''} ${expense.created ?? ''}`;
+
+/** Orders by `recencyStamp` descending, then by later position first. */
+export const newestFirst = (
+	a: { at: string; position: number },
+	b: { at: string; position: number }
+) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.position - a.position);
+
 export type CategorySuggestion = { categoryId: string; votes: number };
 
 export type CategoryIndex = {
@@ -85,7 +95,7 @@ export function buildCategoryIndex(history: readonly HistoryExpense[]): Category
 		if (expense.is_reimbursement || expense.category === '') return;
 		const words = titleWords(expense.title);
 		if (words.size === 0) return;
-		const at = `${expense.expense_date ?? ''} ${expense.created ?? ''}`;
+		const at = recencyStamp(expense);
 		kept.push({
 			words,
 			category: expense.category,
@@ -96,7 +106,7 @@ export function buildCategoryIndex(history: readonly HistoryExpense[]): Category
 		for (const word of words) frequency.set(word, (frequency.get(word) ?? 0) + 1);
 	});
 	// Entries without a date keep their list order and carry no recency.
-	kept.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.position - a.position));
+	kept.sort(newestFirst);
 	return {
 		entries: kept.map(({ words, category, dated }) => ({ words, category, dated })),
 		frequency

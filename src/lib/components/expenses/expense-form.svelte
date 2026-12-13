@@ -47,6 +47,7 @@
 		type HistoryExpense
 	} from '#lib/groups/category-suggestion.js';
 	import { categoryLabel, groupingLabel } from '#lib/groups/category-names.js';
+	import { frequentCategories } from '#lib/groups/frequent-categories.js';
 	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
@@ -124,6 +125,9 @@
 		)
 	);
 	const categoryIndex = $derived(buildCategoryIndex(history));
+	const frequent = $derived(
+		frequentCategories(history).flatMap((id) => categories.find((c) => c.id === id) ?? [])
+	);
 	const categoryName = $derived.by(() => {
 		const chosen = categories.find((c) => c.id === draft.category);
 		return chosen ? categoryLabel(chosen.key, chosen.name) : undefined;
@@ -316,6 +320,17 @@
 					</Select.Trigger>
 					<Select.Content>
 						<Select.Item value={NONE} label={m('ExpenseForm.noCategory')} />
+						{#if frequent.length > 0}
+							<Select.Group data-testid="frequent-categories">
+								<Select.GroupHeading>{m('ExpenseForm.categoryField.frequent')}</Select.GroupHeading>
+								{#each frequent as category (category.id)}
+									<Select.Item
+										value={category.id}
+										label={categoryLabel(category.key, category.name)}
+									/>
+								{/each}
+							</Select.Group>
+						{/if}
 						{#each categoryGroups as [grouping, items] (grouping)}
 							<Select.Group>
 								<Select.GroupHeading>{groupingLabel(grouping)}</Select.GroupHeading>

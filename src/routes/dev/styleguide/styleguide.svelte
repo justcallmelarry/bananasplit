@@ -161,6 +161,18 @@
 		sort_order: i,
 		spliit_id: i
 	}));
+	const formHistory = [
+		'cat00000000000',
+		'cat10000000000',
+		'cat10000000000',
+		'cat20000000000',
+		'cat10000000000'
+	].map((category, i) => ({
+		title: 'Sample',
+		category,
+		is_reimbursement: false,
+		expense_date: `2026-12-0${i + 1}`
+	}));
 	const formDraft = newDraft({
 		participants: formPeople,
 		activeParticipantId: formPeople[0].id,
@@ -640,8 +652,9 @@
 				<p class="mb-4 text-sm text-muted-foreground">
 					The real form with sample people, in the page theme above (the field ids are unique, so it
 					appears once). Press Add expense with the fields empty to see the errors, switch the split
-					mode to see the share fields, tick "Spent in another currency" for the rate block and open
-					Advanced for the repeat setting.
+					mode to see the share fields, open Category to see the frequently used ones from sample
+					history, tick "Spent in another currency" for the rate block and open Advanced for the
+					repeat setting.
 				</p>
 				<ExpenseForm
 					initial={formDraft}
@@ -650,6 +663,7 @@
 					currency={eur}
 					participants={formPeople}
 					categories={formCategories}
+					history={formHistory}
 					submitLabel="Add expense"
 					cancelHref="#styleguide"
 					onsubmit={async () => {

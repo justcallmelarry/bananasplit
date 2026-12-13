@@ -924,6 +924,13 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   category") makes it theirs for good, an expense that already has a category is never touched, and
   a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline.
   Titles in Chinese, Japanese, Thai and similar scripts are cut into words with `Intl.Segmenter` (bananasplit#107; marks of kana are kept, short words count as distinctive), so a store inside a longer title matches; where the platform has no segmenter such a run is one word. The opt-in OpenAI version is bananasplit#90.
+- **Frequently used categories (bananasplit#112)**: the category picker opens with a "Frequently
+  used" group, the group's top five from the same `history` as the suggestion (`#lib/groups/frequent-categories.ts`;
+  reimbursements and uncategorised expenses do not count). Each expense counts `0.5^(rank / 20)`
+  with rank the position newest first, so recent habit outweighs old; ties go to the more used, then
+  the more recent category. Hidden below three counted expenses. The categories stay in their own
+  groups as well, so the list keeps its shape, and the option shows twice. It runs on the mirror
+  (works offline) on create and edit.
 - Switching the split mode, or changing who is included, reseeds the typed shares
   (`changeSplitMode`, `setIncluded`): one share each, an exact 100 % (`evenPercentages`), or the
   even split of the amount in BY_AMOUNT. The running "total" or "left to assign" line comes from

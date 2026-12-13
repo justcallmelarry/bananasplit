@@ -343,7 +343,8 @@
 		"reimbursementHelp": "A payment between participants. It stays out of spending totals.",
 		"categoryField": {
 			"label": "Category",
-			"suggested": "Suggested from earlier expenses"
+			"suggested": "Suggested from earlier expenses",
+			"frequent": "Frequently used"
 		},
 		"noCategory": "No category",
 		"Expense": {
