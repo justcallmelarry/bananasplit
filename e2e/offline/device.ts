@@ -40,6 +40,7 @@ export class Device {
 		const context = await chromium.launchPersistentContext(dir, {
 			baseURL,
 			executablePath: process.env.CHROME_PATH || undefined,
+			channel: process.env.CHROME_PATH ? undefined : 'chromium',
 			serviceWorkers: 'allow'
 		});
 		const page = context.pages()[0] ?? (await context.newPage());
