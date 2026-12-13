@@ -3,11 +3,23 @@ import {
 	activeTab,
 	findActiveParticipant,
 	GROUP_TABS,
+	isGroupRoot,
 	occurrencesPath,
 	recurringPath,
 	shellState,
 	tabPath
 } from './shell.js';
+
+describe('isGroupRoot', () => {
+	it('is true for the group pages themselves and false for pages inside them', () => {
+		expect(isGroupRoot('/groups/g1/expenses', 'g1')).toBe(true);
+		expect(isGroupRoot('/groups/g1/expenses/', 'g1')).toBe(true);
+		expect(isGroupRoot('/groups/g1/recurring', 'g1')).toBe(true);
+		expect(isGroupRoot('/groups/g1/expenses/create', 'g1')).toBe(false);
+		expect(isGroupRoot('/groups/g1/expenses/abc/edit', 'g1')).toBe(false);
+		expect(isGroupRoot('/groups/g2/expenses', 'g1')).toBe(false);
+	});
+});
 
 describe('activeTab', () => {
 	it('matches each tab and its deeper pages', () => {

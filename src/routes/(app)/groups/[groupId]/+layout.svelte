@@ -20,7 +20,7 @@
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { buildActivityEntries, activitySentence } from '#lib/groups/activity-view.js';
 	import { rememberGroup } from '#lib/groups/last-group.js';
-	import { activeTab, shellState } from '#lib/groups/shell.js';
+	import { activeTab, isGroupRoot, shellState } from '#lib/groups/shell.js';
 	import { liveNotices } from '#lib/live-notices.svelte.js';
 	import type { ActivityRow } from '#lib/db/types.js';
 	import { repo } from '#lib/repo/index.js';
@@ -132,7 +132,11 @@
 </svelte:head>
 
 {#if state === 'ready' && group}
-	<PageHeader title={group.name} description={subtitle} back="/groups" />
+	<PageHeader
+		title={group.name}
+		description={subtitle}
+		back={isGroupRoot(page.url.pathname, groupId) ? '/groups' : undefined}
+	/>
 
 	{#if deletionDate}
 		<Alert.Root variant="destructive" class="mb-4">

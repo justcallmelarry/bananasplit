@@ -42,6 +42,21 @@ async function onlyExpense(owner: TestUser, group: TestGroup) {
 }
 
 test.describe('expenses', () => {
+	test('the form has one back arrow, to the expense list, and the group pages one to the groups', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openGroup(page, group);
+		await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/groups');
+
+		await page.getByRole('link', { name: 'Add expense' }).first().click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
+		const back = page.getByRole('link', { name: 'Back' });
+		await expect(back).toHaveCount(1);
+		await expect(back).toHaveAttribute('href', `/groups/${group.id}/expenses`);
+	});
+
 	test('are created with a category and notes, edited, and deleted', async ({ as }) => {
 		const { owner, group, id } = await setup();
 		const page = await as(owner);

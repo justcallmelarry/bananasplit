@@ -29,6 +29,16 @@ export function activeTab(pathname: string, groupId: string): GroupTabKey | null
 	return GROUP_TABS.find((tab) => tab.key === segment)?.key ?? null;
 }
 
+/**
+ * Whether the path is one of the group's own pages (`/groups/<id>/<page>`). Deeper pages, such as
+ * the expense form, carry their own back link, so the group header leaves its arrow out there.
+ */
+export function isGroupRoot(pathname: string, groupId: string): boolean {
+	const prefix = `/groups/${groupId}/`;
+	if (!pathname.startsWith(prefix)) return false;
+	return !pathname.slice(prefix.length).replace(/\/$/, '').includes('/');
+}
+
 export type ShellState =
 	/** The group and its data are in the mirror: render it, whatever the network is doing. */
 	| 'ready'
