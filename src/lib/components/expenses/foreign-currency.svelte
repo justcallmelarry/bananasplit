@@ -29,7 +29,8 @@
 		draft = $bindable(),
 		currency,
 		rateSource = $bindable(null),
-		message
+		message,
+		direct = false
 	}: {
 		draft: ExpenseDraft;
 		/** The group currency. */
@@ -37,6 +38,11 @@
 		/** Where the rate in the form came from; null until a rate was looked up or typed. */
 		rateSource?: RateSource | null;
 		message: (path: string) => string | undefined;
+		/**
+		 * No checkbox: the currency choice starts on the group currency and picking another one
+		 * turns the conversion on. For a form that already hides this behind a disclosure.
+		 */
+		direct?: boolean;
 	} = $props();
 
 	type Lookup =
@@ -57,19 +63,32 @@
 	const context = $derived({ currency, formatLocale: formatPrefs.formatLocale });
 	const offline = $derived(!connectivity.online);
 
+	function clear() {
+		draft.foreign = { currency: '', amount: '', rate: '' };
+		rateTyped = false;
+		rateSource = null;
+		lookup = { status: 'idle' };
+	}
+
 	function toggle(on: boolean) {
 		open = on;
-		if (!on) {
-			draft.foreign = { currency: '', amount: '', rate: '' };
-			rateTyped = false;
-			rateSource = null;
-			lookup = { status: 'idle' };
-		}
+		if (!on) clear();
 	}
 
 	function chooseCurrency() {
 		rateTyped = false;
 	}
+
+	function pickCurrency(picked: Currency) {
+		if (picked.code === currency.code) {
+			clear();
+			return;
+		}
+		draft.foreign.currency = picked.code;
+		chooseCurrency();
+	}
+
+	const showFields = $derived(direct || open);
 
 	// What follows from what was typed. Skipped until an input differs from how the form opened, so
 	// editing an expense never recalculates a stored amount from a rounded rate.
@@ -142,36 +161,50 @@
 </script>
 
 <div class="flex flex-col gap-4" data-testid="foreign-currency">
-	<div class="flex items-center gap-2">
-		<Checkbox
-			id="expense-foreign"
-			checked={open}
-			onCheckedChange={(checked) => toggle(checked === true)}
-		/>
-		<Label for="expense-foreign">
-			{draft.isReimbursement
-				? m('ExpenseForm.foreign.toggleReimbursement')
-				: m('ExpenseForm.foreign.toggle')}
-		</Label>
-	</div>
+	{#if !direct}
+		<div class="flex items-center gap-2">
+			<Checkbox
+				id="expense-foreign"
+				checked={open}
+				onCheckedChange={(checked) => toggle(checked === true)}
+			/>
+			<Label for="expense-foreign">
+				{draft.isReimbursement
+					? m('ExpenseForm.foreign.toggleReimbursement')
+					: m('ExpenseForm.foreign.toggle')}
+			</Label>
+		</div>
+	{/if}
 
-	{#if open}
+	{#if showFields}
 		<div class="grid gap-4 sm:grid-cols-2">
 			<FormField
 				id="expense-original-currency"
 				label={m('ExpenseForm.foreign.currency')}
+				description={direct ? m('ExpenseForm.foreign.directHelp') : undefined}
 				error={message('originalCurrency')}
 			>
 				{#snippet children({ id, invalid, describedBy })}
-					<CurrencySelect
-						{id}
-						bind:code={draft.foreign.currency}
-						allowCustom={false}
-						exclude={currency.code}
-						{invalid}
-						{describedBy}
-						onchange={chooseCurrency}
-					/>
+					{#if direct}
+						<CurrencySelect
+							{id}
+							code={draft.foreign.currency || currency.code}
+							allowCustom={currency.code === ''}
+							{invalid}
+							{describedBy}
+							onchange={pickCurrency}
+						/>
+					{:else}
+						<CurrencySelect
+							{id}
+							bind:code={draft.foreign.currency}
+							allowCustom={false}
+							exclude={currency.code}
+							{invalid}
+							{describedBy}
+							onchange={chooseCurrency}
+						/>
+					{/if}
 				{/snippet}
 			</FormField>
 

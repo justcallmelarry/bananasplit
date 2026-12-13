@@ -60,7 +60,6 @@ test.describe('an expense in another currency', () => {
 
 		await page.getByLabel('Title').fill('Ferry');
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
 		expect(asked.at(-1)!.searchParams.get('base')).toBe('SEK');
@@ -93,7 +92,6 @@ test.describe('an expense in another currency', () => {
 		await openCreate(page, group);
 
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
 		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
@@ -120,7 +118,6 @@ test.describe('an expense in another currency', () => {
 		await openCreate(page, group);
 
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('rate-status')).toContainText('There is no rate for this date');
 		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
@@ -132,9 +129,7 @@ test.describe('an expense in another currency', () => {
 			status: 502,
 			body: { message: 'down', data: { rates: { code: 'ratesUnavailable' } } }
 		});
-		await page.getByLabel('Spent in another currency').uncheck();
-		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
+		await chooseCurrency(page, 'EUR');
 		await chooseCurrency(page, 'NOK');
 		await expect(page.getByTestId('rate-status')).toContainText('could not be looked up');
 	});
@@ -147,12 +142,11 @@ test.describe('an expense in another currency', () => {
 		await openCreate(page, group);
 		await page.getByLabel('Date').fill('2026-01-04');
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('rate-status')).toContainText('This rate is from Jan 2, 2026');
 	});
 
-	test('asks for all three, and not for the group currency', async ({ as }) => {
+	test('asks for all three, and the group currency is the way back to none', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
 		const page = await as(owner);
@@ -161,14 +155,16 @@ test.describe('an expense in another currency', () => {
 
 		await page.getByLabel('Title').fill('Taxi');
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(page, 'SEK');
 		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page.getByText('Enter the exchange rate.')).toBeVisible();
 
 		await page.getByRole('combobox', { name: 'Currency' }).click();
-		await expect(page.getByRole('option', { name: /^EUR / })).toHaveCount(0);
+		await page.getByRole('option', { name: /^EUR / }).click();
+		await expect(page.getByLabel('Exchange rate')).toHaveCount(0);
+		await expect(amount(page)).toBeEnabled();
+		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
 	});
 
 	test('is hidden behind Advanced, and Advanced shows a dot while it is set and collapsed', async ({
@@ -180,18 +176,19 @@ test.describe('an expense in another currency', () => {
 		await answerRates(page, found(0.0912));
 		await openCreate(page, group);
 
-		await expect(page.getByLabel('Spent in another currency')).toBeHidden();
+		await expect(page.getByRole('combobox', { name: 'Currency' })).toBeHidden();
 		await openAdvanced(page);
-		await page.getByLabel('Spent in another currency').check();
+		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('EUR');
+		await expect(page.getByLabel('Exchange rate')).toHaveCount(0);
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('advanced-dot')).toHaveCount(0);
 
 		await page.getByTestId('advanced-trigger').click();
-		await expect(page.getByLabel('Spent in another currency')).toBeHidden();
+		await expect(page.getByRole('combobox', { name: 'Currency' })).toBeHidden();
 		await expect(page.getByTestId('advanced-dot')).toBeVisible();
 
 		await page.getByTestId('advanced-trigger').click();
-		await expect(page.getByLabel('Spent in another currency')).toBeChecked();
+		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('SEK');
 		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
 	});
 
@@ -211,7 +208,7 @@ test.describe('an expense in another currency', () => {
 		await openGroup(page, group);
 		await page.getByRole('link', { name: 'Abroad' }).click();
 		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
-		await expect(page.getByLabel('Spent in another currency')).toBeChecked();
+		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('USD');
 	});
 
 	test('is edited without recalculating the stored amount', async ({ as }) => {
@@ -267,7 +264,6 @@ test.describe('a reimbursement in another currency', () => {
 		await expect(page.getByLabel('This is a reimbursement')).toBeChecked();
 		await expect(amount(page)).toHaveValue('46.17');
 		await openAdvanced(page);
-		await page.getByLabel('Pay in another currency').check();
 		await chooseCurrency(page, 'USD');
 		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.9234');
 		await expect(page.getByRole('textbox', { name: 'Amount to pay in USD' })).toHaveValue('50.00');

@@ -425,6 +425,7 @@
 			"toggle": "Spent in another currency",
 			"toggleReimbursement": "Pay in another currency",
 			"currency": "Currency",
+			"directHelp": "Pick another currency to enter the amount in it. The group amount is worked out at that day's rate.",
 			"originalAmount": "Amount in {currency}",
 			"payAmount": "Amount to pay in {currency}",
 			"rate": "Exchange rate",

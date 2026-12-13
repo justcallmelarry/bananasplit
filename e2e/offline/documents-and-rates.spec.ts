@@ -139,7 +139,6 @@ test.describe('exchange rates offline', () => {
 		});
 		await openCreate(page(), group);
 		await openAdvanced(page());
-		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'SEK');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
 		await page().unroute(RATES);
@@ -148,7 +147,6 @@ test.describe('exchange rates offline', () => {
 		await openCreate(page(), group);
 		await page().getByLabel('Title').fill('Ferry');
 		await openAdvanced(page());
-		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'SEK');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
 		await page().getByRole('textbox', { name: 'Amount in SEK' }).fill('250');
@@ -159,7 +157,6 @@ test.describe('exchange rates offline', () => {
 		await openCreate(page(), group);
 		await page().getByLabel('Title').fill('Taxi');
 		await openAdvanced(page());
-		await page().getByLabel('Spent in another currency').check();
 		await chooseCurrency(page(), 'NOK');
 		await expect(page().getByTestId('rate-status')).toContainText('no rate is saved');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('');
@@ -213,7 +210,6 @@ test.describe('a fresher rate for a typed one', () => {
 		await openCreate(phone.page, group);
 		await phone.page.getByLabel('Title').fill('Taxi');
 		await openAdvanced(phone.page);
-		await phone.page.getByLabel('Spent in another currency').check();
 		await chooseCurrency(phone.page, 'NOK');
 		await phone.page.getByLabel('Exchange rate').fill('0.085');
 		await phone.page.getByRole('textbox', { name: 'Amount in NOK' }).fill('100');

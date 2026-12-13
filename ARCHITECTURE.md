@@ -1019,8 +1019,11 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   cron (`pruneRateCache`, 03:31) drops entries untouched for 90 days. Per-IP limit 60 a minute. The
   browser never calls the provider, so there is no CORS or third-party traffic from it and the
   provider can change in one place.
-- **Form** (`foreign-currency.svelte`): the "Spent in another currency" checkbox opens a currency
-  picker (every supported code but the group's), the amount in that currency and the rate. The
+- **Form** (`foreign-currency.svelte`): a currency picker (in the expense form's Advanced section,
+  with the `direct` prop: no checkbox, it starts on the group currency and choosing another one
+  turns the conversion on, choosing the group currency again clears it; the Settle up dialog keeps
+  the "Pay in another currency" checkbox, which opens the picker without the group's code), the
+  amount in that currency and the rate. The
   draft keeps all three as text in `ExpenseDraft.foreign`; `convertedForeign` gives the part that
   follows. An expense is typed in the other currency and the group amount (disabled) follows
   (`convertMinorToGroup`); a reimbursement keeps its group amount and the amount to transfer follows

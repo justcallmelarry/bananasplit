@@ -402,7 +402,7 @@
 			/>
 		</Collapsible.Trigger>
 		<Collapsible.Content class="flex flex-col gap-3 px-3 pt-2 pb-3">
-			<ForeignCurrency bind:draft bind:rateSource {currency} {message} />
+			<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
 			<FormField
 				id="expense-recurrence"
 				label={m('ExpenseForm.recurrence')}
