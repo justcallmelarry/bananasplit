@@ -242,7 +242,9 @@
 		"defaultNotSaved": "The expense was saved, but your default split could not be saved.",
 		"latest": "This is the latest of a recurring expense. Changes apply to the occurrences made from now on.",
 		"older": "This was made by a recurring expense. Changing it does not change the schedule.",
-		"manage": "Manage the recurring expense"
+		"manage": "Manage the recurring expense",
+		"goneTitle": "Someone was removed from the group",
+		"goneDescription": "{names} {count, plural, one {is} other {are}} no longer in this group, so the server did not accept this change. They are left out of the split. {payerGone, select, yes {Choose who paid, then save} other {Check the split, then save}} to try again."
 	},
 	"EmailSection": {
 		"title": "Email",
@@ -274,6 +276,8 @@
 		"taken": "An expense with this id already exists with different content.",
 		"stale": "Someone else changed this expense first.",
 		"deleted": "Someone deleted this expense.",
+		"participantsGone": "{count, plural, one {{names} is no longer in this group.} other {{names} are no longer in this group.}} Open the expense to pick someone else.",
+		"someone": "A participant",
 		"retry": "Try again",
 		"scheduledForDeletion": "This group is scheduled for deletion. Restore it to sync your changes.",
 		"upload": {

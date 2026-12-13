@@ -315,6 +315,7 @@ export class GroupStore {
 			baseRev: null,
 			title: values.title,
 			rateSource: meta.rateSource ?? null,
+			participantNames: this.namesIn(values),
 			createdAt: at
 		});
 		this.ctx.kickOutbox();
@@ -337,6 +338,7 @@ export class GroupStore {
 			baseRev: base?.rev ?? null,
 			title: values.title,
 			rateSource: meta.rateSource ?? null,
+			participantNames: this.namesIn(values),
 			createdAt: at
 		});
 		this.ctx.kickOutbox();
@@ -365,6 +367,14 @@ export class GroupStore {
 			createdAt: this.ctx.now()
 		});
 		this.ctx.kickOutbox();
+	}
+
+	/** The names of the participants a change refers to, as they are now. */
+	private namesIn(values: ExpenseFormValues): Record<string, string> {
+		const wanted = new Set([values.paidBy, ...values.paidFor.map((row) => row.participant)]);
+		return Object.fromEntries(
+			this.participants.filter((p) => wanted.has(p.id)).map((p) => [p.id, p.name])
+		);
 	}
 
 	/** Queues a change; one that cannot be stored is reported to the user, not lost silently. */

@@ -1,6 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import type { DocumentRow, ExpenseRow } from '../db/types.js';
+import type { ExpenseFormValues } from '../schemas.js';
 import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
 import { classifyAttemptError } from './errors.js';
 import { retryDelay, RETRY_BASE_MS, RETRY_MAX_MS } from './retry.js';
@@ -58,6 +59,58 @@ describe('classifyAttemptError', () => {
 		);
 		expect(outcome).toMatchObject({ kind: 'failed', failure: 'invalid' });
 		expect((outcome as { message: string }).message).toContain('paidFor: invalid');
+	});
+
+	describe('a participant someone else removed', () => {
+		const payload = {
+			paidBy: 'pat',
+			paidFor: [
+				{ participant: 'ann', shares: 100 },
+				{ participant: 'pat', shares: 100 },
+				{ participant: 'sam', shares: 100 }
+			]
+		} as unknown as ExpenseFormValues;
+
+		it('names who is gone, from the names kept when the change was queued', () => {
+			const outcome = classifyAttemptError(
+				http(400, {
+					paidBy: { code: 'invalid', message: 'x' },
+					'paidFor.1.participant': { code: 'invalid', message: 'x' }
+				}),
+				'update',
+				{ payload, participantNames: { pat: 'Pat', ann: 'Ann' } }
+			);
+			expect(outcome).toMatchObject({ kind: 'failed', failure: 'invalid', gone: ['pat'] });
+			expect((outcome as { message: string }).message).toBe(
+				'Pat is no longer in this group. Open the expense to pick someone else.'
+			);
+		});
+
+		it('lists several, and says "A participant" when no name was kept', () => {
+			const outcome = classifyAttemptError(
+				http(400, {
+					'paidFor.0.participant': { code: 'invalid', message: 'x' },
+					'paidFor.2.participant': { code: 'invalid', message: 'x' }
+				}),
+				'create',
+				{ payload, participantNames: { sam: 'Sam' } }
+			);
+			expect(outcome).toMatchObject({ gone: ['ann', 'sam'] });
+			expect((outcome as { message: string }).message).toContain(
+				'A participant, Sam are no longer'
+			);
+		});
+
+		it('leaves other 400s as a plain list of fields', () => {
+			const outcome = classifyAttemptError(
+				http(400, { category: { code: 'invalid', message: 'x' } }),
+				'create',
+				{ payload, participantNames: {} }
+			);
+			expect(outcome).toMatchObject({ kind: 'failed', failure: 'invalid' });
+			expect(outcome).not.toHaveProperty('gone');
+			expect((outcome as { message: string }).message).toContain('category: invalid');
+		});
 	});
 
 	it('reads 404 by what was being done', () => {

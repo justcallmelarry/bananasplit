@@ -113,6 +113,8 @@ export type PendingMark = {
 	failure: OpFailure | null;
 	conflict: OpConflict | null;
 	error: string;
+	/** Participants the server said are no longer in the group, with the names they had. */
+	gone: { id: string; name: string }[];
 };
 
 export type Overlay = {
@@ -158,7 +160,8 @@ export function overlayExpenses(
 			status: op.status,
 			failure: op.failure,
 			conflict: op.conflict,
-			error: op.lastError
+			error: op.lastError,
+			gone: (op.gone ?? []).map((id) => ({ id, name: op.participantNames?.[id] ?? '' }))
 		});
 	}
 	return { expenses: [...rows.values()], pending };

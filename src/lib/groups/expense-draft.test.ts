@@ -285,6 +285,17 @@ describe('draftFromExpense', () => {
 		}
 	});
 
+	it('leaves the payer empty and drops the split row of someone who is no longer there', () => {
+		const stillHere = people(3).filter((p) => p.id !== expense.paid_by);
+		const draft = draftFromExpense(expense, stillHere, eur);
+		expect(draft.paidBy).toBe('');
+		expect(draft.rows.map((row) => row.participant)).toEqual(stillHere.map((p) => p.id));
+		expect(draft.rows.filter((row) => row.included).map((row) => row.participant)).toEqual([
+			people(3)[2].id
+		]);
+		expect(parse(draft, eur).success).toBe(false);
+	});
+
 	it('round-trips every split mode and a negative amount', () => {
 		const cases: [ExpenseRow['split_mode'], number[]][] = [
 			['EVENLY', [100, 100]],

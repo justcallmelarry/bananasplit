@@ -115,6 +115,14 @@ export async function addParticipant(user: TestUser, groupId: string, name: stri
 	return id;
 }
 
+/** Removes a guest through the participants route. */
+export async function removeParticipant(user: TestUser, groupId: string, participantId: string) {
+	await request(`/api/bananasplit/groups/${groupId}/participants/${participantId}`, {
+		method: 'DELETE',
+		token: user.token
+	});
+}
+
 /** The participants of a group the user can read. */
 export async function participantsOf(
 	user: TestUser,

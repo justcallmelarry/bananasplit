@@ -238,7 +238,7 @@ export class OutboxRunner {
 		try {
 			await this.send(op);
 		} catch (err) {
-			const outcome = classifyAttemptError(err, op.type);
+			const outcome = classifyAttemptError(err, op.type, op);
 			return this.settleFailure(op, outcome);
 		}
 		signals.reachable(true);
@@ -332,7 +332,8 @@ export class OutboxRunner {
 				await patchOp(db, seq, {
 					status: 'failed',
 					failure: outcome.failure,
-					lastError: outcome.message
+					lastError: outcome.message,
+					gone: outcome.gone
 				});
 				return 'held';
 			case 'conflict':

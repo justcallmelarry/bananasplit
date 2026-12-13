@@ -52,6 +52,13 @@ export type OutboxOp = {
 	rateOffer?: number | null;
 	/** The rate was looked at, and taken or kept; it is not offered again. */
 	rateReviewed?: boolean;
+	/**
+	 * The names of the participants the payload refers to when it was queued, so a change the server
+	 * refuses because someone was removed can still say who.
+	 */
+	participantNames?: Record<string, string>;
+	/** Participants the server said no longer exist in the group; set when the change failed on them. */
+	gone?: string[];
 	createdAt: number;
 	attempts: number;
 	lastError: string;
@@ -62,7 +69,7 @@ export type OutboxOp = {
 
 export type NewOp = Pick<
 	OutboxOp,
-	'type' | 'group' | 'expense' | 'payload' | 'baseRev' | 'title' | 'rateSource'
+	'type' | 'group' | 'expense' | 'payload' | 'baseRev' | 'title' | 'rateSource' | 'participantNames'
 > & {
 	opId: string;
 	createdAt: number;

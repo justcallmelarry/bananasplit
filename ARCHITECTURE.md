@@ -735,7 +735,11 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   `pending` and retry after `retryDelay` (2 s doubling to 5 min, jittered between half and all of
   each step); 401 -> pause and hand to the session flow (`SyncSignals.authRejected`, then
   `auth.onRecovered` resumes); 403, and 404 on a create -> `failed` (`access`: only discard);
-  400 -> `failed` (`invalid`: "Fix in form" opens the expense, saving it re-queues it); 409 stale
+  400 -> `failed` (`invalid`: "Fix in form" opens the expense, saving it re-queues it; when the
+  field errors are `paidBy` or `paidFor.N.participant` the participant was removed by someone
+  else, the op records them in `gone` and the message names them from `participantNames`, a
+  snapshot of the names taken when the change was queued; the edit page then shows a note, leaves
+  those people out of the split and asks for a new payer if the payer is gone); 409 stale
   -> `conflict` carrying the server's expense; 404/409 deleted on an update -> `conflict`
   (`deleted`); a delete of something already gone, or a create of something created and deleted
   since, counts as done. A conflict holds the rest of its group's queue (other groups carry on); a

@@ -221,6 +221,28 @@ describe('OutboxRunner', () => {
 		expect(await mirrorIds(db)).toEqual(['good']);
 	});
 
+	it('parks a change naming someone who was removed, with who it was', async () => {
+		const { db, remote, runner } = setup();
+		await enqueueOp(
+			db,
+			op('create', 'e1', {
+				values: formValues('Dinner', 'alice', 1000, ['alice', 'bob']),
+				participantNames: { alice: 'Alice', bob: 'Bob' }
+			})
+		);
+		remote.failures.set('createExpense:e1', [
+			new ClientResponseError({
+				status: 400,
+				response: { data: { 'paidFor.1.participant': { code: 'invalid', message: 'x' } } }
+			})
+		]);
+		await runner.kick();
+
+		const [parked] = await listOps(db);
+		expect(parked).toMatchObject({ status: 'failed', failure: 'invalid', gone: ['bob'] });
+		expect(parked.lastError).toContain('Bob is no longer in this group');
+	});
+
 	it('does not send anything queued behind a failed change to the same expense', async () => {
 		const { db, remote, runner } = setup();
 		await enqueueOp(db, op('create', 'a'));

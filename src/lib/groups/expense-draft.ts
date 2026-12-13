@@ -185,7 +185,7 @@ export function draftFromExpense(
 		title: expense.title,
 		category: expense.category,
 		amount: formatDecimalInput(expense.amount, currency.decimal_digits, { formatLocale }),
-		paidBy: expense.paid_by,
+		paidBy: participants.some((p) => p.id === expense.paid_by) ? expense.paid_by : '',
 		splitMode: expense.split_mode,
 		rows: rowsFor(participants, expense.paid_for, expense.split_mode, context),
 		isReimbursement: expense.is_reimbursement,

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { Repeat } from '@lucide/svelte';
+	import { Repeat, TriangleAlert } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import NotFound from '#lib/components/app/not-found.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
@@ -28,11 +29,18 @@
 	);
 	const isLatest = $derived(series !== undefined && series.last_expense === expense?.id);
 
+	// People the server refused the change for: they are left out of the form, so the split loses
+	// them and the payer has to be chosen again.
+	const gone = $derived(store.pendingMark(page.params.expenseId ?? '')?.gone ?? []);
+	const goneIds = $derived(new Set(gone.map((p) => p.id)));
+	const available = $derived(store.participants.filter((p) => !goneIds.has(p.id)));
+	const payerGone = $derived(expense ? goneIds.has(expense.paid_by) : false);
+
 	const initial = $derived(
 		expense && currency
 			? draftFromExpense(
 					expense,
-					store.participants,
+					available,
 					{ currency, formatLocale: formatPrefs.formatLocale },
 					{
 						documents: store.documents.filter((d) => d.expense === expense.id).map((d) => d.id)
@@ -85,6 +93,19 @@
 			</a>
 		</p>
 	{/if}
+	{#if gone.length}
+		<Alert.Root class="mb-4" data-testid="gone-note">
+			<TriangleAlert />
+			<Alert.Title>{m('EditPage.goneTitle')}</Alert.Title>
+			<Alert.Description>
+				{m('EditPage.goneDescription', {
+					count: gone.length,
+					names: gone.map((p) => p.name || m('Errors.someone')).join(', '),
+					payerGone: payerGone ? 'yes' : 'no'
+				})}
+			</Alert.Description>
+		</Alert.Root>
+	{/if}
 	{#if context.readOnly}
 		<p class="mb-4 rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="read-only-note">
 			{m('GroupDeletion.editLocked')}
@@ -98,7 +119,7 @@
 				groupId={store.groupId}
 				documents={store.documents.filter((d) => d.expense === expense.id)}
 				{currency}
-				participants={store.participants}
+				participants={available}
 				categories={repo.groups.categories}
 				history={store.expenses}
 				submitLabel={m('Expenses.ActiveUserModal.save')}

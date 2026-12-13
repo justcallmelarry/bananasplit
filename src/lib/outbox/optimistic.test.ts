@@ -99,6 +99,32 @@ describe('buildExpenseRow', () => {
 });
 
 describe('overlayExpenses', () => {
+	it('marks who the server said is gone, with the names kept at queue time', () => {
+		const { pending } = overlayExpenses(
+			[],
+			[
+				op({
+					seq: 1,
+					type: 'create',
+					expense: 'n',
+					status: 'failed',
+					failure: 'invalid',
+					gone: ['p2', 'p3'],
+					participantNames: { p2: 'Pat' }
+				})
+			],
+			'u1'
+		);
+		expect(pending.get('n')?.gone).toEqual([
+			{ id: 'p2', name: 'Pat' },
+			{ id: 'p3', name: '' }
+		]);
+		expect(
+			overlayExpenses([], [op({ seq: 2, type: 'create', expense: 'm' })], 'u1').pending.get('m')
+				?.gone
+		).toEqual([]);
+	});
+
 	it('shows a queued create, with its owed amounts, and marks it', () => {
 		const { expenses, pending } = overlayExpenses(
 			[stored('e1')],
