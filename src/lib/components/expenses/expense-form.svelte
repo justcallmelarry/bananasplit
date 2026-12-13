@@ -17,7 +17,7 @@
 </script>
 
 <script lang="ts">
-	import { ChevronDown, Copy } from '@lucide/svelte';
+	import { ChevronDown, Copy, Sparkles } from '@lucide/svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import CategorySelect from './category-select.svelte';
@@ -295,7 +295,6 @@
 		<FormField
 			id="expense-category"
 			label={m('ExpenseForm.categoryField.label')}
-			description={categorySuggested ? m('ExpenseForm.categoryField.suggested') : undefined}
 			error={message('category')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
@@ -306,8 +305,22 @@
 					{frequent}
 					onchange={chooseCategory}
 					{invalid}
-					{describedBy}
+					describedBy={[describedBy, categorySuggested && 'expense-category-suggested']
+						.filter(Boolean)
+						.join(' ') || undefined}
+					highlight={categorySuggested}
 				/>
+				{#if categorySuggested}
+					<p
+						id="expense-category-suggested"
+						role="status"
+						class="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-sm font-medium text-accent-foreground"
+						data-testid="category-suggested"
+					>
+						<Sparkles class="size-3.5" aria-hidden="true" />
+						{m('ExpenseForm.categoryField.suggested')}
+					</p>
+				{/if}
 			{/snippet}
 		</FormField>
 

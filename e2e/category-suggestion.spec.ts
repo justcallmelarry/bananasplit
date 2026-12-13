@@ -43,6 +43,9 @@ test.describe('category suggestion from earlier expenses', () => {
 		await page.getByLabel('Title').fill('LIDL Sörnäinen');
 		await expect(category(page)).toContainText('Groceries');
 		await expect(note(page)).toBeVisible();
+		await expect(page.getByTestId('category-suggested')).toHaveAttribute('role', 'status');
+		await expect(category(page)).toHaveClass(/ring-2/);
+		await expect(category(page)).toHaveAttribute('aria-describedby', /expense-category-suggested/);
 
 		await page.getByLabel('Title').fill('Finnkino Tennispalatsi');
 		await expect(category(page)).toContainText('Movies');
@@ -50,6 +53,7 @@ test.describe('category suggestion from earlier expenses', () => {
 		await page.getByLabel('Title').fill('Birthday present');
 		await expect(category(page)).toContainText('No category');
 		await expect(note(page)).toHaveCount(0);
+		await expect(category(page)).not.toHaveClass(/ring-2/);
 	});
 
 	test('never replaces a category the user chose', async ({ as }) => {

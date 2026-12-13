@@ -22,6 +22,7 @@
 		onchange,
 		invalid = false,
 		describedBy,
+		highlight = false,
 		class: className
 	}: {
 		id: string;
@@ -31,6 +32,8 @@
 		onchange: (value: string) => void;
 		invalid?: boolean;
 		describedBy?: string;
+		/** Marks a choice the form made for the user, so it is easy to see. */
+		highlight?: boolean;
 		class?: string;
 	} = $props();
 
@@ -87,7 +90,11 @@
 				aria-expanded={open}
 				aria-invalid={invalid}
 				aria-describedby={describedBy}
-				class={cn('w-full justify-between font-normal', className)}
+				class={cn(
+					'w-full justify-between font-normal',
+					highlight && 'border-ring bg-accent/60 ring-2 ring-ring/40',
+					className
+				)}
 			>
 				<span class="truncate">
 					{chosen ? categoryLabel(chosen.key, chosen.name) : m('ExpenseForm.noCategory')}
