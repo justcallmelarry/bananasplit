@@ -1,5 +1,5 @@
 import type { ActivityRow, ExpenseRow, ParticipantRow, SeriesRow } from '../db/types.js';
-import { formatDate } from '../format.js';
+import { formatLongDate, todayDateOnly, type DateFormat } from '../format.js';
 import { m, type MessageKey } from '../i18n/index.svelte.js';
 import type { ActivityType } from '../types.js';
 import { cadenceOf, cadenceText } from './recurring-list.js';
@@ -114,10 +114,10 @@ const TOKEN = new RegExp(`${OPEN}(actor|title|person)${CLOSE}`);
  * the language puts them. The message gets markers for names, which are split back out of the
  * result, so a title can never be taken for markup.
  */
-export function activitySentence(entry: ActivityEntry, locale: string | undefined): SentencePart[] {
+export function activitySentence(entry: ActivityEntry, format: DateFormat): SentencePart[] {
 	const marker = (name: string) => `${OPEN}${name}${CLOSE}`;
 	const scheduled =
-		entry.type === 'SCHEDULE_GROUP_DELETION' ? deletionDate(entry.data, locale) : '';
+		entry.type === 'SCHEDULE_GROUP_DELETION' ? deletionDate(entry.data, format) : '';
 	const batch = entry.type === 'EXPENSES_BATCH_CREATED' ? batchOf(entry.data) : null;
 	const key =
 		entry.type === 'SCHEDULE_GROUP_DELETION' && scheduled
@@ -165,9 +165,7 @@ function batchOf(data: string): { created: number; source: string } | null {
 
 const SOURCE_NAMES: Record<string, string> = { spliit: 'Spliit' };
 
-function deletionDate(data: string, locale: string | undefined): string {
+function deletionDate(data: string, format: DateFormat): string {
 	const date = activityTime(data);
-	return Number.isNaN(date.getTime())
-		? ''
-		: formatDate(date, locale ?? 'en', { dateStyle: 'medium' });
+	return Number.isNaN(date.getTime()) ? '' : formatLongDate(todayDateOnly(date), format);
 }

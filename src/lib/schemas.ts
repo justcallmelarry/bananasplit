@@ -17,6 +17,7 @@ import {
 	GROUP_INFORMATION_MAX,
 	GROUP_NAME,
 	GROUP_PARTICIPANTS,
+	isCalendarDate,
 	MAX_AMOUNT_MINOR,
 	PARTICIPANT_NAME,
 	PERCENT_TOTAL,
@@ -159,7 +160,7 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 	return z
 		.object({
 			expenseDate: z
-				.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'invalidDate'), z.date()])
+				.union([z.string().refine(isCalendarDate, 'invalidDate'), z.date()])
 				.transform((value) => (typeof value === 'string' ? value : localDateString(value))),
 			title: z
 				.string({ error: (issue) => (issue.input === undefined ? 'titleRequired' : undefined) })

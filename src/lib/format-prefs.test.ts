@@ -73,10 +73,28 @@ describe('parseStoredPrefs', () => {
 			parseStoredPrefs(
 				JSON.stringify({ formatLocale: 'sv-SE', display: 'code', pending: { userId: 'u1' } })
 			)
-		).toEqual({ formatLocale: 'sv-SE', display: 'code', pending: { userId: 'u1' } });
+		).toEqual({
+			...DEFAULT_CHOICE,
+			formatLocale: 'sv-SE',
+			display: 'code',
+			pending: { userId: 'u1' }
+		});
 		expect(
 			parseStoredPrefs(JSON.stringify({ formatLocale: 'nope nope', display: 'wide', pending: {} }))
-		).toEqual({ formatLocale: '', display: 'symbol', pending: { userId: null } });
+		).toEqual({ ...DEFAULT_CHOICE, pending: { userId: null } });
+	});
+
+	it('keeps known date formats and drops unknown ones', () => {
+		const read = (value: object) => parseStoredPrefs(JSON.stringify({ ...value, pending: null }));
+		expect(read({ dateShort: 'iso', dateLong: 'mdy' })).toMatchObject({
+			dateShort: 'iso',
+			dateLong: 'mdy'
+		});
+		expect(read({ dateShort: 'dmy-dot', dateLong: 'dmy' })).toMatchObject({
+			dateShort: 'dmy-dot',
+			dateLong: 'dmy'
+		});
+		expect(read({ dateShort: 'yyyy', dateLong: 7 })).toMatchObject({ dateShort: '', dateLong: '' });
 	});
 });
 
@@ -94,10 +112,24 @@ describe('reconcile', () => {
 			currency_display: 'code'
 		});
 		expect(out).toEqual({
-			choice: { formatLocale: 'fi-FI', display: 'code' },
+			choice: { ...DEFAULT_CHOICE, formatLocale: 'fi-FI', display: 'code' },
 			push: false,
 			keepPending: false
 		});
+	});
+
+	it('adopts the account date formats', () => {
+		const out = reconcile(stored({}), { id: 'u1', date_short: 'iso', date_long: 'dmy' });
+		expect(out.choice).toMatchObject({ dateShort: 'iso', dateLong: 'dmy' });
+	});
+
+	it('sends a changed date format made while this user was signed in', () => {
+		const out = reconcile(stored({ dateShort: 'iso', pending: { userId: 'u1' } }), {
+			id: 'u1',
+			date_short: 'dmy'
+		});
+		expect(out).toMatchObject({ push: true, keepPending: true });
+		expect(out.choice.dateShort).toBe('iso');
 	});
 
 	it('sends a change made while this user was signed in', () => {
@@ -107,7 +139,7 @@ describe('reconcile', () => {
 			currency_display: 'symbol'
 		});
 		expect(out).toEqual({
-			choice: { formatLocale: 'de-DE', display: 'symbol' },
+			choice: { ...DEFAULT_CHOICE, formatLocale: 'de-DE', display: 'symbol' },
 			push: true,
 			keepPending: true
 		});
@@ -126,7 +158,7 @@ describe('reconcile', () => {
 			id: 'u1'
 		});
 		expect(out).toEqual({
-			choice: { formatLocale: 'sv-SE', display: 'symbol' },
+			choice: { ...DEFAULT_CHOICE, formatLocale: 'sv-SE', display: 'symbol' },
 			push: true,
 			keepPending: true
 		});
@@ -138,7 +170,7 @@ describe('reconcile', () => {
 			format_locale: 'en-GB'
 		});
 		expect(out).toEqual({
-			choice: { formatLocale: 'en-GB', display: 'symbol' },
+			choice: { ...DEFAULT_CHOICE, formatLocale: 'en-GB', display: 'symbol' },
 			push: false,
 			keepPending: false
 		});
@@ -156,24 +188,35 @@ describe('reconcile', () => {
 
 describe('formatPreview', () => {
 	it('shows the amount and date the way the format writes them', () => {
-		const fi = formatPreview({ formatLocale: 'fi-FI', display: 'symbol' }, undefined);
+		const fi = formatPreview({ ...DEFAULT_CHOICE, formatLocale: 'fi-FI' }, undefined);
 		expect(fi.money).toMatch(/^1\s234\s567,89\s€$/u);
-		expect(fi.date).toBe('12.3.2026');
-		const us = formatPreview({ formatLocale: 'en-US', display: 'symbol' }, undefined);
+		expect(fi.shortDate).toBe('12.3.2026');
+		const us = formatPreview({ ...DEFAULT_CHOICE, formatLocale: 'en-US' }, undefined);
 		expect(us.money).toBe('€1,234,567.89');
-		expect(us.date).toBe('3/12/2026');
+		expect(us.shortDate).toBe('3/12/2026');
+		expect(us.longDate).toBe('Mar 12, 2026');
+	});
+
+	it('writes the chosen date formats whatever the regional format is', () => {
+		const choice = {
+			...DEFAULT_CHOICE,
+			formatLocale: 'en-US',
+			dateShort: 'iso',
+			dateLong: 'dmy'
+		} as const;
+		const preview = formatPreview(choice, undefined);
+		expect(preview.shortDate).toBe('2026-03-12');
+		expect(preview.longDate).toBe('12 Mar 2026');
 	});
 
 	it('uses the ISO code when asked to', () => {
-		expect(formatPreview({ formatLocale: 'en-US', display: 'code' }, undefined).money).toMatch(
-			/^EUR\s1,234,567\.89$/u
-		);
+		expect(
+			formatPreview({ ...DEFAULT_CHOICE, formatLocale: 'en-US', display: 'code' }, undefined).money
+		).toMatch(/^EUR\s1,234,567\.89$/u);
 	});
 
 	it('follows the fallback for Auto', () => {
-		expect(formatPreview({ formatLocale: '', display: 'symbol' }, 'de-DE').money).toMatch(
-			/^1\.234\.567,89\s€$/u
-		);
+		expect(formatPreview(DEFAULT_CHOICE, 'de-DE').money).toMatch(/^1\.234\.567,89\s€$/u);
 	});
 });
 

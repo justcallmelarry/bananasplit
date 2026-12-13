@@ -7,7 +7,6 @@
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { deletionDay, deletionErrorMessage, plannedDeletionDay } from '#lib/groups/deletion.js';
 	import { m } from '#lib/i18n/index.svelte.js';
@@ -17,8 +16,7 @@
 
 	let open = $state(false);
 
-	const show = (day: string) =>
-		formatDateOnly(day, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' });
+	const show = (day: string) => formatPrefs.longDate(day);
 	const planned = $derived(show(plannedDeletionDay(config.current.groupDeletionGraceDays)));
 
 	async function schedule() {

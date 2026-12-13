@@ -8,7 +8,6 @@
 	import { getCurrency, type Currency } from '#lib/currency.js';
 	import type { ExpenseRow } from '#lib/db/types.js';
 	import type { PendingMark } from '#lib/outbox/optimistic.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
 	import { expenseBalanceFor, summarizePaidFor } from '#lib/groups/expense-list.js';
@@ -54,8 +53,7 @@
 			? getCurrency(expense.original_currency)
 			: null
 	);
-	const locale = $derived(formatPrefs.formatLocale ?? 'en');
-	const date = $derived(formatDateOnly(expense.expense_date, locale, { dateStyle: 'medium' }));
+	const date = $derived(formatPrefs.longDate(expense.expense_date));
 </script>
 
 <ListRow

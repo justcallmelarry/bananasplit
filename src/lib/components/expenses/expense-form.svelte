@@ -21,6 +21,7 @@
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
+	import DateInput from '#lib/components/app/date-input.svelte';
 	import ExpenseDocumentsInput from '#lib/components/documents/expense-documents-input.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
@@ -38,7 +39,6 @@
 	import type { Currency } from '#lib/currency.js';
 	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
 	import { fieldErrors } from '#lib/form-errors.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftInput, withForeignCauses, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import {
@@ -285,13 +285,7 @@
 		</FormField>
 		<FormField id="expense-date" label={m('ExpenseForm.date')} error={message('expenseDate')}>
 			{#snippet children({ id, invalid, describedBy })}
-				<Input
-					{id}
-					type="date"
-					bind:value={draft.expenseDate}
-					aria-invalid={invalid}
-					aria-describedby={describedBy}
-				/>
+				<DateInput {id} bind:value={draft.expenseDate} {invalid} {describedBy} />
 			{/snippet}
 		</FormField>
 	</div>
@@ -447,7 +441,7 @@
 			{#if next}
 				<p class="text-sm text-muted-foreground" data-testid="next-occurrence">
 					{m('ExpenseForm.next', {
-						date: formatDateOnly(next, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' })
+						date: formatPrefs.longDate(next)
 					})}
 				</p>
 			{/if}

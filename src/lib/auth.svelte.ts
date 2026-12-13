@@ -9,6 +9,8 @@ export type User = RecordModel & {
 	locale?: string;
 	format_locale?: string;
 	currency_display?: 'symbol' | 'code';
+	date_short?: string;
+	date_long?: string;
 };
 
 /**

@@ -5,7 +5,6 @@
 	import { deleteAccount } from '#lib/api/account.js';
 	import { auth } from '#lib/auth.svelte.js';
 	import { config } from '#lib/config.svelte.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { deletionDay, plannedDeletionDay } from '#lib/groups/deletion.js';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
@@ -21,8 +20,7 @@
 			[]
 	);
 
-	const show = (day: string) =>
-		formatDateOnly(day, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' });
+	const show = (day: string) => formatPrefs.longDate(day);
 	const planned = $derived(show(plannedDeletionDay(config.current.groupDeletionGraceDays)));
 
 	async function confirm(password: string) {

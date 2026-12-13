@@ -563,6 +563,16 @@ Feature flags and the default currency reach the SPA through the runtime-config 
   value, currency display radio, live preview of an amount and a date) is mounted on `/account`
   and in the user menu's "Regional format" dialog (moves next to the language switcher with
   bananasplit#23). `npm run test:browser-format` covers it in Chromium.
+- **Date formats** (bananasplit#125): the choice also holds `dateShort` and `dateLong`
+  (`users.date_short`, `users.date_long`, same storage and sync as the regional format; `''` follows
+  the regional format). _Short_ is digits (`2026-12-13`, `13/12/2026`, `12/13/2026`, `13.12.2026`)
+  and is what date fields show; _long_ has the month as a word (`13 Dec 2026`, `Dec 13, 2026`, or
+  `2026-12-13`) and is what lists and sentences show. Both are pure functions in `#lib/format.ts`
+  (`formatShortDate`, `formatLongDate`, `formatLongDateTime`, `shortDateOrder`, `parseShortDate`);
+  components use `formatPrefs.shortDate()` / `longDate()` / `dateFormat`, never `toLocaleString`
+  with `dateStyle`. A native `<input type="date">` always follows the browser, so date fields use
+  `DateInput` (`#lib/components/app/date-input.svelte`): a text field in the short format with a
+  calendar popover, whose value is `YYYY-MM-DD`; a year first is always read as year-month-day.
 - Inputs: `parseMoneyInput(text, currency, { formatLocale })` returns minor units or an error
   (`empty`, `invalid`, `too-precise`, `too-large`). It accepts `,` or `.` as decimal separator,
   locale grouping (incl. U+00A0, U+202F, apostrophes), ASCII or U+2212 minus, and pasted currency
@@ -1307,7 +1317,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 - **`users`** (PocketBase auth collection, bananasplit#5): email + password only (no username),
   password 8-71 chars, auth token 30 days (`AUTH_TOKEN_DAYS`). Extra fields: `name` (required,
   max 50, defaults to the email local part on create), `locale`, `format_locale` (BCP-47-ish
-  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), plus
+  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), `date_short` (`iso` | `dmy` | `mdy` | `dmy-dot`) and `date_long` (`iso` | `dmy` | `mdy`), both empty = follow the regional format (bananasplit#125), plus
   PocketBase's default `avatar`. Rules: public create, self-only list/view/update; **delete is
   superuser only**, an account is deleted by `DELETE /api/bananasplit/account` (below);
   `emailVisibility` is forced off. Verification, password-reset and email-change mails link to

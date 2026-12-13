@@ -21,7 +21,6 @@
 		urlWith,
 		verifyEmailUrl
 	} from '#lib/navigation.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { deletionDay } from '#lib/groups/deletion.js';
 	import {
@@ -119,9 +118,7 @@
 			<div class="flex flex-col gap-3" data-testid="scheduled-account">
 				<InlineError
 					message={m('SignInPage.scheduled', {
-						date: formatDateOnly(deletionDay(scheduledFor), formatPrefs.formatLocale ?? 'en', {
-							dateStyle: 'medium'
-						})
+						date: formatPrefs.longDate(deletionDay(scheduledFor))
 					})}
 				/>
 				<Button

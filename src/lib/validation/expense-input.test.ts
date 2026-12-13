@@ -167,6 +167,7 @@ describe('parity with expenseFormSchema', () => {
 		['max income', { ...valid, amount: -1_000_000_000 }],
 		['unsafe amount', { ...valid, amount: 2 ** 60 }],
 		['bad date', { ...valid, expenseDate: '1.1.2026' }],
+		['a day that does not exist', { ...valid, expenseDate: '2026-02-31' }],
 		['category too long', { ...valid, category: 'x'.repeat(16) }],
 		['category empty', { ...valid, category: '' }],
 		['category type', { ...valid, category: 3 }],

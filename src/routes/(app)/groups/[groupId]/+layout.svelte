@@ -15,7 +15,6 @@
 	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { canRestore } from '#lib/groups/deletion.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
@@ -91,7 +90,7 @@
 					series: watched.series
 				});
 				toast(
-					activitySentence(entry, formatPrefs.formatLocale)
+					activitySentence(entry, formatPrefs.dateFormat)
 						.map((part) => part.text)
 						.join('')
 				);
@@ -109,11 +108,7 @@
 			: ''
 	);
 	const deletionDate = $derived(
-		group?.delete_at
-			? formatDateOnly(group.delete_at.slice(0, 10), formatPrefs.formatLocale ?? 'en', {
-					dateStyle: 'medium'
-				})
-			: null
+		group?.delete_at ? formatPrefs.longDate(group.delete_at.slice(0, 10)) : null
 	);
 	const restorable = $derived(
 		group !== undefined && group.owner === auth.user?.id && canRestore(group.delete_at)

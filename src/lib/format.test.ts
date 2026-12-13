@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
 	dateOnlyToLocalDate,
 	formatAgo,
+	DATE_LONGS,
+	DATE_SHORTS,
 	formatDateOnly,
+	formatLongDate,
+	formatLongDateTime,
+	formatShortDate,
+	parseShortDate,
+	shortDateOrder,
+	type DateFormat,
 	formatFileSize,
 	normalizeString
 } from './format.js';
@@ -97,5 +105,97 @@ describe('formatAgo in another language', () => {
 		const now = Date.UTC(2026, 11, 10, 12);
 		expect(formatAgo(now - 5 * 60_000, now, 'fi')).toBe('5 minuuttia sitten');
 		expect(formatAgo(now - 5 * 60_000, now, 'de')).toBe('vor 5 Minuten');
+	});
+});
+
+describe('short and long dates', () => {
+	const fmt = (over: Partial<DateFormat> = {}): DateFormat => ({
+		formatLocale: 'en-US',
+		dateShort: '',
+		dateLong: '',
+		...over
+	});
+
+	it('writes every short format', () => {
+		const out = Object.fromEntries(
+			DATE_SHORTS.map((dateShort) => [dateShort, formatShortDate('2026-03-02', fmt({ dateShort }))])
+		);
+		expect(out).toEqual({
+			'': '3/2/2026',
+			iso: '2026-03-02',
+			dmy: '02/03/2026',
+			mdy: '03/02/2026',
+			'dmy-dot': '02.03.2026'
+		});
+	});
+
+	it('follows the regional format when no short format is chosen', () => {
+		expect(formatShortDate('2026-03-02', fmt({ formatLocale: 'fi-FI' }))).toBe('2.3.2026');
+		expect(formatShortDate('2026-03-02', fmt({ formatLocale: undefined }))).toBe('3/2/2026');
+	});
+
+	it('writes every long format with the month as a word', () => {
+		const out = Object.fromEntries(
+			DATE_LONGS.map((dateLong) => [dateLong, formatLongDate('2026-03-02', fmt({ dateLong }))])
+		);
+		expect(out).toEqual({
+			'': 'Mar 2, 2026',
+			iso: '2026-03-02',
+			dmy: '2 Mar 2026',
+			mdy: 'Mar 2, 2026'
+		});
+	});
+
+	it('names the month in the regional format', () => {
+		expect(formatLongDate('2026-03-02', fmt({ formatLocale: 'de-DE', dateLong: 'dmy' }))).toBe(
+			'2 Mär 2026'
+		);
+	});
+
+	it('keeps a DATE column value on its calendar day', () => {
+		const stored = new Date('2026-03-02T00:00:00.000Z');
+		expect(formatShortDate(stored, fmt({ dateShort: 'iso' }))).toBe('2026-03-02');
+	});
+
+	it('adds the time of day to a long date', () => {
+		const moment = new Date(2026, 2, 2, 14, 5);
+		expect(formatLongDateTime(moment, fmt())).toMatch(/^Mar 2, 2026,? 2:05\sPM$/u);
+		expect(formatLongDateTime(moment, fmt({ dateLong: 'iso' }))).toMatch(/^2026-03-02 2:05\sPM$/u);
+	});
+
+	it('knows the order of a regional short format', () => {
+		expect(shortDateOrder(fmt())).toBe('mdy');
+		expect(shortDateOrder(fmt({ formatLocale: 'fi-FI' }))).toBe('dmy');
+		expect(shortDateOrder(fmt({ formatLocale: 'sv-SE' }))).toBe('ymd');
+		expect(shortDateOrder(fmt({ dateShort: 'iso' }))).toBe('ymd');
+		expect(shortDateOrder(fmt({ dateShort: 'dmy-dot' }))).toBe('dmy');
+	});
+
+	it('reads typed dates in the order of the format', () => {
+		expect(parseShortDate('13/12/2026', fmt({ dateShort: 'dmy' }))).toBe('2026-12-13');
+		expect(parseShortDate('12/13/2026', fmt({ dateShort: 'mdy' }))).toBe('2026-12-13');
+		expect(parseShortDate('13.12.2026', fmt({ dateShort: 'dmy-dot' }))).toBe('2026-12-13');
+		expect(parseShortDate('2.3.2026', fmt({ formatLocale: 'fi-FI' }))).toBe('2026-03-02');
+		expect(parseShortDate(' 3/2/2026 ', fmt())).toBe('2026-03-02');
+	});
+
+	it('always reads a year first as year-month-day', () => {
+		expect(parseShortDate('2026-12-13', fmt({ dateShort: 'dmy' }))).toBe('2026-12-13');
+		expect(parseShortDate('2026/1/3', fmt({ dateShort: 'mdy' }))).toBe('2026-01-03');
+	});
+
+	it('refuses what is not a real date', () => {
+		for (const text of [
+			'',
+			'tomorrow',
+			'31/02/2026',
+			'13/13/2026',
+			'1/1/26',
+			'2026-13-01',
+			'1/2'
+		]) {
+			expect(parseShortDate(text, fmt({ dateShort: 'dmy' })), text).toBeNull();
+		}
+		expect(parseShortDate('13/12/2026', fmt({ dateShort: 'mdy' }))).toBeNull();
 	});
 });

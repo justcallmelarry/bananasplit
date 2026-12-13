@@ -17,7 +17,7 @@
 	import StatsRangeSelector from '#lib/components/stats/stats-range-selector.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
-	import { formatDateOnly, todayDateOnly } from '#lib/format.js';
+	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { buildRecurringRows, recurringCostSummary } from '#lib/groups/recurring-list.js';
@@ -132,8 +132,7 @@
 		);
 	}
 
-	const dateLabel = (date: string | null) =>
-		date ? formatDateOnly(date, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' }) : '';
+	const dateLabel = (date: string | null) => (date ? formatPrefs.longDate(date) : '');
 </script>
 
 <svelte:head><title>{m('PageTitle.stats')}</title></svelte:head>

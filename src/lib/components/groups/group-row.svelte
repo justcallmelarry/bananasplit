@@ -5,7 +5,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import type { GroupCard } from '#lib/groups/group-list.js';
 	import { cn } from '#lib/utils.js';
@@ -30,9 +29,7 @@
 	const lastExpense = $derived(
 		card.lastExpenseDate
 			? m('GroupRow.lastExpense', {
-					date: formatDateOnly(card.lastExpenseDate, formatPrefs.formatLocale ?? 'en', {
-						dateStyle: 'medium'
-					})
+					date: formatPrefs.longDate(card.lastExpenseDate)
 				})
 			: m('GroupRow.noExpenses')
 	);

@@ -25,6 +25,21 @@ function files(dir: string): string[] {
 	});
 }
 
+const DATE_ALLOWED: Record<string, string> = {
+	'lib/format.ts': 'writes dates in the format the user chose'
+};
+
+it('writes dates only through the date formats (bananasplit#125)', () => {
+	const violations: string[] = [];
+	for (const file of files(src)) {
+		const rel = relative(src, file);
+		if (rel in DATE_ALLOWED) continue;
+		const text = readFileSync(file, 'utf8');
+		if (/\bdateStyle\b|\btoLocaleDateString\(/.test(text)) violations.push(rel);
+	}
+	expect(violations).toEqual([]);
+});
+
 it('takes the regional format only from formatPrefs (bananasplit#63)', () => {
 	const violations: string[] = [];
 	for (const file of files(src)) {

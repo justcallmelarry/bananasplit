@@ -26,7 +26,7 @@
 	import { m } from '#lib/i18n/index.svelte.js';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
 	import StatusChip from '#lib/components/app/status-chip.svelte';
-	import { formatDate } from '#lib/format.js';
+	import { formatLongDateTime } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { activitySentence, type ActivityEntry } from '#lib/groups/activity-view.js';
 	import type { ActivityType } from '#lib/types.js';
@@ -58,11 +58,8 @@
 		UNARCHIVE_GROUP: ArchiveRestore
 	};
 
-	const locale = $derived(formatPrefs.formatLocale ?? 'en');
-	const parts = $derived(activitySentence(entry, formatPrefs.formatLocale));
-	const when = $derived(
-		formatDate(entry.time, locale, { dateStyle: 'medium', timeStyle: 'short' })
-	);
+	const parts = $derived(activitySentence(entry, formatPrefs.dateFormat));
+	const when = $derived(formatLongDateTime(entry.time, formatPrefs.dateFormat));
 	const expenseHref = $derived(
 		entry.expenseId ? `/groups/${groupId}/expenses/${entry.expenseId}/edit` : null
 	);

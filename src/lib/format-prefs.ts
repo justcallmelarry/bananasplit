@@ -1,5 +1,12 @@
 import { getCurrency } from './currency.js';
-import { formatDateNumeric } from './format.js';
+import {
+	DATE_LONGS,
+	DATE_SHORTS,
+	formatLongDate,
+	formatShortDate,
+	type DateLong,
+	type DateShort
+} from './format.js';
 import { formatMoney, localePatternSample, numberingSystemOf, type MoneyDisplay } from './money.js';
 
 export const FORMAT_PREFS_KEY = 'bananasplit:format-prefs';
@@ -11,6 +18,8 @@ export type FormatChoice = {
 	/** `''` is Auto: the browser's regional locale. */
 	formatLocale: string;
 	display: MoneyDisplay;
+	dateShort: DateShort;
+	dateLong: DateLong;
 };
 
 /**
@@ -21,7 +30,12 @@ export type PendingChange = { userId: string | null };
 
 export type StoredPrefs = FormatChoice & { pending: PendingChange | null };
 
-export const DEFAULT_CHOICE: FormatChoice = { formatLocale: '', display: 'symbol' };
+export const DEFAULT_CHOICE: FormatChoice = {
+	formatLocale: '',
+	display: 'symbol',
+	dateShort: '',
+	dateLong: ''
+};
 
 /** Common regional formats offered in the settings; anything else already stored is added to it. */
 export const FORMAT_LOCALES = [
@@ -121,6 +135,9 @@ export function autoFormatLocale(languages: readonly string[] | undefined): stri
 	return tag === undefined ? undefined : withRegionalPatterns(tag);
 }
 
+const oneOf = <T extends string>(allowed: readonly T[], value: unknown): T =>
+	allowed.find((option) => option === value) ?? allowed[0];
+
 export function parseStoredPrefs(raw: string | null): StoredPrefs {
 	const empty: StoredPrefs = { ...DEFAULT_CHOICE, pending: null };
 	if (!raw) return empty;
@@ -138,23 +155,38 @@ export function parseStoredPrefs(raw: string | null): StoredPrefs {
 						userId: typeof value.pending.userId === 'string' ? value.pending.userId : null
 					}
 				: null;
-		return { formatLocale, display: value.display === 'code' ? 'code' : 'symbol', pending };
+		return {
+			formatLocale,
+			display: value.display === 'code' ? 'code' : 'symbol',
+			dateShort: oneOf(DATE_SHORTS, value.dateShort),
+			dateLong: oneOf(DATE_LONGS, value.dateLong),
+			pending
+		};
 	} catch {
 		return empty;
 	}
 }
 
 export const sameChoice = (a: FormatChoice, b: FormatChoice) =>
-	a.formatLocale === b.formatLocale && a.display === b.display;
+	a.formatLocale === b.formatLocale &&
+	a.display === b.display &&
+	a.dateShort === b.dateShort &&
+	a.dateLong === b.dateLong;
 
 /** The account's values, as the signed-in user record carries them. */
-export function choiceOfUser(user: {
+export type UserFormatFields = {
 	format_locale?: string;
 	currency_display?: string;
-}): FormatChoice {
+	date_short?: string;
+	date_long?: string;
+};
+
+export function choiceOfUser(user: UserFormatFields): FormatChoice {
 	return {
 		formatLocale: user.format_locale ?? '',
-		display: user.currency_display === 'code' ? 'code' : 'symbol'
+		display: user.currency_display === 'code' ? 'code' : 'symbol',
+		dateShort: oneOf(DATE_SHORTS, user.date_short ?? ''),
+		dateLong: oneOf(DATE_LONGS, user.date_long ?? '')
 	};
 }
 
@@ -166,7 +198,7 @@ export function choiceOfUser(user: {
  */
 export function reconcile(
 	stored: StoredPrefs,
-	user: { id: string; format_locale?: string; currency_display?: string }
+	user: { id: string } & UserFormatFields
 ): { choice: FormatChoice; push: boolean; keepPending: boolean } {
 	const account = choiceOfUser(user);
 	const { pending } = stored;
@@ -174,7 +206,7 @@ export function reconcile(
 		const mine = pending.userId === user.id;
 		const accountIsDefault = sameChoice(account, DEFAULT_CHOICE);
 		if (mine || (pending.userId === null && accountIsDefault)) {
-			const choice = { formatLocale: stored.formatLocale, display: stored.display };
+			const { pending: _, ...choice } = stored;
 			const push = !sameChoice(choice, account);
 			return { choice, push, keepPending: push };
 		}
@@ -182,12 +214,14 @@ export function reconcile(
 	return { choice: account, push: false, keepPending: false };
 }
 
-/** The settings' preview lines: an amount and a date as the chosen format writes them. */
+/** The settings' preview lines: an amount and dates as the chosen format writes them. */
 export function formatPreview(choice: FormatChoice, fallbackLocale: string | undefined) {
 	const formatLocale = choice.formatLocale || fallbackLocale;
+	const dates = { formatLocale, dateShort: choice.dateShort, dateLong: choice.dateLong };
 	return {
 		money: formatMoney(123456789, getCurrency('EUR'), { formatLocale, display: choice.display }),
-		date: formatDateNumeric('2026-03-12', formatLocale ?? 'en')
+		shortDate: formatShortDate('2026-03-12', dates),
+		longDate: formatLongDate('2026-03-12', dates)
 	};
 }
 

@@ -234,6 +234,8 @@ export async function accountOf(email: string, password: string) {
 			name: string;
 			email: string;
 			locale: string;
+			date_short?: string;
+			date_long?: string;
 		};
 	} catch {
 		return null;

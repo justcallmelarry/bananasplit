@@ -8,7 +8,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { Currency } from '#lib/currency.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
 	import {
@@ -41,8 +40,7 @@
 		onAction: (action: SeriesAction, row: RecurringRow) => void;
 	} = $props();
 
-	const locale = $derived(formatPrefs.formatLocale ?? 'en');
-	const date = (value: string) => formatDateOnly(value, locale, { dateStyle: 'medium' });
+	const date = (value: string) => formatPrefs.longDate(value);
 	const cadence = $derived(cadenceText(cadenceOf(row.series, row.lastDate)));
 	const actions = $derived(
 		seriesActions(row).filter((action) => !readOnly || !isOnlineOnly(action))

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityRow, SeriesRow } from '../db/types.js';
+import type { DateFormat } from '../format.js';
 import { ACTIVITY_TYPES } from '../types.js';
 import { activitySentence, activityTime, buildActivityEntries } from './activity-view.js';
+
+const EN_US: DateFormat = { formatLocale: 'en-US', dateShort: '', dateLong: '' };
 
 const activity = (fields: Partial<ActivityRow>): ActivityRow => ({
 	id: 'a1',
@@ -107,7 +110,7 @@ describe('activitySentence', () => {
 			const [entry] = build([
 				activity({ activity_type: type, data: 'Gus', expense: 'e1', series: 's1' })
 			]);
-			return text(activitySentence(entry, 'en-US'));
+			return text(activitySentence(entry, EN_US));
 		});
 		for (const sentence of sentences) {
 			expect(sentence).not.toMatch(/[{}]/);
@@ -117,7 +120,7 @@ describe('activitySentence', () => {
 
 	it('words linking differently when people do it to their own participant', () => {
 		const sentence = (type: 'PARTICIPANT_LINKED' | 'PARTICIPANT_UNLINKED', data: string) =>
-			text(activitySentence(build([activity({ activity_type: type, data })])[0], 'en-US'));
+			text(activitySentence(build([activity({ activity_type: type, data })])[0], EN_US));
 		expect(sentence('PARTICIPANT_LINKED', 'Gus')).toBe('Mia linked Gus to an account');
 		expect(sentence('PARTICIPANT_LINKED', 'Mia')).toBe(
 			'Mia linked their account to their name in the group'
@@ -130,7 +133,7 @@ describe('activitySentence', () => {
 
 	it('splits the names out so they can be styled or linked', () => {
 		const [entry] = build([activity({ expense: 'e1', data: 'Dinner' })]);
-		expect(activitySentence(entry, 'en-US')).toEqual([
+		expect(activitySentence(entry, EN_US)).toEqual([
 			{ kind: 'actor', text: 'Mia' },
 			{ kind: 'text', text: ' created the expense ' },
 			{ kind: 'title', text: 'Dinner' }
@@ -139,7 +142,7 @@ describe('activitySentence', () => {
 
 	it('never takes a title for markup', () => {
 		const [entry] = build([activity({ data: '{actor} <b>x</b> {title}' })]);
-		const parts = activitySentence(entry, 'en-US');
+		const parts = activitySentence(entry, EN_US);
 		expect(parts.at(-1)).toEqual({ kind: 'title', text: '{actor} <b>x</b> {title}' });
 	});
 
@@ -154,8 +157,8 @@ describe('activitySentence', () => {
 				data: 'Rent'
 			})
 		]);
-		expect(text(activitySentence(orphan, 'en-US'))).toBe('Someone created the expense Dinner');
-		expect(text(activitySentence(automatic, 'en-US'))).toBe('Rent was added automatically');
+		expect(text(activitySentence(orphan, EN_US))).toBe('Someone created the expense Dinner');
+		expect(text(activitySentence(automatic, EN_US))).toBe('Rent was added automatically');
 	});
 
 	it('names the other person in member events', () => {
@@ -163,8 +166,8 @@ describe('activitySentence', () => {
 			activity({ activity_type: 'MEMBER_REMOVED', data: 'Gus' }),
 			activity({ id: 'a2', activity_type: 'OWNERSHIP_TRANSFERRED', data: 'Gus' })
 		]);
-		expect(text(activitySentence(removed, 'en-US'))).toBe('Mia removed Gus from the group');
-		expect(text(activitySentence(handed, 'en-US'))).toBe('Mia made Gus the owner of the group');
+		expect(text(activitySentence(removed, EN_US))).toBe('Mia removed Gus from the group');
+		expect(text(activitySentence(handed, EN_US))).toBe('Mia made Gus the owner of the group');
 	});
 
 	it('tells what an import brought in, and makes do with a log entry it cannot read', () => {
@@ -180,9 +183,9 @@ describe('activitySentence', () => {
 			}),
 			activity({ id: 'a3', activity_type: 'EXPENSES_BATCH_CREATED', data: 'not json' })
 		]);
-		expect(text(activitySentence(spliit, 'en-US'))).toBe('Mia imported 13 expenses from Spliit');
-		expect(text(activitySentence(other, 'en-US'))).toBe('Mia imported 1 expense from bank');
-		expect(text(activitySentence(broken, 'en-US'))).toBe('Mia made a change');
+		expect(text(activitySentence(spliit, EN_US))).toBe('Mia imported 13 expenses from Spliit');
+		expect(text(activitySentence(other, EN_US))).toBe('Mia imported 1 expense from bank');
+		expect(text(activitySentence(broken, EN_US))).toBe('Mia made a change');
 	});
 
 	it('says when a deletion is planned, if the date is known', () => {
@@ -190,10 +193,13 @@ describe('activitySentence', () => {
 			activity({ activity_type: 'SCHEDULE_GROUP_DELETION', data: '2027-01-10 00:00:00.000Z' }),
 			activity({ id: 'a2', activity_type: 'SCHEDULE_GROUP_DELETION', data: '' })
 		]);
-		expect(text(activitySentence(dated, 'en-US'))).toMatch(
+		expect(text(activitySentence(dated, EN_US))).toMatch(
 			/^Mia scheduled the group for deletion on /
 		);
-		expect(text(activitySentence(undated, 'en-US'))).toBe('Mia scheduled the group for deletion');
+		expect(text(activitySentence(undated, EN_US))).toBe('Mia scheduled the group for deletion');
+		expect(text(activitySentence(dated, { ...EN_US, dateLong: 'iso' }))).toMatch(
+			/^Mia scheduled the group for deletion on 2027-01-(09|10)$/
+		);
 	});
 });
 

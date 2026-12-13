@@ -239,6 +239,9 @@
 		"done": "Your account will be removed on {date}. We emailed you a link to restore it.",
 		"consequenceGrace": "You are signed out everywhere and your account is removed on {date}. Until then you can restore it with the link we email you, or by signing in."
 	},
+	"DateInput": {
+		"openCalendar": "Open calendar"
+	},
 	"EditPage": {
 		"saved": "Expense saved",
 		"deleted": "Expense deleted",
@@ -594,7 +597,14 @@
 		"symbolHint": "The local symbol where the currency is home, the code elsewhere.",
 		"code": "Code",
 		"codeHint": "Always the ISO code, such as EUR. Clearer in groups with several currencies.",
+		"dateShort": "Short dates",
+		"dateShortHelp": "Dates written in digits, like the date field of an expense.",
+		"dateLong": "Long dates",
+		"dateLongHelp": "Dates with the month as a word, like in the expense list.",
+		"dateRegional": "Regional format ({example})",
 		"preview": "Preview",
+		"previewShort": "Short date",
+		"previewLong": "Long date",
 		"unsynced": "Saved on this device. It reaches your account when you are online."
 	},
 	"GroupDeletion": {

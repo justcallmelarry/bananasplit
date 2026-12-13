@@ -15,7 +15,6 @@
 	import UnarchiveGroupButton from '#lib/components/groups/unarchive-group-button.svelte';
 	import RestoreGroupButton from '#lib/components/groups/restore-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { canRestore, deletionDay } from '#lib/groups/deletion.js';
 	import { inviteUrl, type GroupCard } from '#lib/groups/group-list.js';
@@ -130,13 +129,7 @@
 							<span class="block truncate font-medium">{item.name}</span>
 							<span class="block text-sm text-muted-foreground">
 								{m('GroupArchive.row', {
-									date: formatDateOnly(
-										item.archivedAt.slice(0, 10),
-										formatPrefs.formatLocale ?? 'en',
-										{
-											dateStyle: 'medium'
-										}
-									)
+									date: formatPrefs.longDate(item.archivedAt.slice(0, 10))
 								})}
 							</span>
 						</a>
@@ -165,13 +158,7 @@
 							<span class="block text-sm text-muted-foreground">
 								{canRestore(item.deleteAt)
 									? m('GroupDeletion.pendingRow', {
-											date: formatDateOnly(
-												deletionDay(item.deleteAt),
-												formatPrefs.formatLocale ?? 'en',
-												{
-													dateStyle: 'medium'
-												}
-											)
+											date: formatPrefs.longDate(deletionDay(item.deleteAt))
 										})
 									: m('GroupDeletion.pastRow')}
 							</span>

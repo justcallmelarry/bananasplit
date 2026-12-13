@@ -89,6 +89,13 @@ function textLength(value) {
   for (const _ of value) n++;
   return n;
 }
+function isCalendarDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 
 // src/lib/validation/group-input.ts
 function isObject(value) {
@@ -255,7 +262,6 @@ var MAX_PARTICIPANTS = EXPENSE_PAID_FOR.max;
 // src/lib/validation/expense-input.ts
 var EXTERNAL_ID_MAX = 128;
 var EXTERNAL_SOURCE_MAX = 64;
-var DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -291,7 +297,7 @@ function validateExpenseInput(body, today) {
   let expenseDate = today;
   if (body.expenseDate !== void 0) {
     if (typeof body.expenseDate !== "string") typeError("expenseDate");
-    else if (!DATE_PATTERN.test(body.expenseDate)) fail("expenseDate", "invalidDate");
+    else if (!isCalendarDate(body.expenseDate)) fail("expenseDate", "invalidDate");
     else expenseDate = body.expenseDate;
   }
   let title = "";

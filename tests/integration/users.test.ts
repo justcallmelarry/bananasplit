@@ -126,6 +126,25 @@ describe('users: access rules', () => {
 		expect((await client().collection('users').getList()).totalItems).toBe(0);
 	});
 
+	it('stores the date formats, empty by default, and refuses unknown ones', async () => {
+		const alice = await createUser();
+		expect(alice.user).toMatchObject({ date_short: '', date_long: '' });
+
+		const updated = await alice.pb
+			.collection('users')
+			.update(alice.user.id, { date_short: 'iso', date_long: 'dmy' });
+		expect(updated).toMatchObject({ date_short: 'iso', date_long: 'dmy' });
+
+		const cleared = await alice.pb
+			.collection('users')
+			.update(alice.user.id, { date_short: '', date_long: '' });
+		expect(cleared).toMatchObject({ date_short: '', date_long: '' });
+
+		for (const body of [{ date_short: 'yyyy' }, { date_long: 'dmy-dot' }]) {
+			expect(await status(alice.pb.collection('users').update(alice.user.id, body))).toBe(400);
+		}
+	});
+
 	it('lets users update their own preferences but not other users', async () => {
 		const alice = await createUser();
 		const bob = await createUser();

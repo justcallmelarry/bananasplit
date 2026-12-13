@@ -1,15 +1,18 @@
 import { pb } from '../pocketbase.js';
 import type { FormatChoice } from '../format-prefs.js';
 
-/** Saves the regional format and currency display on the signed-in user's account. */
+/** Saves the regional format, currency display and date formats on the signed-in user's account. */
 export const saveFormatChoice = (userId: string, choice: FormatChoice) =>
-	pb
-		.collection('users')
-		.update(
-			userId,
-			{ format_locale: choice.formatLocale, currency_display: choice.display },
-			{ requestKey: null }
-		);
+	pb.collection('users').update(
+		userId,
+		{
+			format_locale: choice.formatLocale,
+			currency_display: choice.display,
+			date_short: choice.dateShort,
+			date_long: choice.dateLong
+		},
+		{ requestKey: null }
+	);
 
 /** Saves the interface language on the account. */
 export const saveLocale = (userId: string, locale: string) =>

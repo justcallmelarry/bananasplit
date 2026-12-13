@@ -5,6 +5,7 @@ import {
 	EXPENSE_NOTES_MAX,
 	EXPENSE_PAID_FOR,
 	EXPENSE_TITLE,
+	isCalendarDate,
 	MAX_AMOUNT_MINOR,
 	PERCENT_TOTAL,
 	RECORD_ID_MAX,
@@ -16,7 +17,6 @@ import type { FieldErrors, Validated } from './group-input.js';
 
 export const EXTERNAL_ID_MAX = 128;
 export const EXTERNAL_SOURCE_MAX = 64;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export type ExpenseInput = {
 	expenseDate: string;
@@ -100,7 +100,7 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 	let expenseDate = today;
 	if (body.expenseDate !== undefined) {
 		if (typeof body.expenseDate !== 'string') typeError('expenseDate');
-		else if (!DATE_PATTERN.test(body.expenseDate)) fail('expenseDate', 'invalidDate');
+		else if (!isCalendarDate(body.expenseDate)) fail('expenseDate', 'invalidDate');
 		else expenseDate = body.expenseDate;
 	}
 

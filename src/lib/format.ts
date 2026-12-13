@@ -43,6 +43,133 @@ export function formatDateNumeric(date: Date | string, locale: string) {
 	});
 }
 
+export const DATE_SHORTS = ['', 'iso', 'dmy', 'mdy', 'dmy-dot'] as const;
+export const DATE_LONGS = ['', 'iso', 'dmy', 'mdy'] as const;
+
+/** `''` follows the regional format. */
+export type DateShort = (typeof DATE_SHORTS)[number];
+export type DateLong = (typeof DATE_LONGS)[number];
+
+export type DateFormat = {
+	formatLocale: string | undefined;
+	dateShort: DateShort;
+	dateLong: DateLong;
+};
+
+export type DateOrder = 'dmy' | 'mdy' | 'ymd';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function parts(date: Date | string) {
+	const local = dateOnlyToLocalDate(date);
+	return { year: local.getFullYear(), month: local.getMonth() + 1, day: local.getDate(), local };
+}
+
+const isoOf = (date: Date | string) => {
+	const { year, month, day } = parts(date);
+	return `${year}-${pad(month)}-${pad(day)}`;
+};
+
+/** Digits only: 2026-12-13, 13/12/2026, 12/13/2026, 13.12.2026, or the regional format's own. */
+export function formatShortDate(date: Date | string, format: DateFormat): string {
+	const { year, month, day } = parts(date);
+	switch (format.dateShort) {
+		case 'iso':
+			return isoOf(date);
+		case 'dmy':
+			return `${pad(day)}/${pad(month)}/${year}`;
+		case 'mdy':
+			return `${pad(month)}/${pad(day)}/${year}`;
+		case 'dmy-dot':
+			return `${pad(day)}.${pad(month)}.${year}`;
+		default:
+			return formatDateNumeric(date, format.formatLocale ?? 'en');
+	}
+}
+
+/** With the month as a word: 13 Dec 2026, Dec 13, 2026, 2026-12-13, or the regional format's own. */
+export function formatLongDate(date: Date | string, format: DateFormat): string {
+	const locale = format.formatLocale ?? 'en';
+	const { year, day, local } = parts(date);
+	const month = () => local.toLocaleString(locale, { month: 'short' });
+	switch (format.dateLong) {
+		case 'iso':
+			return isoOf(date);
+		case 'dmy':
+			return `${day} ${month()} ${year}`;
+		case 'mdy':
+			return `${month()} ${day}, ${year}`;
+		default:
+			return local.toLocaleString(locale, { dateStyle: 'medium' });
+	}
+}
+
+/** A moment as a long date and the time of day, in the local timezone. */
+export function formatLongDateTime(moment: Date, format: DateFormat): string {
+	const locale = format.formatLocale ?? 'en';
+	if (format.dateLong === '') {
+		return moment.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+	}
+	const time = moment.toLocaleTimeString(locale, { timeStyle: 'short' });
+	return `${formatLongDate(todayDateOnly(moment), format)} ${time}`;
+}
+
+/** The order the short format writes day, month and year in. */
+export function shortDateOrder(format: DateFormat): DateOrder {
+	switch (format.dateShort) {
+		case 'iso':
+			return 'ymd';
+		case 'mdy':
+			return 'mdy';
+		case 'dmy':
+		case 'dmy-dot':
+			return 'dmy';
+		default: {
+			const order = new Intl.DateTimeFormat(format.formatLocale ?? 'en', {
+				day: 'numeric',
+				month: 'numeric',
+				year: 'numeric'
+			})
+				.formatToParts(new Date(2026, 11, 13))
+				.flatMap((part) =>
+					part.type === 'day'
+						? ['d']
+						: part.type === 'month'
+							? ['m']
+							: part.type === 'year'
+								? ['y']
+								: []
+				)
+				.join('');
+			return order === 'ymd' || order === 'mdy' ? order : 'dmy';
+		}
+	}
+}
+
+/**
+ * Reads typed text as a date in the short format's order into `YYYY-MM-DD`; null when it is not a
+ * real date. Any separator works, and a year first is always read as year-month-day, so ISO dates
+ * can be typed whatever the format is.
+ */
+export function parseShortDate(text: string, format: DateFormat): string | null {
+	const groups = text.trim().match(/^(\d{1,4})\D+(\d{1,2})\D+(\d{1,4})$/);
+	if (!groups) return null;
+	const [first, second, third] = [groups[1], groups[2], groups[3]];
+	let year: string, month: string, day: string;
+	if (first.length === 4) [year, month, day] = [first, second, third];
+	else if (third.length === 4) {
+		const order = shortDateOrder(format);
+		[month, day] = order === 'mdy' ? [first, second] : [second, first];
+		year = third;
+	} else return null;
+	if (month.length > 2 || day.length > 2) return null;
+	const [y, mo, d] = [Number(year), Number(month), Number(day)];
+	const check = new Date(y, mo - 1, d);
+	if (check.getFullYear() !== y || check.getMonth() !== mo - 1 || check.getDate() !== d)
+		return null;
+	return `${year}-${pad(mo)}-${pad(d)}`;
+}
+
 export function formatFileSize(size: number, locale: string) {
 	const formatNumber = (num: number) =>
 		num.toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 1 });

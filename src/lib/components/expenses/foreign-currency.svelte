@@ -11,7 +11,6 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrency, type Currency } from '#lib/currency.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { convertedForeign, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import { m } from '#lib/i18n/index.svelte.js';
@@ -137,7 +136,7 @@
 	});
 	const fromDate = $derived(
 		lookup.status === 'found' && lookup.date !== draft.expenseDate
-			? formatDateOnly(lookup.date, formatPrefs.formatLocale ?? 'en', { dateStyle: 'medium' })
+			? formatPrefs.longDate(lookup.date)
 			: null
 	);
 </script>
@@ -245,9 +244,7 @@
 					{m('ExpenseForm.foreign.failed')}
 				{:else if lookup.status === 'found' && lookup.source === 'cached'}
 					{m('ExpenseForm.foreign.cached', {
-						date: formatDateOnly(lookup.date, formatPrefs.formatLocale ?? 'en', {
-							dateStyle: 'medium'
-						})
+						date: formatPrefs.longDate(lookup.date)
 					})}
 				{:else if fromDate}
 					{m('ExpenseForm.foreign.fromDate', { date: fromDate })}

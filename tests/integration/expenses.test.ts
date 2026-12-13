@@ -387,6 +387,7 @@ describe('validation', () => {
 			{ originalAmount: 'originalAmountRequired', originalCurrency: 'originalCurrencyRequired' }
 		],
 		[{ expenseDate: '1.9.2026' }, { expenseDate: 'invalidDate' }],
+		[{ expenseDate: '2026-02-31' }, { expenseDate: 'invalidDate' }],
 		[{ paidBy: '' }, { paidBy: 'paidByRequired' }],
 		[{ paidFor: [] }, { paidFor: 'paidForMin1' }],
 		[{ notes: 'x'.repeat(5001) }, { notes: 'max5000' }],

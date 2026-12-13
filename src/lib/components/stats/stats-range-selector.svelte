@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { Input } from '#lib/components/ui/input/index.js';
+	import DateInput from '#lib/components/app/date-input.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { STATS_PRESETS, type StatsPreset, type StatsRange } from '#lib/groups/stats-range.js';
 
@@ -47,22 +47,20 @@
 		<div class="grid grid-cols-2 gap-3 sm:max-w-md">
 			<div class="grid gap-1.5">
 				<Label for="stats-from">{m('StatsRangeSelector.from')}</Label>
-				<Input
+				<DateInput
 					id="stats-from"
-					type="date"
 					value={range.from}
 					max={range.to || undefined}
-					onchange={(event) => onchange({ ...range, from: event.currentTarget.value })}
+					onchange={(from) => onchange({ ...range, from })}
 				/>
 			</div>
 			<div class="grid gap-1.5">
 				<Label for="stats-to">{m('StatsRangeSelector.to')}</Label>
-				<Input
+				<DateInput
 					id="stats-to"
-					type="date"
 					value={range.to}
 					min={range.from || undefined}
-					onchange={(event) => onchange({ ...range, to: event.currentTarget.value })}
+					onchange={(to) => onchange({ ...range, to })}
 				/>
 			</div>
 		</div>

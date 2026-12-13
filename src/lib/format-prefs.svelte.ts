@@ -6,9 +6,17 @@ import {
 	FORMAT_PREFS_KEY,
 	parseStoredPrefs,
 	reconcile,
+	sameChoice,
 	type FormatChoice,
 	type StoredPrefs
 } from './format-prefs.js';
+import {
+	formatLongDate,
+	formatShortDate,
+	type DateFormat,
+	type DateLong,
+	type DateShort
+} from './format.js';
 import type { MoneyDisplay, MoneyFormatOptions } from './money.js';
 
 const hasWindow = typeof window !== 'undefined';
@@ -42,17 +50,30 @@ class FormatPrefs {
 	/** The chosen BCP-47 tag, or `''` for Auto. */
 	readonly choice = $derived<FormatChoice>({
 		formatLocale: this.stored.formatLocale,
-		display: this.stored.display
+		display: this.stored.display,
+		dateShort: this.stored.dateShort,
+		dateLong: this.stored.dateLong
 	});
 	readonly auto = $derived(
 		autoFormatLocale(typeof navigator === 'undefined' ? undefined : navigator.languages)
 	);
 	formatLocale = $derived<string | undefined>(this.stored.formatLocale || this.auto);
 	display = $derived<MoneyDisplay>(this.stored.display);
+	dateShort = $derived<DateShort>(this.stored.dateShort);
+	dateLong = $derived<DateLong>(this.stored.dateLong);
+	dateFormat = $derived<DateFormat>({
+		formatLocale: this.formatLocale,
+		dateShort: this.dateShort,
+		dateLong: this.dateLong
+	});
 	moneyOptions = $derived<MoneyFormatOptions>({
 		formatLocale: this.formatLocale,
 		display: this.display
 	});
+	/** A short date as the chosen format writes it (`2026-12-13`). */
+	shortDate = (date: Date | string) => formatShortDate(date, this.dateFormat);
+	/** A date with the month as a word (`13 Dec 2026`). */
+	longDate = (date: Date | string) => formatLongDate(date, this.dateFormat);
 	/** A change waiting to reach the account. */
 	readonly unsynced = $derived(this.stored.pending !== null && auth.user !== null);
 
@@ -64,8 +85,7 @@ class FormatPrefs {
 				if (!user || auth.needsReauth) return;
 				const outcome = reconcile(this.stored, user);
 				const changed =
-					outcome.choice.formatLocale !== this.stored.formatLocale ||
-					outcome.choice.display !== this.stored.display ||
+					!sameChoice(outcome.choice, this.choice) ||
 					(!outcome.keepPending && this.stored.pending !== null);
 				if (changed) {
 					this.stored = {
@@ -87,11 +107,11 @@ class FormatPrefs {
 	private async push(userId: string) {
 		if (this.pushing) return;
 		this.pushing = true;
-		const sent = { formatLocale: this.stored.formatLocale, display: this.stored.display };
+		const sent = this.choice;
 		try {
 			await saveFormatChoice(userId, sent);
 			const current = this.stored;
-			if (current.formatLocale === sent.formatLocale && current.display === sent.display) {
+			if (sameChoice(this.choice, sent)) {
 				this.stored = { ...current, pending: null };
 				save(this.stored);
 			}

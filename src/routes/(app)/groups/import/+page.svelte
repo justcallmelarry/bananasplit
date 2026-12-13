@@ -13,7 +13,6 @@
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { formatDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import {
 		MAX_IMPORT_EXPENSES,
@@ -38,8 +37,7 @@
 	let fieldProblem = $state<string | null>(null);
 
 	const summary = $derived(data ? summarize(data) : null);
-	const locale = $derived(formatPrefs.formatLocale ?? 'en');
-	const day = (date: string) => formatDateOnly(date, locale, { dateStyle: 'medium' });
+	const day = (date: string) => formatPrefs.longDate(date);
 	const groups = $derived(repo.groups.groups.filter((group) => !group.delete_at));
 	const targetName = $derived(groups.find((group) => group.id === target)?.name ?? '');
 	const intoNew = $derived(target === NEW);
