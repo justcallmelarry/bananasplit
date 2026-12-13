@@ -80,6 +80,48 @@ describe('suggestCategory', () => {
 		expect(suggest(closeCall, 'K-Market')).toBeNull();
 	});
 
+	describe('a changed habit', () => {
+		const dated = (title: string, category: string, day: number): HistoryExpense => ({
+			...past(title, category),
+			expense_date: `2026-01-${String(day).padStart(2, '0')}`
+		});
+		const oldHabit = Array.from({ length: 10 }, (_, i) =>
+			dated('Pizza Palace', 'eating out', i + 1)
+		);
+
+		it('follows the group to the category it uses now', () => {
+			const newHabit = Array.from({ length: 5 }, (_, i) =>
+				dated('Pizza Palace', 'groceries', i + 11)
+			);
+			expect(suggest([...oldHabit, ...newHabit], 'Pizza Palace')).toBe('groceries');
+		});
+
+		it('does not depend on the order the history arrives in', () => {
+			const newHabit = Array.from({ length: 5 }, (_, i) =>
+				dated('Pizza Palace', 'groceries', i + 11)
+			);
+			expect(suggest([...newHabit, ...oldHabit], 'Pizza Palace')).toBe('groceries');
+			expect(suggest([...oldHabit, ...newHabit].reverse(), 'Pizza Palace')).toBe('groceries');
+		});
+
+		it('breaks a same-day tie by when the expense was added', () => {
+			const history = [
+				{ ...dated('Pizza Palace', 'eating out', 5), created: '2026-01-05 10:00:00.000Z' },
+				{ ...dated('Pizza Palace', 'eating out', 5), created: '2026-01-05 11:00:00.000Z' },
+				{ ...dated('Pizza Palace', 'groceries', 5), created: '2026-01-05 18:00:00.000Z' },
+				{ ...dated('Pizza Palace', 'groceries', 5), created: '2026-01-05 19:00:00.000Z' },
+				{ ...dated('Pizza Palace', 'groceries', 5), created: '2026-01-05 20:00:00.000Z' }
+			];
+			expect(suggest(history, 'Pizza Palace')).toBe('groceries');
+		});
+
+		it('keeps a long habit through one odd expense', () => {
+			expect(suggest([...oldHabit, dated('Pizza Palace', 'groceries', 20)], 'Pizza Palace')).toBe(
+				'eating out'
+			);
+		});
+	});
+
 	it('ignores reimbursements and expenses without a category', () => {
 		const history = [
 			past('Lidl', '', false),

@@ -910,7 +910,11 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   numbers; each is weighted by how rare it is in the group's history (`ln(1 + N / df)`, a word never
   used counts for half a word seen once), earlier titles covering at least half of the typed
   title's weight vote for their category, and one wins only with 1.5 times the votes of the next, so
-  a store the group files under two categories is left alone. A match must contain a word of four
+  a store the group files under two categories is left alone. Votes are weighted by recency
+  (bananasplit#106): the matching expenses are ordered by `expense_date` then `created`, and each
+  step back (every three matches) halves the weight, so a group that changed habit is followed within a
+  few expenses while one odd expense does not undo a long habit; history without dates keeps equal
+  weights. A match must contain a word of four
   letters or more that is not in over a quarter of a larger history, unless the whole title
   matches, so filler like "for" never decides. The form fills the category and shows "Suggested
   from earlier expenses" only while the user has not chosen one: picking any category (or "No

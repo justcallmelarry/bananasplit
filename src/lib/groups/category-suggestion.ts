@@ -4,12 +4,16 @@ export type HistoryExpense = {
 	/** The category id, `''` for none. */
 	category: string;
 	is_reimbursement: boolean;
+	/** `YYYY-MM-DD`; with `created` it orders the history so newer expenses count for more. */
+	expense_date?: string;
+	created?: string;
 };
 
 export type CategorySuggestion = { categoryId: string; votes: number };
 
 export type CategoryIndex = {
-	entries: readonly { words: ReadonlySet<string>; category: string }[];
+	/** Newest first. */
+	entries: readonly { words: ReadonlySet<string>; category: string; dated: boolean }[];
 	/** In how many of the entries each word occurs. */
 	frequency: ReadonlyMap<string, number>;
 };
@@ -22,6 +26,11 @@ const MARGIN = 1.5;
 const SMALL_HISTORY = 8;
 const COMMON_SHARE = 0.25;
 const MIN_TITLE_LENGTH = 3;
+/**
+ * Of the earlier expenses that match a title, every this-many steps back in time counts half as
+ * much, so a group that changed its habit is followed within a few expenses.
+ */
+const RECENCY_HALF_LIFE = 3;
 /** Shorter words ("for", "the", "at") are too often filler to carry a match on their own. */
 const MIN_WORD_LENGTH = 4;
 
@@ -38,23 +47,42 @@ export function titleWords(title: string): Set<string> {
 
 /** Indexes the categorised expenses of a group; reimbursements and uncategorised ones are skipped. */
 export function buildCategoryIndex(history: readonly HistoryExpense[]): CategoryIndex {
-	const entries: { words: Set<string>; category: string }[] = [];
+	const kept: {
+		words: Set<string>;
+		category: string;
+		dated: boolean;
+		at: string;
+		position: number;
+	}[] = [];
 	const frequency = new Map<string, number>();
-	for (const expense of history) {
-		if (expense.is_reimbursement || expense.category === '') continue;
+	history.forEach((expense, position) => {
+		if (expense.is_reimbursement || expense.category === '') return;
 		const words = titleWords(expense.title);
-		if (words.size === 0) continue;
-		entries.push({ words, category: expense.category });
+		if (words.size === 0) return;
+		const at = `${expense.expense_date ?? ''} ${expense.created ?? ''}`;
+		kept.push({
+			words,
+			category: expense.category,
+			dated: expense.expense_date !== undefined,
+			at,
+			position
+		});
 		for (const word of words) frequency.set(word, (frequency.get(word) ?? 0) + 1);
-	}
-	return { entries, frequency };
+	});
+	// Entries without a date keep their list order and carry no recency.
+	kept.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.position - a.position));
+	return {
+		entries: kept.map(({ words, category, dated }) => ({ words, category, dated })),
+		frequency
+	};
 }
 
 /**
  * The category the group used for expenses titled like `title`, or null when the history does not
  * say clearly. Earlier titles that share most of the typed title's words (rare words count for
  * more than common ones) vote for their category, and a category is suggested only when it
- * clearly beats the others and the shared words include one that is not everywhere.
+ * clearly beats the others and the shared words include one that is not everywhere. Newer
+ * matches count for more than older ones, so a changed habit wins over the old one.
  */
 export function suggestCategory(index: CategoryIndex, title: string): CategorySuggestion | null {
 	const typed = titleWords(title);
@@ -73,13 +101,15 @@ export function suggestCategory(index: CategoryIndex, title: string): CategorySu
 
 	const votes = new Map<string, number>();
 	const counts = new Map<string, number>();
-	for (const { words, category } of index.entries) {
+	let matched = 0;
+	for (const { words, category, dated } of index.entries) {
 		const shared = [...typed].filter((word) => words.has(word));
 		if (shared.length === 0) continue;
 		const coverage = shared.reduce((sum, word) => sum + weight(word), 0) / typedWeight;
 		if (coverage < MIN_COVERAGE) continue;
 		if (coverage < 1 && !shared.some(distinctive)) continue;
-		votes.set(category, (votes.get(category) ?? 0) + coverage);
+		const recency = dated ? 0.5 ** (matched++ / RECENCY_HALF_LIFE) : 1;
+		votes.set(category, (votes.get(category) ?? 0) + coverage * recency);
 		counts.set(category, (counts.get(category) ?? 0) + 1);
 	}
 
