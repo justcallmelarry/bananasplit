@@ -18,7 +18,7 @@
 
 <script lang="ts">
 	import { ChevronDown, Copy } from '@lucide/svelte';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import ExpenseDocumentsInput from '#lib/components/documents/expense-documents-input.svelte';
@@ -66,6 +66,7 @@
 		history = [],
 		submitLabel,
 		cancelHref,
+		focusTitle = false,
 		externalReference,
 		onsubmit,
 		ondelete
@@ -83,6 +84,8 @@
 		history?: readonly HistoryExpense[];
 		submitLabel: string;
 		cancelHref: string;
+		/** Puts the cursor in the title on load, on devices with a mouse or keyboard (not on phones). */
+		focusTitle?: boolean;
 		externalReference?: { source: string; id: string } | null;
 		onsubmit: ExpenseFormSubmit;
 		ondelete?: () => Promise<unknown>;
@@ -157,6 +160,12 @@
 	}
 
 	onDestroy(() => clearTimeout(suggestTimer));
+
+	onMount(() => {
+		if (focusTitle && matchMedia('(pointer: fine)').matches) {
+			document.getElementById('expense-title')?.focus();
+		}
+	});
 
 	function message(path: string): string | undefined {
 		const key = errors[path];

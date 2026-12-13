@@ -138,6 +138,7 @@
 		</p>
 	{/if}
 	<ExpenseForm
+		focusTitle
 		{initial}
 		{expenseId}
 		groupId={store.groupId}

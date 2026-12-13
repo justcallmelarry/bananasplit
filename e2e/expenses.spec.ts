@@ -42,6 +42,27 @@ async function onlyExpense(owner: TestUser, group: TestGroup) {
 }
 
 test.describe('expenses', () => {
+	test('the new-expense form focuses the title on a desktop, and its last row clears the save bar on a phone', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await page.setViewportSize({ width: 1100, height: 900 });
+		await openCreate(page, group);
+		await expect(page.getByLabel('Title')).toBeFocused();
+
+		await page.setViewportSize({ width: 390, height: 600 });
+		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('90');
+		await page.getByRole('radio', { name: 'By amount' }).click();
+		await page.getByRole('textbox', { name: 'Amount for Ada' }).fill('10');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page.getByText('The amounts must add up to the total.')).toBeVisible();
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		const bar = await page.getByRole('button', { name: 'Add expense' }).boundingBox();
+		const last = await page.getByLabel('Remember this split for next time').boundingBox();
+		expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y);
+	});
+
 	test('the form has one back arrow, to the expense list, and the group pages one to the groups', async ({
 		as
 	}) => {
