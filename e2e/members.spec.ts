@@ -14,6 +14,18 @@ async function joinAs(
 }
 
 test.describe('members', () => {
+	test('shows when a member last did something in the group', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const member = await createUser();
+		await joinAs(await as(member), group.inviteKey, 'Pat');
+
+		const ownerPage = await as(owner);
+		await openSettings(ownerPage, group);
+		const patRow = ownerPage.getByRole('listitem').filter({ hasText: 'Pat' });
+		await expect(patRow.getByTestId('last-active')).toHaveText(/Last active/);
+	});
+
 	test('the owner removes a member, who then loses access', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });

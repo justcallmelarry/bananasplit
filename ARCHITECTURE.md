@@ -380,7 +380,11 @@ Update this table when a ticket installs a package or bumps a version.
   failure (`memberErrorMessage`). The owner's "Leave group" button is disabled with an
   explanation; a successful leave navigates to `/groups` first and only then refreshes the
   overview, because refreshing removes the group the layout is showing. Someone removed on
-  another device finds out through the feed (403) and lands on `/404`.
+  another device finds out through the feed (403) and lands on `/404`. Each row also says when the
+  account last did something in the group (bananasplit#94): the newest activity row of that user
+  in the mirrored log (`lastActivityByUser`), so it works offline and is as old as the mirrored
+  log reaches back; a member with no row in it reads "No recent activity". This is what tells a
+  silent integration account from a live one.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`

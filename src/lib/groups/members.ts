@@ -1,7 +1,8 @@
 import { config } from '../config.svelte.js';
 import { m, mTry } from '../i18n/index.svelte.js';
 import { errorStatus, isNetworkError, isRateLimited, pbFieldCodes } from '../pb-errors.js';
-import type { GroupRow, ParticipantRow } from '../db/types.js';
+import type { ActivityRow, GroupRow, ParticipantRow } from '../db/types.js';
+import { activityTime } from './activity-view.js';
 
 export type MemberRow = {
 	userId: string;
@@ -10,7 +11,22 @@ export type MemberRow = {
 	name: string | null;
 	isOwner: boolean;
 	isYou: boolean;
+	/** When the account last did something in the group, as far as the mirrored activity goes back. */
+	lastActiveAt: number | null;
 };
+
+/** The time of each account's newest activity row, in milliseconds; system rows have no account. */
+export function lastActivityByUser(
+	activities: readonly Pick<ActivityRow, 'user' | 'time'>[]
+): Map<string, number> {
+	const latest = new Map<string, number>();
+	for (const { user, time } of activities) {
+		if (!user) continue;
+		const at = activityTime(time).getTime();
+		if (!Number.isNaN(at) && at > (latest.get(user) ?? -Infinity)) latest.set(user, at);
+	}
+	return latest;
+}
 
 /**
  * The group's members with who they are in it. Names come from participants, never from
@@ -21,7 +37,9 @@ export function buildMemberRows(input: {
 	group: Pick<GroupRow, 'members' | 'owner'>;
 	participants: readonly Pick<ParticipantRow, 'id' | 'name' | 'user'>[];
 	userId: string;
+	activities?: readonly Pick<ActivityRow, 'user' | 'time'>[];
 }): MemberRow[] {
+	const lastActive = lastActivityByUser(input.activities ?? []);
 	const byUser = new Map(input.participants.filter((p) => p.user).map((p) => [p.user, p]));
 	const rows = input.group.members.map((userId): MemberRow => {
 		const participant = byUser.get(userId);
@@ -30,7 +48,8 @@ export function buildMemberRows(input: {
 			participantId: participant?.id ?? null,
 			name: participant?.name ?? null,
 			isOwner: userId === input.group.owner,
-			isYou: userId === input.userId
+			isYou: userId === input.userId,
+			lastActiveAt: lastActive.get(userId) ?? null
 		};
 	});
 	const rank = (row: MemberRow) => (row.isOwner ? 0 : row.name === null ? 2 : 1);

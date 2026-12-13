@@ -110,6 +110,7 @@
 		<MembersSection
 			group={{ id: group.id, members: group.members, owner: group.owner }}
 			{participants}
+			activities={store.activities}
 			{userId}
 			onChanged={() => store.refresh()}
 		/>

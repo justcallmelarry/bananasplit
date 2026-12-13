@@ -1,6 +1,12 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
-import { buildMemberRows, memberActions, memberErrorMessage, type MemberRow } from './members.js';
+import {
+	buildMemberRows,
+	lastActivityByUser,
+	memberActions,
+	memberErrorMessage,
+	type MemberRow
+} from './members.js';
 
 const participants = [
 	{ id: 'pa', name: 'Zoe', user: 'u-zoe' },
@@ -8,7 +14,40 @@ const participants = [
 	{ id: 'pg', name: 'Gus', user: '' }
 ];
 
+describe('lastActivityByUser', () => {
+	it('keeps the newest row of each account and skips system rows', () => {
+		const latest = lastActivityByUser([
+			{ user: 'u-abe', time: '2026-12-10 09:00:00.000Z' },
+			{ user: 'u-abe', time: '2026-12-12 18:30:00.000Z' },
+			{ user: 'u-zoe', time: '2026-12-11 12:00:00.000Z' },
+			{ user: 'u-abe', time: '2026-12-11 08:00:00.000Z' },
+			{ user: '', time: '2026-12-13 00:00:00.000Z' }
+		]);
+		expect([...latest.entries()]).toEqual([
+			['u-abe', Date.UTC(2026, 11, 12, 18, 30)],
+			['u-zoe', Date.UTC(2026, 11, 11, 12)]
+		]);
+	});
+
+	it('ignores a time it cannot read', () => {
+		expect(lastActivityByUser([{ user: 'u-abe', time: 'soon' }]).size).toBe(0);
+	});
+});
+
 describe('buildMemberRows', () => {
+	it('says when each member last did something, null when the log has nothing', () => {
+		const rows = buildMemberRows({
+			group: { owner: 'u-zoe', members: ['u-zoe', 'u-abe'] },
+			participants,
+			userId: 'u-zoe',
+			activities: [{ user: 'u-abe', time: '2026-12-12 18:30:00.000Z' }]
+		});
+		expect(rows.map((r) => [r.userId, r.lastActiveAt])).toEqual([
+			['u-zoe', null],
+			['u-abe', Date.UTC(2026, 11, 12, 18, 30)]
+		]);
+	});
+
 	it('names members after their participants, owner first, unnamed members last', () => {
 		const rows = buildMemberRows({
 			group: { owner: 'u-zoe', members: ['u-nobody', 'u-abe', 'u-zoe'] },
@@ -42,6 +81,7 @@ describe('memberActions', () => {
 		name: 'N',
 		isOwner: false,
 		isYou: false,
+		lastActiveAt: null,
 		...overrides
 	});
 
