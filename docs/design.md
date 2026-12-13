@@ -3,7 +3,7 @@
 Bananasplit keeps Spliit's structure and flows and gives them its own identity. This palette is
 "Split", signed off in bananasplit#62 on 2026-12-09: a lemon primary against violet ink, with cool
 neutrals. The live reference is the dev-only style guide at `/dev/styleguide` (`npm run dev`;
-`?mode=light|dark` shows one mode). It isn't in production builds.
+`?mode=light|dark` shows one mode). It isn't in production builds. It ends with the real expense form (sample people, page theme): empty it shows the layout, submitted empty it shows the errors, and the split modes, the foreign-currency block and Advanced open from there.
 
 ## What we keep from Spliit, what changes
 

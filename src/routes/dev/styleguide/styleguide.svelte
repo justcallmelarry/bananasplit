@@ -53,7 +53,10 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import ExpenseForm from '#lib/components/expenses/expense-form.svelte';
 	import { getCurrency } from '#lib/currency.js';
+	import type { CategoryRow } from '#lib/db/types.js';
+	import { newDraft } from '#lib/groups/expense-draft.js';
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
 	import { toast } from 'svelte-sonner';
 
@@ -140,6 +143,30 @@
 		{ name: 'Chloé', amount: -12560 }
 	];
 	const maxBalance = Math.max(...balances.map((b) => Math.abs(b.amount)));
+
+	const formPeople = [
+		{ id: 'alice0000000001', name: 'Alice' },
+		{ id: 'bruno0000000002', name: 'Bruno' },
+		{ id: 'chloe0000000003', name: 'Chloé' }
+	];
+	const formCategories: CategoryRow[] = [
+		['food-and-drink', 'dining-out', 'Food and Drink', 'Dining Out'],
+		['food-and-drink', 'groceries', 'Food and Drink', 'Groceries'],
+		['transportation', 'taxi', 'Transportation', 'Taxi']
+	].map(([group, name, grouping, label], i) => ({
+		id: `cat${i}0000000000`,
+		key: `${group}.${name}`,
+		grouping,
+		name: label,
+		sort_order: i,
+		spliit_id: i
+	}));
+	const formDraft = newDraft({
+		participants: formPeople,
+		activeParticipantId: formPeople[0].id,
+		today: '2026-12-13',
+		context: { currency: eur }
+	});
 
 	let confirmOpen = $state(false);
 	let fruit = $state('banana');
@@ -606,5 +633,30 @@
 				</div>
 			</section>
 		{/each}
+
+		<section class="bg-background px-4 pb-16 text-foreground">
+			<div class="mx-auto max-w-4xl">
+				<h2 class="mb-1 text-lg font-semibold">Expense form</h2>
+				<p class="mb-4 text-sm text-muted-foreground">
+					The real form with sample people, in the page theme above (the field ids are unique, so it
+					appears once). Press Add expense with the fields empty to see the errors, switch the split
+					mode to see the share fields, tick "Spent in another currency" for the rate block and open
+					Advanced for the repeat setting.
+				</p>
+				<ExpenseForm
+					initial={formDraft}
+					expenseId="sampleexpense01"
+					groupId="samplegroup0001"
+					currency={eur}
+					participants={formPeople}
+					categories={formCategories}
+					submitLabel="Add expense"
+					cancelHref="#styleguide"
+					onsubmit={async () => {
+						toast.success('Sample form: nothing is saved here');
+					}}
+				/>
+			</div>
+		</section>
 	</main>
 </Tooltip.Provider>
