@@ -11,6 +11,21 @@ export type User = RecordModel & {
 	currency_display?: 'symbol' | 'code';
 };
 
+/**
+ * Asks the server for a fresh token and stores it. The SDK's `authRefresh` saves whatever body it
+ * gets, and when the page is being navigated away a 200 can arrive with an unreadable body, which
+ * it reads as `{}` and saves as an empty session: the user is signed out by a reload. A response
+ * without a token and a record is therefore treated as no answer.
+ */
+async function refreshStoredSession(): Promise<void> {
+	const answer = await pb.send<{ token?: string; record?: User }>(
+		'/api/collections/users/auth-refresh',
+		{ method: 'POST', requestKey: null }
+	);
+	if (!answer?.token || !answer.record) throw new TypeError('Incomplete auth-refresh answer');
+	pb.authStore.save(answer.token, answer.record);
+}
+
 export type RefreshResult = 'ok' | 'offline' | 'reauth' | 'signed-out';
 
 class Auth {
@@ -71,7 +86,7 @@ class Auth {
 		if (!this.hasSession) return 'signed-out';
 		const wasStale = this.needsReauth;
 		try {
-			await pb.collection('users').authRefresh({ requestKey: null });
+			await refreshStoredSession();
 			this.confirm(wasStale);
 			return 'ok';
 		} catch (err) {

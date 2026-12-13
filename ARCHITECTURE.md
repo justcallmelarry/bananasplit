@@ -671,7 +671,12 @@ Scope (decision, can be widened later):
   `authRefresh`: no response, 5xx and 429 say nothing and keep the session; 401/403 is a
   rejection; 404 means the account is gone (the only case that signs out). A rejection sets
   `auth.rejected` and opens the re-authentication dialog but keeps the stored session, the mirror
-  and the outbox. A token whose `exp` has passed (`auth.tokenExpired`, re-checked every
+  and the outbox. The refresh goes through `pb.send` and checks for a token and a record before
+  saving (`refreshStoredSession`), never the SDK's `authRefresh`: when a page is left while the
+  refresh is in flight, a 200 can arrive with an unreadable body, which the SDK reads as `{}` and
+  saves as an empty session, signing the user out and wiping the mirror's sync markers
+  (bananasplit#98: an offline e2e test that reloaded and navigated at once landed on sign-in about
+  once in 160 tries, caught with a localStorage write log). A token whose `exp` has passed (`auth.tokenExpired`, re-checked every
   minute) is treated the same, so offline the app opens, reads and queues as normal. Both mean
   `auth.needsReauth`: stores stop syncing (`SyncSignals.canSync`), `SessionBanner` shows "Sign in
   again to sync your changes" and `ReauthDialog` asks for the password of the same user only.
