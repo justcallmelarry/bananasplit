@@ -24,13 +24,17 @@ test.describe('older activity entries', () => {
 		await phone.goOffline();
 		const errors: Error[] = [];
 		page.on('pageerror', (error) => errors.push(error));
+		// The page reveals 25 rows at a time as the end comes near, so keep scrolling until the end of
+		// the mirrored 100 is reached: stopping when the 100th row renders can leave the end below the
+		// screen, and then nothing asks for older entries.
+		const unavailable = page.getByTestId('activity-older-unavailable');
 		await expect
 			.poll(async () => {
 				await page.mouse.wheel(0, 100_000);
-				return rows.count();
+				return unavailable.count();
 			})
-			.toBe(100);
-		const unavailable = page.getByTestId('activity-older-unavailable');
+			.toBe(1);
+		await expect(rows).toHaveCount(100);
 		await expect(unavailable).toContainText('Older entries need a connection');
 		await expect(unavailable).toHaveAttribute('data-status', 'offline');
 		await expect(rows.last()).toContainText('Item 31');
