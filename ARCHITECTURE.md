@@ -1247,9 +1247,10 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   above); `#lib/groups/stats-view.ts` only joins categories (`toStatsExpenses`), formats shares and
   month labels in the format locale, and reshapes the monthly view for a stacked chart
   (`stackMonthlySpending`).
-- **Period**: `#lib/groups/stats-range.ts` (`all` default, `month`, `last30`, `year`, `custom`)
-  lives in the URL (`?range=month`, `?range=custom&from=YYYY-MM-DD&to=YYYY-MM-DD`; an invalid
-  custom range reads as all time, reversed dates are swapped) and is applied with
+- **Period**: `#lib/groups/stats-range.ts` (`year` default since bananasplit#149, then `month`,
+  `last30`, `all`, `custom`, the selector's order) lives in the URL (no query is this year,
+  `?range=all`, `?range=custom&from=YYYY-MM-DD&to=YYYY-MM-DD`; an invalid custom range reads as
+  this year, reversed dates are swapped) and is applied with
   `filterExpensesByDateRange`. Choosing a period replaces the history entry. The recurring card is
   not filtered: it is the active series now.
 - **Sections**: totals (group spending, the active participant's spending and share, expense count,

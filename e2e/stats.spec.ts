@@ -45,16 +45,41 @@ async function seedGroup() {
 	return { owner, group, me, pat };
 }
 
-async function openStats(page: Page, group: TestGroup) {
+/**
+ * Opens the stats tab. The data is dated 2026 and the page opens on this year, so the tab is
+ * switched to all time unless `allTime` is false; that keeps the sums fixed in any year.
+ */
+async function openStats(page: Page, group: TestGroup, { allTime = true } = {}) {
 	await openGroup(page, group);
 	await page.getByRole('link', { name: 'Stats' }).click();
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/stats`);
+	if (allTime) {
+		await page.getByRole('button', { name: 'All time' }).click();
+		await expect(page).toHaveURL((u) => u.searchParams.get('range') === 'all');
+	}
 }
 
 const tile = (page: Page, label: string) =>
 	page.locator('div.rounded-xl', { has: page.getByText(label, { exact: true }) }).first();
 
 test.describe('stats', () => {
+	test('opens on this year, with the periods in order', async ({ as }) => {
+		const { owner, group } = await seedGroup();
+		const page = await as(owner);
+		await openStats(page, group, { allTime: false });
+
+		const periods = page.getByTestId('stats-range').getByRole('button');
+		await expect(periods).toHaveText([
+			'This year',
+			'This month',
+			'Last 30 days',
+			'All time',
+			'Custom'
+		]);
+		await expect(periods.first()).toHaveAttribute('aria-pressed', 'true');
+		expect(new URL(page.url()).searchParams.has('range')).toBe(false);
+	});
+
 	test('shows the totals, categories, people and charts for all time', async ({ as }) => {
 		const { owner, group } = await seedGroup();
 		const page = await as(owner);
@@ -115,6 +140,12 @@ test.describe('stats', () => {
 
 		await page.getByRole('button', { name: 'All time' }).click();
 		await expect(tile(page, 'Group spending')).toContainText('€100.00');
+		expect(new URL(page.url()).searchParams.get('range')).toBe('all');
+		await page.getByRole('button', { name: 'This year' }).click();
+		await expect(page.getByRole('button', { name: 'This year' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 		expect(new URL(page.url()).searchParams.has('range')).toBe(false);
 	});
 
@@ -208,7 +239,7 @@ test.describe('stats', () => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
 		const page = await as(owner);
-		await openStats(page, group);
+		await openStats(page, group, { allTime: false });
 		await expect(page.getByText('Nothing to show yet')).toBeVisible();
 	});
 

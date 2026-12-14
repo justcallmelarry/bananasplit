@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	ALL_TIME,
+	DEFAULT_STATS_RANGE,
 	parseStatsRange,
 	resolveStatsRange,
 	sameStatsRange,
@@ -11,7 +11,7 @@ const parse = (query: string) => parseStatsRange(new URLSearchParams(query));
 
 describe('resolveStatsRange', () => {
 	it('leaves all time open', () => {
-		expect(resolveStatsRange(ALL_TIME, '2026-02-14')).toEqual({});
+		expect(resolveStatsRange({ preset: 'all' }, '2026-02-14')).toEqual({});
 	});
 
 	it('covers the whole current month, including a leap February', () => {
@@ -55,15 +55,17 @@ describe('resolveStatsRange', () => {
 });
 
 describe('parseStatsRange', () => {
-	it('defaults to all time', () => {
-		expect(parse('')).toEqual(ALL_TIME);
-		expect(parse('range=nonsense')).toEqual(ALL_TIME);
+	it('defaults to this year', () => {
+		expect(DEFAULT_STATS_RANGE).toEqual({ preset: 'year' });
+		expect(parse('')).toEqual(DEFAULT_STATS_RANGE);
+		expect(parse('range=nonsense')).toEqual(DEFAULT_STATS_RANGE);
 	});
 
 	it('reads the presets', () => {
 		expect(parse('range=month')).toEqual({ preset: 'month' });
 		expect(parse('range=last30')).toEqual({ preset: 'last30' });
 		expect(parse('range=year')).toEqual({ preset: 'year' });
+		expect(parse('range=all')).toEqual({ preset: 'all' });
 	});
 
 	it('reads a custom range and swaps reversed dates', () => {
@@ -79,18 +81,18 @@ describe('parseStatsRange', () => {
 		});
 	});
 
-	it('falls back to all time for a custom range that is incomplete or not a date', () => {
-		expect(parse('range=custom')).toEqual(ALL_TIME);
-		expect(parse('range=custom&from=2026-01-01')).toEqual(ALL_TIME);
-		expect(parse('range=custom&from=2026-02-30&to=2026-03-01')).toEqual(ALL_TIME);
-		expect(parse('range=custom&from=yesterday&to=today')).toEqual(ALL_TIME);
+	it('falls back to the default for a custom range that is incomplete or not a date', () => {
+		expect(parse('range=custom')).toEqual(DEFAULT_STATS_RANGE);
+		expect(parse('range=custom&from=2026-01-01')).toEqual(DEFAULT_STATS_RANGE);
+		expect(parse('range=custom&from=2026-02-30&to=2026-03-01')).toEqual(DEFAULT_STATS_RANGE);
+		expect(parse('range=custom&from=yesterday&to=today')).toEqual(DEFAULT_STATS_RANGE);
 	});
 });
 
 describe('statsRangeParams', () => {
 	it('round-trips every kind of range', () => {
 		for (const range of [
-			ALL_TIME,
+			{ preset: 'all' as const },
 			{ preset: 'month' as const },
 			{ preset: 'last30' as const },
 			{ preset: 'year' as const },
@@ -100,8 +102,9 @@ describe('statsRangeParams', () => {
 		}
 	});
 
-	it('writes nothing for all time', () => {
-		expect(statsRangeParams(ALL_TIME).toString()).toBe('');
+	it('writes nothing for the default and range=all for all time', () => {
+		expect(statsRangeParams(DEFAULT_STATS_RANGE).toString()).toBe('');
+		expect(statsRangeParams({ preset: 'all' }).toString()).toBe('range=all');
 	});
 });
 

@@ -1,4 +1,5 @@
-export const STATS_PRESETS = ['all', 'month', 'last30', 'year'] as const;
+/** In the order the selector shows them; `custom` comes last. */
+export const STATS_PRESETS = ['year', 'month', 'last30', 'all'] as const;
 
 export type StatsPreset = (typeof STATS_PRESETS)[number];
 
@@ -7,7 +8,8 @@ export type StatsRange = { preset: StatsPreset } | { preset: 'custom'; from: str
 /** Inclusive `YYYY-MM-DD` bounds; a missing bound is open. */
 export type DateBounds = { from?: string; to?: string };
 
-export const ALL_TIME: StatsRange = { preset: 'all' };
+/** The period without a query (bananasplit#149). */
+export const DEFAULT_STATS_RANGE: StatsRange = { preset: 'year' };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -50,23 +52,25 @@ export function resolveStatsRange(range: StatsRange, today: string): DateBounds 
 	}
 }
 
-/** Reads `?range=month|last30|year` or `?range=custom&from=…&to=…`; anything else is all time. */
+/**
+ * Reads `?range=month|last30|all` or `?range=custom&from=…&to=…`; anything else is this year.
+ */
 export function parseStatsRange(params: Pick<URLSearchParams, 'get'>): StatsRange {
 	const preset = params.get('range');
 	if (preset === 'custom') {
 		const from = params.get('from');
 		const to = params.get('to');
-		if (!isDateOnly(from) || !isDateOnly(to)) return ALL_TIME;
+		if (!isDateOnly(from) || !isDateOnly(to)) return DEFAULT_STATS_RANGE;
 		return from <= to ? { preset, from, to } : { preset, from: to, to: from };
 	}
 	const known = STATS_PRESETS.find((candidate) => candidate === preset);
-	return known ? { preset: known } : ALL_TIME;
+	return known ? { preset: known } : DEFAULT_STATS_RANGE;
 }
 
-/** The query that `parseStatsRange` reads back; all time has none. */
+/** The query that `parseStatsRange` reads back; the default has none. */
 export function statsRangeParams(range: StatsRange): URLSearchParams {
 	const params = new URLSearchParams();
-	if (range.preset === 'all') return params;
+	if (range.preset === DEFAULT_STATS_RANGE.preset) return params;
 	params.set('range', range.preset);
 	if (range.preset === 'custom') {
 		params.set('from', range.from);

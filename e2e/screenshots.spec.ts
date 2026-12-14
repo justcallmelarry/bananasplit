@@ -114,7 +114,8 @@ async function takeAll(page: Page, trip: TestGroup, scheme: string) {
 	await expect(page.getByRole('heading', { name: /balances/i }).first()).toBeVisible();
 	await shot(page, 'balances', scheme);
 
-	await page.goto(`/groups/${trip.id}/stats`);
+	// All time, so early January does not shoot a near-empty year.
+	await page.goto(`/groups/${trip.id}/stats?range=all`);
 	await expect(page.getByText('Groceries').first()).toBeVisible();
 	await page.evaluate(() => window.scrollTo(0, 760));
 	await shot(page, 'stats', scheme);
