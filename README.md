@@ -181,10 +181,8 @@ entrypoint fail with CRLF.
 Almost all of Bananasplit's code was written by AI coding agents, and that is a deliberate choice.
 Software development is changing quickly: more and more of the work is moving from typing code to
 describing what should exist, setting the boundaries it has to respect, and judging whether the
-result is right. Whatever one thinks of that shift, it is where the industry is heading, and as a
-developer I would rather understand these tools from the inside than watch the change happen
-around me. Learning to work with them well is no longer optional, whether I would have chosen it or
-not.
+result is right. Whatever one thinks of that shift, it is where the industry is currently heading, and as a
+developer I need to understand these tools. Learning to work with them well is no longer optional, whether I personally like it or not.
 
 So this project is also an experiment in how far that approach goes when it is taken seriously. I
 decide what gets built, review what comes back and steer the design; the agents do most of the
