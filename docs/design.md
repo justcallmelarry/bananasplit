@@ -152,10 +152,12 @@ guard test rejects them.
 
 ## Logo and assets
 
-- The mark is two bananas forming an S, with a dollar sign's two bars showing above and below
-  them, as if behind. Each banana is a crescent with a stem on its outer tip and a nub on the inner
-  one; the lower banana is the upper one rotated 180°. It reads as a "$" down to 16px. The
-  geometry lives in `src/lib/brand/mark.ts`, which `<BananaMark>` and the static assets both use.
+- The mark (bananasplit#150) is a rounded ink tile (`secondary`) holding a lemon (`primary`)
+  banana curved into the C of a euro sign, with the sign's two lemon bars behind it. The banana is
+  a crescent with a stem on its upper tip and a nub on the lower one; its outline, in the tile
+  colour and painted under the fill, is a knockout gap that puts the bars behind it. It reads as
+  "€" down to 16px, and the tile is the app icon as it is. The geometry lives in
+  `src/lib/brand/mark.ts`, which `<BananaMark>` and the static assets both use.
 - `scripts/brand/assets.mjs` generates the following into `static/`:
   - `favicon.svg` (adapts to dark mode), `favicon.ico` (16/32/48);
   - `apple-touch-icon.png` (180);

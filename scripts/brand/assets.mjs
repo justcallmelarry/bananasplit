@@ -15,6 +15,8 @@ const light = tokenBlock(css, ':root');
 const dark = tokenBlock(css, '.dark');
 const color = {
 	lemon: oklchToHex(light.primary),
+	tile: oklchToHex(light.secondary),
+	tileDark: oklchToHex(dark.secondary),
 	ink: oklchToHex(light.foreground),
 	inkMuted: oklchToHex(light['muted-foreground']),
 	night: oklchToHex(dark.background),
@@ -23,62 +25,60 @@ const color = {
 };
 const wordmark = JSON.parse(await readFile(`${root}scripts/brand/wordmark.json`, 'utf8'));
 
-/** The mark's elements on the 48x48 grid; without `outline`, ink colours come from CSS classes. */
-function markBody(outline) {
-	const stroke = outline ? `stroke="${outline}"` : 'class="o"';
-	const fill = outline ? `fill="${outline}"` : 'class="of"';
+/**
+ * The mark's elements on the 48x48 grid: the tile (unless `tile` is false), bars, banana, stem and
+ * nub. Without `tileColor`, the tile colour comes from the `t` and `tf` CSS classes.
+ */
+function markBody(tileColor, { tile = true } = {}) {
+	const stroke = tileColor ? `stroke="${tileColor}"` : 'class="t"';
+	const fill = tileColor ? `fill="${tileColor}"` : 'class="tf"';
 	const { stroke: w } = MARK;
 	return (
-		`<path d="${MARK.bars}" fill="none" ${stroke} stroke-width="${w.bars}" stroke-linecap="round"/>` +
-		MARK.bananas
-			.map(
-				(d) =>
-					`<path d="${d}" fill="${color.lemon}" ${stroke} stroke-width="${w.outline}" stroke-linejoin="round"/>`
-			)
-			.join('') +
-		`<path d="${MARK.stems}" fill="none" ${stroke} stroke-width="${w.stems}" stroke-linecap="round"/>` +
-		MARK.nubs
-			.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="${MARK.nubRadius}" ${fill}/>`)
-			.join('')
+		(tile ? `<rect width="48" height="48" rx="${MARK.tileRadius}" ${fill}/>` : '') +
+		`<path d="${MARK.bars}" fill="none" stroke="${color.lemon}" stroke-width="${w.bars}" stroke-linecap="round"/>` +
+		`<path d="${MARK.banana}" fill="${color.lemon}" ${stroke} stroke-width="${w.knockout}" stroke-linejoin="round" paint-order="stroke"/>` +
+		`<path d="${MARK.stem}" fill="none" stroke="${color.lemon}" stroke-width="${w.stem}" stroke-linecap="round"/>` +
+		`<circle cx="${MARK.nub[0]}" cy="${MARK.nub[1]}" r="${MARK.nubRadius}" ${fill}/>`
 	);
 }
 
 const svg = (viewBox, body, extra = '') =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${extra}>${body}</svg>\n`;
 
-/** Mark on a square background, scaled to `scale` of the side (icons). */
-function iconSvg({ background, outline, scale, radius = 0 }) {
+/** The mark without its own tile on a full-bleed square of the tile colour, scaled to `scale`. */
+function bleedSvg(scale) {
 	const inset = (48 / scale - 48) / 2;
 	const side = 48 + 2 * inset;
-	const bg = background
-		? `<rect x="${-inset}" y="${-inset}" width="${side}" height="${side}" rx="${radius * side}" fill="${background}"/>`
-		: '';
-	return svg(`${-inset} ${-inset} ${side} ${side}`, bg + markBody(outline));
+	return svg(
+		`${-inset} ${-inset} ${side} ${side}`,
+		`<rect x="${-inset}" y="${-inset}" width="${side}" height="${side}" fill="${color.tile}"/>` +
+			markBody(color.tile, { tile: false })
+	);
 }
 
 /** Mark + wordmark, laid out like `<Logo>`; `banana` and `split` take their own colours. */
-function logoSvg(ink, muted) {
+function logoSvg(ink, muted, tile) {
 	const b = wordmark.bounds;
 	const scale = 30 / (b.height + 0); // cap height of the wordmark ~ 0.6 x the 48-unit mark
-	const textX = 45;
+	const textX = 56;
 	const textY = 24 - (b.height * scale) / 2 - b.y * scale + 1;
 	const width = textX + (b.x + b.width) * scale + 2;
 	const text = `<g transform="translate(${textX - b.x * scale} ${textY}) scale(${scale})"><path d="${wordmark.parts.banana.d}" fill="${ink}"/><path d="${wordmark.parts.split.d}" fill="${muted}"/></g>`;
-	return svg(`0 0 ${width.toFixed(1)} 48`, markBody(ink) + text);
+	return svg(`0 0 ${width.toFixed(1)} 48`, markBody(tile) + text);
 }
 
 const adaptiveFavicon = svg(
 	'0 0 48 48',
-	`<style>.o{stroke:${color.ink}}.of{fill:${color.ink}}@media (prefers-color-scheme:dark){.o{stroke:${color.cream}}.of{fill:${color.cream}}}</style>` +
+	`<style>.t{stroke:${color.tile}}.tf{fill:${color.tile}}@media (prefers-color-scheme:dark){.t{stroke:${color.tileDark}}.tf{fill:${color.tileDark}}}</style>` +
 		markBody(null)
 );
 
 const files = {
 	'static/favicon.svg': adaptiveFavicon,
-	'static/brand/mark.svg': svg('0 0 48 48', markBody(color.ink)),
-	'static/brand/mark-dark.svg': svg('0 0 48 48', markBody(color.cream)),
-	'static/brand/logo.svg': logoSvg(color.ink, color.inkMuted),
-	'static/brand/logo-dark.svg': logoSvg(color.cream, color.creamMuted)
+	'static/brand/mark.svg': svg('0 0 48 48', markBody(color.tile)),
+	'static/brand/mark-dark.svg': svg('0 0 48 48', markBody(color.tileDark)),
+	'static/brand/logo.svg': logoSvg(color.ink, color.inkMuted, color.tile),
+	'static/brand/logo-dark.svg': logoSvg(color.cream, color.creamMuted, color.tileDark)
 };
 await mkdir(`${root}static/brand`, { recursive: true });
 for (const [path, content] of Object.entries(files)) await writeFile(`${root}${path}`, content);
@@ -98,15 +98,12 @@ async function render(html, width, height, transparent = false) {
 	return png;
 }
 
-const appIcon = iconSvg({
-	background: color.night,
-	outline: color.cream,
-	scale: 0.72,
-	radius: 0.22
-});
-const fullBleed = iconSvg({ background: color.night, outline: color.cream, scale: 0.72 });
-const maskable = iconSvg({ background: color.night, outline: color.cream, scale: 0.56 });
-const faviconPng = iconSvg({ outline: color.ink, scale: 1 });
+// The mark is its own rounded tile; apple-touch and maskable icons are full bleed (the platform
+// rounds or masks them), the maskable one with the banana inside the 80% safe circle.
+const appIcon = svg('0 0 48 48', markBody(color.tile));
+const fullBleed = bleedSvg(0.86);
+const maskable = bleedSvg(0.68);
+const faviconPng = appIcon;
 
 await writeFile(`${root}static/icon-192.png`, await render(appIcon, 192, 192, true));
 await writeFile(`${root}static/icon-512.png`, await render(appIcon, 512, 512, true));
