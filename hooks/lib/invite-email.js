@@ -4,6 +4,7 @@
 // whoever opens it joins through the normal invite route, with or without an account. Nothing in
 // the answer tells whether the address has an account. Contract: docs/api.md.
 
+const { escapeHtml, layoutMessage } = require(`${__hooks}/lib/email.js`);
 const { fieldErrors, jsonBody } = require(`${__hooks}/lib/http.js`);
 
 /** Mails one user may send in a day. */
@@ -19,15 +20,6 @@ const dateValue = (ms) => new Date(ms).toISOString().replace('T', ' ');
 /** Turned on by the same SMTP setting the account mails need. */
 function inviteEmailEnabled(app) {
 	return app.settings().smtp.enabled === true;
-}
-
-function escapeHtml(text) {
-	return String(text)
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;');
 }
 
 /** One line without control characters, for a subject. */
@@ -67,32 +59,17 @@ function mailMessage(app, group, inviter, address) {
 	const link = `${meta.appURL}/invite/${group.getString('invite_key')}?email=${encodeURIComponent(address)}`;
 	const who = oneLine(inviter.getString('name')) || 'Someone';
 	const name = oneLine(group.getString('name'));
-	return new MailerMessage({
-		from: { address: meta.senderAddress, name: meta.senderName },
-		to: [{ address }],
+	const href = escapeHtml(link);
+	return layoutMessage(app, {
+		to: address,
 		subject: `${who} invited you to ${name} on ${meta.appName}`,
-		html: [
-			'<p>Hello,</p>',
+		fragment: [
+			`<h1>Join ${escapeHtml(name)}</h1>`,
 			`<p><b>${escapeHtml(who)}</b> invited you to the group <b>${escapeHtml(name)}</b> on ${escapeHtml(meta.appName)}, where friends split expenses.</p>`,
-			`<p><a class="btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Open the invitation</a></p>`,
-			`<p>Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
+			`<p><a class="btn" href="${href}">Open the invitation</a></p>`,
+			`<p class="link">Or open this link: <a href="${href}">${href}</a></p>`,
 			'<p>If you already have an account, sign in; otherwise create one first. Either way you land on the invitation and can join the group.</p>',
-			`<p><i>If you do not know ${escapeHtml(who)}, you can ignore this email.</i></p>`,
-			`<p>Thanks,<br/>${escapeHtml(meta.appName)}</p>`
-		].join('\n'),
-		text: [
-			'Hello,',
-			'',
-			`${who} invited you to the group ${name} on ${meta.appName}, where friends split expenses.`,
-			'',
-			`Open the invitation: ${link}`,
-			'',
-			'If you already have an account, sign in; otherwise create one first. Either way you land on the invitation and can join the group.',
-			'',
-			`If you do not know ${who}, you can ignore this email.`,
-			'',
-			'Thanks,',
-			meta.appName
+			`<p class="note">If you do not know ${escapeHtml(who)}, you can ignore this email.</p>`
 		].join('\n')
 	});
 }

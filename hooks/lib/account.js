@@ -5,6 +5,7 @@
 // GROUP_DELETION_GRACE_DAYS as groups), the account cannot sign in, and a mailed link or the
 // password restores it until the daily purge removes it. Contract: docs/api.md.
 
+const { escapeHtml, layoutMessage } = require(`${__hooks}/lib/email.js`);
 const { fieldErrors, jsonBody, transaction } = require(`${__hooks}/lib/http.js`);
 const { DAY_MS, dateValue, graceDays } = require(`${__hooks}/lib/group-deletion.js`);
 const { logMember, memberLeaves, memberName } = require(`${__hooks}/lib/members.js`);
@@ -83,17 +84,15 @@ function mailRestoreLink(app, userId, deleteAt, token) {
 	const day = deleteAt.slice(0, 10);
 	try {
 		app.newMailClient().send(
-			new MailerMessage({
-				from: { address: meta.senderAddress, name: meta.senderName },
-				to: [{ address: user.email() }],
+			layoutMessage(app, {
+				to: user.email(),
 				subject: `Your ${meta.appName} account is scheduled for deletion`,
-				html: [
-					'<p>Hello,</p>',
-					`<p>Your ${meta.appName} account will be deleted on ${day}. Until then you cannot sign in. To keep it, restore it before that day.</p>`,
-					`<p><a class="btn" href="${link}" target="_blank" rel="noopener">Restore my account</a></p>`,
-					`<p>Or open this link: <a href="${link}">${link}</a></p>`,
-					'<p><i>You can also restore it by signing in with your password.</i></p>',
-					`<p>Thanks,<br/>${meta.appName}</p>`
+				fragment: [
+					'<h1>Your account will be deleted</h1>',
+					`<p>Your ${escapeHtml(meta.appName)} account will be deleted on <b>${day}</b>. Until then you cannot sign in. To keep it, restore it before that day.</p>`,
+					`<p><a class="btn" href="${escapeHtml(link)}">Restore my account</a></p>`,
+					`<p class="link">Or open this link: <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`,
+					'<p class="note">You can also restore it by signing in with your password.</p>'
 				].join('\n')
 			})
 		);

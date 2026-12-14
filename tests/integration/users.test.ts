@@ -42,6 +42,11 @@ describe('users: registration and verification', () => {
 		await pb.collection('users').requestVerification(email);
 		const mail = await waitForMail((m) => m.to.includes(email) && /Verify/.test(m.subject));
 		expect(mail.subject).toBe('Verify your bananasplit email');
+		// hooks/mail.pb.js puts the template in the shared layout and adds a text part.
+		expect(mail.body).toMatch(/<!doctype html>/i);
+		expect(mail.body).toContain('<a class="btn" style=');
+		expect(mail.raw).toMatch(/text\/plain/);
+		expect(mail.body).toMatch(new RegExp(`Verify email: ${APP_URL}/confirm-verification/`));
 		const token = tokenFromMail(mail, 'confirm-verification');
 
 		await pb.collection('users').confirmVerification(token);
