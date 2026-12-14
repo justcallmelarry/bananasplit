@@ -128,6 +128,7 @@ Verified facts about 0.43.1 (add to this list as you learn more):
 | `dayjs`                          | 1.11.23 | date maths in the stats and date-group libs (bananasplit#13)                                       |
 | `qrcode`                         | 1.5.4   | invite QR code, loaded on demand (bananasplit#26)                                                  |
 | `@types/qrcode`                  | 1.5.6   |                                                                                                    |
+| MailCrab (Docker image)          | 1.11.0  | `marlonb/mailcrab`, the dev mail catcher `scripts/dev.sh` starts (bananasplit#147)                 |
 
 Known blockers:
 

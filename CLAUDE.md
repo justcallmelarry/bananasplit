@@ -48,6 +48,9 @@ current when your task changes any of them.
 - `scripts/dev.sh`: download the pinned PocketBase (cached in `pocketbase/bin/<version>/`), run it
   on :8090 with `hooks/`, `migrations/` and data in `pocketbase/pb_data`, plus `npm run dev` on
   :5173 (proxies `/api` and `/_` to PocketBase). `scripts/dev.sh --pb-only` runs just PocketBase.
+  With Docker it also runs MailCrab (pinned in the script) and points SMTP at it, so every mail
+  shows at http://localhost:1080 and `APP_URL` defaults to the dev server; `--no-mail` or an
+  `SMTP_HOST` in the shell skips it.
 - `npm run build`: static SPA into `build/`.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from

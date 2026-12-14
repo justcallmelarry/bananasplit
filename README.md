@@ -128,12 +128,15 @@ Node 26 and a shell. The pinned PocketBase binary is downloaded on first use.
 
 ```sh
 npm install
-scripts/dev.sh          # PocketBase on :8090 and the app on :5173
+scripts/dev.sh          # PocketBase on :8090, the app on :5173, mail in MailCrab on :1080
 ```
 
 Open <http://localhost:5173>. Create a superuser for the admin UI with
 `pocketbase/bin/$(cat .pb-version)/pocketbase superuser upsert EMAIL PASSWORD --dir=pocketbase/pb_data`.
-Without SMTP, verification mail cannot be sent; set `REQUIRE_EMAIL_VERIFICATION=false`, or mark the user `verified` in the admin UI.
+With Docker running, `scripts/dev.sh` starts [MailCrab](https://github.com/tweedegolf/mailcrab) and
+sends all mail there: read it, links included, at <http://localhost:1080>. `--no-mail` skips it, and
+an `SMTP_HOST` in the shell is used instead. Without either, verification mail cannot be sent; set
+`REQUIRE_EMAIL_VERIFICATION=false`, or mark the user `verified` in the admin UI.
 
 Demo data: with a superuser (`SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD`, in `.env` or the shell) and
 the app running, `npm run seed` adds `alice@example.com`, `bob@example.com` and
