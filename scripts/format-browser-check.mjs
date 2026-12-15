@@ -213,7 +213,7 @@ try {
 	await page.getByTestId('format-preview-money').waitFor();
 	check(
 		'it persists across a reload',
-		/EUR/.test(await page.getByTestId('format-preview-money').innerText())
+		await until(async () => /EUR/.test(await page.getByTestId('format-preview-money').innerText()))
 	);
 	{
 		const other = await browser.newContext({ locale: 'de-DE' });
