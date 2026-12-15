@@ -237,6 +237,57 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
+// Deactivates or reactivates a participant (bananasplit#151). Any member. Deactivating is 409
+// `participants: participantLinked` for a participant a member is linked to; 404 when it is not in
+// the group. Logs UPDATE_GROUP (nothing when the state does not change). Responds 204.
+routerAdd(
+	'POST',
+	'/api/bananasplit/groups/{groupId}/participants/{participantId}/deactivate',
+	(e) => {
+		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { setParticipantActive } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		transaction(e.app, (txApp) =>
+			setParticipantActive(
+				txApp,
+				txApp.findRecordById('groups', group.id),
+				e.auth,
+				e.request.pathValue('participantId'),
+				false
+			)
+		);
+		return e.noContent(204);
+	},
+	$apis.requireAuth('users')
+);
+
+routerAdd(
+	'POST',
+	'/api/bananasplit/groups/{groupId}/participants/{participantId}/activate',
+	(e) => {
+		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { setParticipantActive } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		transaction(e.app, (txApp) =>
+			setParticipantActive(
+				txApp,
+				txApp.findRecordById('groups', group.id),
+				e.auth,
+				e.request.pathValue('participantId'),
+				true
+			)
+		);
+		return e.noContent(204);
+	},
+	$apis.requireAuth('users')
+);
+
 // Gives the group a new invite key, which ends the old link (bananasplit#26). Owner only: another
 // member gets 403, anyone else the usual 404. Responds { inviteKey }.
 routerAdd(

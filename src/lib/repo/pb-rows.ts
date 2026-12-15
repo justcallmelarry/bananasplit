@@ -35,6 +35,7 @@ export const participantRow = (r: RecordModel): ParticipantRow => ({
 	group: r.group,
 	name: r.name,
 	user: r.user ?? '',
+	inactive: r.inactive === true,
 	rev: r.rev ?? 0,
 	created: r.created,
 	updated: r.updated

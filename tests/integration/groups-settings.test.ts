@@ -167,6 +167,18 @@ const renameParticipant = (user: TestUser, groupId: string, id: string, name: un
 const removeParticipant = (user: TestUser, groupId: string, id: string) =>
 	user.pb.send(participantPath(groupId, id), { method: 'DELETE' });
 
+const setParticipantActive = (
+	user: TestUser,
+	groupId: string,
+	id: string,
+	action: 'activate' | 'deactivate'
+) => user.pb.send(`${participantPath(groupId, id)}/${action}`, { method: 'POST' });
+
+async function inactiveOf(participantId: string): Promise<boolean> {
+	const admin = await adminClient();
+	return (await admin.collection('participants').getOne(participantId)).inactive;
+}
+
 async function activitiesOf(groupId: string) {
 	const admin = await adminClient();
 	return admin
@@ -320,6 +332,97 @@ describe('participants, one request each (bananasplit#105)', () => {
 		expect((await fails(addParticipant(owner, group.id, 'Zed'))).status).toBe(423);
 		expect((await fails(renameParticipant(owner, group.id, gus.id, 'Zed'))).status).toBe(423);
 		expect((await fails(removeParticipant(owner, group.id, gus.id))).status).toBe(423);
+	});
+});
+
+describe('deactivating participants (bananasplit#151)', () => {
+	it('deactivates and reactivates a guest, for any member, keeping their expenses', async () => {
+		const { owner, member, group, olive, gus } = await setup();
+		await createExpense(group, olive, [
+			{ participant: olive, amount: 500 },
+			{ participant: gus, amount: 500 }
+		]);
+		expect(await inactiveOf(gus.id)).toBe(false);
+
+		await setParticipantActive(member, group.id, gus.id, 'deactivate');
+		expect(await inactiveOf(gus.id)).toBe(true);
+		await setParticipantActive(owner, group.id, gus.id, 'activate');
+		expect(await inactiveOf(gus.id)).toBe(false);
+
+		const admin = await adminClient();
+		const rows = await admin.collection('expense_paid_for').getFullList({
+			filter: admin.filter('participant = {:p}', { p: gus.id })
+		});
+		expect(rows).toHaveLength(1);
+		expect(await activitiesOf(group.id)).toHaveLength(2);
+	});
+
+	it('bumps the participant revision so devices pick the change up', async () => {
+		const { owner, group, gus } = await setup();
+		const admin = await adminClient();
+		const before = (await admin.collection('participants').getOne(gus.id)).rev;
+		await setParticipantActive(owner, group.id, gus.id, 'deactivate');
+		expect((await admin.collection('participants').getOne(gus.id)).rev).toBe(before + 1);
+	});
+
+	it('changes and logs nothing when the state is already the one asked for', async () => {
+		const { owner, group, gus } = await setup();
+		await setParticipantActive(owner, group.id, gus.id, 'activate');
+		await setParticipantActive(owner, group.id, gus.id, 'deactivate');
+		await setParticipantActive(owner, group.id, gus.id, 'deactivate');
+		expect(await activitiesOf(group.id)).toHaveLength(1);
+	});
+
+	it('refuses to deactivate a participant linked to an account (409)', async () => {
+		const { owner, group, mia } = await setup();
+		const failure = await fails(setParticipantActive(owner, group.id, mia.id, 'deactivate'));
+		expect(failure.status).toBe(409);
+		expect(codes(failure)).toEqual({ participants: 'participantLinked' });
+		expect(await inactiveOf(mia.id)).toBe(false);
+	});
+
+	it('reactivates a participant when a member claims it through the invite', async () => {
+		const { owner, group, gus } = await setup();
+		await setParticipantActive(owner, group.id, gus.id, 'deactivate');
+		const joiner = await createUser(undefined, { name: 'Jo' });
+		const admin = await adminClient();
+		const { invite_key: key } = await admin.collection('groups').getOne(group.id);
+		await joiner.pb.send(`/api/bananasplit/invite/${key}/join`, {
+			method: 'POST',
+			body: { participantId: gus.id }
+		});
+		expect(await inactiveOf(gus.id)).toBe(false);
+	});
+
+	it('answers 404 for a participant of another group and for strangers', async () => {
+		const { owner, group, gus } = await setup();
+		const other = await createUser();
+		const foreign = await createGroup(other, []);
+		const foreignParticipant = foreign.participantOf[other.user.id];
+		for (const action of ['deactivate', 'activate'] as const) {
+			expect(
+				(await fails(setParticipantActive(owner, group.id, foreignParticipant.id, action))).status
+			).toBe(404);
+			expect((await fails(setParticipantActive(other, group.id, gus.id, action))).status).toBe(404);
+		}
+		expect(await inactiveOf(gus.id)).toBe(false);
+	});
+
+	it('is refused while the group is scheduled for deletion (423)', async () => {
+		const { owner, group, gus } = await setup();
+		const admin = await adminClient();
+		await admin.collection('groups').update(group.id, { delete_at: '2099-01-01 00:00:00.000Z' });
+		expect((await fails(setParticipantActive(owner, group.id, gus.id, 'deactivate'))).status).toBe(
+			423
+		);
+	});
+
+	it('cannot be set through the collection API', async () => {
+		const { owner, group, gus } = await setup();
+		await expect(
+			owner.pb.collection('participants').update(gus.id, { inactive: true })
+		).rejects.toThrow();
+		expect(await inactiveOf(gus.id)).toBe(false);
 	});
 });
 

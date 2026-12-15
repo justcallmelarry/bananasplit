@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { participantNote, participantsWithExpenses } from './group-settings.js';
+import {
+	participantNote,
+	participantsWithExpenses,
+	selectableParticipants
+} from './group-settings.js';
 
 const expense = (paidBy: string, ...owed: string[]) => ({
 	paid_by: paidBy,
@@ -45,5 +49,23 @@ describe('participantNote', () => {
 
 	it('adds nothing for a row that is not stored yet', () => {
 		expect(participantNote(undefined, 'me', used)).toBeUndefined();
+	});
+});
+
+describe('selectableParticipants', () => {
+	const people = [
+		{ id: 'a', inactive: false },
+		{ id: 'b', inactive: true },
+		{ id: 'c', inactive: true },
+		{ id: 'd' }
+	];
+
+	it('leaves deactivated participants out of a new expense, and reads a missing flag as active', () => {
+		expect(selectableParticipants(people).map((p) => p.id)).toEqual(['a', 'd']);
+	});
+
+	it('keeps the deactivated ones an edited expense already names, as payer or payee', () => {
+		const expense = { paid_by: 'b', paid_for: [{ participant: 'c', shares: 100, amount: 1 }] };
+		expect(selectableParticipants(people, expense).map((p) => p.id)).toEqual(['a', 'b', 'c', 'd']);
 	});
 });

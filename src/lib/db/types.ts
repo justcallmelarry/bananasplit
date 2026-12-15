@@ -27,6 +27,8 @@ export type ParticipantRow = {
 	group: string;
 	name: string;
 	user: string;
+	/** Left out of new expenses; absent on rows mirrored before it existed, read as active. */
+	inactive?: boolean;
 	rev: number;
 	created: string;
 	updated: string;

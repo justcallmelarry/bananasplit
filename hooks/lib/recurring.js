@@ -33,6 +33,27 @@ function sharesOf(app, template) {
 }
 
 /**
+ * The template's split without the participants deactivated since (bananasplit#151), so an
+ * occurrence does not quietly include someone who left. Fixed amounts and percentages keep every
+ * row, since leaving one out would change what the others owe, and a split that would be left
+ * empty stays as it is.
+ */
+function currentShares(app, template) {
+	const rows = sharesOf(app, template);
+	const mode = template.getString('split_mode');
+	if (mode !== 'EVENLY' && mode !== 'BY_SHARES') return rows;
+	const inactive = new Set(
+		app
+			.findRecordsByFilter('participants', 'group = {:g} && inactive = true', '', 0, 0, {
+				g: template.getString('group')
+			})
+			.map((p) => p.id)
+	);
+	const kept = rows.filter((row) => !inactive.has(row.participant));
+	return kept.length ? kept : rows;
+}
+
+/**
  * Creates the occurrences of one series that are due on `day`. Runs in its own transaction and
  * re-reads the series inside it, so a run that overlaps another, or a series paused, ended or
  * edited in the meantime, is never acted on twice. Returns the number of expenses created.
@@ -53,7 +74,7 @@ function materializeSeriesTx(app, seriesId, day) {
 
 	const rule = series.getString('rule');
 	const anchor = series.getInt('anchor_day') || undefined;
-	const paidFor = sharesOf(app, template);
+	const paidFor = currentShares(app, template);
 	const collection = app.findCollectionByNameOrId('expenses');
 
 	let date = due;

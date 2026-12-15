@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { m, mTry } from '#lib/i18n/index.svelte.js';
-	import { Check, Pencil, Plus, Trash2, X } from '@lucide/svelte';
+	import { Check, Pencil, Plus, Trash2, UserCheck, UserX, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import { addParticipant, removeParticipant, renameParticipant } from '#lib/api/groups.js';
+	import {
+		addParticipant,
+		activateParticipant,
+		deactivateParticipant,
+		removeParticipant,
+		renameParticipant
+	} from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
@@ -20,7 +26,7 @@
 	/**
 	 * The participants of a group, one request per change so that two people editing at once keep
 	 * each other's work. Anyone in the group may add, rename and remove; a participant with expenses
-	 * or linked to an account stays.
+	 * or linked to an account stays, and a guest can be deactivated to leave them out of new expenses.
 	 */
 	let {
 		groupId,
@@ -120,6 +126,26 @@
 		}
 	}
 
+	let toggling = $state<string | null>(null);
+
+	async function toggleActive(row: ParticipantRow) {
+		toggling = row.id;
+		try {
+			if (row.inactive) {
+				await activateParticipant(groupId, row.id);
+				toast.success(m('ParticipantsSection.activated', { name: row.name }));
+			} else {
+				await deactivateParticipant(groupId, row.id);
+				toast.success(m('ParticipantsSection.deactivated', { name: row.name }));
+			}
+			await onChanged();
+		} catch (err) {
+			toast.error(failure(err, true));
+		} finally {
+			toggling = null;
+		}
+	}
+
 	function askToRemove(row: ParticipantRow) {
 		removing = row;
 		removeOpen = true;
@@ -186,8 +212,13 @@
 				{:else}
 					<div class="flex items-center gap-3">
 						<p class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-							<span class="truncate font-medium">{row.name}</span>
+							<span class={['truncate font-medium', row.inactive && 'text-muted-foreground']}>
+								{row.name}
+							</span>
 							{#if note}<Badge variant="outline">{note.label}</Badge>{/if}
+							{#if row.inactive}<Badge variant="secondary">
+									{m('ParticipantNote.inactive')}
+								</Badge>{/if}
 						</p>
 						<OnlineOnly reason={m('ParticipantsSection.offline')}>
 							{#snippet children({ disabled })}
@@ -199,6 +230,22 @@
 									onclick={() => startEdit(row)}
 								>
 									<Pencil />
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon"
+									disabled={disabled || toggling === row.id || (!row.inactive && !!row.user)}
+									aria-label={row.inactive
+										? m('ParticipantsSection.activate', { name: row.name })
+										: m('ParticipantsSection.deactivate', { name: row.name })}
+									title={row.inactive
+										? m('ParticipantsSection.activateHint', { name: row.name })
+										: row.user
+											? m('ParticipantNote.linked')
+											: m('ParticipantsSection.deactivateHint', { name: row.name })}
+									onclick={() => toggleActive(row)}
+								>
+									{#if row.inactive}<UserCheck />{:else}<UserX />{/if}
 								</Button>
 								<Button
 									variant="ghost"

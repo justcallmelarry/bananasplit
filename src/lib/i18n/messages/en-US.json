@@ -1077,7 +1077,8 @@
 		"you": "You",
 		"member": "Member",
 		"guest": "Guest",
-		"linked": "Linked to an account, so it cannot be removed.",
+		"inactive": "Inactive",
+		"linked": "Linked to an account, so it cannot be removed or deactivated.",
 		"hasExpenses": "Has expenses, so it cannot be removed."
 	},
 	"ParticipantsEditor": {
@@ -1538,13 +1539,19 @@
 	},
 	"ParticipantsSection": {
 		"title": "Participants",
-		"description": "Everyone in the group can add, rename and remove participants. Someone with expenses or an account stays.",
+		"description": "Everyone in the group can add, rename and remove participants. Someone with expenses or an account stays; deactivate them to leave them out of new expenses. Their balance and past expenses are kept.",
 		"addLabel": "New participant",
 		"added": "Participant added",
 		"renamed": "Participant renamed",
 		"removed": "{name} removed",
 		"rename": "Rename {name}",
 		"remove": "Remove {name}",
+		"deactivate": "Deactivate {name}",
+		"activate": "Reactivate {name}",
+		"deactivateHint": "Deactivate {name}: leave them out of new expenses and recurring expenses. Their balance and past expenses stay.",
+		"activateHint": "Reactivate {name}: include them in new expenses again.",
+		"deactivated": "{name} is left out of new expenses",
+		"activated": "{name} is back in new expenses",
 		"nameOf": "Name of {name}",
 		"save": "Save name",
 		"cancel": "Cancel",
@@ -1565,7 +1572,7 @@
 		},
 		"removeErrors": {
 			"participantInUse": "This participant has expenses, so it cannot be removed.",
-			"participantLinked": "This participant is linked to an account, so it cannot be removed."
+			"participantLinked": "This participant is linked to an account, so it cannot be removed or deactivated."
 		}
 	},
 	"Categories": {

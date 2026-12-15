@@ -389,10 +389,14 @@ Update this table when a ticket installs a package or bumps a version.
   through `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store. Participants are
   changed one request at a time (`addParticipant`, `renameParticipant`, `removeParticipant`), so
   two people editing at once keep each other's work; each action refreshes the store. Each
-  participant shows a chip (You, Member, Guest) and the reason it cannot be removed, computed from
+  participant shows a chip (You, Member, Guest, plus Inactive) and the reason it cannot be removed, computed from
   the mirror by `participantNote` (`#lib/groups/group-settings.ts`): linked to an account, or
   named by an expense. The server enforces the same rules (409), so a stale mirror only gets the
-  error later, in the confirmation dialog. Changing the
+  error later, in the confirmation dialog. A guest can be **deactivated** (bananasplit#151, online only,
+  `deactivateParticipant`/`activateParticipant`): the new-expense form, its saved default split, a
+  duplicate and a receipt draft leave them out (`selectableParticipants`, `#lib/groups/group-settings.ts`),
+  while editing an expense still offers the inactive people it names and settle-up still pays them.
+  Balances, stats and history are unchanged. Changing the
   currency of a group with expenses shows a warning that amounts are not converted. The invite
   section (`InviteLink`) copies the link, shows a QR code, offers `navigator.share` where the
   browser has it, and for the owner makes a new link behind a confirmation. Copy and QR work
@@ -1384,8 +1388,10 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
     `members+`/`members-` modifiers). Delete: nobody (scheduled-deletion flow, "Group deletion").
 - **`participants`** (bananasplit#6): `group` (rel, cascade delete), `name` (2-50, unique per
   group case-insensitively), `user` (rel users, optional; unique per (group, user) when set),
-  `rev`, `created`, `updated`. A participant is either linked to a user (a member) or a
-  **guest** (name only). Joining via invite claims an unlinked guest or creates a new participant.
+  `inactive` (bool, default false, bananasplit#151), `rev`, `created`, `updated`. A participant is
+  either linked to a user (a member) or a **guest** (name only). Joining via invite claims an
+  unlinked guest or creates a new participant. An `inactive` guest is left out of new expenses
+  (below, "Group settings"); linking a participant clears the flag.
   - Rules: list/view for verified members of the group. Create/update/delete: none; custom routes
     (create group, join, group settings) write participants because they must keep names unique,
     claim guests and log activity.
@@ -1527,6 +1533,14 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     participant named by an expense (`participants: participantInUse`) or linked to an account
     (`participants: participantLinked`); a participant of another group is a 404. Each call is one
     transaction and logs one `UPDATE_GROUP`.
+  - `POST .../participants/{participantId}/deactivate` and `.../activate` (204, bananasplit#151):
+    any member; sets `participants.inactive` (409 `participants: participantLinked` when deactivating
+    one a member is linked to; same state again changes and logs nothing). **A default, not a hard
+    rule**: the expense routes still accept an inactive participant, so settling up with someone who
+    left and changes queued offline before another device deactivated them keep working. The
+    expense form leaves them out, and `materializeSeriesTx` leaves them out of `EVENLY`/`BY_SHARES`
+    occurrences (`currentShares` in `hooks/lib/recurring.js`; fixed-amount and percentage splits are
+    kept as written, and a split left empty stays as it is).
   - `POST /api/bananasplit/groups/{groupId}/invite/regenerate`: owner only (403 for another
     member, 404 for a stranger). Writes a new 32-character `invite_key`; the old link is a 404 at
     once. Responds `{ inviteKey }`.

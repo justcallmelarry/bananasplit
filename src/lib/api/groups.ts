@@ -94,6 +94,23 @@ export async function removeParticipant(groupId: string, participantId: string):
 	});
 }
 
+/**
+ * Leaves a guest out of new expenses and recurring occurrences; their balance and history stay.
+ * 409 `participantLinked` when they are linked to an account.
+ */
+export async function deactivateParticipant(groupId: string, participantId: string): Promise<void> {
+	await pb.send(`${group(groupId)}/participants/${encodeURIComponent(participantId)}/deactivate`, {
+		method: 'POST'
+	});
+}
+
+/** Takes a deactivated participant back into new expenses. */
+export async function activateParticipant(groupId: string, participantId: string): Promise<void> {
+	await pb.send(`${group(groupId)}/participants/${encodeURIComponent(participantId)}/activate`, {
+		method: 'POST'
+	});
+}
+
 /** Gives the group a new invite key (owner only) and returns it; the old link stops working. */
 export async function regenerateInvite(groupId: string): Promise<string> {
 	const { inviteKey } = await pb.send<{ inviteKey: string }>(

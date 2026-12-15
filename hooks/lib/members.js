@@ -144,6 +144,7 @@ function linkParticipant(app, group, callerId, participantId, body) {
 		throw conflict('This member already has a participant.', 'userId', 'userHasParticipant');
 	}
 	participant.set('user', userId);
+	participant.set('inactive', false);
 	app.save(participant);
 	logMember(app, group, callerId, 'PARTICIPANT_LINKED', participant.getString('name'));
 }

@@ -119,6 +119,7 @@ routerAdd(
 					participant.set('name', name);
 				}
 				participant.set('user', userId);
+				participant.set('inactive', false);
 				txApp.save(participant);
 			}
 			if (!isMember) {

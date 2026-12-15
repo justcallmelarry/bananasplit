@@ -20,6 +20,7 @@
 	} from '#lib/groups/expense-draft.js';
 	import { visibleCategories } from '#lib/groups/category-visibility.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
+	import { selectableParticipants } from '#lib/groups/group-settings.js';
 	import { receiptFromQuery } from '#lib/documents/receipt.js';
 	import { newRecordId } from '#lib/records.js';
 	import { repo } from '#lib/repo/index.js';
@@ -57,17 +58,28 @@
 		};
 	});
 
+	const payment = $derived(
+		reimbursementFromQuery(
+			page.url.searchParams,
+			store.participants.map((p) => p.id)
+		)
+	);
+	// Settling up with someone who left is still a payment to them; everything else leaves them out.
+	const participants = $derived(
+		payment ? store.participants : selectableParticipants(store.participants)
+	);
+
 	const initial = $derived.by(() => {
 		if (!currency || !store.ready) return null;
 		if (receipt && receiptPicture === undefined) return null;
 		const draftContext = { currency, formatLocale: formatPrefs.formatLocale };
 		const source = store.expenses.find((e) => e.id === page.url.searchParams.get('duplicate'));
 		if (source) {
-			return draftFromExpense(source, store.participants, draftContext, { duplicate: true });
+			return draftFromExpense(source, participants, draftContext, { duplicate: true });
 		}
 		if (receipt) {
 			const draft = receiptDraft({
-				participants: store.participants,
+				participants,
 				activeParticipantId: context.activeParticipant?.id,
 				today: todayDateOnly(),
 				defaults: store.prefs?.default_splitting,
@@ -77,21 +89,17 @@
 			if (!receiptPicture) draft.carried.documents = [];
 			return draft;
 		}
-		const payment = reimbursementFromQuery(
-			page.url.searchParams,
-			store.participants.map((p) => p.id)
-		);
 		if (payment) {
 			return reimbursementDraft({
 				...payment,
-				participants: store.participants,
+				participants,
 				today: todayDateOnly(),
 				title: m('ExpenseForm.reimbursement'),
 				context: draftContext
 			});
 		}
 		return newDraft({
-			participants: store.participants,
+			participants,
 			activeParticipantId: context.activeParticipant?.id,
 			today: todayDateOnly(),
 			defaults: store.prefs?.default_splitting,
@@ -148,7 +156,7 @@
 		{expenseId}
 		groupId={store.groupId}
 		{currency}
-		participants={store.participants}
+		{participants}
 		categories={repo.groups.categories}
 		{hiddenCategories}
 		documents={known}

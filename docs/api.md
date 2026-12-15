@@ -749,6 +749,19 @@ belongs to another group; 409 for `DELETE` with `participants: participantInUse`
 names them as payer or among who it was paid for) or `participants: participantLinked` (they are
 linked to an account; renaming one is allowed).
 
+### `POST /api/bananasplit/groups/{groupId}/participants/{id}/deactivate` and `/activate` (bananasplit#151)
+
+Any member, no body, 204; the same 404, 403 and 423 as the routes above. A deactivated participant
+keeps their balance, history and expenses but is left out of **new** expenses: the app's expense
+form no longer offers them (payer, split, saved default split, duplicates; an expense being edited
+still shows the ones it names), and recurring occurrences leave them out of `EVENLY` and
+`BY_SHARES` splits (fixed amounts and percentages are kept as written). The expense routes do
+**not** refuse a deactivated participant, so settling up with someone who left and writes queued
+offline still go through, and `GET /api/bananasplit/me` does not report the flag. `deactivate`
+answers 409 `participants: participantLinked` for a participant a member is linked to; doing either
+twice changes and logs nothing; each change logs one `UPDATE_GROUP`. Linking a participant to a
+member (invite claim or `link`) reactivates it.
+
 ### `POST /api/bananasplit/groups/{groupId}/invite/regenerate`
 
 Owner only: 403 for another member, 404 for a stranger. Gives the group a new `invite_key`;

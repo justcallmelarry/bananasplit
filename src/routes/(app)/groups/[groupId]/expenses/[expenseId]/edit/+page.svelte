@@ -13,6 +13,7 @@
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
+	import { selectableParticipants } from '#lib/groups/group-settings.js';
 	import { seriesPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
@@ -33,7 +34,9 @@
 	// them and the payer has to be chosen again.
 	const gone = $derived(store.pendingMark(page.params.expenseId ?? '')?.gone ?? []);
 	const goneIds = $derived(new Set(gone.map((p) => p.id)));
-	const available = $derived(store.participants.filter((p) => !goneIds.has(p.id)));
+	const available = $derived(
+		selectableParticipants(store.participants, expense).filter((p) => !goneIds.has(p.id))
+	);
 	const payerGone = $derived(expense ? goneIds.has(expense.paid_by) : false);
 
 	const initial = $derived(

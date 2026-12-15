@@ -417,6 +417,43 @@ describe('materializeRecurring', () => {
 		}
 	});
 
+	it('leaves participants deactivated since out of an evenly split occurrence (bananasplit#151)', async () => {
+		const w = await setup();
+		const { series } = await recurring(w, 'DAILY', daysAgo(1));
+		const admin = await adminClient();
+		await admin.collection('participants').update(w.carol.id, { inactive: true });
+		await runCron();
+
+		const occurrence = (await expensesOf(series.id)).at(-1)!;
+		const rows = await admin.collection('expense_paid_for').getFullList({
+			filter: admin.filter('expense = {:e}', { e: occurrence.id })
+		});
+		expect(rows.map((r) => r.participant).sort()).toEqual([w.pa.id, w.pb.id].sort());
+		expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(1000);
+	});
+
+	it('keeps fixed-amount splits as written when someone is deactivated', async () => {
+		const w = await setup();
+		const { series } = await recurring(w, 'DAILY', daysAgo(1), {
+			splitMode: 'BY_AMOUNT',
+			paidFor: [
+				{ participant: w.pa.id, shares: 400 },
+				{ participant: w.pb.id, shares: 300 },
+				{ participant: w.carol.id, shares: 300 }
+			]
+		});
+		const admin = await adminClient();
+		await admin.collection('participants').update(w.carol.id, { inactive: true });
+		await runCron();
+
+		const occurrence = (await expensesOf(series.id)).at(-1)!;
+		const rows = await admin.collection('expense_paid_for').getFullList({
+			filter: admin.filter('expense = {:e}', { e: occurrence.id })
+		});
+		expect(rows.map((r) => r.participant).sort()).toEqual([w.pa.id, w.pb.id, w.carol.id].sort());
+		expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(1000);
+	});
+
 	it('does not copy documents', async () => {
 		const w = await setup();
 		const form = new FormData();

@@ -16,6 +16,18 @@ export function participantsWithExpenses(
 }
 
 /**
+ * The participants an expense form offers: everyone not deactivated, plus the deactivated ones an
+ * edited `expense` already names, so editing old history never drops anyone from it.
+ */
+export function selectableParticipants<T extends Pick<ParticipantRow, 'id' | 'inactive'>>(
+	participants: readonly T[],
+	expense?: Pick<ExpenseRow, 'paid_by' | 'paid_for'>
+): T[] {
+	const named = expense ? participantsWithExpenses([expense]) : new Set<string>();
+	return participants.filter((p) => !p.inactive || named.has(p.id));
+}
+
+/**
  * The chip and the reason a participant of an existing group stays, as the settings form shows
  * them. Mirrors what the server refuses: a participant with expenses or linked to an account
  * cannot be removed. A row without a stored participant is new and carries no note.

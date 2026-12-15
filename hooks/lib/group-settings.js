@@ -151,6 +151,26 @@ function removeParticipant(app, group, user, participantId) {
 	logGroupUpdate(app, group, user);
 }
 
+/**
+ * Deactivates or reactivates a participant (bananasplit#151). An inactive participant keeps their
+ * balance and history but is left out of new expenses and recurring occurrences. 409
+ * `participants: participantLinked` for one a member is linked to; 404 when it is not in the
+ * group. Setting the state it already has changes and logs nothing.
+ */
+function setParticipantActive(app, group, user, participantId, active) {
+	const participant = participantOfGroup(app, group, participantId);
+	if (participant.getBool('inactive') === !active) return;
+	if (!active && participant.getString('user')) {
+		const name = participant.getString('name');
+		throw new ApiError(409, `${name} is linked to an account and cannot be deactivated.`, {
+			participants: new ValidationError('participantLinked', name)
+		});
+	}
+	participant.set('inactive', !active);
+	app.save(participant);
+	logGroupUpdate(app, group, user);
+}
+
 /** A new invite key; the old link stops working at once. */
 function regenerateInviteKey(app, group) {
 	group.set('invite_key', $security.randomStringWithAlphabet(32, INVITE_ALPHABET));
@@ -164,5 +184,6 @@ module.exports = {
 	applyGroupEdit,
 	regenerateInviteKey,
 	removeParticipant,
-	renameParticipant
+	renameParticipant,
+	setParticipantActive
 };
