@@ -113,6 +113,10 @@ export type PrefsRow = {
 	favorite: boolean;
 	/** No push notifications about this group. */
 	muted: boolean;
+	/** Do not fill the category in from the title (bananasplit#155). */
+	category_suggestions_off: boolean;
+	/** Leave the "Frequently used" group out of the category picker (bananasplit#155). */
+	frequent_categories_off: boolean;
 	default_splitting: SplittingOptions | null;
 	created: string;
 	updated: string;

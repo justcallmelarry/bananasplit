@@ -1718,6 +1718,16 @@
 		"testQueued": "A test notification is on its way in 30 seconds.",
 		"testFailed": "Could not send the test notification. Try again."
 	},
+	"CategoryHelpers": {
+		"title": "Category help",
+		"description": "Only for you, in this group. Other members choose for themselves.",
+		"suggestions": "Suggest a category from the title",
+		"suggestionsHint": "Fills the category in while you type a title, from similar earlier expenses in this group. A category you pick yourself is never replaced.",
+		"frequent": "Show frequently used categories",
+		"frequentHint": "Puts the categories this group uses most at the top of the category list.",
+		"failed": "Could not save the setting. Try again.",
+		"offline": "Connect to the internet to change this."
+	},
 	"GroupMute": {
 		"title": "Notifications",
 		"description": "Notifications about this group, on every device you have turned them on for.",

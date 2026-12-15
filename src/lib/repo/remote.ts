@@ -83,6 +83,8 @@ export type PrefsInput = {
 	group: string;
 	favorite?: boolean;
 	muted?: boolean;
+	category_suggestions_off?: boolean;
+	frequent_categories_off?: boolean;
 	default_splitting?: SplittingOptions | null;
 };
 

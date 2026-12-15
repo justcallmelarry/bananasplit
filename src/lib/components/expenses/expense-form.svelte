@@ -67,6 +67,8 @@
 		categories,
 		hiddenCategories = [],
 		history = [],
+		suggestCategories = true,
+		showFrequentCategories = true,
 		submitLabel,
 		cancelHref,
 		focusTitle = false,
@@ -87,6 +89,10 @@
 		hiddenCategories?: readonly string[];
 		/** The group's earlier expenses, which the category suggestion learns from. */
 		history?: readonly HistoryExpense[];
+		/** The user's switches for this group (bananasplit#155): fill the category in from the title. */
+		suggestCategories?: boolean;
+		/** The user's switch for this group: offer the "Frequently used" categories. */
+		showFrequentCategories?: boolean;
 		submitLabel: string;
 		cancelHref: string;
 		/** Puts the cursor in the title on load, on devices with a mouse or keyboard (not on phones). */
@@ -128,7 +134,9 @@
 	const evidence = $derived(visibleHistory(history, hiddenCategories));
 	const categoryIndex = $derived(buildCategoryIndex(evidence));
 	const frequent = $derived(
-		frequentCategories(evidence).flatMap((id) => offered.find((c) => c.id === id) ?? [])
+		showFrequentCategories
+			? frequentCategories(evidence).flatMap((id) => offered.find((c) => c.id === id) ?? [])
+			: []
 	);
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
@@ -137,7 +145,7 @@
 	);
 
 	function onTitleInput() {
-		if (categoryChosen) return;
+		if (categoryChosen || !suggestCategories) return;
 		clearTimeout(suggestTimer);
 		suggestTimer = setTimeout(suggestFromHistory, SUGGEST_DELAY_MS);
 	}

@@ -161,6 +161,8 @@
 		{hiddenCategories}
 		documents={known}
 		history={store.expenses}
+		suggestCategories={!store.prefs?.category_suggestions_off}
+		showFrequentCategories={!store.prefs?.frequent_categories_off}
 		submitLabel={m('CreatePage.save')}
 		cancelHref={listHref}
 		onsubmit={submit}

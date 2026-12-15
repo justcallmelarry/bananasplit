@@ -383,6 +383,10 @@ export class FakeRemote implements RemoteSource {
 			group: input.group,
 			favorite: input.favorite ?? existing?.favorite ?? false,
 			muted: input.muted ?? existing?.muted ?? false,
+			category_suggestions_off:
+				input.category_suggestions_off ?? existing?.category_suggestions_off ?? false,
+			frequent_categories_off:
+				input.frequent_categories_off ?? existing?.frequent_categories_off ?? false,
 			default_splitting: input.default_splitting ?? existing?.default_splitting ?? null,
 			created: STAMP,
 			updated: STAMP

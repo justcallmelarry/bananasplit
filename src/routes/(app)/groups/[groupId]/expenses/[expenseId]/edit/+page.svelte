@@ -126,6 +126,8 @@
 				categories={repo.groups.categories}
 				hiddenCategories={group?.hidden_categories ?? []}
 				history={store.expenses}
+				suggestCategories={!store.prefs?.category_suggestions_off}
+				showFrequentCategories={!store.prefs?.frequent_categories_off}
 				submitLabel={m('Expenses.ActiveUserModal.save')}
 				cancelHref={listHref}
 				externalReference={expense.external_id

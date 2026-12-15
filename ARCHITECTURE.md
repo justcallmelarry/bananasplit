@@ -995,7 +995,10 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   matches, so filler like "for" never decides. The form fills the category and shows "Suggested
   from earlier expenses" only while the user has not chosen one: picking any category (or "No
   category") makes it theirs for good, an expense that already has a category is never touched, and
-  a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline.
+  a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline. Each
+  member can turn it off per group in settings ("Category help", `CategoryHelpersSection`, bananasplit#155;
+  `user_group_prefs.category_suggestions_off`, online only like the mute switch, read from the
+  mirror); a switched-off form never fills the category in.
   Titles in Chinese, Japanese, Thai and similar scripts are cut into words with `Intl.Segmenter` (bananasplit#107; marks of kana are kept, short words count as distinctive), so a store inside a longer title matches; where the platform has no segmenter such a run is one word. The opt-in OpenAI version is bananasplit#90.
 - **Frequently used categories (bananasplit#112)**: the category picker opens with a "Frequently
   used" group, the group's top five from the same `history` as the suggestion (`#lib/groups/frequent-categories.ts`;
@@ -1003,7 +1006,9 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   with rank the position newest first, so recent habit outweighs old; ties go to the more used, then
   the more recent category. Hidden below three counted expenses. The categories stay in their own
   groups as well, so the list keeps its shape, and the option shows twice. It runs on the mirror
-  (works offline) on create and edit.
+  (works offline) on create and edit. Its own per-user, per-group switch
+  (`user_group_prefs.frequent_categories_off`, same "Category help" settings card) leaves the group
+  out of the picker.
 - **Searching the categories (bananasplit#130)**: the category field is `CategorySelect`
   (`#lib/components/expenses/category-select.svelte`), a popover combobox like `CurrencySelect`
   with a search box that has focus on open. It filters the list itself (`shouldFilter={false}`,
@@ -1453,10 +1458,11 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text). Written server-side only.
 - **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `muted`, `default_splitting`
-  (json `SplittingOptions`), `created`, `updated`. Unique (user, group). Only the user can read
+  (json `SplittingOptions`), `category_suggestions_off`, `frequent_categories_off`, `created`, `updated`. Unique (user, group). Only the user can read
   and write their own rows, only for groups they belong to, and can't move a row to another user
   or group. Replaces Spliit's localStorage favorites and saved splitting options. `muted` stops push
-  notifications about the group (bananasplit#116).
+  notifications about the group (bananasplit#116). The two `*_off` booleans (bananasplit#155) hold the
+  user's switches for the category help below; a bool starts false, so both features are on until turned off.
 - **`push_subscriptions`** (bananasplit#116): `user` (cascade), `endpoint` (unique), `p256dh`, `auth`,
   `label`, `created`, `updated`. No collection rule opens it; `hooks/push.pb.js` writes it.
 - Expenses, paid-for rows, series and activities are readable by verified group members and have

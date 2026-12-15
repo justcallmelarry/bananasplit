@@ -63,6 +63,17 @@ describe('pb-rows', () => {
 		});
 	});
 
+	it('reads the category help switches as off only when they are true (bananasplit#155)', () => {
+		const base = { id: 'p1', user: 'u1', group: 'g1', created: 'c', updated: 'u' };
+		expect(prefsRow(record(base))).toMatchObject({
+			category_suggestions_off: false,
+			frequent_categories_off: false
+		});
+		expect(
+			prefsRow(record({ ...base, category_suggestions_off: true, frequent_categories_off: true }))
+		).toMatchObject({ category_suggestions_off: true, frequent_categories_off: true });
+	});
+
 	it('keeps default splitting only when it is an object', () => {
 		const base = { id: 'p1', user: 'u1', group: 'g1', created: 'c', updated: 'u' };
 		expect(prefsRow(record({ ...base, default_splitting: '' })).default_splitting).toBeNull();

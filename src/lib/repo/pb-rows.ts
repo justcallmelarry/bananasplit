@@ -118,6 +118,8 @@ export const prefsRow = (r: RecordModel): PrefsRow => ({
 	group: r.group,
 	favorite: r.favorite === true,
 	muted: r.muted === true,
+	category_suggestions_off: r.category_suggestions_off === true,
+	frequent_categories_off: r.frequent_categories_off === true,
 	default_splitting:
 		r.default_splitting && typeof r.default_splitting === 'object' ? r.default_splitting : null,
 	created: r.created,

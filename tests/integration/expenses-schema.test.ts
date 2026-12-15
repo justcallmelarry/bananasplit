@@ -206,6 +206,29 @@ describe('expense_documents', () => {
 });
 
 describe('user_group_prefs', () => {
+	it('keep the category help switches per user, on until turned off (bananasplit#155)', async () => {
+		const s = await setup();
+		const mine = await s.alice.pb.collection('user_group_prefs').create({
+			user: s.alice.user.id,
+			group: s.group.id
+		});
+		expect(mine).toMatchObject({ category_suggestions_off: false, frequent_categories_off: false });
+
+		const changed = await s.alice.pb
+			.collection('user_group_prefs')
+			.update(mine.id, { category_suggestions_off: true });
+		expect(changed).toMatchObject({
+			category_suggestions_off: true,
+			frequent_categories_off: false
+		});
+
+		const bobs = await s.bob.pb.collection('user_group_prefs').create({
+			user: s.bob.user.id,
+			group: s.group.id
+		});
+		expect(bobs).toMatchObject({ category_suggestions_off: false, frequent_categories_off: false });
+	});
+
 	it('are private to the user and limited to their groups', async () => {
 		const s = await setup();
 		const prefs = await s.alice.pb.collection('user_group_prefs').create({
