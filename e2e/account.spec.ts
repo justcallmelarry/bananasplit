@@ -282,3 +282,19 @@ test.describe('deleting the account', () => {
 		await expect(anonymous.getByRole('heading', { name: 'This link has expired' })).toBeVisible();
 	});
 });
+
+test.describe('version', () => {
+	test("links the user menu to the running version's release notes", async ({ as, user }) => {
+		const { version } = (await import('../package.json', { with: { type: 'json' } })).default;
+		const page = await as(user);
+		await page.goto('/groups');
+		await page.getByTestId('user-menu').click();
+		const link = page.getByRole('menuitem', { name: `Release notes for bananasplit v${version}` });
+		await expect(link).toHaveText(`bananasplit v${version} · Release notes`);
+		await expect(link).toHaveAttribute(
+			'href',
+			`https://github.com/justcallmelarry/bananasplit/releases/tag/v${version}`
+		);
+		await expect(link).toHaveAttribute('target', '_blank');
+	});
+});

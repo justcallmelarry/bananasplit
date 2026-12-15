@@ -1025,7 +1025,10 @@
 		"signOutDescription": "{count, plural, one {{changes} on this device has not reached the server. Signing out discards it for good.} other {{changes} on this device have not reached the server. Signing out discards them for good.}}",
 		"discard": "Discard and sign out",
 		"stay": "Stay signed in",
-		"language": "Language"
+		"language": "Language",
+		"version": "bananasplit {version}",
+		"versionReleaseNotes": "bananasplit {version} · Release notes",
+		"versionReleaseNotesLabel": "Release notes for bananasplit {version} (opens in a new tab)"
 	},
 	"NewPage": {
 		"title": "New group",

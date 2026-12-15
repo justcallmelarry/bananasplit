@@ -8,6 +8,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { pendingChanges, unsyncedChanges } from '#lib/pending-changes.svelte.js';
 	import { pwa } from '#lib/pwa/pwa.svelte.js';
+	import { APP_VERSION, releaseNotesUrl } from '#lib/version.js';
 	import ConfirmDialog from './confirm-dialog.svelte';
 	import FormatDialog from './format-dialog.svelte';
 	import LightSwitch from './light-switch.svelte';
@@ -101,6 +102,32 @@
 							<LogOut />
 							{m('Navbar.signOut')}
 						</DropdownMenu.DropdownMenuItem>
+						<DropdownMenu.DropdownMenuSeparator />
+						{#if import.meta.env.DEV}
+							<DropdownMenu.DropdownMenuLabel
+								class="text-xs font-normal text-muted-foreground"
+								data-testid="app-version"
+							>
+								{m('Navbar.version', { version: `v${APP_VERSION}-dev` })}
+							</DropdownMenu.DropdownMenuLabel>
+						{:else}
+							<DropdownMenu.DropdownMenuItem class="text-xs text-muted-foreground">
+								{#snippet child({ props })}
+									<a
+										{...props}
+										href={releaseNotesUrl(APP_VERSION)}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label={m('Navbar.versionReleaseNotesLabel', {
+											version: `v${APP_VERSION}`
+										})}
+										data-testid="app-version"
+									>
+										{m('Navbar.versionReleaseNotes', { version: `v${APP_VERSION}` })}
+									</a>
+								{/snippet}
+							</DropdownMenu.DropdownMenuItem>
+						{/if}
 					</DropdownMenu.DropdownMenuContent>
 				</DropdownMenu.DropdownMenu>
 			{/if}
