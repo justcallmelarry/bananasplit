@@ -791,7 +791,7 @@
 		"copied": "Link copied",
 		"copyFailed": "Couldn't copy the link. Select it and copy it by hand.",
 		"qr": "QR code",
-		"shareText": "Join {name} on bananasplit",
+		"shareText": "Join {name} on bananasplit: {url}",
 		"renew": "New link",
 		"renewOffline": "Creating a new link needs a connection.",
 		"renewTitle": "Create a new invite link?",

@@ -85,10 +85,10 @@
 
 	async function share() {
 		try {
+			// The link goes in the text, not `url`: the iOS share sheet's Copy takes only `text`.
 			await navigator.share({
 				title: groupName,
-				text: m('InviteLink.shareText', { name: groupName }),
-				url
+				text: m('InviteLink.shareText', { name: groupName, url })
 			});
 		} catch (err) {
 			// Closing the share sheet is not a failure.
