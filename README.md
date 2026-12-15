@@ -28,8 +28,10 @@ Retake them with `npm run screenshots` (needs Docker; see [CLAUDE.md](CLAUDE.md)
 - **Recurring expenses**: daily, weekly, monthly or yearly, with active, paused and ended series. A
   server job creates the occurrences; resuming a paused series can skip the missed periods or
   back-fill them.
-- **Multi-currency**: spend in another currency at the day's exchange rate (looked up through the
-  server, editable, or typed by hand) and settle in another currency.
+- **Multi-currency**: spend in another currency at the day's exchange rate (looked up by the server
+  from [Frankfurter](https://frankfurter.dev), editable, or typed by hand) and settle in another
+  currency. The server caches the rates and browsers never call Frankfurter themselves;
+  `RATES_API_BASE_URL` points it at a self-hosted instance instead.
 - **Receipt photos and PDFs** on expenses (opt-in), photos scaled down on the device before they are uploaded, and
   optionally **create an expense from a receipt photo** through an OpenAI-compatible provider
   (opt-in, online only; the picture leaves your server only when someone asks for it).
@@ -207,3 +209,6 @@ permission matrix, end-to-end and offline) that has to pass before anything land
 Bananasplit is built on the ideas, rules and translations of [Spliit](https://github.com/spliit-app/spliit)
 by Sebastien Castiel, which is MIT licensed; its notice is in [LICENSE-SPLIIT](LICENSE-SPLIIT).
 Bananasplit itself is MIT licensed too; see [LICENCE.md](LICENCE.md).
+
+Exchange rates come from [Frankfurter](https://frankfurter.dev), a free, open-source API for
+reference rates published by central banks.
