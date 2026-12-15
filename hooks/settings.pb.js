@@ -83,6 +83,20 @@ onBootstrap((e) => {
 		e.app.save(superuser);
 	}
 
+	// The new sign-in mail is opt-in and this variable decides it on every boot, like the feature
+	// flags (true|yes|1|on enables). The users collection does not exist yet on a fresh database;
+	// its migration reads the variable too. Turning it off forgets the stored origins.
+	const alert = parseBool(env('ENABLE_NEW_SIGNIN_ALERT'));
+	let users = null;
+	try {
+		users = e.app.findCollectionByNameOrId('users');
+	} catch (_) {}
+	if (users && users.authAlert.enabled !== alert) {
+		users.authAlert.enabled = alert;
+		e.app.save(users);
+		if (!alert) e.app.db().newQuery('DELETE FROM {{_authOrigins}}').execute();
+	}
+
 	const days = env('AUTH_TOKEN_DAYS');
 	if (days) {
 		const n = parseInt(days, 10);

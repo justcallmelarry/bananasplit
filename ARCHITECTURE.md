@@ -498,6 +498,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `SMTP_USERNAME`, `SMTP_PASSWORD`                              | SMTP auth                                                                                                                                              |
 | `SMTP_TLS`                                                    | `true` for implicit TLS                                                                                                                                |
 | `MAIL_SENDER_ADDRESS`, `MAIL_SENDER_NAME`                     | `meta.senderAddress`, `meta.senderName` (default `bananasplit`)                                                                                        |
+| `ENABLE_NEW_SIGNIN_ALERT`                                     | mail a user who signs in from an origin PocketBase has not seen (bananasplit#154); default off                                                         |
 | `AUTH_TOKEN_DAYS`                                             | `users` auth token lifetime in days (default 30)                                                                                                       |
 | `REQUIRE_EMAIL_VERIFICATION`                                  | `false` starts new accounts verified (bananasplit#115); default on                                                                                     |
 | `ENABLE_EXPENSE_DOCUMENTS`                                    | receipts/documents on expenses (bananasplit#41); uploads are refused (403) when off                                                                    |
@@ -1909,6 +1910,14 @@ button usage, touch targets, motion and brand assets. The rules that apply every
   `1798600000_email_templates.js`) hold only fragments: PocketBase renders one into its own
   document, and `hooks/mail.pb.js` (`onMailerRecord*Send`) takes the body out and lays it out.
   The invitation and account-restore mails build theirs with `layoutMessage`.
+- New sign-in mail (bananasplit#154), PocketBase's own `users.authAlert`, is **opt-in** through
+  `ENABLE_NEW_SIGNIN_ALERT` (`true|yes|1|on` enables, anything else or blank disables, like the
+  feature flags). `hooks/settings.pb.js` sets `authAlert.enabled` on every boot and migration
+  `1798800000_auth_alert_setting.js` does the same on a fresh database. PocketBase stores a
+  fingerprint of IP and user agent per origin in its system collection `_authOrigins` only while the
+  alert is on, so with it off the table stays empty, and turning it off clears what was stored. The
+  collection is part of PocketBase and cannot be dropped. The mail itself uses the layout like the
+  others (`onMailerRecordAuthAlertSend`).
 
 ## Code style
 
