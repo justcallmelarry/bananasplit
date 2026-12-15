@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { setHiddenCategories } from '#lib/api/groups.js';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
@@ -21,12 +21,14 @@
 		groupId,
 		categories,
 		hidden,
-		onSaved
+		onSaved,
+		children
 	}: {
 		groupId: string;
 		categories: readonly CategoryRow[];
 		hidden: readonly string[];
 		onSaved: () => unknown;
+		children?: Snippet;
 	} = $props();
 
 	let chosen = $state<string[]>(untrack(() => [...hidden]));
@@ -134,4 +136,5 @@
 			{/snippet}
 		</OnlineOnly>
 	</div>
+	{@render children?.()}
 </SectionCard>

@@ -996,7 +996,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   from earlier expenses" only while the user has not chosen one: picking any category (or "No
   category") makes it theirs for good, an expense that already has a category is never touched, and
   a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline. Each
-  member can turn it off per group in settings ("Category help", `CategoryHelpersSection`, bananasplit#155;
+  member can turn it off per group in settings ("Category help" in the Categories card, `CategoryHelpers`, bananasplit#155;
   `user_group_prefs.category_suggestions_off`, online only like the mute switch, read from the
   mirror); a switched-off form never fills the category in.
   Titles in Chinese, Japanese, Thai and similar scripts are cut into words with `Intl.Segmenter` (bananasplit#107; marks of kana are kept, short words count as distinctive), so a store inside a longer title matches; where the platform has no segmenter such a run is one word. The opt-in OpenAI version is bananasplit#90.
@@ -1007,7 +1007,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   the more recent category. Hidden below three counted expenses. The categories stay in their own
   groups as well, so the list keeps its shape, and the option shows twice. It runs on the mirror
   (works offline) on create and edit. Its own per-user, per-group switch
-  (`user_group_prefs.frequent_categories_off`, same "Category help" settings card) leaves the group
+  (`user_group_prefs.frequent_categories_off`, same "Category help" switches) leaves the group
   out of the picker.
 - **Searching the categories (bananasplit#130)**: the category field is `CategorySelect`
   (`#lib/components/expenses/category-select.svelte`), a popover combobox like `CurrencySelect`

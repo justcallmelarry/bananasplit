@@ -12,7 +12,7 @@
 		type GroupFormSubmit
 	} from '#lib/components/groups/group-form.svelte';
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
-	import CategoryHelpersSection from '#lib/components/groups/category-helpers-section.svelte';
+	import CategoryHelpers from '#lib/components/groups/category-helpers.svelte';
 	import CategoriesSection from '#lib/components/groups/categories-section.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ArchiveGroupSection from '#lib/components/groups/archive-group-section.svelte';
@@ -120,7 +120,13 @@
 				categories={repo.groups.categories}
 				hidden={group.hidden_categories ?? []}
 				onSaved={() => store.refresh()}
-			/>
+			>
+				<CategoryHelpers
+					groupId={group.id}
+					suggestionsOff={store.prefs?.category_suggestions_off ?? false}
+					frequentOff={store.prefs?.frequent_categories_off ?? false}
+				/>
+			</CategoriesSection>
 		{/if}
 
 		<SectionCard
@@ -151,12 +157,6 @@
 		{#if config.current.pushPublicKey}
 			<MuteGroupSection groupId={group.id} muted={store.prefs?.muted ?? false} />
 		{/if}
-
-		<CategoryHelpersSection
-			groupId={group.id}
-			suggestionsOff={store.prefs?.category_suggestions_off ?? false}
-			frequentOff={store.prefs?.frequent_categories_off ?? false}
-		/>
 
 		{#if !context.readOnly}
 			<InviteLink
