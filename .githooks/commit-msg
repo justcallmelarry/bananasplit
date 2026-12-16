@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rejects a commit message that credits Claude as co-author; attribution is off on purpose.
+if grep -iqE '^co-authored-by:.*(claude|anthropic\.com)' "$1"; then
+	echo 'commit-msg: remove the Co-Authored-By line crediting Claude.' >&2
+	exit 1
+fi

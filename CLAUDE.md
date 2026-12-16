@@ -13,6 +13,8 @@ current when your task changes any of them.
   If a dependency looks wrong, comment on the ticket instead of working around it.
 - Priorities are aligned so no P0 waits on a lower priority. If you find a new inversion, raise the
   dependency's priority and comment.
+- No `Co-Authored-By` line crediting Claude in commits or PRs. The git hooks in `.githooks/`
+  (`npm install` points `core.hooksPath` there) reject such a commit and refuse to push one.
 - Any ticket that adds a custom route or a collection must also add its row to the permission
   matrix in `tests/integration/permissions.test.ts` (bananasplit#35); its meta-test fails
   otherwise.
