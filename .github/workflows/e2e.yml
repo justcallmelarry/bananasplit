@@ -1,27 +1,8 @@
 name: E2E
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'hooks/**'
-      - 'migrations/**'
-      - 'e2e/**'
-      - 'static/**'
-      - 'scripts/e2e.sh'
-      - 'Dockerfile'
-      - 'docker-entrypoint.sh'
-      - 'compose.e2e.yaml'
-      - 'playwright.config.ts'
-      - 'svelte.config.js'
-      - 'vite.config.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.pb-version'
-      - '.github/workflows/e2e.yml'
-    tags: ['v*']
   pull_request:
+    branches: [main]
     paths:
       - 'src/**'
       - 'hooks/**'
@@ -43,13 +24,14 @@ on:
 
 concurrency:
   group: e2e-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   e2e:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

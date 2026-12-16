@@ -1,20 +1,40 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # Release PRs (scripts/release.sh) skip every other job here and in e2e.yml: they only bump the
+  # version of a main that its own PRs already tested. This job keeps that skip honest.
+  release-bump-only:
+    if: ${{ startsWith(github.head_ref, 'release/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The PR changes nothing but the version in package.json and package-lock.json
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files="$(git diff --name-only "$BASE"...HEAD | LC_ALL=C sort | tr '\n' ' ')"
+          test "$files" = 'package-lock.json package.json ' || { echo "Changed: $files"; exit 1; }
+          if git diff --unified=0 "$BASE"...HEAD | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' |
+            grep -vE '^[-+]\s+"version": '; then
+            echo 'Release PRs may only change the version'; exit 1
+          fi
+
   check:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -45,6 +65,7 @@ jobs:
         run: npm run build
 
   push-helper:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,6 +88,7 @@ jobs:
         run: docker build .
 
   audit:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -78,6 +100,7 @@ jobs:
         run: npm audit --omit=dev
 
   browser-parity:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -91,6 +114,7 @@ jobs:
         run: npm run test:browser-parity
 
   browser-landing:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -120,6 +144,7 @@ jobs:
         run: npm run test:browser-no-verification
 
   integration:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
