@@ -52,6 +52,11 @@ describe('inlineScriptHashes', () => {
 		expect(hashes).toEqual(expected);
 	});
 
+	it('reads end tags in any case and with spaces before the >', () => {
+		const hashes = lib.inlineScriptHashes('<SCRIPT>a</SCRIPT ><script>b</script\n>', sha256Hex);
+		expect(hashes).toHaveLength(2);
+	});
+
 	it('lists a repeated script once', () => {
 		expect(lib.inlineScriptHashes('<script>a</script><script>a</script>', sha256Hex)).toHaveLength(
 			1

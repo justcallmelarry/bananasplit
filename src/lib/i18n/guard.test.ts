@@ -50,8 +50,8 @@ describe('interface text and layout', () => {
 /** What a reader sees between the tags once scripts, comments, `{...}` and the tags are gone. */
 function visibleText(source: string): string[] {
 	let text = source
-		.replace(/<script[\s\S]*?<\/script>/g, '')
-		.replace(/<style[\s\S]*?<\/style>/g, '')
+		.replace(/<script[\s\S]*?<\/script[^>]*>/gi, '')
+		.replace(/<style[\s\S]*?<\/style[^>]*>/gi, '')
 		.replace(/<!--[\s\S]*?-->/g, '');
 	for (let depth = 0; depth < 10; depth++) text = text.replace(/\{[^{}]*\}/g, '');
 	return text

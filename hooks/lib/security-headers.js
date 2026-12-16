@@ -28,7 +28,7 @@ function hexToBase64(hex) {
  */
 function inlineScriptHashes(html, sha256Hex) {
 	const hashes = [];
-	const pattern = /<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+	const pattern = /<script(\s[^>]*)?>([\s\S]*?)<\/script[^>]*>/gi;
 	let match;
 	while ((match = pattern.exec(html)) !== null) {
 		const attributes = match[1] || '';
