@@ -2077,36 +2077,46 @@ screenshots` always does, so the README images render the same on every machine.
 
 ### CI (`.github/`)
 
-- `ci.yml` (push to main, PRs): svelte-check, Prettier, the environment variable docs check, a rebuild-and-diff of the `hooks/lib`
+`main` is protected and only takes merged PRs, so the test and quality workflows run on PRs
+into `main` (and by hand), not on pushes; a merge to `main` runs nothing beyond what its PR ran.
+
+- `ci.yml` (PRs into main, manual): svelte-check, Prettier, the environment variable docs check, a rebuild-and-diff of the `hooks/lib`
   bundles, unit tests (split engine, parity corpus under Node, fairness simulation, version
   guard), the SPA build, the browser parity job (Chromium through `playwright-core`), and the
   integration tests with the PocketBase binary cached by `.pb-version` (these include parity in
   PocketBase, the write-route fuzzing and the integrity check). Node 26.
-- `mutation.yml` (daily, and PRs touching the splits, shares or balances modules or the Stryker
+- `mutation.yml` (daily, and PRs into main touching the splits, shares or balances modules or the Stryker
   config): `npm run test:mutation`, failing under a 95 % mutation score; the HTML report is an
   artifact.
-- `docker.yml`: builds the image and smoke-tests it on PRs; on `v*` tags it also builds
+- `docker.yml`: builds the image and smoke-tests it on PRs into main; on `v*` tags it also builds
   amd64+arm64 and pushes to `ghcr.io/justcallmelarry/bananasplit`. A second job does the same for
   the push helper (`push/`) and pushes `ghcr.io/justcallmelarry/bananasplit-push`. **Both images
   share the tag of the release** (`X.Y.Z`, `X.Y`, `latest`; `latest` skips pre-releases such as
   `v0.1.0-rc1`), even when the helper's code did not change, so one version always means a matching
-  pair. To release: make sure `main` is green, then `scripts/release.sh patch|minor|major|X.Y.Z[-rc.1]`
-  (`npm run release -- …`; `--dry-run` shows the plan, `--yes` skips the question). It refuses unless
-  you are on a clean `main` that matches `origin/main`, sets the version in `package.json` and
-  `package-lock.json` (the only places it is written), commits `Release vX.Y.Z`, pushes, then tags
-  and pushes the tag, which starts the publishing. That version is also what the app shows: Vite
+  pair. To release: make sure the last PR into `main` was green, then `scripts/release.sh patch|minor|major|X.Y.Z[-rc.1]`
+  (`npm run release -- …`; `--dry-run` shows the plan, `--yes` skips the question). Since `main` only
+  takes PRs, it cuts `release/vX.Y.Z` from `origin/main` in a temporary worktree (so it runs from
+  any branch and leaves the working tree alone), sets the version in `package.json` and
+  `package-lock.json` (the only places it is written), commits `Release vX.Y.Z` and opens a PR into
+  `main`. On that PR the CI and E2E jobs are skipped (a job-level
+  `if` on `release/` branches, so they report as skipped and still satisfy required checks): the
+  commit it bumps already passed them in its own PR. Instead `ci.yml`'s `release-bump-only` job
+  fails if the PR changes anything but the `version` lines of those two files, and `docker.yml`
+  still builds and smoke-tests the image. The script watches them
+  (`gh pr checks --watch`; it needs `gh` signed in), squash-merges the PR, then tags the merge
+  commit (after checking it carries the version) and pushes the tag, which starts the publishing.
+  If it stops after opening the PR (a failed check, Ctrl-C), running it again with the exact
+  version picks up the open or merged PR. That version is also what the app shows: Vite
   `define`s `__APP_VERSION__` from `package.json` (`#lib/version.ts`), and the last item of the user
   menu links to the GitHub release of tag `v<version>` (`v<version>-dev`, unlinked, under
   `npm run dev`), so each release needs its notes on GitHub (bananasplit#156). The first time, set each new GHCR package to
   public in its settings (new packages start private). The Dockerfile's build and
   download stages run on `$BUILDPLATFORM`, so arm64 builds don't emulate Node.
-- `e2e.yml` (pushes to main and PRs that touch `src/`, `hooks/`, `migrations/`, `e2e/`, `static/`,
+- `e2e.yml` (PRs into main that touch `src/`, `hooks/`, `migrations/`, `e2e/`, `static/`,
   the Dockerfile, `compose.e2e.yaml`, the Playwright, Svelte or Vite config, `package*.json` or
-  `.pb-version`; `v*` tags; manual): `npm run e2e`, the Playwright suite against the production image
+  `.pb-version`; manual): `npm run e2e`, the Playwright suite against the production image
   through `compose.e2e.yaml` (the `cron` project still runs alone after `app` and `offline`, which
-  the Playwright config orders). On a PR a newer push cancels the running job; on main and tags
-  a running job finishes and only the newest waiting push runs next (like `ci.yml`), since pushes
-  to main come minutes apart and cancelling meant main rarely got a finished run. The Chromium
+  the Playwright config orders). A newer push to the PR cancels the running job (like `ci.yml`). The Chromium
   download is cached by Playwright version; `test-results/` (with traces) is uploaded when it
   fails. On a runner a job takes about 8 minutes: ~1 minute for the image, ~6.5 for the suite with
   2 workers (bananasplit#97). A path-filtered workflow reports nothing for PRs that skip it,
