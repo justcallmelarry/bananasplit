@@ -259,8 +259,15 @@ try {
 		(await page.getByTestId('series-filter').count()) === 0
 	);
 
-	// The edit page explains what editing means and links back.
+	// The expense's page names the cadence; its edit page explains what editing means and links back.
 	await page.getByRole('link', { name: /Rent/ }).first().click();
+	await page.getByTestId('expense-view').waitFor();
+	check(
+		'view: the series note says how often it repeats',
+		/Every month/.test(await page.getByTestId('series-note').innerText())
+	);
+	await page.getByTestId('expense-view-edit').click();
+	await page.waitForURL(/\/edit$/);
 	await page.getByTestId('series-note').waitFor();
 	check(
 		'edit: the latest occurrence says it changes future ones',
