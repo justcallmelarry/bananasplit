@@ -12,6 +12,7 @@ playwright-report/
 .env.local
 
 .DS_Store
+.vscode/
 vite.config.ts.timestamp-*
 reports/
 .stryker-tmp/
