@@ -19,7 +19,7 @@
 	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
-	import MuteGroupSection from '#lib/components/groups/mute-group-section.svelte';
+	import GroupNotifications from '#lib/components/groups/group-notifications.svelte';
 	import ParticipantsSection from '#lib/components/groups/participants-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
@@ -155,7 +155,7 @@
 		/>
 
 		{#if config.current.pushPublicKey}
-			<MuteGroupSection groupId={group.id} muted={store.prefs?.muted ?? false} />
+			<GroupNotifications groupId={group.id} prefs={store.prefs ?? null} />
 		{/if}
 
 		{#if !context.readOnly}

@@ -11,6 +11,12 @@ export type User = RecordModel & {
 	currency_display?: 'symbol' | 'code';
 	date_short?: string;
 	date_long?: string;
+	/** Notification defaults for groups without their own set (bananasplit#159). */
+	push_expenses_mine_off?: boolean;
+	push_expenses_others_off?: boolean;
+	push_reimbursements_mine_off?: boolean;
+	push_reimbursements_others_on?: boolean;
+	push_members_off?: boolean;
 };
 
 /**

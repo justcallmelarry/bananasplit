@@ -6,6 +6,7 @@
 	import ProfileSection from '#lib/components/account/profile-section.svelte';
 	import SessionsSection from '#lib/components/account/sessions-section.svelte';
 	import LiveNoticesSection from '#lib/components/account/live-notices-section.svelte';
+	import PushDefaultsSection from '#lib/components/account/push-defaults-section.svelte';
 	import PushSection from '#lib/components/account/push-section.svelte';
 	import FormatSettings from '#lib/components/app/format-settings.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
@@ -22,6 +23,7 @@
 	</SectionCard>
 	<LiveNoticesSection />
 	<PushSection />
+	<PushDefaultsSection />
 	<EmailSection />
 	<PasswordSection />
 	<SessionsSection />

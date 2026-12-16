@@ -117,7 +117,12 @@ export const prefsRow = (r: RecordModel): PrefsRow => ({
 	user: r.user,
 	group: r.group,
 	favorite: r.favorite === true,
-	muted: r.muted === true,
+	push_expenses_mine_off: r.push_expenses_mine_off === true,
+	push_expenses_others_off: r.push_expenses_others_off === true,
+	push_reimbursements_mine_off: r.push_reimbursements_mine_off === true,
+	push_reimbursements_others_on: r.push_reimbursements_others_on === true,
+	push_members_off: r.push_members_off === true,
+	push_custom: r.push_custom === true,
 	category_suggestions_off: r.category_suggestions_off === true,
 	frequent_categories_off: r.frequent_categories_off === true,
 	default_splitting:

@@ -189,6 +189,19 @@ function writePaidFor(app, expense, input, suppliedOwed = null) {
 	}
 }
 
+/** The participants an expense concerns: its payer and everyone it was for, as stored now. */
+function involvedIn(app, expense, also = []) {
+	const ids = new Set(also);
+	ids.add(expense.getString('paid_by'));
+	for (const row of app.findRecordsByFilter('expense_paid_for', 'expense = {:e}', '', 0, 0, {
+		e: expense.id
+	})) {
+		ids.add(row.getString('participant'));
+	}
+	ids.delete('');
+	return Array.from(ids);
+}
+
 /** Attaches `documents` to the expense and deletes (with their files) the ones no longer listed. */
 function writeDocuments(app, expense, documents) {
 	const keep = new Set(documents.map((d) => d.id));
@@ -314,7 +327,9 @@ function createExpenseTx(app, group, user, input, id = '', extras = {}) {
 			type: 'CREATE_EXPENSE',
 			participantId: participantIdOf(app, group, user.id),
 			expenseId: expense.id,
-			data: input.title
+			data: input.title,
+			involved: involvedIn(app, expense),
+			reimbursement: expense.getBool('is_reimbursement')
 		});
 	}
 	return expense;
@@ -336,6 +351,7 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 	if (Object.keys(externalErrors).length) throw fieldErrors(externalErrors);
 
 	const previous = { expenseDate: expense.getString('expense_date') };
+	const involvedBefore = involvedIn(app, expense);
 	setExpenseFields(expense, input, categoryId);
 	expense.set('write_hash', writeHash(baseRev === null ? expense.getInt('rev') : baseRev, input));
 	expense.set('rev', expense.getInt('rev') + 1);
@@ -350,7 +366,9 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 		type: 'UPDATE_EXPENSE',
 		participantId: participantIdOf(app, group, user.id),
 		expenseId: expense.id,
-		data: input.title
+		data: input.title,
+		involved: involvedIn(app, expense, involvedBefore),
+		reimbursement: expense.getBool('is_reimbursement')
 	});
 	return expense;
 }
@@ -358,6 +376,8 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 /** Deletes an expense; paid-for rows and documents (and their files) go with it by cascade. */
 function deleteExpenseTx(app, group, user, expense) {
 	const title = expense.getString('title');
+	const involved = involvedIn(app, expense);
+	const reimbursement = expense.getBool('is_reimbursement');
 	onExpenseDeleting(app, user, expense);
 	app.delete(expense);
 	logActivity(app, {
@@ -366,7 +386,9 @@ function deleteExpenseTx(app, group, user, expense) {
 		type: 'DELETE_EXPENSE',
 		participantId: participantIdOf(app, group, user.id),
 		expenseId: expense.id,
-		data: title
+		data: title,
+		involved,
+		reimbursement
 	});
 }
 

@@ -54,13 +54,20 @@ function render(locale, key, values) {
 	);
 }
 
-/** Integer minor units as `symbol` + digits; the JSVM has no Intl, so no locale formatting. */
-function formatAmount(group, minor) {
-	const digits = getCurrency(group.getString('currency_code')).decimal_digits;
+/**
+ * Integer minor units as `€24.00`, or `EUR 24.00` for someone who shows currencies by code (a
+ * custom currency has none, so it keeps its symbol). The JSVM has no Intl, so no locale formatting.
+ */
+function formatAmount(group, minor, display) {
+	const code = group.getString('currency_code');
+	const digits = getCurrency(code).decimal_digits;
 	const factor = Math.pow(10, digits);
 	const abs = Math.abs(minor);
 	const fraction = digits > 0 ? '.' + String(abs % factor).padStart(digits, '0') : '';
-	return `${minor < 0 ? '-' : ''}${group.getString('currency')}${Math.floor(abs / factor)}${fraction}`;
+	const sign = minor < 0 ? '-' : '';
+	const number = `${Math.floor(abs / factor)}${fraction}`;
+	if (display === 'code' && code) return `${sign}${code}\u00a0${number}`;
+	return `${sign}${group.getString('currency')}${number}`;
 }
 
 function owedBy(app, expenseId, participantId) {
@@ -87,15 +94,16 @@ function notificationFor(app, activity, group, expense, recipient, participantId
 		body = render(locale, 'Push.deleted', { actor, title: activity.getString('data') });
 	} else if (expense) {
 		const share = owedBy(app, expense.id, participantId);
+		const display = recipient.getString('currency_display');
 		const key =
 			(type === 'CREATE_EXPENSE' ? 'Push.created' : 'Push.updated') + (share > 0 ? 'Owe' : '');
 		body = render(locale, key, {
 			actor,
 			title: expense.getString('title'),
-			amount: formatAmount(group, expense.getInt('amount')),
-			share: formatAmount(group, share)
+			amount: formatAmount(group, expense.getInt('amount'), display),
+			share: formatAmount(group, share, display)
 		});
-		url = `${groupUrl}/${expense.id}/edit`;
+		url = `${groupUrl}/${expense.id}`;
 	} else {
 		return null;
 	}
@@ -109,11 +117,45 @@ function notificationFor(app, activity, group, expense, recipient, participantId
 	};
 }
 
+/** The fields that turn a category off; other people's reimbursements are off unless turned on. */
+const OFF_FIELDS = {
+	expensesMine: 'push_expenses_mine_off',
+	expensesOthers: 'push_expenses_others_off',
+	reimbursementsMine: 'push_reimbursements_mine_off',
+	members: 'push_members_off'
+};
+
+/** The participant ids an expense activity concerned, as logged with it. */
+function involvedIn(activity) {
+	try {
+		const ids = JSON.parse(toString(activity.get('involved')) || '[]');
+		return Array.isArray(ids) ? ids : [];
+	} catch (_) {
+		return [];
+	}
+}
+
+/** Which of the member's categories (bananasplit#159) the activity falls in. */
+function categoryOf(activity, participantId) {
+	if (activity.getString('activity_type') === 'MEMBER_JOINED') return 'members';
+	const mine = participantId !== '' && involvedIn(activity).includes(participantId);
+	const kind = activity.getBool('reimbursement') ? 'reimbursements' : 'expenses';
+	return kind + (mine ? 'Mine' : 'Others');
+}
+
+/**
+ * Whether the member is told about the category: by the group's own set when they gave it one
+ * (`push_custom`), otherwise by their account's defaults. Both hold the change from the built-in
+ * default, so an untouched record lets everything but other people's reimbursements through.
+ */
+function wants(user, prefs, category) {
+	const source = prefs !== undefined && prefs.getBool('push_custom') ? prefs : user;
+	if (category === 'reimbursementsOthers') return source.getBool('push_reimbursements_others_on');
+	return !source.getBool(OFF_FIELDS[category]);
+}
+
 function recipientsOf(app, group, actorId) {
-	const muted = app
-		.findAllRecords('user_group_prefs', $dbx.hashExp({ group: group.id, muted: true }))
-		.map((prefs) => prefs.getString('user'));
-	return group.getStringSlice('members').filter((id) => id !== actorId && !muted.includes(id));
+	return group.getStringSlice('members').filter((id) => id !== actorId);
 }
 
 /** Posts the batch to the helper; deletes the subscriptions it reports gone. Throws on transport trouble. */
@@ -178,11 +220,17 @@ function notifyActivity(app, activity) {
 		const participants = app.findAllRecords('participants', $dbx.hashExp({ group: group.id }));
 		const users = {};
 		app.findRecordsByIds('users', recipients).forEach((user) => (users[user.id] = user));
+		const prefs = {};
+		app
+			.findAllRecords('user_group_prefs', $dbx.hashExp({ group: group.id }))
+			.forEach((row) => (prefs[row.getString('user')] = row));
 
 		const entries = [];
 		for (const record of subscriptions) {
 			const userId = record.getString('user');
 			const participant = participants.find((p) => p.getString('user') === userId);
+			const category = categoryOf(activity, participant ? participant.id : '');
+			if (!users[userId] || !wants(users[userId], prefs[userId], category)) continue;
 			const payload = notificationFor(
 				app,
 				activity,

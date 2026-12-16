@@ -1731,12 +1731,27 @@
 		"failed": "Could not save the setting. Try again.",
 		"offline": "Connect to the internet to change this."
 	},
-	"GroupMute": {
+	"GroupNotifications": {
 		"title": "Notifications",
-		"description": "Notifications about this group, on every device you have turned them on for.",
-		"label": "Notify me about this group",
+		"description": "What you are told about in this group, on every device you have turned notifications on for.",
+		"useDefaults": "Use my notification defaults",
+		"useDefaultsHint": "Turn off to choose for this group alone.",
+		"account": "Change your notification defaults",
 		"failed": "Could not save the setting. Try again.",
 		"offline": "Connect to the internet to change notifications."
+	},
+	"PushCategories": {
+		"expensesMine": "Expenses you're part of",
+		"expensesOthers": "Other expenses",
+		"reimbursementsMine": "Reimbursements you're part of",
+		"reimbursementsOthers": "Other reimbursements",
+		"members": "Someone joining the group"
+	},
+	"PushDefaults": {
+		"title": "Notification defaults",
+		"description": "What groups tell you about unless you choose otherwise in a group's settings. You are part of an expense when you paid or are in the split. Changes you make yourself are never notified.",
+		"failed": "Could not save the setting. Try again.",
+		"offline": "Connect to the internet to change notification defaults."
 	},
 	"SetupNotice": {
 		"title": "Setup is not finished",

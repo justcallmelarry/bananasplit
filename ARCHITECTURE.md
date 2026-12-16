@@ -1011,7 +1011,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   category") makes it theirs for good, an expense that already has a category is never touched, and
   a suggestion that stops matching is withdrawn. It runs on the mirror, so it works offline. Each
   member can turn it off per group in settings ("Category help" in the Categories card, `CategoryHelpers`, bananasplit#155;
-  `user_group_prefs.category_suggestions_off`, online only like the mute switch, read from the
+  `user_group_prefs.category_suggestions_off`, online only like the notification switches, read from the
   mirror); a switched-off form never fills the category in.
   Titles in Chinese, Japanese, Thai and similar scripts are cut into words with `Intl.Segmenter` (bananasplit#107; marks of kana are kept, short words count as distinctive), so a store inside a longer title matches; where the platform has no segmenter such a run is one word. The opt-in OpenAI version is bananasplit#90.
 - **Frequently used categories (bananasplit#112)**: the category picker opens with a "Frequently
@@ -1391,7 +1391,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
 - **`users`** (PocketBase auth collection, bananasplit#5): email + password only (no username),
   password 8-71 chars, auth token 30 days (`AUTH_TOKEN_DAYS`). Extra fields: `name` (required,
   max 50, defaults to the email local part on create), `locale`, `format_locale` (BCP-47-ish
-  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), `date_short` (`iso` | `dmy` | `mdy` | `dmy-dot`) and `date_long` (`iso` | `dmy` | `mdy`), both empty = follow the regional format (bananasplit#125), set to `iso` on creation (bananasplit#134), plus
+  pattern, empty = auto), `currency_display` (`symbol` | `code`, defaults to `symbol`), `date_short` (`iso` | `dmy` | `mdy` | `dmy-dot`) and `date_long` (`iso` | `dmy` | `mdy`), both empty = follow the regional format (bananasplit#125), set to `iso` on creation (bananasplit#134), the five
+  `push_*` notification defaults of `user_group_prefs` below (bananasplit#159), plus
   PocketBase's default `avatar`. Rules: public create, self-only list/view/update; **delete is
   superuser only**, an account is deleted by `DELETE /api/bananasplit/account` (below);
   `emailVisibility` is forced off. Verification, password-reset and email-change mails link to
@@ -1471,12 +1472,19 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP`; the same list is in `#lib/types.ts`),
   `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
   `expense` and `series` (plain ids, since those records can be
-  deleted), `data` (text). Written server-side only.
-- **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `muted`, `default_splitting`
+  deleted), `data` (text), and on expense entries `involved` (json, the participant ids of the payer
+  and the split, before and after an edit) and `reimbursement` (bool), which decide who is notified
+  even once the expense is deleted (bananasplit#159). Written server-side only.
+- **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
   (json `SplittingOptions`), `category_suggestions_off`, `frequent_categories_off`, `created`, `updated`. Unique (user, group). Only the user can read
   and write their own rows, only for groups they belong to, and can't move a row to another user
-  or group. Replaces Spliit's localStorage favorites and saved splitting options. `muted` stops push
-  notifications about the group (bananasplit#116). The two `*_off` booleans (bananasplit#155) hold the
+  or group. Replaces Spliit's localStorage favorites and saved splitting options. Push
+  notifications about the group (bananasplit#159, which replaced bananasplit#116's `muted`) follow
+  the same five booleans on the user (the account's defaults) unless `push_custom` gives the group
+  its own: `push_expenses_mine_off`, `push_expenses_others_off`, `push_reimbursements_mine_off`,
+  `push_members_off` and `push_reimbursements_others_on`, each holding the change from the built-in
+  default (everything on but other people's reimbursements); `#lib/groups/push-prefs.ts` reads
+  them. A group that was muted became its own set with everything off. The two `*_off` booleans (bananasplit#155) hold the
   user's switches for the category help below; a bool starts false, so both features are on until turned off.
 - **`push_subscriptions`** (bananasplit#116): `user` (cascade), `endpoint` (unique), `p256dh`, `auth`,
   `label`, `created`, `updated`. No collection rule opens it; `hooks/push.pb.js` writes it.
@@ -1624,7 +1632,10 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     choke point (expense routes, keyed creates, import, recurring). It notifies for
     `CREATE_EXPENSE`, `UPDATE_EXPENSE`, `DELETE_EXPENSE` and `MEMBER_JOINED` done by a user, to the
     other members of the group (never the actor, nobody for a system action such as the recurring
-    cron, nobody who muted the group). "Being added to a group" is read as "someone joined": there
+    cron), each by their categories for the group (bananasplit#159; the group's own set when it has
+    one, otherwise their account's defaults): expenses and reimbursements
+    they are part of (paid or in the split, before or after an edit, as logged on the activity),
+    other expenses, other reimbursements (off by default) and people joining. "Being added to a group" is read as "someone joined": there
     is no add-by-owner flow, people join through the invite link, and the existing members are
     told. The call is inline with a 3 second timeout: PocketBase's JSVM has no background tasks,
     and a queue drained by a cron would delay a push by a minute. A failure is logged, never
@@ -1634,13 +1645,18 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     `hooks/lib/push-messages.js` from the `Push.*` messages of every locale (`generated` in
     `scripts/build-hooks.mjs`; a unit test fails when it is stale); a locale without them falls back
     to `en-US`. Messages use plain `{name}` arguments only (no ICU plurals). Amounts are integer
-    minor units written as symbol + digits (`€24.00`), not in the recipient's number format. The
+    minor units written as symbol + digits (`€24.00`), or code + no-break space + digits
+    (`EUR 24.00`) for a recipient whose `users.currency_display` is `code` (bananasplit#158; a
+    custom currency keeps its symbol), never in the recipient's number format. An expense's
+    notification opens its page (`/groups/<id>/expenses/<expenseId>`). The
     payload is `{ title (the group), body, url, tag, lang }`; `parsePush` and `showTarget`
     (`#lib/pwa/sw-core.ts`) turn it into a notification and open `url`, never leaving the origin.
   - **UI**: Account has a Notifications switch for this browser (`PushSection`; asks permission on
     that click only, so a refusal is never cached by an automatic prompt); once on, it offers
-    "Send a test notification" and "Send one in 30 seconds". Group settings has the
-    per-group switch (`MuteGroupSection`, `user_group_prefs.muted`, online only). iOS delivers push
+    "Send a test notification" and "Send one in 30 seconds", and below it the defaults by category
+    (`PushDefaultsSection`). Group settings has "Use my notification defaults"; turning it off
+    copies the defaults into the group's own switches (`GroupNotifications`). Both share
+    `PushCategorySwitches` and are online only. iOS delivers push
     only to a PWA added to the Home Screen (16.4 and later); elsewhere `PushManager` is missing and
     the section says so.
 - Account routes (bananasplit#17, `hooks/account.pb.js`, logic in `hooks/lib/account.js`), any

@@ -138,6 +138,7 @@ describe('with the helper configured', () => {
 			user.pb.send<{ id: string }>(expensesUrl, { method: 'POST', body: expenseBody(title) });
 		return { alice, bob, carol, guest, endpoints, expensesUrl, expenseBody, addExpense, ...made };
 	}
+	type World = Awaited<ReturnType<typeof world>>;
 
 	const sentTo = () =>
 		received.flatMap((call) => call.messages).map((m) => m.subscription.endpoint);
@@ -262,10 +263,26 @@ describe('with the helper configured', () => {
 			expect(message.payload).toMatchObject({
 				title: 'Trip to Rome',
 				body: 'Alice added Pizza, €24.00 (you owe €12.00)',
-				url: expect.stringMatching(new RegExp(`^/groups/${w.group.id}/expenses/[a-z0-9]+/edit$`)),
+				url: expect.stringMatching(new RegExp(`^/groups/${w.group.id}/expenses/[a-z0-9]+$`)),
 				lang: 'en-US'
 			});
 			expect(message.payload.tag).toMatch(/^[a-z0-9]+$/);
+		});
+
+		it('writes the currency by its code for someone who shows currencies that way', async () => {
+			const w = await world();
+			await w.bob.pb.collection('users').update(w.bob.user.id, { currency_display: 'code' });
+			await subscribe(w.carol, w.endpoints.carol);
+
+			await w.addExpense(w.alice);
+
+			const bodies = new Map(
+				received.flatMap((c) => c.messages).map((m) => [m.subscription.endpoint, m.payload.body])
+			);
+			expect(bodies.get(w.endpoints.bob)).toBe(
+				'Alice added Pizza, EUR\u00a024.00 (you owe EUR\u00a012.00)'
+			);
+			expect(bodies.get(w.endpoints.carol)).toBe('Alice added Pizza, €24.00');
 		});
 
 		it('leaves out the share for a member who owes nothing', async () => {
@@ -336,34 +353,167 @@ describe('with the helper configured', () => {
 			expect(received).toHaveLength(0);
 		});
 
-		it('sends nothing to a member who muted the group, and resumes when they unmute', async () => {
-			const w = await world();
-			const prefs = await w.bob.pb.collection('user_group_prefs').create({
-				user: w.bob.user.id,
-				group: w.group.id,
-				muted: true
+		describe('by category (bananasplit#159)', () => {
+			const setPrefs = (
+				w: World,
+				user: TestUser,
+				fields: Record<string, boolean>,
+				groupId = w.group.id
+			) =>
+				user.pb
+					.collection('user_group_prefs')
+					.create({ user: user.user.id, group: groupId, push_custom: true, ...fields });
+			const setDefaults = (user: TestUser, fields: Record<string, boolean>) =>
+				user.pb.collection('users').update(user.user.id, fields);
+			const aliceOnly = (w: World, title: string, extra: Record<string, unknown> = {}) =>
+				w.alice.pb.send<{ id: string }>(w.expensesUrl, {
+					method: 'POST',
+					body: {
+						...w.expenseBody(title),
+						paidFor: [{ participant: w.participantOf[w.alice.user.id].id, shares: 100 }],
+						...extra
+					}
+				});
+			const reimbursementTo = (w: World, to: TestUser, title: string) =>
+				w.alice.pb.send<{ id: string }>(w.expensesUrl, {
+					method: 'POST',
+					body: {
+						...w.expenseBody(title),
+						isReimbursement: true,
+						paidFor: [{ participant: w.participantOf[to.user.id].id, shares: 100 }]
+					}
+				});
+			const toBob = (w: World) =>
+				received
+					.flatMap((c) => c.messages)
+					.filter((m) => m.subscription.endpoint === w.endpoints.bob)
+					.map((m) => m.payload.body);
+
+			it("by default tells about every expense and your own reimbursements, not other people's", async () => {
+				const w = await world();
+				await w.addExpense(w.alice, 'Mine');
+				await aliceOnly(w, 'Theirs');
+				await reimbursementTo(w, w.bob, 'Paid Bob back');
+				await reimbursementTo(w, w.carol, 'Paid Carol back');
+
+				expect(toBob(w)).toEqual([
+					'Alice added Mine, €24.00 (you owe €12.00)',
+					'Alice added Theirs, €24.00',
+					'Alice added Paid Bob back, €24.00 (you owe €24.00)'
+				]);
 			});
 
-			await w.addExpense(w.alice, 'Muted');
-			expect(received).toHaveLength(0);
+			it('leaves out each category that is turned off and adds the one that is turned on', async () => {
+				const w = await world();
+				await setPrefs(w, w.bob, {
+					push_expenses_mine_off: true,
+					push_reimbursements_mine_off: true,
+					push_reimbursements_others_on: true
+				});
+				await w.addExpense(w.alice, 'Mine');
+				await aliceOnly(w, 'Theirs');
+				await reimbursementTo(w, w.bob, 'Paid Bob back');
+				await reimbursementTo(w, w.carol, 'Paid Carol back');
 
-			await w.bob.pb.collection('user_group_prefs').update(prefs.id, { muted: false });
-			await w.addExpense(w.alice, 'Unmuted');
-			expect(sentTo()).toContain(w.endpoints.bob);
-		});
-
-		it('mutes only the group it was set for', async () => {
-			const w = await world();
-			const other = await createGroup(w.alice, [w.bob], { name: 'Other' });
-			await w.bob.pb.collection('user_group_prefs').create({
-				user: w.bob.user.id,
-				group: other.group.id,
-				muted: true
+				expect(toBob(w)).toEqual([
+					'Alice added Theirs, €24.00',
+					'Alice added Paid Carol back, €24.00'
+				]);
 			});
 
-			await w.addExpense(w.alice);
+			it('counts an edit that takes you out of an expense, and a deleted expense, as involving you', async () => {
+				const w = await world();
+				await setPrefs(w, w.bob, { push_expenses_others_off: true });
+				const { id } = await w.addExpense(w.alice, 'Shared');
+				await w.alice.pb.send(`${w.expensesUrl}/${id}`, {
+					method: 'PUT',
+					body: {
+						...w.expenseBody('Shared'),
+						paidFor: [{ participant: w.participantOf[w.alice.user.id].id, shares: 100 }]
+					}
+				});
+				await aliceOnly(w, 'Theirs');
+				const { id: lunch } = await w.addExpense(w.alice, 'Lunch');
+				await w.alice.pb.send(`${w.expensesUrl}/${lunch}`, { method: 'DELETE' });
 
-			expect(sentTo()).toContain(w.endpoints.bob);
+				expect(toBob(w)).toEqual([
+					'Alice added Shared, €24.00 (you owe €12.00)',
+					'Alice edited Shared, €24.00',
+					'Alice added Lunch, €24.00 (you owe €12.00)',
+					'Alice deleted Lunch'
+				]);
+			});
+
+			it('leaves out people joining when that is turned off', async () => {
+				const w = await world();
+				await setPrefs(w, w.bob, { push_members_off: true });
+				const newcomer = await createUser(undefined, { name: 'Nina' });
+				await newcomer.pb.send(`/api/bananasplit/invite/${w.group.invite_key}/join`, {
+					method: 'POST',
+					body: { participantId: w.guest.id }
+				});
+
+				expect(sentTo().sort()).toEqual([w.endpoints.alice]);
+			});
+
+			it("follows the account's defaults in a group without its own set", async () => {
+				const w = await world();
+				await setDefaults(w.bob, {
+					push_expenses_others_off: true,
+					push_reimbursements_others_on: true
+				});
+				await aliceOnly(w, 'Theirs');
+				await reimbursementTo(w, w.carol, 'Paid Carol back');
+				await w.addExpense(w.alice, 'Mine');
+
+				expect(toBob(w)).toEqual([
+					'Alice added Paid Carol back, €24.00',
+					'Alice added Mine, €24.00 (you owe €12.00)'
+				]);
+			});
+
+			it("keeps a group's own set whatever the account's defaults say", async () => {
+				const w = await world();
+				await setDefaults(w.bob, { push_expenses_mine_off: true, push_expenses_others_off: true });
+				await setPrefs(w, w.bob, {});
+				await w.addExpense(w.alice, 'Mine');
+				await aliceOnly(w, 'Theirs');
+
+				expect(toBob(w)).toEqual([
+					'Alice added Mine, €24.00 (you owe €12.00)',
+					'Alice added Theirs, €24.00'
+				]);
+			});
+
+			it('follows the defaults again when the group gives up its own set', async () => {
+				const w = await world();
+				await setDefaults(w.bob, { push_expenses_mine_off: true });
+				const prefs = await setPrefs(w, w.bob, {});
+				await w.bob.pb.collection('user_group_prefs').update(prefs.id, { push_custom: false });
+				await w.addExpense(w.alice, 'Mine');
+
+				expect(toBob(w)).toEqual([]);
+			});
+
+			it('applies only to the group it was set for', async () => {
+				const w = await world();
+				const other = await createGroup(w.alice, [w.bob], { name: 'Other' });
+				await setPrefs(
+					w,
+					w.bob,
+					{
+						push_expenses_mine_off: true,
+						push_expenses_others_off: true,
+						push_reimbursements_mine_off: true,
+						push_members_off: true
+					},
+					other.group.id
+				);
+
+				await w.addExpense(w.alice);
+
+				expect(sentTo()).toContain(w.endpoints.bob);
+			});
 		});
 
 		it('does not notify a member who left', async () => {

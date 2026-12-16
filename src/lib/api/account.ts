@@ -1,5 +1,6 @@
 import { pb } from '../pocketbase.js';
 import type { FormatChoice } from '../format-prefs.js';
+import type { PushPrefsFields } from '../groups/push-prefs.js';
 
 /** Saves the regional format, currency display and date formats on the signed-in user's account. */
 export const saveFormatChoice = (userId: string, choice: FormatChoice) =>
@@ -17,6 +18,10 @@ export const saveFormatChoice = (userId: string, choice: FormatChoice) =>
 /** Saves the interface language on the account. */
 export const saveLocale = (userId: string, locale: string) =>
 	pb.collection('users').update(userId, { locale }, { requestKey: null });
+
+/** Saves notification defaults (bananasplit#159); the SDK stores the returned record. */
+export const savePushDefaults = (userId: string, patch: Partial<PushPrefsFields>) =>
+	pb.collection('users').update(userId, patch, { requestKey: null });
 
 /** Saves the profile; the SDK stores the returned record, so `auth.user` follows. */
 export const saveProfile = (userId: string, profile: { name: string }) =>

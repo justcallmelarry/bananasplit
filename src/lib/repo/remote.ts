@@ -82,7 +82,12 @@ export type PrefsInput = {
 	id?: string;
 	group: string;
 	favorite?: boolean;
-	muted?: boolean;
+	push_expenses_mine_off?: boolean;
+	push_expenses_others_off?: boolean;
+	push_reimbursements_mine_off?: boolean;
+	push_reimbursements_others_on?: boolean;
+	push_members_off?: boolean;
+	push_custom?: boolean;
 	category_suggestions_off?: boolean;
 	frequent_categories_off?: boolean;
 	default_splitting?: SplittingOptions | null;

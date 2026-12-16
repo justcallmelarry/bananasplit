@@ -382,7 +382,16 @@ export class FakeRemote implements RemoteSource {
 			user: 'u1',
 			group: input.group,
 			favorite: input.favorite ?? existing?.favorite ?? false,
-			muted: input.muted ?? existing?.muted ?? false,
+			push_expenses_mine_off:
+				input.push_expenses_mine_off ?? existing?.push_expenses_mine_off ?? false,
+			push_expenses_others_off:
+				input.push_expenses_others_off ?? existing?.push_expenses_others_off ?? false,
+			push_reimbursements_mine_off:
+				input.push_reimbursements_mine_off ?? existing?.push_reimbursements_mine_off ?? false,
+			push_reimbursements_others_on:
+				input.push_reimbursements_others_on ?? existing?.push_reimbursements_others_on ?? false,
+			push_members_off: input.push_members_off ?? existing?.push_members_off ?? false,
+			push_custom: input.push_custom ?? existing?.push_custom ?? false,
 			category_suggestions_off:
 				input.category_suggestions_off ?? existing?.category_suggestions_off ?? false,
 			frequent_categories_off:

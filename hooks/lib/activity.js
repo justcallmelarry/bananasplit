@@ -28,9 +28,13 @@ function actorName(app, participantId, userId) {
 /**
  * Appends a row to a group's activity log. `userId` is empty for system actions (the recurring
  * cron); `expenseId` and `seriesId` are plain ids so the row outlives the record. The actor's name
- * is copied onto the row, so it still reads after the participant is deleted.
+ * is copied onto the row, so it still reads after the participant is deleted. `involved` (the
+ * participant ids an expense concerned) and `reimbursement` decide who is notified (bananasplit#159).
  */
-function logActivity(app, { groupId, userId, type, participantId, expenseId, seriesId, data }) {
+function logActivity(
+	app,
+	{ groupId, userId, type, participantId, expenseId, seriesId, data, involved, reimbursement }
+) {
 	const record = new Record(app.findCollectionByNameOrId('activities'));
 	record.set('group', groupId);
 	record.set('user', userId || '');
@@ -40,6 +44,8 @@ function logActivity(app, { groupId, userId, type, participantId, expenseId, ser
 	record.set('expense', expenseId || '');
 	record.set('series', seriesId || '');
 	record.set('data', data || '');
+	if (involved) record.set('involved', involved);
+	record.set('reimbursement', reimbursement === true);
 	app.save(record);
 	return record;
 }

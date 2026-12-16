@@ -124,7 +124,9 @@ the internet. Keep it off the public internet or behind TLS; the secret is its o
 Browsers deliver a push to the address the app is served from, whichever host sent it.
 
 People turn it on in **Account, Notifications** (this device only; the browser asks for permission
-then) and can mute a single group in its settings. Notes:
+then) and choose what they hear about there: expenses and reimbursements they are part of, other
+expenses, other reimbursements (off unless turned on) and people joining. A group can have its own
+choice in its settings. Notes:
 
 - On an iPhone or iPad, push works only for the app added to the Home Screen (iOS 16.4 or later).
 - The text is in each person's language where a translation exists, English otherwise. Amounts

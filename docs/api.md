@@ -805,8 +805,11 @@ an expense is created, edited or deleted, or someone joins, and are not part of 
 `subscribe` answers 403 when push is not set up, and 400 `endpoint: endpointInvalid` (not an
 `https://` address with a public host name, or over 2048 characters) or `keys.p256dh` /
 `keys.auth: keyInvalid`. An endpoint is one browser profile: registering one that another account
-holds moves it to the caller, and an account keeps its ten newest subscriptions. A group can be
-muted per user with `muted` on `user_group_prefs`.
+holds moves it to the caller, and an account keeps its ten newest subscriptions. What each member
+is notified about is chosen by category with five `push_*` booleans (expenses and reimbursements
+they are part of, other expenses, other reimbursements, people joining; everything but other
+people's reimbursements by default): on the user record as the account's defaults, and on
+`user_group_prefs` for a group whose `push_custom` is set.
 
 `POST /api/bananasplit/push/test` `{ "endpoint": "…", "delayed": true }` sends a test notification
 to one of the caller's own subscriptions (bananasplit#139): 204 once sent, or with `delayed` 202

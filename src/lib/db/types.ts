@@ -111,8 +111,17 @@ export type PrefsRow = {
 	user: string;
 	group: string;
 	favorite: boolean;
-	/** No push notifications about this group. */
-	muted: boolean;
+	/**
+	 * Notifications about this group by category (bananasplit#159): each field holds the change
+	 * from the default, read through `#lib/groups/push-prefs.ts`.
+	 */
+	push_expenses_mine_off: boolean;
+	push_expenses_others_off: boolean;
+	push_reimbursements_mine_off: boolean;
+	push_reimbursements_others_on: boolean;
+	push_members_off: boolean;
+	/** The fields above apply; otherwise the group follows the account's defaults. */
+	push_custom: boolean;
 	/** Do not fill the category in from the title (bananasplit#155). */
 	category_suggestions_off: boolean;
 	/** Leave the "Frequently used" group out of the category picker (bananasplit#155). */
