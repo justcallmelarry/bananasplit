@@ -51,6 +51,7 @@ current when your task changes any of them.
   With Docker it also runs MailCrab (pinned in the script) and points SMTP at it, so every mail
   shows at http://localhost:1080 and `APP_URL` defaults to the dev server; `--no-mail` or an
   `SMTP_HOST` in the shell skips it.
+  Documents on expenses are on (`ENABLE_EXPENSE_DOCUMENTS=true` unless the shell sets it).
 - `npm run build`: static SPA into `build/`.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from

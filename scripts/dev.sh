@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the pinned PocketBase with this repo's hooks and migrations, plus `vite dev`, with the mail
-# going to MailCrab (web UI on :1080) when Docker is there and SMTP_HOST is not set.
+# going to MailCrab (web UI on :1080) when Docker is there and SMTP_HOST is not set. Documents on
+# expenses are on unless ENABLE_EXPENSE_DOCUMENTS is set in the shell.
 # Usage: scripts/dev.sh [--pb-only] [--no-mail]
 set -euo pipefail
 
@@ -45,6 +46,8 @@ elif [[ "$mail" == true ]]; then
 	export MAIL_SENDER_ADDRESS="${MAIL_SENDER_ADDRESS:-noreply@bananasplit.localhost}"
 	echo "dev.sh: mail goes to MailCrab, read it at http://localhost:$mailcrab_ui_port" >&2
 fi
+
+export ENABLE_EXPENSE_DOCUMENTS="${ENABLE_EXPENSE_DOCUMENTS:-true}"
 
 if [[ "$pb_only" == true ]]; then
 	export APP_URL="${APP_URL:-http://localhost:8090}"
