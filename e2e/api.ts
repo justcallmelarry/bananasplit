@@ -135,42 +135,58 @@ export async function participantsOf(
 	return rows.items;
 }
 
-/** Adds an expense paid and shared by the given participants, so they cannot be removed. */
-export async function createExpense(
-	user: TestUser,
-	group: TestGroup,
-	options: {
-		title?: string;
-		amount?: number;
-		paidBy: string;
-		paidFor: string[];
-		expenseDate?: string;
-		notes?: string;
-		/** A category key such as `food-and-drink.groceries`. */
-		category?: string;
-		recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
-		/** Spent in another currency: minor units of `currency`, and group currency per unit of it. */
-		original?: { amount: number; currency: string; rate: number };
-	}
-) {
+type ExpenseOptions = {
+	title?: string;
+	amount?: number;
+	paidBy: string;
+	paidFor: string[];
+	expenseDate?: string;
+	notes?: string;
+	/** A category key such as `food-and-drink.groceries`. */
+	category?: string;
+	recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
+	/** Spent in another currency: minor units of `currency`, and group currency per unit of it. */
+	original?: { amount: number; currency: string; rate: number };
+};
+
+async function expenseBody(user: TestUser, options: ExpenseOptions) {
 	const category = options.category ? await categoryId(user, options.category) : undefined;
+	return {
+		title: options.title ?? 'Dinner',
+		amount: options.amount ?? 3000,
+		expenseDate: options.expenseDate ?? '2026-01-01',
+		notes: options.notes,
+		category,
+		originalAmount: options.original?.amount,
+		originalCurrency: options.original?.currency,
+		conversionRate: options.original?.rate,
+		recurrence: options.recurrence,
+		paidBy: options.paidBy,
+		paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
+		splitMode: 'EVENLY'
+	};
+}
+
+/** Adds an expense paid and shared by the given participants, so they cannot be removed. */
+export async function createExpense(user: TestUser, group: TestGroup, options: ExpenseOptions) {
 	return request<{ id: string }>(`/api/bananasplit/groups/${group.id}/expenses`, {
 		method: 'POST',
 		token: user.token,
-		body: {
-			title: options.title ?? 'Dinner',
-			amount: options.amount ?? 3000,
-			expenseDate: options.expenseDate ?? '2026-01-01',
-			notes: options.notes,
-			category,
-			originalAmount: options.original?.amount,
-			originalCurrency: options.original?.currency,
-			conversionRate: options.original?.rate,
-			recurrence: options.recurrence,
-			paidBy: options.paidBy,
-			paidFor: options.paidFor.map((participant) => ({ participant, shares: 100 })),
-			splitMode: 'EVENLY'
-		}
+		body: await expenseBody(user, options)
+	});
+}
+
+/** Replaces an expense with `options`, as an edit by `user`. */
+export async function updateExpense(
+	user: TestUser,
+	group: TestGroup,
+	expenseId: string,
+	options: ExpenseOptions
+) {
+	return request<{ id: string }>(`/api/bananasplit/groups/${group.id}/expenses/${expenseId}`, {
+		method: 'PUT',
+		token: user.token,
+		body: await expenseBody(user, options)
 	});
 }
 
@@ -223,6 +239,15 @@ export async function joinGroup(user: TestUser, group: TestGroup, name: string) 
 		method: 'POST',
 		token: user.token,
 		body: { newParticipantName: name }
+	});
+}
+
+/** Joins `group` through its invite as the existing, unlinked participant `participantId`. */
+export async function claimParticipant(user: TestUser, group: TestGroup, participantId: string) {
+	return request<{ groupId: string }>(`/api/bananasplit/invite/${group.inviteKey}/join`, {
+		method: 'POST',
+		token: user.token,
+		body: { participantId }
 	});
 }
 

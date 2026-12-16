@@ -1,12 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import {
+	claimParticipant,
 	createExpense,
 	createGroup,
 	createUser,
 	dateOffset,
 	type TestGroup,
-	type TestUser
+	type TestUser,
+	updateExpense
 } from './api.js';
 import { expect, test } from './fixtures.js';
 
@@ -45,12 +47,33 @@ async function seed() {
 	await add('Flights', 56800, 'Ada', 12, 'transportation.plane');
 	await add('Apartment in Alfama', 72000, 'Bo', 11, 'transportation.hotel');
 	await add('Groceries', 6240, 'Cy', 9, 'food-and-drink.groceries');
-	await add('Dinner at Taberna', 18450, 'Dee', 8, 'food-and-drink.dining-out');
+	const dinner = {
+		title: 'Dinner',
+		amount: 18450,
+		paidBy: id('Dee'),
+		paidFor: all,
+		expenseDate: dateOffset(8),
+		category: 'food-and-drink.dining-out'
+	};
+	const { id: dinnerId } = await createExpense(ada, trip, dinner);
 	await add('Tram 28 tickets', 1760, 'Ada', 7, 'transportation.bus-train', [id('Ada'), id('Bo')]);
 	await add('Pastéis de nata', 1480, 'Bo', 6, 'food-and-drink.food-and-drink');
 	await add('Rental car', 21900, 'Cy', 4, 'transportation.car');
 	await add('Fuel', 5320, 'Ada', 3, 'transportation.gas-fuel');
 	await add('Concert tickets', 9600, 'Dee', 1, 'entertainment.music');
+
+	// Two other people edit the dinner, so its page has a history to show.
+	const bo = await createUser({ name: 'Bo' });
+	await claimParticipant(bo, trip, id('Bo'));
+	const dee = await createUser({ name: 'Dee' });
+	await claimParticipant(dee, trip, id('Dee'));
+	const renamed = { ...dinner, title: 'Dinner at Taberna' };
+	await updateExpense(bo, trip, dinnerId, renamed);
+	await updateExpense(dee, trip, dinnerId, {
+		...renamed,
+		amount: 19650,
+		notes: 'Includes the tip'
+	});
 
 	const flat = await createGroup(ada, { name: 'Flat 4B', participants: ['Ada', 'Eli', 'Fay'] });
 	const flatId = (name: string) => flat.participants.find((p) => p.name === name)!.id;
@@ -80,7 +103,7 @@ async function seed() {
 		paidFor: weekend.participants.map((p) => p.id),
 		expenseDate: dateOffset(20)
 	});
-	return { ada, trip };
+	return { ada, trip, dinnerId };
 }
 
 async function shot(page: Page, name: string, scheme: string) {
@@ -94,7 +117,7 @@ async function shot(page: Page, name: string, scheme: string) {
 	});
 }
 
-async function takeAll(page: Page, trip: TestGroup, scheme: string) {
+async function takeAll(page: Page, trip: TestGroup, dinnerId: string, scheme: string) {
 	await page.goto('/groups');
 	await expect(page.getByTestId('global-balance')).toBeVisible();
 	await shot(page, 'groups', scheme);
@@ -110,6 +133,13 @@ async function takeAll(page: Page, trip: TestGroup, scheme: string) {
 	await page.getByRole('textbox', { name: 'Amount', exact: true }).blur();
 	await shot(page, 'add-expense', scheme);
 
+	await page.goto(`/groups/${trip.id}/expenses/${dinnerId}`);
+	const history = page.getByTestId('expense-view-history');
+	await history.getByRole('button', { name: '2 changes' }).click();
+	await expect(history.getByTestId('activity-changes').first()).toBeVisible();
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await shot(page, 'expense-history', scheme);
+
 	await page.goto(`/groups/${trip.id}/balances`);
 	await expect(page.getByRole('heading', { name: /balances/i }).first()).toBeVisible();
 	await shot(page, 'balances', scheme);
@@ -123,10 +153,10 @@ async function takeAll(page: Page, trip: TestGroup, scheme: string) {
 
 test('screenshots for the README', async ({ as }) => {
 	mkdirSync(OUT, { recursive: true });
-	const { ada, trip } = await seed();
+	const { ada, trip, dinnerId } = await seed();
 	for (const scheme of SCHEMES) {
 		const page = await as(ada satisfies TestUser);
 		await page.emulateMedia({ colorScheme: scheme });
-		await takeAll(page, trip, scheme);
+		await takeAll(page, trip, dinnerId, scheme);
 	}
 });
