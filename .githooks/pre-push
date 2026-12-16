@@ -1,0 +1,22 @@
+#!/bin/sh
+# Refuses to push commits whose message credits Claude as co-author (made with --no-verify, or
+# before core.hooksPath pointed here).
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+	[ "$local_sha" = "$zero" ] && continue
+	if [ "$remote_sha" = "$zero" ]; then
+		range="$local_sha --not --remotes=$1"
+	else
+		range="$remote_sha..$local_sha"
+	fi
+	# shellcheck disable=SC2086
+	for commit in $(git rev-list $range); do
+		if git log -1 --format=%B "$commit" | grep -iqE '^co-authored-by:.*(claude|anthropic\.com)'; then
+			echo "pre-push: $(git log -1 --format='%h %s' "$commit") credits Claude as co-author." >&2
+			status=1
+		fi
+	done
+done
+[ "$status" = 0 ] || echo 'pre-push: reword those commits without the Co-Authored-By line.' >&2
+exit "$status"
