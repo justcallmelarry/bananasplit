@@ -7,6 +7,7 @@
 
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { diffExpense, snapshotExpense } = require(`${__hooks}/lib/expense-changes.js`);
+const { nextExpenseNumber } = require(`${__hooks}/lib/expense-numbers.js`);
 const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
@@ -309,6 +310,7 @@ function createExpenseTx(app, group, user, input, id = '', extras = {}) {
 	const expense = new Record(app.findCollectionByNameOrId('expenses'));
 	if (id) expense.set('id', id);
 	expense.set('group', group.id);
+	expense.set('number', nextExpenseNumber(app, group.id));
 	setExpenseFields(expense, input, categoryId);
 	expense.set('created_by', user.id);
 	expense.set('rev', 1);
@@ -389,6 +391,7 @@ function deleteExpenseTx(app, group, user, expense) {
 		type: 'DELETE_EXPENSE',
 		participantId: participantIdOf(app, group, user.id),
 		expenseId: expense.id,
+		expenseNumber: expense.getInt('number'),
 		data: title,
 		involved,
 		reimbursement

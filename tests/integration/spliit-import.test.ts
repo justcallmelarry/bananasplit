@@ -197,6 +197,16 @@ describe('importing a Spliit export (bananasplit#45)', () => {
 		expect(await categoryKey(byTitle.get('Snacks')!.category)).toBe('uncategorized.general');
 	});
 
+	it('numbers the expenses 1, 2, 3, … oldest first (bananasplit#192)', async () => {
+		const user = await createUser(undefined, { name: 'Ada Lovelace' });
+		const report = await send(user, asAda());
+		const { expenses } = await load(report.groupId);
+		const byNumber = expenses.slice().sort((a, b) => a.number - b.number);
+		expect(byNumber.map((e) => e.number)).toEqual(expenses.map((_, i) => i + 1));
+		const dates = byNumber.map((e) => e.expense_date);
+		expect(dates).toEqual(dates.slice().sort());
+	});
+
 	it('makes no recurring series, whatever the export said, and imports the history as plain expenses', async () => {
 		const user = await createUser();
 		const report = await send(user, asAda());

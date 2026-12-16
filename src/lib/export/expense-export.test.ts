@@ -230,6 +230,15 @@ describe('buildCsv', () => {
 		expect(parse(csv)[0]).toContain('owed: =Bo');
 	});
 
+	it('starts with the expense number, empty for one the server has not numbered yet', () => {
+		const base = data();
+		const rows = records(
+			buildCsv({ ...base, expenses: [{ ...base.expenses[0], number: 41 }, base.expenses[1]] })
+		);
+		expect(Object.keys(rows[0])[0]).toBe('number');
+		expect(rows.map((r) => r.number)).toEqual(['41', '']);
+	});
+
 	it('writes only a header for a group without expenses', () => {
 		expect(parse(buildCsv(data({ expenses: [] })))).toHaveLength(1);
 	});
@@ -308,7 +317,8 @@ describe('buildJson', () => {
 			original_amount: 12000,
 			original_currency: 'JPY',
 			conversion_rate: 0.0083,
-			series: 's1'
+			series: 's1',
+			number: 7
 		};
 		const json = parsed(
 			data({
@@ -324,6 +334,7 @@ describe('buildJson', () => {
 						participant: 'Ada',
 						actor_name: '',
 						expense: 'e1',
+						expense_number: 7,
 						series: '',
 						data: 'Dinner'
 					}
@@ -335,7 +346,8 @@ describe('buildJson', () => {
 			originalAmount: 12000,
 			originalCurrency: 'JPY',
 			conversionRate: 0.0083,
-			seriesId: 's1'
+			seriesId: 's1',
+			number: 7
 		});
 		expect(json.recurringSeries).toEqual([
 			{
@@ -356,6 +368,7 @@ describe('buildJson', () => {
 				type: 'CREATE_EXPENSE',
 				participantId: 'Ada',
 				expenseId: 'e1',
+				expenseNumber: 7,
 				seriesId: null,
 				data: 'Dinner'
 			}

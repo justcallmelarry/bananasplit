@@ -13,6 +13,10 @@ current when your task changes any of them.
   If a dependency looks wrong, comment on the ticket instead of working around it.
 - Priorities are aligned so no P0 waits on a lower priority. If you find a new inversion, raise the
   dependency's priority and comment.
+- Branches: work for the coming release goes on `next/vX.Y.Z` (the version it will ship as), cut from
+  `main`; every ticket of that release lands there. When the release is ready it becomes one PR into
+  `main`, merged once CI passes, and `scripts/release.sh` then makes its own `release/vX.Y.Z`
+  branch for the version bump and tag. Don't commit to `main` directly.
 - No `Co-Authored-By` line crediting Claude in commits or PRs. The git hooks in `.githooks/`
   (`npm install` points `core.hooksPath` there) reject such a commit and refuse to push one.
 - Any ticket that adds a custom route or a collection must also add its row to the permission

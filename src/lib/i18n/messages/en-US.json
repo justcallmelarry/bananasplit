@@ -327,7 +327,8 @@
 		"yourBalance": "Your balance",
 		"notInvolved": "Not involved",
 		"documents": "{count, plural, one {# document} other {# documents}}",
-		"edit": "Edit expense"
+		"edit": "Edit expense",
+		"number": "#{number}"
 	},
 	"ExpenseDocuments": {
 		"title": "Documents",

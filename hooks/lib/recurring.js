@@ -6,6 +6,7 @@
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { writePaidFor } = require(`${__hooks}/lib/expenses.js`);
+const { nextExpenseNumber } = require(`${__hooks}/lib/expense-numbers.js`);
 const { nextRecurringDate } = require(`${__hooks}/lib/recurrence.js`);
 const { findOrNull } = require(`${__hooks}/lib/sync.js`);
 
@@ -83,6 +84,7 @@ function materializeSeriesTx(app, seriesId, day) {
 	while (date && date <= day && created < MAX_OCCURRENCES_PER_RUN) {
 		const expense = new Record(collection);
 		expense.set('group', group.id);
+		expense.set('number', nextExpenseNumber(app, group.id));
 		expense.set('expense_date', date);
 		for (const field of COPIED_FIELDS) expense.set(field, template.get(field));
 		expense.set('recurrence_rule', rule);

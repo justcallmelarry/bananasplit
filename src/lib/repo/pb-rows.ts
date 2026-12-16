@@ -62,6 +62,7 @@ export const expenseRow = (r: RecordModel): ExpenseRow => {
 		group: r.group,
 		expense_date: r.expense_date,
 		title: r.title,
+		number: r.number ?? 0,
 		category: r.category ?? '',
 		amount: r.amount,
 		original_amount: r.original_amount ?? 0,
@@ -108,6 +109,7 @@ export const activityRow = (r: RecordModel): ActivityRow => ({
 	participant: r.participant ?? '',
 	actor_name: r.actor_name ?? '',
 	expense: r.expense ?? '',
+	expense_number: r.expense_number ?? 0,
 	series: r.series ?? '',
 	data: r.data ?? '',
 	changes: Array.isArray(r.changes) ? r.changes : null

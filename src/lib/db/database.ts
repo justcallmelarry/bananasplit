@@ -62,6 +62,14 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
 	{
 		version: 5,
 		stores: { document_files: 'key, id, group, lastUsed' }
+	},
+	{
+		// Expense numbers (bananasplit#192) were filled in on the server without changing `rev` or
+		// `updated`, so the change feed would never resend them: forget the cursors, and the next
+		// sync of each group is a full snapshot that brings them.
+		version: 6,
+		stores: {},
+		upgrade: (tx) => tx.table('meta').where('key').startsWith('cursor:').delete()
 	}
 ];
 

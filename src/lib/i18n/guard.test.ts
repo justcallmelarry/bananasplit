@@ -49,14 +49,31 @@ describe('interface text and layout', () => {
 
 /** What a reader sees between the tags once scripts, comments, `{...}` and the tags are gone. */
 function visibleText(source: string): string[] {
-	let text = source
-		.replace(/<script[\s\S]*?<\/script>/g, '')
-		.replace(/<style[\s\S]*?<\/style>/g, '')
-		.replace(/<!--[\s\S]*?-->/g, '');
+	let text = withoutBlocks(source, '<script', '</script');
+	text = withoutBlocks(text, '<style', '</style');
+	text = withoutBlocks(text, '<!--', '-->');
 	for (let depth = 0; depth < 10; depth++) text = text.replace(/\{[^{}]*\}/g, '');
 	return text
 		.replace(/<[^>]*>/g, '\n')
 		.split('\n')
 		.map((line) => line.trim())
 		.filter(Boolean);
+}
+
+/**
+ * `source` without every block from `open` to the `>` that ends the next `close`, in any case
+ * (`</SCRIPT >` too). A scan rather than a regex replace, which CodeQL reads as an HTML sanitiser.
+ */
+function withoutBlocks(source: string, open: string, close: string): string {
+	const lower = source.toLowerCase();
+	let kept = '';
+	let at = 0;
+	for (let start = lower.indexOf(open); start !== -1; start = lower.indexOf(open, at)) {
+		const end = lower.indexOf(close, start + open.length);
+		const after = end === -1 ? -1 : lower.indexOf('>', end + close.length - 1);
+		if (after === -1) break;
+		kept += source.slice(at, start);
+		at = after + 1;
+	}
+	return kept + source.slice(at);
 }

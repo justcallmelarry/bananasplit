@@ -17,7 +17,7 @@ async function openActivity(page: Page, group: TestGroup) {
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/activity`);
 }
 
-const entry = (page: Page, text: string) =>
+const entry = (page: Page, text: string | RegExp) =>
 	page.getByTestId('activity-list').locator('li', { hasText: text });
 
 test.describe('activity', () => {
@@ -52,19 +52,19 @@ test.describe('activity', () => {
 		const rows = page.getByTestId('activity-list').locator('li');
 		await expect(rows.first()).toContainText('Pat joined the group');
 
-		const created = entry(page, 'created the expense Campsite');
+		const created = entry(page, 'created the expense #1 Campsite');
 		await expect(created).toContainText(owner.name);
 		await expect(created.getByRole('link', { name: 'Campsite' })).toHaveAttribute(
 			'href',
 			`/groups/${group.id}/expenses/${camp.id}`
 		);
 
-		const deleted = entry(page, 'deleted the expense Lunch');
+		const deleted = entry(page, 'deleted the expense #2 Lunch');
 		await expect(deleted).toBeVisible();
 		await expect(deleted.getByRole('link', { name: 'Lunch' })).toHaveCount(0);
-		await expect(entry(page, 'created the expense Lunch')).toBeVisible();
+		await expect(entry(page, 'created the expense #2 Lunch')).toBeVisible();
 
-		const started = entry(page, 'started the recurring expense Firewood');
+		const started = entry(page, 'started the recurring expense #3 Firewood');
 		await expect(started).toContainText('Every month on the 5th');
 		await started.getByRole('link', { name: 'Recurring expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
@@ -103,7 +103,7 @@ test.describe('activity', () => {
 		await expect(history.locator('li', { hasText: 'created the expense' })).not.toContainText('→');
 
 		await openActivity(page, group);
-		const updated = entry(page, 'updated the expense Campsite');
+		const updated = entry(page, /updated the expense #\d+ Campsite/);
 		await updated.getByRole('button', { name: '2 changes' }).click();
 		for (const line of lines) {
 			await expect(updated.getByTestId('activity-changes')).toContainText(line);

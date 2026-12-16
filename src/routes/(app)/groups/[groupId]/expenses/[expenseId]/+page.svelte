@@ -26,7 +26,7 @@
 	import { buildActivityEntries } from '#lib/groups/activity-view.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
 	import { categoryLabel } from '#lib/groups/category-names.js';
-	import { expenseBalanceFor } from '#lib/groups/expense-list.js';
+	import { expenseBalanceFor, expenseNumberLabel } from '#lib/groups/expense-list.js';
 	import { shareLines } from '#lib/groups/expense-view.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { cadenceOf, cadenceText } from '#lib/groups/recurring-list.js';
@@ -53,6 +53,7 @@
 			? getCurrency(expense.original_currency)
 			: null
 	);
+	const number = $derived(expenseNumberLabel(expense?.number));
 	const lines = $derived(expense ? shareLines(expense, store.participants) : []);
 	const balance = $derived(expense && active ? expenseBalanceFor(expense, active.id) : null);
 	const documents = $derived(
@@ -174,6 +175,9 @@
 					<CategoryIcon icon={categoryIcon(category?.key)} />
 					<div class="min-w-0 flex-1">
 						<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+							{#if number}
+								<span class="tabular-nums" data-testid="expense-number">{number}</span>
+							{/if}
 							<span>{category ? categoryLabel(category.key, category.name) : ''}</span>
 							{#if expense.is_reimbursement}
 								<span class="italic">{m('ExpenseForm.reimbursement')}</span>

@@ -92,7 +92,8 @@ describe('the dev seed script (bananasplit#50)', () => {
 			.getList(1, 1, { filter: admin.filter('group = {:g}', { g: archive.id }) });
 		expect(expenses.totalItems).toBe(600);
 		await reset(options());
-	});
+		// About 650 expenses through the real routes: 17-19 s alone, more beside the other files.
+	}, 60_000);
 
 	it('leaves other users and their groups alone when resetting', async () => {
 		const admin = await adminClient();

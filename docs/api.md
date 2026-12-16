@@ -318,8 +318,12 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   On update they may be omitted or repeated, but not changed or added later (`immutable`).
 - **Bookkeeping.** `created_by` is the caller on create and never changes; `rev` is 1 on create
   and goes up by one on each update. A replayed write does not change it.
+- **Number.** `number` is the expense's number in its group (1, 2, 3, …; bananasplit#192), given
+  by the server on create from a counter that only goes up, so a deleted expense's number is never
+  given again. It never changes and cannot be set; a replayed create keeps the first one. Recurring
+  occurrences and imports are numbered the same way.
 - **Activity.** `CREATE_EXPENSE`, `UPDATE_EXPENSE` or `DELETE_EXPENSE`, with the caller, their
-  participant, the expense id and the title as `data`. An update also stores `changes`: what it
+  participant, the expense id, its `expense_number` and the title as `data`. An update also stores `changes`: what it
   changed, one entry per field (`{ "field": "amount", "from": 3000, "to": 4500 }`; the split as
   `paidFor` with `added`, `removed` and `changed` people; notes only as `{ "field": "notes" }`;
   documents as counts) (bananasplit#174).
@@ -334,6 +338,7 @@ One transaction per request, so a failure anywhere leaves nothing behind:
 {
 	"id": "k3o9…",
 	"group": "…",
+	"number": 7,
 	"expense_date": "2026-09-01",
 	"title": "Dinner",
 	"category": "…",

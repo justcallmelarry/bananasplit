@@ -79,6 +79,18 @@ describe('mirror database', () => {
 		expect(await v2.outbox.count()).toBe(0);
 	});
 
+	it('forgets the group cursors at version 6, so the next sync brings the expense numbers', async () => {
+		const v5 = open('u1', SCHEMA_VERSIONS.slice(0, 5));
+		await replaceGroup(v5, snapshot('g1'));
+		await v5.meta.put({ key: 'initialized', value: '1' });
+		v5.close();
+
+		const v6 = open('u1');
+		expect(await v6.meta.get('cursor:g1')).toBeUndefined();
+		expect(await v6.meta.get('initialized')).toEqual({ key: 'initialized', value: '1' });
+		expect(await v6.expenses.count()).toBe(1);
+	});
+
 	it('deletes a mirror and all other mirrors', async () => {
 		open('u1');
 		open('u2');

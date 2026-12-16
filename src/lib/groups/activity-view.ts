@@ -19,6 +19,8 @@ export type ActivityEntry = {
 	person: string;
 	/** Set only while the expense still exists. */
 	expenseId: string | null;
+	/** The number of the one expense the entry is about, also once it is deleted; else null. */
+	expenseNumber: number | null;
 	/** Set only while the series still exists. */
 	seriesId: string | null;
 	cadence: string | null;
@@ -60,6 +62,15 @@ const PERSON_TYPES: readonly ActivityType[] = [
 	'PARTICIPANT_UNLINKED'
 ];
 
+/** Entries about one expense, whose number tells same-titled expenses apart (bananasplit#176). */
+const NUMBERED_TYPES: readonly ActivityType[] = [
+	'CREATE_EXPENSE',
+	'UPDATE_EXPENSE',
+	'DELETE_EXPENSE',
+	'RECURRING_CREATED',
+	'RECURRING_OCCURRENCE'
+];
+
 /** Types whose sentence reads differently when the actor did it to their own participant. */
 const SELF_SENTENCES: Partial<Record<ActivityType, MessageKey>> = {
 	PARTICIPANT_LINKED: 'ActivityPage.sentences.PARTICIPANT_LINKED_SELF',
@@ -96,6 +107,10 @@ export function buildActivityEntries(input: {
 			title: person ? '' : row.data,
 			person,
 			expenseId: row.expense && expenses.has(row.expense) ? row.expense : null,
+			expenseNumber:
+				NUMBERED_TYPES.includes(row.activity_type) && row.expense_number
+					? row.expense_number
+					: null,
 			seriesId: found ? found.id : null,
 			cadence:
 				found && row.activity_type === 'RECURRING_CREATED'
