@@ -166,6 +166,7 @@ export function buildJson(data: ExportData, exportedAt: string): string {
 				type: a.activity_type,
 				participantId: a.participant || null,
 				expenseId: a.expense || null,
+				expenseNumber: a.expense_number || null,
 				seriesId: a.series || null,
 				data: a.data
 			}))

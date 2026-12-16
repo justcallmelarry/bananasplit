@@ -323,7 +323,7 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   given again. It never changes and cannot be set; a replayed create keeps the first one. Recurring
   occurrences and imports are numbered the same way.
 - **Activity.** `CREATE_EXPENSE`, `UPDATE_EXPENSE` or `DELETE_EXPENSE`, with the caller, their
-  participant, the expense id and the title as `data`. An update also stores `changes`: what it
+  participant, the expense id, its `expense_number` and the title as `data`. An update also stores `changes`: what it
   changed, one entry per field (`{ "field": "amount", "from": 3000, "to": 4500 }`; the split as
   `paidFor` with `added`, `removed` and `changed` people; notes only as `{ "field": "notes" }`;
   documents as counts) (bananasplit#174).

@@ -325,6 +325,12 @@ Update this table when a ticket installs a package or bumps a version.
   cursors so the next sync is a full snapshot. Shown as "#41" (`expenseNumberLabel`) beside the
   date in the list and before the category on the expense page; the search matches `41`/`#41`;
   CSV `number` (first column) and JSON `number`.
+- Activity detail (bananasplit#176, user decision): entries about one expense (create, edit,
+  delete, recurring started, occurrence) show its number before the title ("created the expense
+  #41 Groceries"). The number is copied onto the row as `activities.expense_number` when it is
+  written (like `actor_name`), so a deleted expense keeps it; the amount and date were rejected as
+  too busy, and series-level entries leave the number out since their `expense` is just the
+  latest occurrence.
 - Recurring list (bananasplit#57, moved by bananasplit#133): the "Recurring expenses" section of
   the Information tab, below the group information (`RecurringSection`), since it is rarely needed
   and cluttered the Expenses tab. `recurringPath` is the Information tab and `seriesPath` adds
@@ -1505,7 +1511,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP`; the same list is in `#lib/types.ts`),
   `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
   `expense` and `series` (plain ids, since those records can be
-  deleted), `data` (text), and on expense entries `involved` (json, the participant ids of the payer
+  deleted), `expense_number` (the expense's number when written, bananasplit#176), `data` (text), and on expense entries `involved` (json, the participant ids of the payer
   and the split, before and after an edit) and `reimbursement` (bool), which decide who is notified
   even once the expense is deleted (bananasplit#159). On `UPDATE_EXPENSE`, `changes` (json,
   bananasplit#174, migration `1799200000`) lists what the edit changed; edits from before it have

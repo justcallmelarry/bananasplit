@@ -104,6 +104,7 @@ changed.
 			"type": "CREATE_EXPENSE",
 			"participantId": null,
 			"expenseId": null,
+			"expenseNumber": null, // the expense's number when the entry was written
 			"seriesId": null,
 			"data": ""
 		}

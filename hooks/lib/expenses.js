@@ -391,6 +391,7 @@ function deleteExpenseTx(app, group, user, expense) {
 		type: 'DELETE_EXPENSE',
 		participantId: participantIdOf(app, group, user.id),
 		expenseId: expense.id,
+		expenseNumber: expense.getInt('number'),
 		data: title,
 		involved,
 		reimbursement

@@ -33,6 +33,7 @@
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { activitySentence, type ActivityEntry } from '#lib/groups/activity-view.js';
 	import { changeLines } from '#lib/groups/expense-changes.js';
+	import { expenseNumberLabel } from '#lib/groups/expense-list.js';
 	import { expensePath, seriesPath } from '#lib/groups/shell.js';
 	import type { ActivityType } from '#lib/types.js';
 
@@ -89,6 +90,7 @@
 				})
 			: []
 	);
+	const number = $derived(expenseNumberLabel(entry.expenseNumber ?? undefined));
 	const seriesHref = $derived(entry.seriesId ? seriesPath(groupId, entry.seriesId) : null);
 </script>
 
@@ -101,8 +103,10 @@
 					{part.text}
 				{:else if part.kind === 'title' && expenseHref}
 					<a class="font-medium underline-offset-4 hover:underline" href={expenseHref}>
-						{part.text}
+						{#if number}{@render numberTag()}{/if}{part.text}
 					</a>
+				{:else if part.kind === 'title' && number}
+					<span class="font-medium">{@render numberTag()}{part.text}</span>
 				{:else}
 					<span class="font-medium">{part.text}</span>
 				{/if}
@@ -143,6 +147,15 @@
 		{/if}
 	</div>
 </li>
+
+{#snippet numberTag()}
+	<span
+		class="font-normal text-muted-foreground tabular-nums"
+		data-testid="activity-expense-number"
+	>
+		{number}
+	</span>{' '}
+{/snippet}
 
 {#snippet changeList()}
 	<ul class="mt-1 space-y-0.5 text-sm text-muted-foreground" data-testid="activity-changes">

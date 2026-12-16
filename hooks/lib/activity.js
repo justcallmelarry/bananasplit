@@ -25,12 +25,22 @@ function actorName(app, participantId, userId) {
 	return name.slice(0, ACTOR_NAME_MAX);
 }
 
+function numberOf(app, expenseId) {
+	try {
+		return app.findRecordById('expenses', expenseId).getInt('number');
+	} catch (_) {
+		return 0;
+	}
+}
+
 /**
  * Appends a row to a group's activity log. `userId` is empty for system actions (the recurring
  * cron); `expenseId` and `seriesId` are plain ids so the row outlives the record. The actor's name
  * is copied onto the row, so it still reads after the participant is deleted. `involved` (the
  * participant ids an expense concerned) and `reimbursement` decide who is notified (bananasplit#159).
- * `changes` is what an expense edit changed (bananasplit#174, `expense-changes.js`).
+ * `changes` is what an expense edit changed (bananasplit#174, `expense-changes.js`). The
+ * expense's number is copied too (bananasplit#176); pass `expenseNumber` when the expense is
+ * already deleted.
  */
 function logActivity(
 	app,
@@ -40,6 +50,7 @@ function logActivity(
 		type,
 		participantId,
 		expenseId,
+		expenseNumber,
 		seriesId,
 		data,
 		involved,
@@ -54,6 +65,7 @@ function logActivity(
 	record.set('participant', participantId || '');
 	record.set('actor_name', actorName(app, participantId, userId));
 	record.set('expense', expenseId || '');
+	if (expenseId) record.set('expense_number', expenseNumber || numberOf(app, expenseId));
 	record.set('series', seriesId || '');
 	record.set('data', data || '');
 	if (involved) record.set('involved', involved);

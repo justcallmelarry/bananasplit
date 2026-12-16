@@ -59,11 +59,11 @@ test.describe('the recurring-expense cron job', () => {
 		await page.getByRole('link', { name: 'Activity' }).click();
 		const automatic = page
 			.getByTestId('activity-list')
-			.locator('li', { hasText: 'Newspaper was added automatically' });
+			.locator('li', { hasText: /#\d+ Newspaper was added automatically/ });
 		await expect(automatic).toHaveCount(3);
 		await expect(automatic.first()).toContainText('Automatic');
 		await expect(page.getByTestId('activity-list')).toContainText(
-			'started the recurring expense Newspaper'
+			/started the recurring expense #\d+ Newspaper/
 		);
 
 		await openRecurring(page, group);

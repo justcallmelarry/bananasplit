@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createGroup, type TestUser } from './fixtures.js';
 import { adminClient, createUser } from './harness.js';
 
-/** Per-group expense numbers (bananasplit#192). */
+/** Per-group expense numbers (bananasplit#192) and their copy on the log (bananasplit#176). */
 
 async function setup() {
 	const owner = await createUser(undefined, { name: 'Olive' });
@@ -24,6 +24,14 @@ async function setup() {
 		user.pb.send<RecordModel>(url, { method: 'POST', body: body(overrides) });
 	const remove = (id: string) => owner.pb.send(`${url}/${id}`, { method: 'DELETE' });
 	return { owner, group, url, body, create, remove };
+}
+
+async function activities(groupId: string, type: string) {
+	const admin = await adminClient();
+	return admin.collection('activities').getFullList({
+		filter: admin.filter('group = {:g} && activity_type = {:t}', { g: groupId, t: type }),
+		sort: 'time,id'
+	});
 }
 
 async function failure(promise: Promise<unknown>) {
@@ -132,5 +140,31 @@ describe('expense numbers', () => {
 		const admin = await adminClient();
 		await admin.collection('groups').update(s.group.id, { last_expense_number: 0 });
 		expect((await s.create()).number).toBe(3);
+	});
+});
+
+describe('activity entries keep the expense number', () => {
+	it('on create, edit and delete, also once the expense is gone', async () => {
+		const s = await setup();
+		await s.create();
+		const expense = await s.create();
+		await s.owner.pb.send(`${s.url}/${expense.id}`, {
+			method: 'PUT',
+			body: s.body({ amount: 1300 })
+		});
+		await s.remove(expense.id);
+		for (const type of ['CREATE_EXPENSE', 'UPDATE_EXPENSE', 'DELETE_EXPENSE']) {
+			const rows = (await activities(s.group.id, type)).filter((a) => a.expense === expense.id);
+			expect(rows.map((a) => a.expense_number)).toEqual([2]);
+		}
+	});
+
+	it('not on entries without an expense', async () => {
+		const s = await setup();
+		await s.owner.pb.send(`/api/bananasplit/groups/${s.group.id}/invite/regenerate`, {
+			method: 'POST'
+		});
+		const [row] = await activities(s.group.id, 'INVITE_REGENERATED');
+		expect(row.expense_number).toBe(0);
 	});
 });

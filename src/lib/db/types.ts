@@ -108,6 +108,8 @@ export type ActivityRow = {
 	/** The actor's name when the row was written; still there after the participant is deleted. */
 	actor_name: string;
 	expense: string;
+	/** The expense's number when the row was written (bananasplit#176); 0 or absent if unknown. */
+	expense_number?: number;
 	series: string;
 	data: string;
 	/** What an expense edit changed (bananasplit#174); absent on other entries and older edits. */

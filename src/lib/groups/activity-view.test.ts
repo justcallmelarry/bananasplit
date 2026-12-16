@@ -67,6 +67,16 @@ describe('buildActivityEntries', () => {
 		expect(gone).toMatchObject({ actor: 'Mia', title: 'Lunch', expenseId: null });
 	});
 
+	it('keeps the expense number on entries about one expense, also once it is deleted', () => {
+		const entries = build([
+			activity({ expense: 'e1', expense_number: 4 }),
+			activity({ id: 'a2', activity_type: 'DELETE_EXPENSE', expense: 'e9', expense_number: 9 }),
+			activity({ id: 'a3', activity_type: 'RECURRING_PAUSED', expense: 'e1', expense_number: 4 }),
+			activity({ id: 'a4', expense: 'e1' })
+		]);
+		expect(entries.map((entry) => entry.expenseNumber)).toEqual([4, 9, null, null]);
+	});
+
 	it('has no actor for a participant that is gone, and marks automatic occurrences', () => {
 		const [orphan, automatic] = build([
 			activity({ participant: 'p9' }),

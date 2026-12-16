@@ -109,6 +109,7 @@ export const activityRow = (r: RecordModel): ActivityRow => ({
 	participant: r.participant ?? '',
 	actor_name: r.actor_name ?? '',
 	expense: r.expense ?? '',
+	expense_number: r.expense_number ?? 0,
 	series: r.series ?? '',
 	data: r.data ?? '',
 	changes: Array.isArray(r.changes) ? r.changes : null

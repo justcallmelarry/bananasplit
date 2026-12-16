@@ -334,6 +334,7 @@ describe('buildJson', () => {
 						participant: 'Ada',
 						actor_name: '',
 						expense: 'e1',
+						expense_number: 7,
 						series: '',
 						data: 'Dinner'
 					}
@@ -367,6 +368,7 @@ describe('buildJson', () => {
 				type: 'CREATE_EXPENSE',
 				participantId: 'Ada',
 				expenseId: 'e1',
+				expenseNumber: 7,
 				seriesId: null,
 				data: 'Dinner'
 			}
