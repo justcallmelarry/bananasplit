@@ -23,6 +23,7 @@ export type ExportData = {
 };
 
 const COLUMNS = [
+	'number',
 	'date',
 	'title',
 	'category_group',
@@ -68,6 +69,7 @@ export function buildCsv(data: ExportData): string {
 		const original = hasOriginal(expense);
 		const owed = new Map(expense.paid_for.map((row) => [row.participant, row.amount]));
 		return [
+			expense.number ? numeric(String(expense.number)) : null,
 			expense.expense_date,
 			expense.title,
 			category?.grouping ?? '',
@@ -122,6 +124,7 @@ export function buildJson(data: ExportData, exportedAt: string): string {
 				const category = categories.get(expense.category);
 				return {
 					id: expense.id,
+					number: expense.number || null,
 					createdAt: expense.created,
 					expenseDate: expense.expense_date,
 					title: expense.title,

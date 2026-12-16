@@ -203,6 +203,10 @@ function importRun(txApp, user, request, parsed, categories) {
 	if (problems.length && !request.skipInvalid) throw new ImportProblems(problems);
 
 	const report = { created: 0, exists: 0, deleted: 0, recomputed: 0, recurringIgnored: 0 };
+	// Oldest first, so the expense numbers (bananasplit#192) follow the dates.
+	rows.sort(
+		(a, b) => a.row.expenseDate.localeCompare(b.row.expenseDate) || a.row.index - b.row.index
+	);
 	for (const { row, value } of rows) {
 		if (row.recurrenceRule !== 'NONE') report.recurringIgnored++;
 		const owed = spliit.spliitOwed(row, target.participants);

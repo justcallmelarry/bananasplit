@@ -17,6 +17,7 @@ endings, so Excel reads accents correctly; commas, quotes and line breaks inside
 
 | Column                                                    | Content                                                                              |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `number`                                                  | The expense's number in the group (`41` for #41), empty until a new expense syncs    |
 | `date`                                                    | `YYYY-MM-DD`                                                                         |
 | `title`                                                   |                                                                                      |
 | `category_group`, `category`                              | The English names, empty without a category                                          |
@@ -60,6 +61,7 @@ changed.
 	"expenses": [
 		{
 			"id": "",
+			"number": 41, // or null until a new expense syncs
 			"createdAt": "",
 			"expenseDate": "2026-02-01",
 			"title": "",

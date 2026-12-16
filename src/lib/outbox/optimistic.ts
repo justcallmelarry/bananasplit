@@ -40,6 +40,7 @@ export function buildExpenseRow(input: {
 		group,
 		expense_date: values.expenseDate,
 		title: values.title,
+		number: base?.number ?? 0,
 		category: values.category ?? '',
 		amount: values.amount,
 		original_amount: values.originalAmount ?? 0,

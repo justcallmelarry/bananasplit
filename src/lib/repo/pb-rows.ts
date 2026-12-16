@@ -62,6 +62,7 @@ export const expenseRow = (r: RecordModel): ExpenseRow => {
 		group: r.group,
 		expense_date: r.expense_date,
 		title: r.title,
+		number: r.number ?? 0,
 		category: r.category ?? '',
 		amount: r.amount,
 		original_amount: r.original_amount ?? 0,

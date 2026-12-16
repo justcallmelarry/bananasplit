@@ -874,6 +874,9 @@ components:
       properties:
         id: { type: string }
         group: { type: string }
+        number:
+          type: integer
+          description: 'Per group from 1, given by the server on create; never reused or changed.'
         expense_date: { type: string }
         title: { type: string }
         category: { type: string }

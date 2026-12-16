@@ -11,7 +11,11 @@
 	import type { PendingMark } from '#lib/outbox/optimistic.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
-	import { expenseBalanceFor, summarizePaidFor } from '#lib/groups/expense-list.js';
+	import {
+		expenseBalanceFor,
+		expenseNumberLabel,
+		summarizePaidFor
+	} from '#lib/groups/expense-list.js';
 	import { expenseEditPath, expensePath } from '#lib/groups/shell.js';
 	import { cn } from '#lib/utils.js';
 
@@ -56,6 +60,7 @@
 			: null
 	);
 	const date = $derived(formatPrefs.longDate(expense.expense_date));
+	const number = $derived(expenseNumberLabel(expense.number));
 	const titleId = $derived(`expense-title-${expense.id}`);
 </script>
 
@@ -129,7 +134,12 @@
 			{#if originalCurrency}
 				<Money amount={expense.original_amount} currency={originalCurrency} />
 			{/if}
-			<span>{date}</span>
+			<span class="flex gap-1.5">
+				{#if number}
+					<span class="tabular-nums" data-testid="expense-number">{number}</span>
+				{/if}
+				<span>{date}</span>
+			</span>
 			{#if documentCount > 0}
 				<span
 					class="inline-flex items-center gap-1"

@@ -3,6 +3,7 @@ import type { ExpenseRow } from '../db/types.js';
 import {
 	countDocuments,
 	expenseBalanceFor,
+	expenseNumberLabel,
 	searchExpenses,
 	summarizePaidFor
 } from './expense-list.js';
@@ -43,6 +44,19 @@ describe('searchExpenses', () => {
 
 	it('matches anywhere in the title and ignores surrounding spaces', () => {
 		expect(searchExpenses(expenses, '  ocer ')).toEqual([expenses[1]]);
+	});
+
+	it('finds an expense by its number, with or without #, besides titles holding the digits', () => {
+		const numbered = [
+			{ title: 'Groceries', number: 4 },
+			{ title: 'Room 41', number: 7 },
+			{ title: 'Taxi', number: 41 },
+			{ title: 'Pending', number: 0 }
+		];
+		expect(searchExpenses(numbered, '#41')).toEqual([numbered[2]]);
+		expect(searchExpenses(numbered, '41')).toEqual([numbered[1], numbered[2]]);
+		expect(searchExpenses(numbered, '#0')).toEqual([]);
+		expect(searchExpenses(numbered, '4')).toEqual([numbered[0], numbered[1]]);
 	});
 
 	it('keeps everything for an empty or blank query, in order', () => {
@@ -140,5 +154,13 @@ describe('countDocuments', () => {
 		expect(counts.get('a')).toBe(2);
 		expect(counts.get('b')).toBe(1);
 		expect(counts.has('')).toBe(false);
+	});
+});
+
+describe('expenseNumberLabel', () => {
+	it('is #n, and nothing before the server has numbered the expense', () => {
+		expect(expenseNumberLabel(41)).toBe('#41');
+		expect(expenseNumberLabel(0)).toBeNull();
+		expect(expenseNumberLabel(undefined)).toBeNull();
 	});
 });

@@ -57,6 +57,11 @@ export type ExpenseRow = {
 	group: string;
 	expense_date: string;
 	title: string;
+	/**
+	 * Per group, from 1 (bananasplit#192). The server assigns it, so 0 or absent until a new
+	 * expense has synced.
+	 */
+	number?: number;
 	category: string;
 	amount: number;
 	original_amount: number;

@@ -383,6 +383,15 @@ describe('materializeRecurring', () => {
 		expect(all[0].id).toBe(first.id);
 	});
 
+	it('numbers each occurrence after the expenses before it', async () => {
+		const w = await setup();
+		const { expense: first, series } = await recurring(w, 'DAILY', daysAgo(2));
+		await runCron();
+
+		const all = await expensesOf(series.id);
+		expect(all.map((e) => e.number)).toEqual([first.number, first.number + 1, first.number + 2]);
+	});
+
 	it('makes independent expenses that copy the latest one with recomputed owed amounts', async () => {
 		const w = await setup();
 		const { series } = await recurring(w, 'DAILY', daysAgo(2), {
