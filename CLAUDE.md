@@ -52,6 +52,10 @@ current when your task changes any of them.
   shows at http://localhost:1080 and `APP_URL` defaults to the dev server; `--no-mail` or an
   `SMTP_HOST` in the shell skips it.
   Documents on expenses are on (`ENABLE_EXPENSE_DOCUMENTS=true` unless the shell sets it).
+  Web push is on too: the helper in `push/` runs on :8091 (Go, or Docker without it) with a key
+  pair and secret made once into `pocketbase/push-dev.env`; `--no-push` or a `PUSH_SERVICE_URL` in
+  the shell skips it. The settings show under `npm run dev`, but notifications only arrive from a
+  build (`npm run build`, then `scripts/dev.sh --pb-only` on :8090), where the service worker runs.
 - `npm run build`: static SPA into `build/`.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from
