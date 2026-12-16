@@ -1212,6 +1212,12 @@ const ROUTES: RouteCase[] = [
 		fresh: true
 	},
 	{
+		route: 'GET /api/bananasplit/groups/{groupId}/expenses',
+		call: (who, w) => send(who, `${base(w)}/expenses`),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER
+	},
+	{
 		route: 'GET /api/bananasplit/groups/{groupId}/expenses/by-external-id/{externalId}',
 		call: async (who, w) => {
 			const admin = await adminClient();

@@ -11,6 +11,12 @@ export {
 	parseExternalText,
 	validateExpenseInput
 } from './expense-input.js';
-export { GROUP_PARTICIPANTS, MAX_AMOUNT_MINOR, PARTICIPANT_NAME, textLength } from '../rules.js';
+export {
+	GROUP_PARTICIPANTS,
+	isCalendarDate,
+	MAX_AMOUNT_MINOR,
+	PARTICIPANT_NAME,
+	textLength
+} from '../rules.js';
 export { parseStrictDecimal, resolveFriendlyBody } from './friendly-input.js';
 export { getCurrency } from '../currency.js';

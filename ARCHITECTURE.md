@@ -1779,6 +1779,12 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
     message listing the valid names.
   - `GET /api/bananasplit/me` (`hooks/me.pb.js`, `hooks/lib/me.js`): the caller, their groups with
     participants and the category keys, so a script does one lookup.
+  - `GET /api/bananasplit/groups/{groupId}/expenses` (bananasplit#162, `hooks/lib/expense-list.js`)
+    lists a group's live expenses, newest first, in the create answer's shape. Paging is a keyset
+    cursor `<expense_date>_<id>` over the total order `-expense_date,-id`, not an offset: a write
+    while a script pages never repeats or skips an expense whose date stays put, which an offset
+    would. Filters (`from`, `to`, `source`, `category`, `participant` as paid-by or share) take the
+    friendly names through `resolveFriendlyBody`. Deletions are left to the change feed.
   - **The spec is tested, not just written.** `docs/openapi.yaml` (OpenAPI 3.1) lists its examples
     in `x-contract-sequence`. `tests/integration/openapi.test.ts` runs that sequence against a real
     server, checks each status and validates each answer with Ajv against the spec's schemas, and

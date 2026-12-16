@@ -56,6 +56,7 @@ __export(index_exports, {
   MAX_AMOUNT_MINOR: () => MAX_AMOUNT_MINOR,
   PARTICIPANT_NAME: () => PARTICIPANT_NAME,
   getCurrency: () => getCurrency,
+  isCalendarDate: () => isCalendarDate,
   parseExternalText: () => parseExternalText,
   parseStrictDecimal: () => parseStrictDecimal,
   resolveFriendlyBody: () => resolveFriendlyBody,

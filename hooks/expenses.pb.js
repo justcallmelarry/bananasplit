@@ -1,8 +1,27 @@
 /// <reference path="../pocketbase/pb_data/types.d.ts" />
 
-// Expense write routes (bananasplit#22), the only way to write expenses, their paid-for rows and
-// attached documents. Verified members only; anyone else gets the 404 of a missing group. Each
-// write is one transaction and safe to send twice (bananasplit#55). Contract: docs/api.md.
+// Expense routes (bananasplit#22), the only way to write expenses, their paid-for rows and
+// attached documents, and the list for scripts (bananasplit#162). Verified members only; anyone
+// else gets the 404 of a missing group. Each write is one transaction and safe to send twice
+// (bananasplit#55). Contract: docs/api.md.
+
+routerAdd(
+	'GET',
+	'/api/bananasplit/groups/{groupId}/expenses',
+	(e) => {
+		const { requireVerified } = require(`${__hooks}/lib/http.js`);
+		const expenses = require(`${__hooks}/lib/expenses.js`);
+		const { listExpenses, parseListQuery } = require(`${__hooks}/lib/expense-list.js`);
+
+		requireVerified(e);
+		const group = expenses.memberGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const filters = parseListQuery(e.app, group, e.request.url.query());
+		const { page, nextCursor } = listExpenses(e.app, group, filters);
+		$apis.enrichRecords(e, page, ...expenses.RESPONSE_EXPANDS);
+		return e.json(200, { items: page, nextCursor });
+	},
+	$apis.requireAuth('users')
+);
 
 routerAdd(
 	'POST',

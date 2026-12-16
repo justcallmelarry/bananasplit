@@ -467,6 +467,7 @@ module.exports = {
 	createExpenseTx,
 	deleteWithBaseRev,
 	findExpense,
+	friendlyDirectory,
 	memberGroup,
 	writableGroup,
 	normalizeExpenseInput,

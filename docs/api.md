@@ -463,6 +463,42 @@ Deleting the group removes everything.
 The three original fields go together: when any is set the others are required
 (`originalAmountRequired`, `originalCurrencyRequired`, `conversionRateRequired`).
 
+## Listing expenses (bananasplit#162)
+
+`GET /api/bananasplit/groups/{groupId}/expenses` (`hooks/expenses.pb.js`, logic in
+`hooks/lib/expense-list.js`) pages through a group's expenses for exports and reconciliation.
+Members only (404 otherwise, like every group route); a read-only group can be listed.
+
+```sh
+curl -s "$URL/api/bananasplit/groups/$GROUP/expenses?from=2026-09-01&participant=Bob&limit=100" \
+  -H "Authorization: $TOKEN"
+# {"items":[{"id":"…","expense_date":"2026-09-03","amount":1200,"expand":{…}}],"nextCursor":"2026-09-01_k3o9z1p0aq7w2xe"}
+```
+
+Each item has the shape of the create answer, split rows expanded. The order is `expense_date`
+descending, then `id` descending, so it is total. `nextCursor` is null on the last page; send it
+back as `cursor` with the same filters. It is a position (opaque; do not build one), not an offset,
+so expenses added, edited or deleted while you page never make another expense repeat or go
+missing. Only an expense whose own date an edit moves past the cursor turns up where its new date
+puts it.
+
+| Parameter     | Meaning                                                           |
+| ------------- | ----------------------------------------------------------------- |
+| `limit`       | 1 to 200, default 50                                              |
+| `cursor`      | the previous page's `nextCursor`                                  |
+| `from`, `to`  | `YYYY-MM-DD`, both inclusive                                      |
+| `source`      | only expenses created with this `externalSource`                  |
+| `category`    | a category key (`food-and-drink.dining-out`) or id                |
+| `participant` | a participant's name or id: expenses they paid or have a share in |
+
+A wrong parameter answers 400 with `data.<parameter>.code`: `invalid` (`limit`, `cursor`, or an
+unknown `participant` / `category`, whose message lists the valid names), `invalidDate` (`from`,
+`to`) or `beforeFrom` (`to` earlier than `from`).
+
+Deleted expenses are not listed. To follow deletions too, use the change feed
+([Sync](#sync-bananasplit55)), which reports them as tombstones. `examples/export-csv.mjs` writes a
+group to CSV with this route.
+
 ## Me (bananasplit#65)
 
 `hooks/me.pb.js`, with the logic in `hooks/lib/me.js`.

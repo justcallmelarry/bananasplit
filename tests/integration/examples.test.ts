@@ -122,6 +122,30 @@ describe('import a CSV, then again', () => {
 		);
 	}
 
+	it('exports what it imported, in the same columns, and limits the dates', async () => {
+		const { env } = await fixture();
+		await run(process.execPath, ['examples/import-csv.ts', 'examples/sample-expenses.csv'], {
+			cwd: root,
+			env
+		});
+		const all = await run(process.execPath, ['examples/export-csv.mjs'], { cwd: root, env });
+		expect(all.stdout.trim().split('\n')).toEqual([
+			'date,description,amount,payer,split',
+			'2026-09-03,Taxi home,12.00,Cleo,Anna;Cleo',
+			'2026-09-02,Groceries,45.10,Bob,Anna;Bob;Cleo',
+			'2026-09-01,Coffee,3.80,Anna,Anna;Bob;Cleo',
+			'2026-09-01,Coffee,3.80,Anna,Anna;Bob;Cleo'
+		]);
+		const some = await run(
+			process.execPath,
+			['examples/export-csv.mjs', '2026-09-02', '2026-09-02'],
+			{ cwd: root, env }
+		);
+		expect(some.stdout.trim().split('\n').slice(1)).toEqual([
+			'2026-09-02,Groceries,45.10,Bob,Anna;Bob;Cleo'
+		]);
+	});
+
 	it('reports a row it cannot import and exits non-zero', async () => {
 		const { env } = await fixture();
 		await expect(

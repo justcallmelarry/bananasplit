@@ -58,6 +58,9 @@ x-contract-sequence:
   - { example: createExpense/onConflictUpdate, status: 200 }
   - { example: createExpense/onConflictError, status: 409 }
   - { example: createExpense/percentages, status: 201 }
+  - { example: listExpenses/firstPage, status: 200 }
+  - { example: listExpenses/byParticipant, status: 200 }
+  - { example: listExpenses/badDate, status: 400 }
   - { example: createExpense/unknownParticipant, status: 400 }
   - { example: createExpense/tooManyDecimals, status: 400 }
   - { example: lookupExpense/found, status: 200 }
@@ -182,6 +185,108 @@ paths:
   /api/bananasplit/groups/{groupId}/expenses:
     parameters:
       - $ref: '#/components/parameters/groupId'
+    get:
+      operationId: listExpenses
+      tags: [Expenses]
+      summary: List a group's expenses
+      description: |
+        Newest first: by `expense_date` descending, then by id descending, so the order is total
+        and stable. Each page has up to `limit` expenses in the same shape as the create answer,
+        with the split rows expanded. `nextCursor` is null on the last page; pass it back as
+        `cursor` for the next one. The cursor is a position, not an offset, so writes while you
+        page never repeat or skip an expense whose date stays put; one whose date an edit moves
+        past the cursor shows up where its new date puts it. Deleted expenses are not listed; the
+        change feed (`/api/bananasplit/groups/{groupId}/changes`) reports deletions.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Expenses per page, 1 to 200.
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+          examples:
+            firstPage: { value: 2 }
+        - name: cursor
+          in: query
+          required: false
+          description: The `nextCursor` of the previous page. Opaque.
+          schema: { type: string }
+        - name: from
+          in: query
+          required: false
+          description: Only expenses on or after this date (`YYYY-MM-DD`).
+          schema: { type: string, format: date }
+          examples:
+            byParticipant: { value: '2026-01-01' }
+            badDate: { value: '2026-02-30' }
+        - name: to
+          in: query
+          required: false
+          description: Only expenses on or before this date (`YYYY-MM-DD`). Not before `from`.
+          schema: { type: string, format: date }
+        - name: source
+          in: query
+          required: false
+          description: Only expenses created with this `externalSource`.
+          schema: { type: string, maxLength: 64 }
+          examples:
+            byParticipant: { value: bank }
+        - name: category
+          in: query
+          required: false
+          description: Only expenses in this category (a key such as `food-and-drink.dining-out`).
+          schema: { type: string }
+        - name: participant
+          in: query
+          required: false
+          description: |
+            Only expenses this participant paid or has a share in. A participant id or a name,
+            like `paidBy` in the create request.
+          schema: { type: string }
+          examples:
+            byParticipant: { value: Bob }
+      responses:
+        '200':
+          description: A page of expenses.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Expense'
+                  nextCursor:
+                    type: [string, 'null']
+                    description: Pass as `cursor` for the next page; null on the last page.
+        '400':
+          description: |
+            A query parameter is wrong. `data` maps it to the error: `limit`, `cursor`, `from` or
+            `to` (`invalid`, `invalidDate`, `beforeFrom`), or an unknown `participant` or
+            `category`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Not signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The account has not verified its email address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No such group, or you are not a member (the two are not told apart).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     post:
       operationId: createExpense
       tags: [Expenses]
