@@ -73,6 +73,32 @@ export const expenseLink = (page: Page, title: string) =>
 
 export const pendingMarks = (page: Page) => page.getByTestId('pending-mark');
 
+/** The pencil beside an expense row, which opens the form straight from the list. */
+export const expenseEditButton = (page: Page, title: string) =>
+	page
+		.getByRole('listitem')
+		.filter({ has: expenseLink(page, title) })
+		.getByTestId('expense-edit');
+
+/** Opens an expense's page from the list. */
+export async function openExpense(page: Page, title: string) {
+	await expenseLink(page, title).click();
+	await expect(page).toHaveURL((u) => /\/expenses\/[^/]+$/.test(u.pathname));
+	await expect(page.getByTestId('expense-view')).toBeVisible();
+}
+
+/** Picks an action from the menu beside Edit on an expense's page. */
+export async function expenseMenu(page: Page, action: 'Duplicate' | 'Delete') {
+	await page.getByTestId('expense-view-more').click();
+	await page.getByRole('menuitem', { name: action }).click();
+}
+
+/** Opens an expense's form with the pencil on the list. */
+export async function editFromList(page: Page, title: string) {
+	await expenseEditButton(page, title).click();
+	await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+}
+
 /** Opens an expense from the list, changes its amount and saves. */
 export async function changeAmount(
 	page: Page,
@@ -80,17 +106,15 @@ export async function changeAmount(
 	title: string,
 	amount: string
 ) {
-	await expenseLink(page, title).click();
-	await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+	await editFromList(page, title);
 	await page.getByRole('textbox', { name: 'Amount', exact: true }).fill(amount);
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 }
 
 export async function deleteExpense(page: Page, group: Pick<TestGroup, 'id'>, title: string) {
-	await expenseLink(page, title).click();
-	await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
-	await page.getByRole('button', { name: 'Delete' }).click();
+	await openExpense(page, title);
+	await expenseMenu(page, 'Delete');
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 	await expect(expenseLink(page, title)).toHaveCount(0);

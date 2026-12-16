@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
 import { pdf, picture } from '../images.js';
-import { openGroup, expenseLink, pendingMarks } from './actions.js';
+import { editFromList, openExpense, openGroup, expenseLink, pendingMarks } from './actions.js';
 import { openAdvanced } from '../pages.js';
 import { expect, test } from './fixtures.js';
 
@@ -59,8 +59,7 @@ test.describe('receipt photos picked offline', () => {
 
 		await phone.restart(`/groups/${group.id}/expenses`);
 		await expect(pendingMarks(page())).toHaveCount(1);
-		await expenseLink(page(), 'Taxi').click();
-		await expect(page()).toHaveURL((u) => u.pathname.endsWith('/edit'));
+		await editFromList(page(), 'Taxi');
 		await loaded(page(), 2);
 		await page().getByRole('button', { name: 'View document 1' }).click();
 		await expect(page().getByTestId('document-viewer').getByRole('img')).toBeVisible();
@@ -111,7 +110,6 @@ test.describe('receipt photos picked offline', () => {
 			'ticket.pdf'
 		);
 
-		// The edit form shows no pending marks, so the server is what is waited on.
 		await phone.goOnline();
 		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(1);
 		const [expense] = await serverExpenses(owner, group.id);
@@ -317,7 +315,7 @@ test.describe('receipt photos of synced expenses offline', () => {
 		await picker(page()).setInputFiles(picture('receipt.png'));
 		await loaded(page(), 1);
 		await page().getByRole('button', { name: 'Add expense' }).click();
-		await expect(page().getByRole('button', { name: 'View 1 document' })).toBeVisible();
+		await expect(page().getByLabel('1 document')).toBeVisible();
 
 		const kept = async () => {
 			const dump = await phone.dumpIndexedDb();
@@ -328,7 +326,8 @@ test.describe('receipt photos of synced expenses offline', () => {
 		};
 		await expect.poll(kept).toEqual(['256x256']);
 
-		await page().getByRole('button', { name: 'View 1 document' }).click();
+		await openExpense(page(), 'Hotel');
+		await page().getByRole('button', { name: 'View document 1' }).click();
 		const viewer = page().getByTestId('document-viewer');
 		await expect(viewer.getByRole('img')).toBeVisible();
 		await expect.poll(kept).toEqual(['256x256', 'original']);
@@ -336,7 +335,8 @@ test.describe('receipt photos of synced expenses offline', () => {
 
 		await phone.goOffline();
 		await phone.restart(`/groups/${group.id}/expenses`);
-		await page().getByRole('button', { name: 'View 1 document' }).click();
+		await openExpense(page(), 'Hotel');
+		await page().getByRole('button', { name: 'View document 1' }).click();
 		const reopened = page().getByTestId('document-viewer').getByRole('img');
 		await expect(reopened).toBeVisible();
 		await expect

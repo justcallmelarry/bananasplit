@@ -4,6 +4,7 @@
 	import { getCurrency } from '#lib/currency.js';
 	import { formatAgo } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { expenseEditPath } from '#lib/groups/shell.js';
 	import { formatMoney, formatRateInput } from '#lib/money.js';
 	import type { PendingChange } from '#lib/pending-changes.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -57,8 +58,6 @@
 	const money = (amount: number, code: string) =>
 		formatMoney(amount, getCurrency(code), formatPrefs.moneyOptions);
 	const rate = (value: number) => formatRateInput(value, formatPrefs.formatLocale);
-	const editHref = (item: PendingChange) =>
-		`/groups/${item.groupId}/expenses/${item.expenseId}/edit`;
 </script>
 
 <Sheet.Root bind:open>
@@ -167,7 +166,7 @@
 									{#if item.state === 'failed' && item.failure === 'invalid' && item.groupId && item.expenseId}
 										<Button
 											size="sm"
-											href={editHref(item)}
+											href={expenseEditPath(item.groupId, item.expenseId)}
 											onclick={() => (open = false)}
 											data-testid="fix-op"
 										>

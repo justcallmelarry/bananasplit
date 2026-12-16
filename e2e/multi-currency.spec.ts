@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, serverExpenses, type TestGroup } from './api.js';
 import { expect, test } from './fixtures.js';
+import { editFromList } from './offline/actions.js';
 import { openAdvanced, openGroup } from './pages.js';
 
 type Answer = { status: number; body: unknown };
@@ -206,7 +207,7 @@ test.describe('an expense in another currency', () => {
 		});
 		await answerRates(page, found(0.09));
 		await openGroup(page, group);
-		await page.getByRole('link', { name: 'Abroad' }).click();
+		await editFromList(page, 'Abroad');
 		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('USD');
 	});
@@ -225,7 +226,7 @@ test.describe('an expense in another currency', () => {
 		});
 		await answerRates(page, found(0.09));
 		await openGroup(page, group);
-		await page.getByRole('link', { name: 'Imported' }).click();
+		await editFromList(page, 'Imported');
 
 		await expect(amount(page)).toHaveValue('9.01');
 		await expect(page.getByRole('textbox', { name: 'Amount in USD' })).toHaveValue('100.00');

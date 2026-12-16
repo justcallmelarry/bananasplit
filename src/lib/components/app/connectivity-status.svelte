@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { categoryLabel } from '#lib/groups/category-names.js';
+	import { expenseEditPath } from '#lib/groups/shell.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { CloudCheck, CloudOff } from '@lucide/svelte';
 	import { auth } from '#lib/auth.svelte.js';
@@ -110,7 +111,7 @@
 		op={conflictOp}
 		mine={conflictMine}
 		lookup={conflictLookup}
-		editHref={conflictOp ? `/groups/${conflictOp.group}/expenses/${conflictOp.expense}/edit` : '#'}
+		editHref={conflictOp ? expenseEditPath(conflictOp.group, conflictOp.expense) : '#'}
 		onResolve={(choice) => repo.outbox?.resolve(conflictOp!.opId, choice)}
 		onEdit={() => (open = false)}
 	/>

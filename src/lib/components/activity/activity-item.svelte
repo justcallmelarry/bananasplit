@@ -29,10 +29,19 @@
 	import { formatLongDateTime } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { activitySentence, type ActivityEntry } from '#lib/groups/activity-view.js';
-	import { seriesPath } from '#lib/groups/shell.js';
+	import { expensePath, seriesPath } from '#lib/groups/shell.js';
 	import type { ActivityType } from '#lib/types.js';
 
-	let { entry, groupId }: { entry: ActivityEntry; groupId: string } = $props();
+	let {
+		entry,
+		groupId,
+		linkExpense = true
+	}: {
+		entry: ActivityEntry;
+		groupId: string;
+		/** Off on the expense's own page, where the title would link to itself. */
+		linkExpense?: boolean;
+	} = $props();
 
 	const ICONS: Record<ActivityType, Component> = {
 		UPDATE_GROUP: Settings,
@@ -62,7 +71,7 @@
 	const parts = $derived(activitySentence(entry, formatPrefs.dateFormat));
 	const when = $derived(formatLongDateTime(entry.time, formatPrefs.dateFormat));
 	const expenseHref = $derived(
-		entry.expenseId ? `/groups/${groupId}/expenses/${entry.expenseId}/edit` : null
+		linkExpense && entry.expenseId ? expensePath(groupId, entry.expenseId) : null
 	);
 	const seriesHref = $derived(entry.seriesId ? seriesPath(groupId, entry.seriesId) : null);
 </script>

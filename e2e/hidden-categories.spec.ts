@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser } from './api.js';
 import { expect, test } from './fixtures.js';
+import { editFromList } from './offline/actions.js';
 import { openGroup, openSettings } from './pages.js';
 
 async function setup() {
@@ -64,7 +65,7 @@ test.describe('hiding categories a group does not use', () => {
 		await hide(page, group, 'Groceries');
 
 		await openGroup(page, group);
-		await page.getByRole('link', { name: /Lidl Kamppi/ }).click();
+		await editFromList(page, 'Lidl Kamppi');
 		await expect(category(page)).toContainText('Groceries');
 		await category(page).click();
 		await expect(page.getByRole('option', { name: 'Groceries', exact: true })).toHaveCount(1);

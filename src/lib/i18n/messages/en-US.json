@@ -326,7 +326,7 @@
 		"yourBalance": "Your balance",
 		"notInvolved": "Not involved",
 		"documents": "{count, plural, one {# document} other {# documents}}",
-		"viewDocuments": "View {count, plural, one {# document} other {# documents}}"
+		"edit": "Edit expense"
 	},
 	"ExpenseDocuments": {
 		"title": "Documents",
@@ -1741,5 +1741,19 @@
 	"SetupNotice": {
 		"title": "Setup is not finished",
 		"description": "This server has no administrator yet. Open the link PocketBase printed in its log (docker compose logs bananasplit) to create one, or set SUPERUSER_EMAIL and SUPERUSER_PASSWORD and restart. Only the person who runs the server can do this."
+	},
+	"ExpenseView": {
+		"title": "Expense",
+		"edit": "Edit",
+		"duplicate": "Duplicate",
+		"more": "More actions",
+		"paidBy": "Paid by",
+		"receivedBy": "Received by",
+		"original": "Originally {amount}",
+		"splitHow": "{mode, select, EVENLY {Split evenly} BY_SHARES {Split by shares} BY_PERCENTAGE {Split by percentage} BY_AMOUNT {Split by amount} other {Split}}",
+		"shares": "{count, plural, one {{shares} share} other {{shares} shares}}",
+		"percent": "{percent}%",
+		"you": "{name} (you)",
+		"history": "History"
 	}
 }

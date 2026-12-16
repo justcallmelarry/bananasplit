@@ -14,7 +14,7 @@
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { selectableParticipants } from '#lib/groups/group-settings.js';
-	import { seriesPath } from '#lib/groups/shell.js';
+	import { expensePath, seriesPath, tabPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import type { ExpenseFormValues } from '#lib/schemas.js';
 
@@ -22,8 +22,14 @@
 	const store = $derived(context.store);
 	const group = $derived(context.group);
 	const currency = $derived(group ? getCurrencyFromGroup(group) : null);
-	const listHref = $derived(`/groups/${store.groupId}/expenses`);
+	const listHref = $derived(tabPath(store.groupId, 'expenses'));
 	const expense = $derived(store.expenses.find((e) => e.id === page.params.expenseId));
+	// Opened by the pencil on the list, the form goes back there; otherwise to the expense's page
+	const backHref = $derived(
+		page.url.searchParams.get('from') === 'list' || !expense
+			? listHref
+			: expensePath(store.groupId, expense.id)
+	);
 
 	const series = $derived(
 		expense?.series ? store.series.find((s) => s.id === expense.series) : undefined
@@ -66,7 +72,7 @@
 			}
 		}
 		toast.success(m('EditPage.saved'));
-		await goto(listHref);
+		await goto(backHref);
 	}
 
 	async function remove() {
@@ -80,7 +86,7 @@
 <svelte:head><title>{m('ExpenseForm.Expense.edit')} · bananasplit</title></svelte:head>
 
 {#if currency && expense && initial}
-	<PageHeader title={m('ExpenseForm.Expense.edit')} back={listHref} />
+	<PageHeader title={m('ExpenseForm.Expense.edit')} back={backHref} />
 	{#if series}
 		<p
 			class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border bg-card px-4 py-2.5 text-sm"
@@ -129,7 +135,7 @@
 				suggestCategories={!store.prefs?.category_suggestions_off}
 				showFrequentCategories={!store.prefs?.frequent_categories_off}
 				submitLabel={m('Expenses.ActiveUserModal.save')}
-				cancelHref={listHref}
+				cancelHref={backHref}
 				externalReference={expense.external_id
 					? { source: expense.external_source, id: expense.external_id }
 					: null}

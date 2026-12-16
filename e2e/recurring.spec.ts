@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, dateOffset, serverExpenses } from './api.js';
 import { expect, test } from './fixtures.js';
 import { openGroup, openRecurring, recurringLink, seriesAction, seriesRows } from './pages.js';
-import { expenseLink, fillExpense } from './offline/actions.js';
+import { editFromList, expenseLink, fillExpense } from './offline/actions.js';
 
 const rowOf = (page: Page, title: string) => seriesRows(page).filter({ hasText: title });
 const filter = (page: Page, name: string) => page.getByTestId(`filter-${name}`);
@@ -69,7 +69,7 @@ test.describe('recurring expenses', () => {
 		});
 		const page = await as(owner);
 		await openGroup(page, group);
-		await expenseLink(page, 'Gym').click();
+		await editFromList(page, 'Gym');
 		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.getByRole('combobox', { name: 'Repeat' })).toContainText('Monthly');
 	});

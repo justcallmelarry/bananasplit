@@ -364,10 +364,31 @@ describe('draftFromExpense', () => {
 	it('does not carry documents into a duplicate', () => {
 		const draft = draftFromExpense(expense, people(3), eur, {
 			documents: ['d'.repeat(15)],
-			duplicate: true
+			duplicate: { today: '2026-12-16' }
 		});
 		expect(draft.carried.documents).toEqual([]);
 		expect(draft.title).toBe('Groceries');
+	});
+
+	it('dates a duplicate today, without repeating, and leaves its rate to be looked up', () => {
+		const abroad: ExpenseRow = {
+			...expense,
+			expense_date: '2026-01-05',
+			recurrence_rule: 'MONTHLY',
+			original_amount: 1000,
+			original_currency: 'USD',
+			conversion_rate: 0.92
+		};
+		const draft = draftFromExpense(abroad, people(3), eur, { duplicate: { today: '2026-12-16' } });
+		expect(draft.expenseDate).toBe('2026-12-16');
+		expect(draft.recurrenceRule).toBe('NONE');
+		expect(draft.foreign).toEqual({ currency: 'USD', amount: '10.00', rate: '' });
+		expect(draft.amount).toBe(draftFromExpense(abroad, people(3), eur).amount);
+
+		const edited = draftFromExpense(abroad, people(3), eur);
+		expect(edited.expenseDate).toBe('2026-01-05');
+		expect(edited.recurrenceRule).toBe('MONTHLY');
+		expect(edited.foreign.rate).not.toBe('');
 	});
 
 	it('leaves out a participant who left the group', () => {

@@ -4,12 +4,20 @@ import {
 	createExpense,
 	createGroup,
 	createUser,
+	dateOffset,
 	serverExpenses,
 	type TestGroup,
 	type TestUser
 } from './api.js';
 import { expect, test } from './fixtures.js';
-import { deleteExpense, expenseLink, fillExpense } from './offline/actions.js';
+import {
+	deleteExpense,
+	editFromList,
+	expenseMenu,
+	expenseLink,
+	fillExpense,
+	openExpense
+} from './offline/actions.js';
 import { openGroup } from './pages.js';
 
 async function setup(participants = ['Ada', 'Bo', 'Cy']) {
@@ -120,11 +128,14 @@ test.describe('expenses', () => {
 		const page = await as(owner);
 		await openGroup(page, group);
 
-		const padding = await expenseLink(page, 'Pizza').evaluate((el) => {
-			const style = getComputedStyle(el);
-			return [parseFloat(style.paddingLeft), parseFloat(style.paddingRight)];
+		const row = page.getByRole('listitem').filter({ has: expenseLink(page, 'Pizza') });
+		const edges = await row.evaluate((li) => {
+			const box = li.getBoundingClientRect();
+			const first = li.querySelector('a > :first-child')!.getBoundingClientRect();
+			const pencil = li.querySelector('[data-testid="expense-edit"] svg')!.getBoundingClientRect();
+			return [first.left - box.left, box.right - pencil.right];
 		});
-		expect(padding[1]).toBe(padding[0]);
+		expect(edges[1]).toBeCloseTo(edges[0], 0);
 	});
 
 	test('are created with a category and notes, edited, and deleted', async ({ as }) => {
@@ -153,7 +164,15 @@ test.describe('expenses', () => {
 		);
 		expect(created.paidFor.reduce((sum, row) => sum + row.amount, 0)).toBe(4550);
 
-		await expenseLink(page, 'Weekly shop').click();
+		await openExpense(page, 'Weekly shop');
+		const view = page.getByTestId('expense-view');
+		await expect(page.getByRole('heading', { level: 1, name: 'Weekly shop' })).toBeVisible();
+		await expect(view.getByTestId('expense-view-amount')).toHaveText('€45.50');
+		await expect(view.getByTestId('expense-view-payer')).toHaveText('Bo');
+		await expect(view.getByTestId('expense-view-shares').locator('li')).toHaveCount(3);
+		await expect(view.getByText('Bought at the market')).toBeVisible();
+
+		await page.getByTestId('expense-view-edit').click();
 		await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
 		await expect(page.getByLabel('Title')).toHaveValue('Weekly shop');
 		await expect(page.getByLabel('Notes')).toHaveValue('Bought at the market');
@@ -161,7 +180,11 @@ test.describe('expenses', () => {
 		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('60.00');
 		await chooseCategory(page, 'Dining Out');
 		await page.getByRole('button', { name: 'Save changes' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(page).toHaveURL(
+			(u) => u.pathname === `/groups/${group.id}/expenses/${created.id}`
+		);
+		await expect(view.getByTestId('expense-view-amount')).toHaveText('€60.00');
+		await page.getByRole('link', { name: 'Back' }).click();
 		await expect(expenseLink(page, 'Market shop')).toContainText('€60.00');
 		await expect(expenseLink(page, 'Weekly shop')).toHaveCount(0);
 
@@ -313,6 +336,37 @@ test.describe('expenses', () => {
 		expect(copy).toMatchObject({ amount: 2400, paid_by: id('Cy'), notes: 'Row 5' });
 	});
 
+	test("are duplicated from the menu on the expense's page, dated today and not repeating", async ({
+		as
+	}) => {
+		const { owner, group, me } = await setup();
+		await createExpense(owner, group, {
+			title: 'Sauna',
+			amount: 1200,
+			paidBy: me,
+			paidFor: [me],
+			expenseDate: dateOffset(40),
+			recurrence: { rule: 'MONTHLY' }
+		});
+		const page = await as(owner);
+		await openGroup(page, group);
+		await openExpense(page, 'Sauna');
+		await expenseMenu(page, 'Duplicate');
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
+		await expect(page.getByLabel('Title')).toHaveValue('Sauna');
+		await page.getByLabel('Title').fill('Sauna again');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page, 'Sauna again')).toBeVisible();
+
+		await expect
+			.poll(async () =>
+				(await serverExpenses(owner, group.id)).some((e) => e.title === 'Sauna again')
+			)
+			.toBe(true);
+		const copy = (await serverExpenses(owner, group.id)).find((e) => e.title === 'Sauna again')!;
+		expect(copy).toMatchObject({ amount: 1200, expense_date: dateOffset(0), series: '' });
+	});
+
 	test('open from a link straight after the group list, before the group was ever opened', async ({
 		as
 	}) => {
@@ -350,7 +404,7 @@ test.describe('expenses', () => {
 		expect(saved.is_reimbursement).toBe(true);
 		expect(saved.paid_by).toBe(me);
 
-		await expenseLink(page, 'Paying back').click();
+		await editFromList(page, 'Paying back');
 		await expect(page.getByLabel('This is a reimbursement')).toBeChecked();
 	});
 });

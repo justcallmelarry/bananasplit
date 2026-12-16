@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createGroup, createUser, serverDocuments, serverExpenses, type TestGroup } from './api.js';
 import { expect, test } from './fixtures.js';
+import { editFromList, openExpense } from './offline/actions.js';
 import { pdf, picture } from './images.js';
 import { openGroup } from './pages.js';
 
@@ -49,7 +50,7 @@ test.describe('receipt photos on an expense', () => {
 		expect(stored).toHaveLength(2);
 		expect(stored.every((doc) => doc.expense === expense.id)).toBe(true);
 
-		await page.getByRole('link', { name: /Taxi/ }).click();
+		await openExpense(page, 'Taxi');
 		await loaded(page, 2);
 
 		await page.getByRole('button', { name: 'View document 1' }).click();
@@ -62,10 +63,16 @@ test.describe('receipt photos on an expense', () => {
 		await page.keyboard.press('Escape');
 		await expect(viewer).toBeHidden();
 
+		await page.getByTestId('expense-view-edit').click();
+		await loaded(page, 2);
 		await page.getByRole('button', { name: 'Remove document 1' }).click();
 		await expect(thumbnails(page)).toHaveCount(1);
 		await page.getByRole('button', { name: 'Save' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(page).toHaveURL(
+			(u) => u.pathname === `/groups/${group.id}/expenses/${expense.id}`
+		);
+		await expect(thumbnails(page)).toHaveCount(1);
+		await page.getByRole('link', { name: 'Back' }).click();
 		await expect(page.getByLabel('1 document')).toBeVisible();
 		await expect.poll(async () => (await serverDocuments(owner, group.id)).length).toBe(1);
 	});
@@ -142,9 +149,10 @@ test.describe('receipt photos on an expense', () => {
 				thumbs.push(request.url());
 			}
 		});
-		await page.getByLabel('2 documents').click();
+		await openExpense(page, 'Hotel');
+		await page.getByRole('button', { name: 'View document 1' }).click();
 		const viewer = page.getByTestId('document-viewer');
-		// The list shows the documents in the order the server returns them.
+		// The page shows the documents in the order the server returns them.
 		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
 		if ((await viewer.getByTestId('document-pdf').count()) === 0) {
 			await viewer.getByRole('button', { name: 'Next document' }).click();
@@ -175,8 +183,7 @@ test.describe('receipt photos on an expense', () => {
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page.getByLabel('1 document')).toBeVisible();
 
-		await page.getByRole('link', { name: /Lunch/ }).click();
-		await expect(page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+		await editFromList(page, 'Lunch');
 		await page.getByLabel('Title', { exact: true }).fill('Late lunch');
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByRole('link', { name: /Late lunch/ })).toBeVisible();
@@ -184,9 +191,7 @@ test.describe('receipt photos on an expense', () => {
 		expect(await serverDocuments(owner, group.id)).toHaveLength(1);
 	});
 
-	test('the paperclip on the expense list opens the photos, and swiping steps through them', async ({
-		as
-	}) => {
+	test("the expense's page opens the photos, and swiping steps through them", async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
 		const page = await as(owner);
@@ -198,8 +203,9 @@ test.describe('receipt photos on an expense', () => {
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 
-		await page.getByRole('button', { name: 'View 2 documents' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await expect(page.getByLabel('2 documents')).toBeVisible();
+		await openExpense(page, 'Ferry');
+		await page.getByRole('button', { name: 'View document 1' }).click();
 		const viewer = page.getByTestId('document-viewer');
 		await expect(viewer.getByText('Document 1 of 2')).toBeVisible();
 

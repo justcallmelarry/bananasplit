@@ -32,7 +32,7 @@
 		type SeriesFilter,
 		type SeriesSort
 	} from '#lib/groups/recurring-list.js';
-	import { occurrencesPath } from '#lib/groups/shell.js';
+	import { expenseEditPath, occurrencesPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import { cn } from '#lib/utils.js';
 
@@ -93,7 +93,7 @@
 		const groupId = store.groupId;
 		switch (action) {
 			case 'edit':
-				if (row.template) goto(`/groups/${groupId}/expenses/${row.template.id}/edit`);
+				if (row.template) goto(expenseEditPath(groupId, row.template.id));
 				break;
 			case 'occurrences':
 				goto(occurrencesPath(groupId, row.series.id));

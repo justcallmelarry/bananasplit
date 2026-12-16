@@ -6,13 +6,12 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import type { DocumentRow } from '#lib/db/types.js';
-	import { DOCUMENT_THUMB } from '#lib/documents/limits.js';
 	import { DocumentError, prepareDocument } from '#lib/documents/prepare.js';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { repo } from '#lib/repo/index.js';
 	import { EXPENSE_DOCUMENTS_MAX } from '#lib/rules.js';
 	import { cn } from '#lib/utils.js';
-	import DocumentPreview from './document-preview.svelte';
+	import DocumentThumbnail from './document-thumbnail.svelte';
 	import DocumentViewer from './document-viewer.svelte';
 
 	/**
@@ -183,19 +182,7 @@
 		<ul class="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2" data-testid="documents">
 			{#each shown as doc, i (doc.id)}
 				<li class="relative">
-					<button
-						type="button"
-						class="block size-20 overflow-hidden rounded-md border"
-						aria-label={m('ExpenseDocuments.open', { index: i + 1 })}
-						onclick={() => view(i)}
-					>
-						<DocumentPreview
-							{doc}
-							thumb={DOCUMENT_THUMB}
-							alt={m('ExpenseDocuments.open', { index: i + 1 })}
-							class="size-full object-cover"
-						/>
-					</button>
+					<DocumentThumbnail {doc} index={i} onclick={() => view(i)} />
 					{#if doc.pending}
 						<span
 							class="pointer-events-none absolute start-1 bottom-1 rounded-sm bg-secondary px-1 text-xs text-secondary-foreground"

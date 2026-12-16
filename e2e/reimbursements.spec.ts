@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, serverExpenses } from './api.js';
 import { expect, test } from './fixtures.js';
+import { expenseMenu, openExpense } from './offline/actions.js';
 import { openGroup } from './pages.js';
 
 async function setup() {
@@ -122,8 +123,8 @@ test.describe('balances and settling up', () => {
 		await expect(rowOf(page, 'Bo')).toContainText('settled up');
 
 		await page.getByRole('link', { name: 'Expenses' }).click();
-		await page.getByRole('link', { name: /Reimbursement/ }).click();
-		await page.getByRole('button', { name: 'Delete' }).click();
+		await openExpense(page, 'Reimbursement');
+		await expenseMenu(page, 'Delete');
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 

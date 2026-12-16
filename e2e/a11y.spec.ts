@@ -114,6 +114,7 @@ for (const scheme of SCHEMES) {
 					'/account',
 					inGroup(group, '/expenses'),
 					inGroup(group, '/expenses/create'),
+					inGroup(group, `/expenses/${dinnerId}`),
 					inGroup(group, `/expenses/${dinnerId}/edit`),
 					inGroup(group, '/balances'),
 					inGroup(group, '/stats'),

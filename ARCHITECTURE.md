@@ -280,7 +280,21 @@ Update this table when a ticket installs a package or bumps a version.
   `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
   conflicted one "Conflict"). `?series=<id>` limits the list to one series' occurrences, with a
   banner that clears it. The occurrence's "Recurring" chip is inside the row link, so the way back
-  to the series is on the edit page ("Manage the recurring expense").
+  to the series is on the expense's page and the edit page ("Manage the recurring expense").
+- Expense page (bananasplit#160): a row opens `/groups/[groupId]/expenses/[expenseId]`
+  (`expensePath`), a read-only view from the mirror, so it works offline: amount (and the original
+  one), category, date, payer, the signed-in participant's balance, every person's share (with
+  the typed shares or percentage, `shareLines` in `#lib/groups/expense-view.ts`), notes, documents
+  in the viewer, the series' cadence with links to its occurrences and the recurring list, the
+  external reference and the expense's entries of the activity log held on the device. Edit sits
+  in the header with a menu beside it holding Duplicate and Delete, so they stay at the top however
+  long the history grows; all three are hidden while the group is scheduled for deletion.
+  Duplicate (`create?duplicate=`, bananasplit#163) prefills a new expense dated today that does not
+  repeat (copying the rule would start a second series), without the documents or external
+  reference, its rate left empty so the form looks it up for the new date. The pencil beside each row opens the form straight from the list (`expenseEditPath(…, 'list')`,
+  `?from=list`), and the form goes back to wherever it came from: the list for the pencil, the
+  expense's page otherwise; delete always lands on the list. Activity titles link to the page;
+  the sync sheet's Fix, the conflict dialog and the recurring list's Edit still open the form.
 - Recurring list (bananasplit#57, moved by bananasplit#133): the "Recurring expenses" section of
   the Information tab, below the group information (`RecurringSection`), since it is rarely needed
   and cluttered the Expenses tab. `recurringPath` is the Information tab and `seriesPath` adds
@@ -1093,8 +1107,9 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   for older clients, `1797700000_document_thumbs.js` added the larger one, sharp on dense screens);
   the viewer shows the original and steps with its buttons, the arrow keys (mirrored in RTL) or a
   horizontal swipe (`swipeStep` in `#lib/documents/swipe.ts`, pointer events on the picture, vertical
-  scrolling left alone). The paperclip on an expense row opens the same viewer from the list; it
-  sits beside the row's link, not inside it (`ListRow` `action`).
+  scrolling left alone). The expense's page opens the same viewer from its thumbnails; on the list
+  the paperclip is only a count, since the row's `ListRow` `action` slot is the edit pencil
+  (bananasplit#160).
 - Uploads go through `XMLHttpRequest` in `uploadDocument` because `fetch` reports no upload
   progress; the tile shows the share sent and a cancel button (`UploadCancelled`, not reported as a
   failure). Pictures stashed for the outbox have no progress, they are only written locally.

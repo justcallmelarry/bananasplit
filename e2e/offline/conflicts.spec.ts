@@ -1,6 +1,6 @@
 import { createExpense, createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
 import { picture } from '../images.js';
-import { changeAmount, deleteExpense, expenseLink, openGroup } from './actions.js';
+import { changeAmount, deleteExpense, editFromList, expenseLink, openGroup } from './actions.js';
 import type { Device } from './device.js';
 import { expect, test } from './fixtures.js';
 
@@ -78,8 +78,7 @@ test.describe('conflicts', () => {
 			await first.goOffline();
 			await changeAmount(first.page, group, 'Pizza', '50.00');
 
-			await expenseLink(second.page, 'Pizza').click();
-			await expect(second.page).toHaveURL((u) => u.pathname.endsWith('/edit'));
+			await editFromList(second.page, 'Pizza');
 			await second.page.getByTestId('document-picker').setInputFiles(picture('receipt.png'));
 			await expect(second.page.getByTestId('documents').getByRole('img')).toHaveCount(1);
 			await second.page.getByRole('textbox', { name: 'Amount', exact: true }).fill('40.00');
@@ -95,7 +94,7 @@ test.describe('conflicts', () => {
 				'data-mode',
 				'idle'
 			);
-			await expect(first.page.getByRole('button', { name: 'View 1 document' })).toBeVisible();
+			await expect(first.page.getByLabel('1 document')).toBeVisible();
 		});
 
 		test('edit merges by hand and saves on top of theirs', async ({ device }) => {

@@ -8,7 +8,7 @@ import {
 	type TestUser
 } from './api.js';
 import { expect, test } from './fixtures.js';
-import { addExpense, expenseLink, openGroup } from './offline/actions.js';
+import { addExpense, expenseLink, expenseMenu, openExpense, openGroup } from './offline/actions.js';
 
 const REALTIME = '/api/realtime';
 
@@ -83,8 +83,8 @@ test.describe('a group open on screen follows what others do in it', () => {
 		await expect(watching.getByText('No balances yet')).toHaveCount(0);
 		await expect(watching.getByText('Cy', { exact: true }).first()).toBeVisible();
 
-		await expenseLink(acting, 'Lunch').click();
-		await acting.getByRole('button', { name: 'Delete' }).click();
+		await openExpense(acting, 'Lunch');
+		await expenseMenu(acting, 'Delete');
 		await acting.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 		await watching.getByRole('link', { name: 'Expenses' }).click();
 		await expect(expenseLink(watching, 'Lunch')).toHaveCount(0);

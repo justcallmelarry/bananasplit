@@ -12,6 +12,7 @@
 		title,
 		subtitle,
 		titleClass,
+		titleId,
 		href,
 		leading,
 		chips,
@@ -25,6 +26,8 @@
 		subtitle?: string;
 		/** Extra classes for the title, e.g. `italic`. */
 		titleClass?: string;
+		/** Lets an `action` name the row it belongs to through `aria-describedby`. */
+		titleId?: string;
 		href?: string;
 		leading?: Snippet;
 		chips?: Snippet;
@@ -42,7 +45,7 @@
 	{@render leading?.()}
 	<div class="min-w-0 flex-1">
 		<p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
-			<span class={cn('min-w-0 truncate', titleClass)}>{title}</span>
+			<span id={titleId} class={cn('min-w-0 truncate', titleClass)}>{title}</span>
 			{@render chips?.()}
 		</p>
 		{#if subtitle}

@@ -22,6 +22,14 @@ export const seriesPath = (groupId: string, seriesId: string) =>
 export const occurrencesPath = (groupId: string, seriesId: string) =>
 	`${tabPath(groupId, 'expenses')}?series=${encodeURIComponent(seriesId)}`;
 
+/** An expense's own page; its form is `expenseEditPath`. */
+export const expensePath = (groupId: string, expenseId: string) =>
+	`${tabPath(groupId, 'expenses')}/${expenseId}`;
+
+/** `from: 'list'` sends the form back to the list instead of the expense's page. */
+export const expenseEditPath = (groupId: string, expenseId: string, from?: 'list') =>
+	`${expensePath(groupId, expenseId)}/edit${from ? `?from=${from}` : ''}`;
+
 /**
  * The tab a path belongs to; deeper paths such as `expenses/new` keep their tab highlighted, and
  * the old recurring path, which redirects to Information, counts as that tab.

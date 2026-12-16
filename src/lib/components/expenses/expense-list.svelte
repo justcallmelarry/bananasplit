@@ -11,7 +11,6 @@
 	import { EXPENSE_GROUPS, getGroupedExpensesByDate, getWeekStartsOn } from '#lib/date-groups.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { countDocuments, PAGE_SIZE, searchExpenses } from '#lib/groups/expense-list.js';
-	import DocumentViewer from '#lib/components/documents/document-viewer.svelte';
 	import ExpenseCard from './expense-card.svelte';
 	import ExpenseSearch from './expense-search.svelte';
 
@@ -38,7 +37,7 @@
 		marks?: ReadonlyMap<string, PendingMark>;
 		/** The mirror has been read; before that the list shows placeholders, not "no expenses". */
 		ready: boolean;
-		/** The group is scheduled for deletion: nothing can be added. */
+		/** The group is scheduled for deletion: nothing can be added or changed. */
 		readOnly?: boolean;
 	} = $props();
 
@@ -67,16 +66,6 @@
 
 	const categoryKeys = $derived(new Map(categories.map((c) => [c.id, c.key])));
 	const documentCounts = $derived(countDocuments(documents));
-	let viewing = $state(false);
-	let viewIndex = $state(0);
-	let viewed = $state<string | null>(null);
-	const viewedDocuments = $derived(documents.filter((doc) => doc.expense === viewed));
-
-	function viewDocuments(expenseId: string) {
-		viewed = expenseId;
-		viewIndex = 0;
-		viewing = true;
-	}
 
 	const matches = $derived(searchExpenses(expenses, debounced));
 	const visible = $derived(matches.slice(0, limit));
@@ -157,7 +146,7 @@
 									{participants}
 									categoryKey={categoryKeys.get(expense.category)}
 									documentCount={documentCounts.get(expense.id)}
-									onViewDocuments={() => viewDocuments(expense.id)}
+									editable={!readOnly}
 									{activeParticipantId}
 									mark={marks?.get(expense.id)}
 								/>
@@ -174,5 +163,3 @@
 		{/if}
 	</div>
 {/if}
-
-<DocumentViewer bind:open={viewing} documents={viewedDocuments} bind:index={viewIndex} />

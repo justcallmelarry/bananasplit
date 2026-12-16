@@ -170,18 +170,21 @@ export function reimbursementDraft(input: {
 }
 
 /**
- * The form for an existing expense. A duplicate keeps everything but what belongs to the original
- * record: its documents and its external reference are not copied.
+ * The form for an existing expense. A duplicate is a new expense on `today`: its documents and
+ * external reference stay with the original, it does not repeat (that would start a second
+ * series), and the rate is left empty so the form looks it up for the new date.
  */
 export function draftFromExpense(
 	expense: ExpenseRow,
 	participants: readonly { id: string }[],
 	context: DraftContext,
-	options: { documents?: readonly string[]; duplicate?: boolean } = {}
+	options: { documents?: readonly string[]; duplicate?: { today: string } } = {}
 ): ExpenseDraft {
 	const { currency, formatLocale } = context;
+	const { duplicate } = options;
+	const foreign = foreignFromExpense(expense, formatLocale);
 	return {
-		expenseDate: expense.expense_date,
+		expenseDate: duplicate ? duplicate.today : expense.expense_date,
 		title: expense.title,
 		category: expense.category,
 		amount: formatDecimalInput(expense.amount, currency.decimal_digits, { formatLocale }),
@@ -190,10 +193,10 @@ export function draftFromExpense(
 		rows: rowsFor(participants, expense.paid_for, expense.split_mode, context),
 		isReimbursement: expense.is_reimbursement,
 		notes: expense.notes,
-		recurrenceRule: expense.recurrence_rule,
+		recurrenceRule: duplicate ? 'NONE' : expense.recurrence_rule,
 		saveDefaultSplittingOptions: false,
-		foreign: foreignFromExpense(expense, formatLocale),
-		carried: { documents: options.duplicate ? [] : [...(options.documents ?? [])] }
+		foreign: duplicate ? { ...foreign, rate: '' } : foreign,
+		carried: { documents: duplicate ? [] : [...(options.documents ?? [])] }
 	};
 }
 

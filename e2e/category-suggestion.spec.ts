@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser } from './api.js';
 import { expect, test } from './fixtures.js';
+import { editFromList } from './offline/actions.js';
 import { openGroup } from './pages.js';
 
 const category = (page: Page) => page.getByRole('combobox', { name: 'Category' });
@@ -86,7 +87,7 @@ test.describe('category suggestion from earlier expenses', () => {
 		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('12.00');
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page.getByRole('link', { name: /Lidl Sello/ })).toBeVisible();
-		await page.getByRole('link', { name: /Lidl Sello/ }).click();
+		await editFromList(page, 'Lidl Sello');
 		await expect(category(page)).toContainText('Dining Out');
 	});
 
@@ -96,7 +97,7 @@ test.describe('category suggestion from earlier expenses', () => {
 		const { owner, group } = await setup();
 		const page = await as(owner);
 		await openGroup(page, group);
-		await page.getByRole('link', { name: /Ravintola Savoy/ }).click();
+		await editFromList(page, 'Ravintola Savoy');
 		await expect(category(page)).toContainText('Dining Out');
 		await page.getByLabel('Title').fill('Lidl Savoy');
 		await expect(category(page)).toContainText('Dining Out');

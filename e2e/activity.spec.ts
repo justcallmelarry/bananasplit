@@ -55,7 +55,7 @@ test.describe('activity', () => {
 		await expect(created).toContainText(owner.name);
 		await expect(created.getByRole('link', { name: 'Campsite' })).toHaveAttribute(
 			'href',
-			`/groups/${group.id}/expenses/${camp.id}/edit`
+			`/groups/${group.id}/expenses/${camp.id}`
 		);
 
 		const deleted = entry(page, 'deleted the expense Lunch');
