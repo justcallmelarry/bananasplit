@@ -190,4 +190,6 @@ They contain IP addresses (PocketBase's `logIP`); shorten the retention if that 
 - `npm audit --omit=dev` runs in CI on every push and nightly; a finding fails the build.
 - The Docker workflow scans the built image with Trivy (HIGH and CRITICAL, fixed vulnerabilities
   only) before it is published. A finding in the PocketBase binary is fixed by bumping
-  `.pb-version` (the `pocketbase-bump` workflow proposes it).
+  `.pb-version` (the `pocketbase-bump` workflow proposes it). When no PocketBase release has the
+  fix yet, the finding goes in `.trivyignore` with an `exp:` date a few weeks out, so the scan fails
+  again if it is still there.

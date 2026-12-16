@@ -1,0 +1,6 @@
+# Findings in the PocketBase binary with no fixed PocketBase release yet. Each entry expires so the
+# scan fails again if PocketBase has not caught up; remove it once `.pb-version` carries the fix.
+
+# PocketBase 0.43.1 is built with golang.org/x/net v0.63.0, fixed in v0.64.0.
+CVE-2026-97044 exp:2027-01-13
+CVE-2026-97047 exp:2027-01-13
