@@ -261,6 +261,11 @@ export class FakeRemote implements RemoteSource {
 		return structuredClone(older.slice(0, limit));
 	}
 
+	async loadExpenseActivities(groupId: string, expenseId: string): Promise<ActivityRow[]> {
+		this.check(`loadExpenseActivities:${groupId}`);
+		return structuredClone(this.newestFirst(groupId).filter((a) => a.expense === expenseId));
+	}
+
 	private newestFirst(groupId: string): ActivityRow[] {
 		return [...(this.groups.get(groupId)?.activities ?? [])].sort((a, b) =>
 			a.time === b.time ? (a.id < b.id ? 1 : -1) : a.time < b.time ? 1 : -1

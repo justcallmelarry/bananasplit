@@ -146,6 +146,18 @@ export class PocketBaseRemote implements RemoteSource {
 		return activities.items.map(activityRow);
 	}
 
+	async loadExpenseActivities(groupId: string, expenseId: string): Promise<ActivityRow[]> {
+		const activities = await this.pb.collection('activities').getFullList({
+			...independent,
+			filter: this.pb.filter('group = {:group} && expense = {:expense}', {
+				group: groupId,
+				expense: expenseId
+			}),
+			sort: '-time,-id'
+		});
+		return activities.map(activityRow);
+	}
+
 	async loadActivitiesBefore(
 		groupId: string,
 		cursor: ActivityCursor,

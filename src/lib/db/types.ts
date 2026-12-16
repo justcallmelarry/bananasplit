@@ -1,5 +1,6 @@
 import type { ActivityType, RecurrenceRule, SplitMode } from '../types.js';
 import type { SplittingOptions } from '../schemas.js';
+import type { ExpenseChange } from '../groups/expense-changes.js';
 
 /** Rows keep PocketBase's field names so a record maps 1:1; `expand` and collection ids are dropped. */
 
@@ -104,6 +105,8 @@ export type ActivityRow = {
 	expense: string;
 	series: string;
 	data: string;
+	/** What an expense edit changed (bananasplit#174); absent on other entries and older edits. */
+	changes?: ExpenseChange[] | null;
 };
 
 export type PrefsRow = {

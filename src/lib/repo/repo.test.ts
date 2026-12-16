@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ClientResponseError } from 'pocketbase';
 import { deleteOtherMirrors } from '../db/database.js';
 import { pendingChanges } from '../pending-changes.svelte.js';
+import { compareActivities } from './group-store.svelte.js';
 import { syncedFlag, Repo } from './repo.svelte.js';
 import type { GroupStream, RealtimeEvent, RealtimeSource } from './realtime.js';
 import type { SyncSignals } from './sync-signals.js';
@@ -715,6 +716,27 @@ describe('older activity entries', () => {
 
 		await store.loadOlderActivities();
 		expect(remote.calls.filter((c) => c.startsWith('loadActivitiesBefore'))).toHaveLength(2);
+	});
+
+	it("joins an expense's whole history to what the mirror holds, and keeps the mirror's offline", async () => {
+		seed(250);
+		const rows = remote.groups.get('g1')!.activities;
+		for (const id of ['a0000', 'a0100', 'a0249']) rows.find((a) => a.id === id)!.expense = 'e1';
+		const repo = await signedIn(createRepo({ signals: reachable() }));
+		const store = repo.group('g1');
+		await until(() => store.activities.length > 0, 'activities');
+		const held = store.expenseActivities('e1').map((a) => a.id);
+		expect(held.length).toBeLessThan(3);
+
+		remote.online = false;
+		await store.loadExpenseHistory('e1');
+		expect(store.expenseActivities('e1').map((a) => a.id)).toEqual(held);
+
+		remote.online = true;
+		await store.loadExpenseHistory('e1');
+		const all = store.expenseActivities('e1');
+		expect(all.map((a) => a.id).sort()).toEqual(['a0000', 'a0100', 'a0249']);
+		expect(all).toEqual([...all].sort(compareActivities));
 	});
 
 	it('does not look for older entries when everything is already in the mirror', async () => {

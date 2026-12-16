@@ -7,6 +7,7 @@
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
+	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { EXPENSE_GROUPS, getGroupedExpensesByDate, getWeekStartsOn } from '#lib/date-groups.js';
 	import { todayDateOnly as localDay } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -17,6 +18,7 @@
 
 	const context = getGroupContext();
 	const store = $derived(context.store);
+	const currency = $derived(context.group ? getCurrencyFromGroup(context.group) : undefined);
 
 	const entries = $derived(
 		buildActivityEntries({
@@ -96,7 +98,7 @@
 				</h2>
 				<ul class="divide-y rounded-xl border bg-card">
 					{#each rows as entry (entry.id)}
-						<ActivityItem {entry} groupId={store.groupId} />
+						<ActivityItem {entry} groupId={store.groupId} {currency} />
 					{/each}
 				</ul>
 			</section>

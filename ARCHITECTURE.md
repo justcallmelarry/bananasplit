@@ -286,15 +286,28 @@ Update this table when a ticket installs a package or bumps a version.
   one), category, date, payer, the signed-in participant's balance, every person's share (with
   the typed shares or percentage, `shareLines` in `#lib/groups/expense-view.ts`), notes, documents
   in the viewer, the series' cadence with links to its occurrences and the recurring list, the
-  external reference and the expense's entries of the activity log held on the device. Edit sits
-  in the header with a menu beside it holding Duplicate and Delete, so they stay at the top however
-  long the history grows; all three are hidden while the group is scheduled for deletion.
+  external reference and the expense's history: the log entries the device holds, joined online
+  with all of the expense's entries (`GroupStore.loadExpenseHistory`, held in memory like older
+  pages). Edit sits in the header with a menu beside it holding Duplicate and Delete, so they stay
+  at the top however long the history grows; all three are hidden while the group is scheduled for deletion.
   Duplicate (`create?duplicate=`, bananasplit#163) prefills a new expense dated today that does not
   repeat (copying the rule would start a second series), without the documents or external
   reference, its rate left empty so the form looks it up for the new date. The pencil beside each row opens the form straight from the list (`expenseEditPath(…, 'list')`,
   `?from=list`), and the form goes back to wherever it came from: the list for the pencil, the
   expense's page otherwise; delete always lands on the list. Activity titles link to the page;
   the sync sheet's Fix, the conflict dialog and the recurring list's Edit still open the form.
+- Change history (bananasplit#174): no snapshots of expenses. `updateExpenseTx` reads the expense
+  before and after the write (`hooks/lib/expense-changes.js`) and stores only the changed fields on
+  the `UPDATE_EXPENSE` activity as `changes`, computed where the server saves, so an edit replayed
+  from the outbox records what really changed. Values stay raw (minor units, rule and mode names),
+  so `changeLines` (`#lib/groups/expense-changes.ts`) words them in the reader's language, date
+  format and currency display. People and categories carry their name as it was, and
+  `withLiveNames` puts in the current name while they exist. The split is listed per person (added,
+  removed, owed amount changed) unless only the total changed with the same people, shares and
+  mode. Notes are only marked as changed (`{ field: 'notes' }`), so the log never keeps text someone
+  removed. Documents are counts (their files have no user-given names). `ActivityItem` shows the
+  lines under the date and time, so the group feed and the expense page read the same: one change
+  inline, more behind a collapsed "N changes" toggle, so every entry keeps the same shape.
 - Recurring list (bananasplit#57, moved by bananasplit#133): the "Recurring expenses" section of
   the Information tab, below the group information (`RecurringSection`), since it is rarely needed
   and cluttered the Expenses tab. `recurringPath` is the Information tab and `seriesPath` adds
@@ -1474,7 +1487,9 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `expense` and `series` (plain ids, since those records can be
   deleted), `data` (text), and on expense entries `involved` (json, the participant ids of the payer
   and the split, before and after an edit) and `reimbursement` (bool), which decide who is notified
-  even once the expense is deleted (bananasplit#159). Written server-side only.
+  even once the expense is deleted (bananasplit#159). On `UPDATE_EXPENSE`, `changes` (json,
+  bananasplit#174, migration `1799200000`) lists what the edit changed; edits from before it have
+  none. Written server-side only.
 - **`user_group_prefs`**: `user` (cascade), `group` (cascade), `favorite`, `default_splitting`
   (json `SplittingOptions`), `category_suggestions_off`, `frequent_categories_off`, `created`, `updated`. Unique (user, group). Only the user can read
   and write their own rows, only for groups they belong to, and can't move a row to another user

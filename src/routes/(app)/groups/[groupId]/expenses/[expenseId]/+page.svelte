@@ -3,6 +3,7 @@
 	import { Copy, EllipsisVertical, Pencil, Repeat, Trash2 } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ActivityItem from '#lib/components/activity/activity-item.svelte';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
@@ -18,6 +19,7 @@
 	import DocumentViewer from '#lib/components/documents/document-viewer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrency, getCurrencyFromGroup } from '#lib/currency.js';
 	import { formatDecimalInput, formatMoney } from '#lib/money.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -69,13 +71,20 @@
 	const history = $derived(
 		expense
 			? buildActivityEntries({
-					activities: store.activities.filter((a) => a.expense === expense.id),
+					activities: store.expenseActivities(expense.id),
 					participants: store.participants,
 					expenses: store.expenses,
 					series: store.series
 				})
 			: []
 	);
+
+	// The device holds the group's newest entries; the server has the rest of this expense's.
+	$effect(() => {
+		const id = page.params.expenseId;
+		const online = connectivity.online;
+		if (id && online) void untrack(() => store.loadExpenseHistory(id));
+	});
 
 	const weightText = (weight: number) => {
 		const text = formatDecimalInput(weight, 2, {
@@ -319,7 +328,7 @@
 				</h2>
 				<ul class="divide-y rounded-xl border bg-card" data-testid="expense-view-history">
 					{#each history as entry (entry.id)}
-						<ActivityItem {entry} groupId={store.groupId} linkExpense={false} />
+						<ActivityItem {entry} groupId={store.groupId} {currency} linkExpense={false} />
 					{/each}
 				</ul>
 			</section>

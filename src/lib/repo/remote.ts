@@ -110,6 +110,8 @@ export interface RemoteSource {
 		cursor: ActivityCursor,
 		limit?: number
 	): Promise<ActivityRow[]>;
+	/** Every entry about one expense, newest first (its history, bananasplit#174). */
+	loadExpenseActivities(groupId: string, expenseId: string): Promise<ActivityRow[]>;
 	/** `id` is the record id the client minted, so its preview of the split is the stored one. */
 	createExpense(groupId: string, values: ExpenseFormValues, id: string): Promise<ExpenseWrite>;
 	/** With `baseRev` the server refuses (409) when the expense changed since that revision. */

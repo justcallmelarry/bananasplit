@@ -13,6 +13,7 @@
 		RefreshCw,
 		Archive,
 		ArchiveRestore,
+		ChevronDown,
 		Repeat,
 		Settings,
 		Square,
@@ -26,19 +27,25 @@
 	import { m } from '#lib/i18n/index.svelte.js';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
 	import StatusChip from '#lib/components/app/status-chip.svelte';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { formatLongDateTime } from '#lib/format.js';
+	import type { Currency } from '#lib/currency.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { activitySentence, type ActivityEntry } from '#lib/groups/activity-view.js';
+	import { changeLines } from '#lib/groups/expense-changes.js';
 	import { expensePath, seriesPath } from '#lib/groups/shell.js';
 	import type { ActivityType } from '#lib/types.js';
 
 	let {
 		entry,
 		groupId,
+		currency,
 		linkExpense = true
 	}: {
 		entry: ActivityEntry;
 		groupId: string;
+		/** The group's, for the amounts in an edit's changes. */
+		currency?: Currency;
 		/** Off on the expense's own page, where the title would link to itself. */
 		linkExpense?: boolean;
 	} = $props();
@@ -73,6 +80,15 @@
 	const expenseHref = $derived(
 		linkExpense && entry.expenseId ? expensePath(groupId, entry.expenseId) : null
 	);
+	const changes = $derived(
+		currency
+			? changeLines(entry.changes, {
+					currency,
+					dateFormat: formatPrefs.dateFormat,
+					money: formatPrefs.moneyOptions
+				})
+			: []
+	);
 	const seriesHref = $derived(entry.seriesId ? seriesPath(groupId, entry.seriesId) : null);
 </script>
 
@@ -106,5 +122,32 @@
 				</a>
 			{/if}
 		</p>
+		{#if changes.length === 1}
+			{@render changeList()}
+		{:else if changes.length > 1}
+			<Collapsible.Root>
+				<Collapsible.Trigger
+					class="group mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+					data-testid="activity-changes-toggle"
+				>
+					{m('ActivityPage.changes', { count: changes.length })}
+					<ChevronDown
+						class="size-4 transition-transform group-data-[state=open]:rotate-180"
+						aria-hidden="true"
+					/>
+				</Collapsible.Trigger>
+				<Collapsible.Content>
+					{@render changeList()}
+				</Collapsible.Content>
+			</Collapsible.Root>
+		{/if}
 	</div>
 </li>
+
+{#snippet changeList()}
+	<ul class="mt-1 space-y-0.5 text-sm text-muted-foreground" data-testid="activity-changes">
+		{#each changes as line, index (index)}
+			<li class="break-words">{line}</li>
+		{/each}
+	</ul>
+{/snippet}

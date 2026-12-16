@@ -89,6 +89,8 @@ export class GroupStore {
 	 */
 	private older = $state.raw<ActivityRow[]>([]);
 	private olderExhausted = $state(false);
+	/** Each expense's whole history as last fetched, for the entries beyond the mirrored 100. */
+	private histories = $state.raw(new Map<string, ActivityRow[]>());
 	/** `offline`: the next page needs a connection; `error`: the server failed; both can be retried. */
 	olderStatus = $state<'idle' | 'loading' | 'offline' | 'error'>('idle');
 
@@ -183,6 +185,29 @@ export class GroupStore {
 	/** The mirror is full, so the server may hold older entries that have not been fetched. */
 	get hasOlderActivities() {
 		return this.view.value.activities.length >= ACTIVITY_LIMIT && !this.olderExhausted;
+	}
+
+	/**
+	 * One expense's entries, newest first: what the device holds joined with its whole history when
+	 * `loadExpenseHistory` fetched it, so offline it is what the mirror has.
+	 */
+	expenseActivities(expenseId: string): ActivityRow[] {
+		const held = this.activities.filter((a) => a.expense === expenseId);
+		const fetched = this.histories.get(expenseId);
+		if (!fetched) return held;
+		const known = new Set(held.map((a) => a.id));
+		return [...held, ...fetched.filter((a) => !known.has(a.id))].sort(compareActivities);
+	}
+
+	/** Fetches an expense's whole history; without a connection or on an error it keeps what it has. */
+	async loadExpenseHistory(expenseId: string): Promise<void> {
+		if (this.ctx.signals.online && !this.ctx.signals.online()) return;
+		try {
+			const rows = await this.ctx.remote.loadExpenseActivities(this.groupId, expenseId);
+			this.histories = new Map(this.histories).set(expenseId, rows);
+		} catch {
+			// The page shows what the device holds.
+		}
 	}
 
 	/** Fetches the next page of older entries, from the oldest one known. */

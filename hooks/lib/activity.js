@@ -30,10 +30,22 @@ function actorName(app, participantId, userId) {
  * cron); `expenseId` and `seriesId` are plain ids so the row outlives the record. The actor's name
  * is copied onto the row, so it still reads after the participant is deleted. `involved` (the
  * participant ids an expense concerned) and `reimbursement` decide who is notified (bananasplit#159).
+ * `changes` is what an expense edit changed (bananasplit#174, `expense-changes.js`).
  */
 function logActivity(
 	app,
-	{ groupId, userId, type, participantId, expenseId, seriesId, data, involved, reimbursement }
+	{
+		groupId,
+		userId,
+		type,
+		participantId,
+		expenseId,
+		seriesId,
+		data,
+		involved,
+		reimbursement,
+		changes
+	}
 ) {
 	const record = new Record(app.findCollectionByNameOrId('activities'));
 	record.set('group', groupId);
@@ -45,6 +57,7 @@ function logActivity(
 	record.set('series', seriesId || '');
 	record.set('data', data || '');
 	if (involved) record.set('involved', involved);
+	if (changes) record.set('changes', changes);
 	record.set('reimbursement', reimbursement === true);
 	app.save(record);
 	return record;

@@ -2,6 +2,7 @@ import type { ActivityRow, ExpenseRow, ParticipantRow, SeriesRow } from '../db/t
 import { formatLongDate, todayDateOnly, type DateFormat } from '../format.js';
 import { m, type MessageKey } from '../i18n/index.svelte.js';
 import type { ActivityType } from '../types.js';
+import { withLiveNames, type ExpenseChange } from './expense-changes.js';
 import { cadenceOf, cadenceText } from './recurring-list.js';
 
 export type ActivityEntry = {
@@ -22,6 +23,8 @@ export type ActivityEntry = {
 	seriesId: string | null;
 	cadence: string | null;
 	data: string;
+	/** What an expense edit changed; empty for other entries and for edits from before it was kept. */
+	changes: ExpenseChange[];
 };
 
 /** What the sentence of each type says; every message takes the same few arguments. */
@@ -98,7 +101,8 @@ export function buildActivityEntries(input: {
 				found && row.activity_type === 'RECURRING_CREATED'
 					? cadenceText(cadenceOf(found, lastDate))
 					: null,
-			data: row.data
+			data: row.data,
+			changes: withLiveNames(row.changes ?? [], names)
 		};
 	});
 }

@@ -6,6 +6,7 @@
 // http.js) and throws an ApiError to abort it.
 
 const { logActivity } = require(`${__hooks}/lib/activity.js`);
+const { diffExpense, snapshotExpense } = require(`${__hooks}/lib/expense-changes.js`);
 const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
@@ -352,6 +353,7 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 
 	const previous = { expenseDate: expense.getString('expense_date') };
 	const involvedBefore = involvedIn(app, expense);
+	const before = snapshotExpense(app, expense);
 	setExpenseFields(expense, input, categoryId);
 	expense.set('write_hash', writeHash(baseRev === null ? expense.getInt('rev') : baseRev, input));
 	expense.set('rev', expense.getInt('rev') + 1);
@@ -368,6 +370,7 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 		expenseId: expense.id,
 		data: input.title,
 		involved: involvedIn(app, expense, involvedBefore),
+		changes: diffExpense(app, before, snapshotExpense(app, expense)),
 		reimbursement: expense.getBool('is_reimbursement')
 	});
 	return expense;

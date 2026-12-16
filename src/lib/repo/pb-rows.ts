@@ -109,7 +109,8 @@ export const activityRow = (r: RecordModel): ActivityRow => ({
 	actor_name: r.actor_name ?? '',
 	expense: r.expense ?? '',
 	series: r.series ?? '',
-	data: r.data ?? ''
+	data: r.data ?? '',
+	changes: Array.isArray(r.changes) ? r.changes : null
 });
 
 export const prefsRow = (r: RecordModel): PrefsRow => ({

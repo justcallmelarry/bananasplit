@@ -8,6 +8,7 @@ import {
 	type TestGroup
 } from './api.js';
 import { expect, test } from './fixtures.js';
+import { openExpense } from './offline/actions.js';
 import { memberAction, openGroup, openSettings } from './pages.js';
 
 async function openActivity(page: Page, group: TestGroup) {
@@ -67,6 +68,70 @@ test.describe('activity', () => {
 		await expect(started).toContainText('Every month on the 5th');
 		await started.getByRole('link', { name: 'Recurring expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
+	});
+
+	test('an edit lists what changed, the same on the expense and in the feed', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		await createExpense(owner, group, {
+			title: 'Campsite',
+			amount: 3000,
+			notes: 'gate code 4711',
+			paidBy: me,
+			paidFor: group.participants.map((p) => p.id)
+		});
+
+		const page = await as(owner);
+		await openGroup(page, group);
+		await openExpense(page, 'Campsite');
+		await page.getByTestId('expense-view-edit').click();
+		await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('45');
+		await page.getByLabel('Notes').fill('');
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await expect(page.getByTestId('expense-view')).toBeVisible();
+
+		const lines = ['Amount: €30.00 → €45.00', 'Notes changed'];
+		const history = page.getByTestId('expense-view-history');
+		const edit = history.locator('li', { hasText: 'updated the expense' });
+		await expect(edit.getByTestId('activity-changes')).toBeHidden();
+		await edit.getByRole('button', { name: '2 changes' }).click();
+		for (const line of lines) {
+			await expect(edit.getByTestId('activity-changes')).toContainText(line);
+		}
+		await expect(history).not.toContainText('4711');
+		await expect(history.locator('li', { hasText: 'created the expense' })).not.toContainText('→');
+
+		await openActivity(page, group);
+		const updated = entry(page, 'updated the expense Campsite');
+		await updated.getByRole('button', { name: '2 changes' }).click();
+		for (const line of lines) {
+			await expect(updated.getByTestId('activity-changes')).toContainText(line);
+		}
+		await expect(page.getByTestId('activity-list')).not.toContainText('4711');
+	});
+
+	test('a single change shows under the time without a toggle', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const me = group.participants.find((p) => p.user)!.id;
+		await createExpense(owner, group, { title: 'Campsite', paidBy: me, paidFor: [me] });
+
+		const page = await as(owner);
+		await openGroup(page, group);
+		await openExpense(page, 'Campsite');
+		await page.getByTestId('expense-view-edit').click();
+		await page.getByLabel('Title').fill('Camping');
+		await page.getByRole('button', { name: 'Save changes' }).click();
+
+		const edit = page
+			.getByTestId('expense-view-history')
+			.locator('li', { hasText: 'updated the expense' });
+		await expect(edit.getByTestId('activity-changes')).toHaveText('Title: Campsite → Camping');
+		await expect(edit.getByTestId('activity-changes-toggle')).toHaveCount(0);
+		const time = await edit.locator('time').boundingBox();
+		const changes = await edit.getByTestId('activity-changes').boundingBox();
+		expect(time!.y).toBeLessThan(changes!.y);
 	});
 
 	test('records a new invite link and the freeing of a participant', async ({ as }) => {

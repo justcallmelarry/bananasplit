@@ -14,6 +14,7 @@
 		"series": "Recurring expense",
 		"olderOffline": "Older entries need a connection.",
 		"olderFailed": "Couldn't load older entries.",
+		"changes": "{count, plural, one {# change} other {# changes}}",
 		"sentences": {
 			"UPDATE_GROUP": "{actor} changed the group settings",
 			"CREATE_EXPENSE": "{actor} created the expense {title}",
@@ -1756,6 +1757,26 @@
 	"SetupNotice": {
 		"title": "Setup is not finished",
 		"description": "This server has no administrator yet. Open the link PocketBase printed in its log (docker compose logs bananasplit) to create one, or set SUPERUSER_EMAIL and SUPERUSER_PASSWORD and restart. Only the person who runs the server can do this."
+	},
+	"ExpenseChanges": {
+		"none": "none",
+		"title": "Title: {from} → {to}",
+		"date": "Date: {from} → {to}",
+		"amount": "Amount: {from} → {to}",
+		"original": "Original amount: {from} → {to}",
+		"rate": "Exchange rate: {from} → {to}",
+		"category": "Category: {from} → {to}",
+		"paidBy": "Paid by: {from} → {to}",
+		"reimbursementOn": "Marked as a reimbursement",
+		"reimbursementOff": "No longer a reimbursement",
+		"splitMode": "Split: {from} → {to}",
+		"added": "{name} added to the split ({amount})",
+		"removed": "{name} removed from the split",
+		"owes": "{name} owes: {from} → {to}",
+		"recurrence": "Repeats: {from} → {to}",
+		"notes": "Notes changed",
+		"documentsAdded": "{count, plural, one {# document added} other {# documents added}}",
+		"documentsRemoved": "{count, plural, one {# document removed} other {# documents removed}}"
 	},
 	"ExpenseView": {
 		"title": "Expense",
