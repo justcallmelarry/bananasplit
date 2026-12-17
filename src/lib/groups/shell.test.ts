@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	activeTab,
+	deletedExpensesPath,
 	expenseEditPath,
 	expensePath,
 	findActiveParticipant,
@@ -121,6 +122,7 @@ describe('expense view paths', () => {
 		expect(recurringPath('g1')).toBe('/groups/g1/information');
 		expect(seriesPath('g1', 's 1')).toBe('/groups/g1/information?series=s%201');
 		expect(occurrencesPath('g1', 's 1')).toBe('/groups/g1/expenses?series=s%201');
+		expect(deletedExpensesPath('g1')).toBe('/groups/g1/expenses?view=deleted');
 	});
 
 	it("names an expense's page and its form, which can return to the list", () => {

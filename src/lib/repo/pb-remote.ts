@@ -63,7 +63,10 @@ function asConflict(err: unknown): unknown {
 			: new RemoteConflictError('stale', null);
 	}
 	if (code('expense') === 'deleted' || code('id') === 'deleted') {
-		return new RemoteConflictError('deleted', null);
+		const current = err.response?.current as RecordModel | undefined;
+		return current
+			? new RemoteConflictError('deleted', expenseRow(current), written(current).documents)
+			: new RemoteConflictError('deleted', null);
 	}
 	if (code('id') === 'taken') return new RemoteConflictError('taken', null);
 	return err;
@@ -220,6 +223,14 @@ export class PocketBaseRemote implements RemoteSource {
 		} catch (err) {
 			throw asConflict(err);
 		}
+	}
+
+	async restoreExpense(groupId: string, expenseId: string): Promise<ExpenseWrite> {
+		const record = await this.pb.send(`${expensesPath(groupId)}/${expenseId}/restore`, {
+			method: 'POST',
+			...independent
+		});
+		return written(record);
 	}
 
 	async uploadDocument({ id, group, file, name, width, height }: DocumentUpload): Promise<void> {

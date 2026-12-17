@@ -41,7 +41,8 @@
 			"EXPENSES_BATCH_CREATED": "{actor} imported {count, plural, one {# expense} other {# expenses}} from {source}",
 			"unknown": "{actor} made a change",
 			"ARCHIVE_GROUP": "{actor} archived the group",
-			"UNARCHIVE_GROUP": "{actor} restored the group from the archive"
+			"UNARCHIVE_GROUP": "{actor} restored the group from the archive",
+			"RESTORE_EXPENSE": "{actor} restored the expense {title}"
 		}
 	},
 	"AuthGuard": {
@@ -175,6 +176,9 @@
 		"restore": "Restore as new expense",
 		"discard": "Discard my change",
 		"deletedBody": "This expense no longer exists on the server.",
+		"softDeletedDescription": "You edited an expense that has since been deleted. It can still be restored: restore it with your changes, add your version as a new expense, or let it go.",
+		"softDeletedBody": "Deleted, removed for good on {date}.",
+		"restoreAndKeep": "Restore with my changes",
 		"field": "Field"
 	},
 	"ConflictView": {
@@ -271,6 +275,8 @@
 	"EditPage": {
 		"saved": "Expense saved",
 		"deleted": "Expense deleted",
+		"deletedLocked": "This expense was deleted. Restore it to edit it.",
+		"viewDeleted": "Open the expense",
 		"defaultNotSaved": "The expense was saved, but your default split could not be saved.",
 		"latest": "This is the latest of a recurring expense. Changes apply to the occurrences made from now on.",
 		"older": "This was made by a recurring expense. Changing it does not change the schedule.",
@@ -308,6 +314,7 @@
 		"taken": "An expense with this id already exists with different content.",
 		"stale": "Someone else changed this expense first.",
 		"deleted": "Someone deleted this expense.",
+		"restoreExpired": "This expense was removed for good and can no longer be restored.",
 		"participantsGone": "{count, plural, one {{names} is no longer in this group.} other {{names} are no longer in this group.}} Open the expense to pick someone else.",
 		"someone": "A participant",
 		"retry": "Try again",
@@ -417,7 +424,7 @@
 			"label": "Delete",
 			"title": "Delete this expense?"
 		},
-		"deleteDescription": "It is removed from the group and from everyone’s balances.",
+		"deleteDescription": "It leaves everyone’s balances at once. Anyone in the group can restore it from the deleted expenses until {date}.",
 		"failed": "The expense could not be saved. Check your connection and try again.",
 		"decimals": "{digits, plural, =0 {This currency has no decimals.} one {Use at most # decimal.} other {Use at most # decimals.}}",
 		"errors": {
@@ -584,7 +591,10 @@
 		"filtered": "Showing the expenses made by {title}",
 		"unknown": "a recurring expense",
 		"clear": "Show all expenses",
-		"series": "View recurring expense"
+		"series": "View recurring expense",
+		"views": "Expenses to show",
+		"viewAll": "Expenses",
+		"viewDeleted": "Deleted ({count, number})"
 	},
 	"ForgotPasswordPage": {
 		"title": "Forgot your password?",
@@ -1053,7 +1063,8 @@
 	"Outbox": {
 		"added": "Added {title}",
 		"edited": "Edited {title}",
-		"deleted": "Deleted {title}"
+		"deleted": "Deleted {title}",
+		"restored": "Restored {title}"
 	},
 	"PageTitle": {
 		"groups": "Groups · bananasplit",
@@ -1702,6 +1713,8 @@
 		"updated": "{actor} edited {title}, {amount}",
 		"updatedOwe": "{actor} edited {title}, {amount} (you owe {share})",
 		"deleted": "{actor} deleted {title}",
+		"restored": "{actor} restored {title}, {amount}",
+		"restoredOwe": "{actor} restored {title}, {amount} (you owe {share})",
 		"joined": "{actor} joined the group",
 		"testTitle": "Test notification",
 		"test": "Notifications work on this device.",
@@ -1791,6 +1804,20 @@
 		"shares": "{count, plural, one {{shares} share} other {{shares} shares}}",
 		"percent": "{percent}%",
 		"you": "{name} (you)",
-		"history": "History"
+		"history": "History",
+		"deletedNote": "This expense was deleted. It is left out of balances and removed for good on {date}.",
+		"deletedExpired": "This expense was deleted and is about to be removed for good. It can no longer be restored.",
+		"restore": "Restore",
+		"restored": "Expense restored",
+		"undo": "Undo"
+	},
+	"DeletedExpenses": {
+		"description": "Left out of balances, stats, search and export. Anyone in the group can restore them until they are removed for good.",
+		"row": "Removed for good on {date}",
+		"empty": "No deleted expenses.",
+		"expired": "Being removed for good",
+		"restore": "Restore",
+		"restoreLabel": "Restore {title}",
+		"restored": "Restored {title}"
 	}
 }

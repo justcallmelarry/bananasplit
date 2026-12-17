@@ -73,7 +73,7 @@
 		if (!currency || !store.ready) return null;
 		if (receipt && receiptPicture === undefined) return null;
 		const draftContext = { currency, formatLocale: formatPrefs.formatLocale };
-		const source = store.expenses.find((e) => e.id === page.url.searchParams.get('duplicate'));
+		const source = store.expense(page.url.searchParams.get('duplicate') ?? undefined);
 		if (source) {
 			return draftFromExpense(source, participants, draftContext, {
 				duplicate: { today: todayDateOnly() }

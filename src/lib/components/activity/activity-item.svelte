@@ -73,7 +73,8 @@
 		PARTICIPANT_UNLINKED: Unlink,
 		INVITE_REGENERATED: RefreshCw,
 		ARCHIVE_GROUP: Archive,
-		UNARCHIVE_GROUP: ArchiveRestore
+		UNARCHIVE_GROUP: ArchiveRestore,
+		RESTORE_EXPENSE: Undo2
 	};
 
 	const parts = $derived(activitySentence(entry, formatPrefs.dateFormat));

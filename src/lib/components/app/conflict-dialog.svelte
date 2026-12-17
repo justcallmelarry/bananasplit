@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
 	import type { ExpenseRow } from '#lib/db/types.js';
+	import { config } from '#lib/config.svelte.js';
+	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { purgeDay } from '#lib/groups/deleted-expenses.js';
 	import { conflictRows, type ConflictLookup } from '#lib/outbox/conflict-view.js';
 	import type { OutboxOp } from '#lib/outbox/types.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { cn } from '#lib/utils.js';
 
-	type Choice = 'keep-mine' | 'take-theirs' | 'restore-as-new';
+	type Choice = 'keep-mine' | 'take-theirs' | 'restore-as-new' | 'restore-and-keep-mine';
 
 	let {
 		open = $bindable(false),
@@ -31,6 +34,11 @@
 
 	let busy = $state(false);
 	const conflict = $derived(op?.conflict ?? null);
+	/** The deleted expense while it can still be restored (bananasplit#177). */
+	const restorable = $derived(conflict?.kind === 'deleted' ? conflict.theirs : undefined);
+	const purgeOn = $derived(
+		restorable ? purgeDay(restorable, config.current.expenseDeletionGraceDays) : ''
+	);
 	const rows = $derived(
 		conflict?.kind === 'stale' && mine ? conflictRows(mine, conflict.theirs, lookup) : []
 	);
@@ -101,21 +109,39 @@
 		{:else if conflict?.kind === 'deleted'}
 			<Dialog.Header>
 				<Dialog.Title>{m('ConflictDialog.deletedTitle')}</Dialog.Title>
-				<Dialog.Description>{m('ConflictDialog.deletedDescription')}</Dialog.Description>
+				<Dialog.Description>
+					{restorable
+						? m('ConflictDialog.softDeletedDescription')
+						: m('ConflictDialog.deletedDescription')}
+				</Dialog.Description>
 			</Dialog.Header>
 			{#if mine}
 				<p class="rounded-lg border bg-muted px-3 py-2 text-sm">
 					<span class="font-medium">{mine.title}</span>
-					<span class="text-muted-foreground"> · {m('ConflictDialog.deletedBody')}</span>
+					<span class="text-muted-foreground">
+						·
+						{restorable && purgeOn
+							? m('ConflictDialog.softDeletedBody', { date: formatPrefs.longDate(purgeOn) })
+							: m('ConflictDialog.deletedBody')}
+					</span>
 				</p>
 			{/if}
 			<Dialog.Footer class="flex-col gap-2 sm:flex-row sm:justify-end">
 				<Button variant="outline" disabled={busy} onclick={() => choose('take-theirs')}>
 					{m('ConflictDialog.discard')}
 				</Button>
-				<Button disabled={busy} onclick={() => choose('restore-as-new')}>
+				<Button
+					variant={restorable ? 'outline' : 'default'}
+					disabled={busy}
+					onclick={() => choose('restore-as-new')}
+				>
 					{m('ConflictDialog.restore')}
 				</Button>
+				{#if restorable}
+					<Button disabled={busy} onclick={() => choose('restore-and-keep-mine')}>
+						{m('ConflictDialog.restoreAndKeep')}
+					</Button>
+				{/if}
 			</Dialog.Footer>
 		{/if}
 	</Dialog.Content>

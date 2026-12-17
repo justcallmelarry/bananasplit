@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { ClientResponseError } from 'pocketbase';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MirrorDb } from '../db/database.js';
-import { answerRateOffer, enqueueOp, listOps, patchOp } from '../db/outbox.js';
+import { answerRateOffer, enqueueOp, listOps, patchOp, resolveConflict } from '../db/outbox.js';
 import type { ExpenseRow, PendingDocumentRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import { RemoteConflictError, RemoteUploadError } from '../repo/remote.js';
@@ -105,7 +105,7 @@ const op = (
 		group: groupId,
 		expense,
 		payload:
-			type === 'delete'
+			type === 'delete' || type === 'restore'
 				? null
 				: (values ?? formValues(`T ${expense}`, 'alice', 1000, ['alice', 'bob'])),
 		baseRev: type === 'create' ? null : 1,
@@ -321,7 +321,73 @@ describe('OutboxRunner', () => {
 		await enqueueOp(db, op('delete', 'e1', { baseRev: 1 }));
 		await runner.kick();
 		expect(await listOps(db)).toEqual([]);
-		expect(await mirrorIds(db)).toEqual([]);
+		expect((await db.expenses.get('e1'))?.deleted_at).not.toBe('');
+	});
+
+	it('keeps a deleted expense in the mirror, marked deleted, until the server purges it', async () => {
+		const { db, remote, runner } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		await enqueueOp(db, op('delete', 'e1', { baseRev: 1 }));
+		await runner.kick();
+		expect(await listOps(db)).toEqual([]);
+		expect(remote.groups.get('g1')!.expenses[0]).toMatchObject({ id: 'e1', rev: 2 });
+		expect(remote.groups.get('g1')!.expenses[0].deleted_at).not.toBe('');
+		expect((await db.expenses.get('e1'))?.deleted_at).not.toBe('');
+	});
+
+	it('restores a deleted expense and sends an edit queued behind it on the new revision', async () => {
+		const { db, remote, runner } = setup();
+		const server = remote.groups.get('g1')!;
+		server.expenses[0] = { ...server.expenses[0], deleted_at: 'x', purge_at: '2099-01-01', rev: 2 };
+		await db.expenses.put(server.expenses[0]);
+		await enqueueOp(db, op('restore', 'e1', { baseRev: null }));
+		await enqueueOp(
+			db,
+			op('update', 'e1', { baseRev: 2, values: formValues('Back', 'alice', 3000, ['alice']) })
+		);
+
+		expect(await runner.kick()).toBe('drained');
+		expect(remote.calls.filter((c) => /Expense/.test(c))).toEqual([
+			'restoreExpense:e1',
+			'updateExpense:e1'
+		]);
+		expect(server.expenses[0]).toMatchObject({ title: 'Back', deleted_at: '', rev: 4 });
+		expect(await db.expenses.get('e1')).toMatchObject({ title: 'Back', deleted_at: '' });
+	});
+
+	it('parks a restore that came too late as failed, to be discarded', async () => {
+		const { db, remote, runner } = setup();
+		await db.expenses.put(remote.groups.get('g1')!.expenses[0]);
+		remote.purge('g1', 'e1');
+		await enqueueOp(db, op('restore', 'e1', { baseRev: null }));
+		await runner.kick();
+		expect((await listOps(db))[0]).toMatchObject({ status: 'failed', failure: 'access' });
+	});
+
+	it('restores an expense somebody deleted with my edit on top when asked to', async () => {
+		const { db, remote, runner } = setup();
+		const server = remote.groups.get('g1')!;
+		await db.expenses.put(server.expenses[0]);
+		server.expenses[0] = { ...server.expenses[0], deleted_at: 'x', purge_at: '2099-01-01', rev: 2 };
+		await enqueueOp(
+			db,
+			op('update', 'e1', { baseRev: 1, values: formValues('Mine', 'alice', 3000, ['alice']) })
+		);
+		await runner.kick();
+		const [conflicted] = await listOps(db);
+		expect(conflicted.conflict).toMatchObject({ kind: 'deleted', theirs: { id: 'e1', rev: 2 } });
+
+		await resolveConflict(db, conflicted.seq as number, {
+			kind: 'restore-and-keep-mine',
+			newOpId: 'again'
+		});
+		expect((await listOps(db)).map((o) => [o.type, o.status])).toEqual([
+			['restore', 'pending'],
+			['update', 'pending']
+		]);
+		expect(await runner.kick()).toBe('drained');
+		expect(server.expenses[0]).toMatchObject({ title: 'Mine', deleted_at: '', rev: 4 });
+		expect(await listOps(db)).toEqual([]);
 	});
 
 	it('reads the revision from the mirror for a change queued behind a send', async () => {

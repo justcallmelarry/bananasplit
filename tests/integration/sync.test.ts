@@ -2,7 +2,7 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { newRecordId } from '#lib/records.js';
-import { addGuest, createExpense, createGroup, type TestUser } from './fixtures.js';
+import { addGuest, createExpense, createGroup, purgeExpense, type TestUser } from './fixtures.js';
 import { adminClient, client, createUser, sql } from './harness.js';
 
 type Failure = {
@@ -144,8 +144,15 @@ describe('GET /api/bananasplit/groups/{groupId}/changes', () => {
 		expect(byId.get(added.id)?.title).toBe('Added');
 		expect(byId.get(kept.id)).toMatchObject({ title: 'Kept, renamed', rev: 2 });
 		expect(byId.get(kept.id)?.expand?.expense_paid_for_via_expense).toHaveLength(3);
-		expect(byId.has(doomed.id)).toBe(false);
-		expect(page.deleted).toEqual([{ collection: 'expenses', id: doomed.id, rev: 1 }]);
+		// Soft-deleted (bananasplit#177): delivered as a row, a tombstone only once it is purged.
+		expect(byId.get(doomed.id)).toMatchObject({ rev: 2 });
+		expect(byId.get(doomed.id)?.deleted_at).not.toBe('');
+		expect(page.deleted).toEqual([]);
+
+		await purgeExpense(doomed.id);
+		const purged = await feed(s.bob, s.group.id, { cursor: page.cursor });
+		expect(purged.expenses.map((e) => e.id)).not.toContain(doomed.id);
+		expect(purged.deleted).toEqual([{ collection: 'expenses', id: doomed.id, rev: 2 }]);
 	});
 
 	it('hands out a cursor that re-reads its last millisecond, and nothing else', async () => {
@@ -456,7 +463,7 @@ describe('optimistic concurrency', () => {
 
 		await remove(s.alice, s.group.id, created.id, 2);
 		const admin = await adminClient();
-		expect((await fails(admin.collection('expenses').getOne(created.id))).status).toBe(404);
+		expect((await admin.collection('expenses').getOne(created.id)).deleted_at).not.toBe('');
 	});
 
 	it('reports an edit of a deleted expense as a delete conflict, not a missing one', async () => {
@@ -466,6 +473,9 @@ describe('optimistic concurrency', () => {
 
 		const failure = await fails(update(s.alice, s.group.id, created.id, s.body({ baseRev: 1 })));
 		expect([failure.status, failure.data.expense.code]).toEqual([409, 'deleted']);
+		await purgeExpense(created.id);
+		const gone = await fails(update(s.alice, s.group.id, created.id, s.body({ baseRev: 1 })));
+		expect([gone.status, gone.data.expense.code]).toEqual([409, 'deleted']);
 		expect((await fails(update(s.alice, s.group.id, created.id, s.body()))).status).toBe(404);
 	});
 
@@ -491,13 +501,14 @@ describe('tombstones', () => {
 			s.body({ externalSource: 'bank', externalId: 'tx-9' })
 		)) as unknown as { expense: { id: string } };
 		await remove(s.alice, s.group.id, created.id);
+		await purgeExpense(created.id);
 		const [tombstone] = await admin.collection('tombstones').getFullList({
 			filter: `record_id = "${created.id}"`
 		});
 		expect(tombstone).toMatchObject({
 			collection: 'expenses',
 			group: s.group.id,
-			rev: 1,
+			rev: 2,
 			external_source: 'bank',
 			external_id: 'tx-9'
 		});

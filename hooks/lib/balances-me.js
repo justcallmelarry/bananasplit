@@ -26,8 +26,11 @@ function myBalances(app, userId) {
 		.newQuery(
 			`SELECT p."group" AS groupId, g.name AS groupName, g.currency AS currency,
 			        g.currency_code AS currencyCode,
-			        COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.paid_by = p.id), 0)
-			        - COALESCE((SELECT SUM(pf.amount) FROM expense_paid_for pf WHERE pf.participant = p.id), 0)
+			        COALESCE((SELECT SUM(e.amount) FROM expenses e
+			                   WHERE e.paid_by = p.id AND COALESCE(e.deleted_at, '') = ''), 0)
+			        - COALESCE((SELECT SUM(pf.amount) FROM expense_paid_for pf
+			                     JOIN expenses e ON e.id = pf.expense
+			                     WHERE pf.participant = p.id AND COALESCE(e.deleted_at, '') = ''), 0)
 			        AS balance
 			 FROM participants p JOIN groups g ON g.id = p."group"
 			 WHERE p.user = {:u} AND ${MEMBER_OF} AND (g.delete_at = '' OR g.delete_at IS NULL)

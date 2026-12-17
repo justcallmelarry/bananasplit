@@ -546,7 +546,10 @@ paths:
       operationId: deleteExpense
       tags: [Expenses]
       summary: Delete an expense
-      description: Its key is remembered, so a re-run of an import does not bring it back.
+      description: |
+        The expense leaves balances at once but is kept, restorable from the app, for
+        `EXPENSE_DELETION_GRACE_DAYS` (default 30) before it is removed for good. Either way its key
+        counts as deleted, so a re-run of an import does not bring it back.
       parameters:
         - name: baseRev
           in: query
@@ -894,6 +897,12 @@ components:
         rev: { type: integer, description: 'Goes up by one on every update.' }
         external_source: { type: string }
         external_id: { type: string }
+        deleted_at:
+          type: string
+          description: 'Empty for a live expense. The list leaves deleted ones out; the change feed carries them until they are removed for good.'
+        purge_at:
+          type: string
+          description: 'When a deleted expense is removed for good; empty for a live one.'
         expand:
           type: object
           properties:

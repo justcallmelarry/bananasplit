@@ -2,7 +2,8 @@ import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import type { RateSource } from '../rates/rate-cache.js';
 import type { ExpenseFormValues } from '../schemas.js';
 
-export type OpType = 'create' | 'update' | 'delete';
+/** `restore` takes back a soft-deleted expense (bananasplit#177). */
+export type OpType = 'create' | 'update' | 'delete' | 'restore';
 
 /**
  * `pending` waits for its turn, `syncing` has been sent (or may have been: a crash leaves it
@@ -11,7 +12,10 @@ export type OpType = 'create' | 'update' | 'delete';
  */
 export type OpStatus = 'pending' | 'syncing' | 'failed' | 'conflict';
 
-/** Why a failed op failed: `invalid` can be fixed in the form, `access` can only be discarded. */
+/**
+ * Why a failed op failed: `invalid` can be fixed in the form, `access` can only be discarded (as
+ * can a restore that came too late).
+ */
 export type OpFailure = 'invalid' | 'access';
 
 export type OpConflict =
@@ -20,8 +24,11 @@ export type OpConflict =
 	 * `theirsDocuments` the documents it has there (absent on a conflict stored before they were kept).
 	 */
 	| { kind: 'stale'; theirs: ExpenseRow; theirsDocuments?: DocumentRow[] }
-	/** The expense was deleted on the server. */
-	| { kind: 'deleted' };
+	/**
+	 * The expense was deleted on the server. `theirs` is the soft-deleted expense while it can
+	 * still be restored (bananasplit#177), absent once it is gone for good.
+	 */
+	| { kind: 'deleted'; theirs?: ExpenseRow; theirsDocuments?: DocumentRow[] };
 
 export type OutboxOp = {
 	/** Assigned by IndexedDB on insert; the order of the queue. */
@@ -30,7 +37,7 @@ export type OutboxOp = {
 	type: OpType;
 	group: string;
 	expense: string;
-	/** The form's output; null for a delete. */
+	/** The form's output; null for a delete or a restore. */
 	payload: ExpenseFormValues | null;
 	/**
 	 * The revision the change is based on: the server's `rev` of the expense when it was edited.

@@ -52,7 +52,8 @@ const SENTENCES: Record<ActivityType, MessageKey> = {
 	PARTICIPANT_UNLINKED: 'ActivityPage.sentences.PARTICIPANT_UNLINKED',
 	INVITE_REGENERATED: 'ActivityPage.sentences.INVITE_REGENERATED',
 	ARCHIVE_GROUP: 'ActivityPage.sentences.ARCHIVE_GROUP',
-	UNARCHIVE_GROUP: 'ActivityPage.sentences.UNARCHIVE_GROUP'
+	UNARCHIVE_GROUP: 'ActivityPage.sentences.UNARCHIVE_GROUP',
+	RESTORE_EXPENSE: 'ActivityPage.sentences.RESTORE_EXPENSE'
 };
 
 const PERSON_TYPES: readonly ActivityType[] = [
@@ -67,6 +68,7 @@ const NUMBERED_TYPES: readonly ActivityType[] = [
 	'CREATE_EXPENSE',
 	'UPDATE_EXPENSE',
 	'DELETE_EXPENSE',
+	'RESTORE_EXPENSE',
 	'RECURRING_CREATED',
 	'RECURRING_OCCURRENCE'
 ];

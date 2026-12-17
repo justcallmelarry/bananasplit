@@ -10,6 +10,7 @@ import { lookupRate } from '../rates/rate-cache.js';
 import { withRate } from './rate-refresh.js';
 import { retryDelay } from './retry.js';
 import type { OutboxOp } from './types.js';
+import { dbStamp } from '../groups/deleted-expenses.js';
 
 export type RunResult =
 	/** Everything that could be sent was. */
@@ -254,7 +255,12 @@ export class OutboxRunner {
 
 		if (op.type === 'delete') {
 			await remote.deleteExpense(op.group, op.expense, baseRev);
-			await this.finish(op, () => db.expenses.delete(op.expense));
+			await this.finish(op, () => this.markDeleted(op));
+			return;
+		}
+		if (op.type === 'restore') {
+			const written = await remote.restoreExpense(op.group, op.expense);
+			await this.finish(op, () => this.store(written));
 			return;
 		}
 		await this.uploadPictures(op);
@@ -296,6 +302,18 @@ export class OutboxRunner {
 		await db.documents.bulkPut(documents);
 	}
 
+	/**
+	 * A delete answers with no body, and the server keeps the expense until its purge date
+	 * (bananasplit#177): the mirror marks it deleted, and the next pull brings the server's copy.
+	 */
+	private async markDeleted(op: OutboxOp): Promise<void> {
+		const { db } = this.deps;
+		const row = await db.expenses.get(op.expense);
+		if (row && !row.deleted_at) {
+			await db.expenses.put({ ...row, deleted_at: dbStamp(Date.now()), purge_at: '' });
+		}
+	}
+
 	/** The server's answer into the mirror and the op out of the queue, in one transaction. */
 	private finish(op: OutboxOp, write: () => PromiseLike<unknown>): Promise<void> {
 		const { db } = this.deps;
@@ -326,7 +344,7 @@ export class OutboxRunner {
 			case 'done':
 				signals.reachable(true);
 				await this.finish(op, async () => {
-					if (op.type === 'delete') await db.expenses.delete(op.expense);
+					if (op.type === 'delete') await this.markDeleted(op);
 				});
 				return 'sent';
 			case 'failed':

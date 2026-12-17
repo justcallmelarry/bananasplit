@@ -1241,6 +1241,14 @@ const ROUTES: RouteCase[] = [
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true
 	},
+	{
+		// Any member, like deleting (bananasplit#177); restoring a live expense changes nothing.
+		route: 'POST /api/bananasplit/groups/{groupId}/expenses/{expenseId}/restore',
+		call: (who, w) => send(who, `${base(w)}/expenses/${w.expense.id}/restore`, 'POST'),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
 	...['pause', 'resume', 'stop'].map((action): RouteCase => ({
 		route: `POST /api/bananasplit/groups/{groupId}/series/{seriesId}/${action}`,
 		call: (who, w) => send(who, `${base(w)}/series/${w.series.id}/${action}`, 'POST', {}),
@@ -1394,6 +1402,10 @@ describe('routes: ids of another group', () => {
 				() => send(asMember(), `${other}/expenses/${B.expense.id}`, 'PUT', expenseBody(A))
 			],
 			['DELETE expense', () => send(asMember(), `${other}/expenses/${B.expense.id}`, 'DELETE')],
+			[
+				'restore expense',
+				() => send(asMember(), `${other}/expenses/${B.expense.id}/restore`, 'POST')
+			],
 			['pause series', () => send(asMember(), `${other}/series/${B.series.id}/pause`, 'POST', {})],
 			[
 				'resume series',

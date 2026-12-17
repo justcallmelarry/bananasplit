@@ -130,3 +130,12 @@ export async function deleteAccountNow(user: TestUser): Promise<void> {
 	}
 	throw new Error('the purge job did not remove the account');
 }
+
+/**
+ * Removes an expense for good, as the purge job does once a soft-deleted expense is past its date
+ * (bananasplit#177): the delete hook writes its tombstone.
+ */
+export async function purgeExpense(expenseId: string): Promise<void> {
+	const admin = await adminClient();
+	await admin.collection('expenses').delete(expenseId);
+}

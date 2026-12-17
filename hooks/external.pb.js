@@ -24,11 +24,7 @@ routerAdd(
 		const found = external.lookupKey(e.app, group, key.source, key.externalId);
 		if (found.status === 'exists') return e.json(200, external.enriched(e, found.expense));
 		if (found.status === 'deleted') {
-			return e.json(410, {
-				status: 'deleted',
-				deletedAt: found.tombstone.getString('deleted_at'),
-				expenseId: found.tombstone.getString('record_id')
-			});
+			return e.json(410, Object.assign({ status: 'deleted' }, found.deleted));
 		}
 		throw new NotFoundError('No expense has this external id.');
 	},

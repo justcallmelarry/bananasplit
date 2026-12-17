@@ -118,8 +118,8 @@ function applyRecurrence(app, { group, user, expense, recurrence, previous }) {
 
 /**
  * Called before an expense is deleted. A series survives the deletion of its occurrences: when the
- * latest one goes, the newest remaining occurrence becomes the template, and a series with none
- * left ends because there is nothing to copy.
+ * latest one goes, the newest remaining live occurrence becomes the template, and a series with
+ * none left ends because there is nothing to copy.
  */
 function onExpenseDeleting(app, user, expense) {
 	const series = seriesOf(app, expense);
@@ -127,7 +127,7 @@ function onExpenseDeleting(app, user, expense) {
 
 	const remaining = app.findRecordsByFilter(
 		'expenses',
-		'series = {:s} && id != {:e}',
+		"series = {:s} && id != {:e} && deleted_at = ''",
 		'-expense_date,-created',
 		1,
 		0,
@@ -144,6 +144,22 @@ function onExpenseDeleting(app, user, expense) {
 		return;
 	}
 	endSeries(app, series, user.id, expense.id, expense.getString('title'));
+}
+
+/**
+ * Called after a soft-deleted occurrence is restored (bananasplit#177): if it is newer than the
+ * series' template it becomes the template again. A series that ended stays ended.
+ */
+function onExpenseRestored(app, expense) {
+	const series = seriesOf(app, expense);
+	if (!series || series.getString('status') === 'ended') return;
+	const current = templateOf(app, series);
+	if (current) {
+		const key = (e) => `${e.getString('expense_date')} ${e.getString('created')}`;
+		if (key(current) >= key(expense)) return;
+	}
+	series.set('last_expense', expense.id);
+	app.save(series);
 }
 
 /** The series of `group` with this id, or a 404 (also for one of another group). */
@@ -255,6 +271,7 @@ module.exports = {
 	findSeries,
 	logSeries,
 	onExpenseDeleting,
+	onExpenseRestored,
 	pauseSeriesTx,
 	resumeSeriesTx,
 	skipMissedOccurrences,

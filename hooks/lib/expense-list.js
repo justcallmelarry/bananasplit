@@ -61,9 +61,12 @@ function parseListQuery(app, group, query) {
 	return out;
 }
 
-/** One page of the group's expenses and the cursor of the next, null when this is the last. */
+/**
+ * One page of the group's live expenses (soft-deleted ones are left out, like the deletions they
+ * used to be) and the cursor of the next, null when this is the last.
+ */
 function listExpenses(app, group, filters) {
-	const where = ['group = {:group}'];
+	const where = ['group = {:group}', "deleted_at = ''"];
 	const params = { group: group.id };
 	if (filters.from) {
 		where.push('expense_date >= {:from}');

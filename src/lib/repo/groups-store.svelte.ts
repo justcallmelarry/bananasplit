@@ -19,6 +19,7 @@ import {
 	type ScheduledGroup
 } from '../groups/group-list.js';
 import { overlayExpenses } from '../outbox/optimistic.js';
+import { isDeletedExpense } from '../groups/deleted-expenses.js';
 import { errorStatus } from '../pb-errors.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
 import type { PrefsInput } from './remote.js';
@@ -109,7 +110,9 @@ export class GroupsStore {
 							const newest = await db.expenses
 								.where('[group+expense_date]')
 								.between([id, Dexie.minKey], [id, Dexie.maxKey])
-								.last();
+								.reverse()
+								.filter((row) => !isDeletedExpense(row))
+								.first();
 							if (newest) localLastExpense.set(id, newest.expense_date);
 						}
 						const localBalances = new Map<string, number>();
@@ -123,7 +126,9 @@ export class GroupsStore {
 							const { expenses } = overlayExpenses(mirrored, ops, ctx.userId);
 							localBalances.set(
 								id,
-								getBalances(expenses.map(expenseRowToLedger))[mine.id]?.total ?? 0
+								getBalances(expenses.filter((e) => !isDeletedExpense(e)).map(expenseRowToLedger))[
+									mine.id
+								]?.total ?? 0
 							);
 						}
 						const initialized = (await db.meta.get('initialized'))?.value === true;

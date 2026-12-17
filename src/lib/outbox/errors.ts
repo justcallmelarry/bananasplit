@@ -28,9 +28,11 @@ export function classifyAttemptError(
 
 	if (err instanceof RemoteConflictError) {
 		if (err.kind === 'deleted') {
-			return type === 'update'
-				? { kind: 'conflict', conflict: { kind: 'deleted' }, message: m('Errors.deleted') }
-				: { kind: 'done' };
+			if (type !== 'update') return { kind: 'done' };
+			const conflict: OpConflict = err.current
+				? { kind: 'deleted', theirs: err.current, theirsDocuments: err.currentDocuments }
+				: { kind: 'deleted' };
+			return { kind: 'conflict', conflict, message: m('Errors.deleted') };
 		}
 		if (err.kind === 'stale') {
 			if (err.current) {
@@ -55,6 +57,9 @@ export function classifyAttemptError(
 
 	const status = errorStatus(err);
 	if (status === 401) return { kind: 'auth' };
+	if (type === 'restore' && (status === 404 || status === 409)) {
+		return { kind: 'failed', failure: 'access', message: m('Errors.restoreExpired') };
+	}
 	if (status === 403) return { kind: 'failed', failure: 'access', message: m('Errors.access') };
 	if (status === 404) {
 		if (type === 'delete') return { kind: 'done' };

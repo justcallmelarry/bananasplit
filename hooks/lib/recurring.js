@@ -71,7 +71,7 @@ function materializeSeriesTx(app, seriesId, day) {
 	if (!group.getDateTime('archived_at').isZero()) return 0;
 	const templateId = series.getString('last_expense');
 	const template = templateId ? findOrNull(app, 'expenses', templateId) : null;
-	if (!template) return 0;
+	if (!template || !template.getDateTime('deleted_at').isZero()) return 0;
 
 	const rule = series.getString('rule');
 	const anchor = series.getInt('anchor_day') || undefined;

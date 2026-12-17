@@ -15,7 +15,8 @@ import type { UploadRefusal } from '../documents/upload-problem.js';
 /**
  * A write the server refused with a 409. `stale`: the expense changed since the `baseRev` the
  * change was based on (`current` is its state now). `deleted`: the expense was deleted (an edit
- * of it, or a create whose expense was made and removed since). `taken`: the id exists with
+ * of it, or a create whose expense was made and removed since); `current` is the soft-deleted
+ * expense while it can still be restored. `taken`: the id exists with
  * different content.
  */
 export class RemoteConflictError extends Error {
@@ -121,7 +122,10 @@ export interface RemoteSource {
 		values: ExpenseFormValues,
 		baseRev?: number
 	): Promise<ExpenseWrite>;
+	/** Soft-deletes (bananasplit#177): the server keeps the expense, restorable, until its purge date. */
 	deleteExpense(groupId: string, expenseId: string, baseRev?: number): Promise<void>;
+	/** Takes back a soft-deleted expense; 409 once it is past its purge date. */
+	restoreExpense(groupId: string, expenseId: string): Promise<ExpenseWrite>;
 	savePrefs(input: PrefsInput): Promise<PrefsRow>;
 	/** Stores a picture unattached under its own id; uploading one that is already there succeeds. */
 	uploadDocument(upload: DocumentUpload): Promise<void>;

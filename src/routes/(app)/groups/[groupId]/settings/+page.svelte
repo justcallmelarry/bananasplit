@@ -34,9 +34,9 @@
 	const store = $derived(context.store);
 	const group = $derived(context.group);
 	const participants = $derived(context.participants);
-	const withExpenses = $derived(participantsWithExpenses(store.expenses));
+	const withExpenses = $derived(participantsWithExpenses(store.allExpenses));
 	const userId = $derived(auth.user?.id ?? '');
-	const hasExpenses = $derived(store.expenses.length > 0);
+	const hasExpenses = $derived(store.allExpenses.length > 0);
 
 	const isOwner = $derived(group?.owner === userId);
 	const unsettled = $derived(

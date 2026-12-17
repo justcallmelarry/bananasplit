@@ -2,7 +2,13 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { PocketBaseRemote } from '../../src/lib/repo/pb-remote.js';
-import { addGuest, createGroup, deleteAccountNow, type TestUser } from './fixtures.js';
+import {
+	addGuest,
+	createGroup,
+	deleteAccountNow,
+	purgeExpense,
+	type TestUser
+} from './fixtures.js';
 import { adminClient, createUser, sql } from './harness.js';
 
 const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
@@ -282,6 +288,7 @@ describe('the actor of an entry (bananasplit#76)', () => {
 		const s = await setup();
 		const created = await post(s.member, `${base(s.group.id)}/expenses`, s.expenseBody());
 		await s.owner.pb.send(`${base(s.group.id)}/expenses/${created.id}`, { method: 'DELETE' });
+		await purgeExpense(created.id);
 		await post(s.owner, `${base(s.group.id)}/members/${s.member.user.id}/remove`);
 
 		const [before] = await logOf(s.group.id).then((rows) =>

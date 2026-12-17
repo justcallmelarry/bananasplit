@@ -77,6 +77,13 @@ export type ExpenseRow = {
 	rev: number;
 	external_source: string;
 	external_id: string;
+	/**
+	 * When the expense was deleted (bananasplit#177); empty or absent for a live one. A deleted
+	 * expense stays until `purge_at`, out of balances and stats.
+	 */
+	deleted_at?: string;
+	/** When the server removes the deleted expense for good; empty until the deletion has synced. */
+	purge_at?: string;
 	created: string;
 	updated: string;
 	paid_for: PaidForRow[];

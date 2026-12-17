@@ -86,7 +86,7 @@
 				const [entry] = buildActivityEntries({
 					activities: [activity],
 					participants: watched.participants,
-					expenses: watched.expenses,
+					expenses: watched.allExpenses,
 					series: watched.series
 				});
 				toast(

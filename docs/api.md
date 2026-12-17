@@ -201,11 +201,12 @@ example.
 
 `hooks/expenses.pb.js`, with the shared logic in `hooks/lib/expenses.js`.
 
-| Method   | Path                                                     | Success          |
-| -------- | -------------------------------------------------------- | ---------------- |
-| `POST`   | `/api/bananasplit/groups/{groupId}/expenses`             | 200, the expense |
-| `PUT`    | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 200, the expense |
-| `DELETE` | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 204, no body     |
+| Method   | Path                                                             | Success          |
+| -------- | ---------------------------------------------------------------- | ---------------- |
+| `POST`   | `/api/bananasplit/groups/{groupId}/expenses`                     | 200, the expense |
+| `PUT`    | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}`         | 200, the expense |
+| `DELETE` | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}`         | 204, no body     |
+| `POST`   | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}/restore` | 200, the expense |
 
 Access: 401 without a session, 403 for an unverified account, 404 when the group doesn't exist,
 the caller isn't a member, or the expense isn't in that group (these three are not told apart).
@@ -270,17 +271,18 @@ will store. `id` is read from the raw body, outside `validateExpenseInput`.
 **Safe to send twice** (bananasplit#55). Each write is remembered by a hash of its normalised
 payload (rows whose order carries no meaning are sorted) and, for an edit, the `baseRev`:
 
-| Request                                                         | Answer                                                                             |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POST` with an `id` that exists: same group, caller and payload | 200, the expense as it is now (later edits included). Nothing is written or logged |
-| `POST` with an `id` that exists, any difference                 | 409 `id: taken`                                                                    |
-| `POST` with the `id` of an expense that was since deleted       | 409 `id: deleted`: it was created, and is gone                                     |
-| `PUT` with `baseRev` equal to the current `rev`                 | applied, 200                                                                       |
-| `PUT` with a stale `baseRev`, and it is exactly the last write  | 200, the current expense: a retry of an edit that already happened                 |
-| `PUT` with a stale `baseRev`, anything else                     | 409 `baseRev: stale`, with the server's expense in `current` (shape of a 200)      |
-| `PUT` with `baseRev` for an expense that was deleted            | 409 `expense: deleted`. Without `baseRev` it is the usual 404                      |
-| `DELETE` of an expense already deleted                          | 204. An id that never existed is 404                                               |
-| `DELETE ?baseRev=N` and the expense changed since               | 409 `baseRev: stale`, with `current`; nothing is deleted                           |
+| Request                                                         | Answer                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `POST` with an `id` that exists: same group, caller and payload | 200, the expense as it is now (later edits included). Nothing is written or logged                           |
+| `POST` with an `id` that exists, any difference                 | 409 `id: taken`                                                                                              |
+| `POST` with the `id` of an expense that was since deleted       | 409 `id: deleted`: it was created, and is deleted (soft or for good)                                         |
+| `PUT` with `baseRev` equal to the current `rev`                 | applied, 200                                                                                                 |
+| `PUT` with a stale `baseRev`, and it is exactly the last write  | 200, the current expense: a retry of an edit that already happened                                           |
+| `PUT` with a stale `baseRev`, anything else                     | 409 `baseRev: stale`, with the server's expense in `current` (shape of a 200)                                |
+| `PUT` with `baseRev` for an expense that was deleted            | 409 `expense: deleted`, with `current` while it can still be restored. Without `baseRev` it is the usual 404 |
+| `DELETE` of an expense already deleted                          | 204. An id that never existed is 404                                                                         |
+| `POST .../restore` of an expense that is not deleted            | 200, the expense; nothing is written or logged                                                               |
+| `DELETE ?baseRev=N` and the expense changed since               | 409 `baseRev: stale`, with `current`; nothing is deleted                                                     |
 
 A 409 keeps PocketBase's error shape and adds `current`:
 
@@ -327,8 +329,19 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   changed, one entry per field (`{ "field": "amount", "from": 3000, "to": 4500 }`; the split as
   `paidFor` with `added`, `removed` and `changed` people; notes only as `{ "field": "notes" }`;
   documents as counts) (bananasplit#174).
-- **Delete.** Removes the expense; its rows and documents (and files) go by cascade, and a
-  tombstone is written in the same transaction (see Sync).
+- **Delete** (soft, bananasplit#177). Sets `deleted_at` and `purge_at`
+  (`EXPENSE_DELETION_GRACE_DAYS`, default 30, from now) and bumps `rev`; rows and documents stay.
+  The expense leaves balances, the groups summary and the list for scripts at once, and is
+  refused for edits; the change feed carries it with its dates. A latest recurring occurrence
+  hands the series to the newest live one, as before. A participant it names stays in use until
+  it is purged.
+- **Restore** (`POST .../restore`, any member, 423 while the group is scheduled for deletion).
+  Clears both dates, bumps `rev`, logs `RESTORE_EXPENSE` (a push like an edit's) and makes the
+  expense its series' template again when it is newer than the current one; an ended series stays
+  ended. 409 `expense: expired` once `purge_at` has passed, whether or not the purge has run.
+- **Purge.** The daily job `purgeDeletedExpenses` (03:23) deletes expenses past `purge_at`, each
+  in its own transaction; rows and documents (and files) go by cascade, and a tombstone is written
+  in the same transaction (see Sync).
 
 ### Response
 
@@ -463,7 +476,9 @@ left out, deletions of matching expenses are included.
 
 ### Deleted expenses are remembered
 
-Deleting an expense writes a tombstone that carries its key, kept for `EXTERNAL_ID_RETENTION_DAYS`
+A deleted expense keeps its key while it waits for the purge and answers like one removed for
+good (410 here and in the lookup; `recreateDeleted` removes it for good first, freeing the key).
+The purge writes a tombstone that carries the key, kept for `EXTERNAL_ID_RETENTION_DAYS`
 (default 365, `0` = forever; plain tombstones follow `TOMBSTONE_RETENTION_DAYS`). So a re-run does not
 silently bring back something a user deleted: it gets 410 unless `recreateDeleted` is set.
 Deleting the group removes everything.

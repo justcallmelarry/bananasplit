@@ -290,6 +290,8 @@ Update this table when a ticket installs a package or bumps a version.
   with all of the expense's entries (`GroupStore.loadExpenseHistory`, held in memory like older
   pages). Edit sits in the header with a menu beside it holding Duplicate and Delete, so they stay
   at the top however long the history grows; all three are hidden while the group is scheduled for deletion.
+  A deleted expense (bananasplit#177) shows a notice with its removal date and offers Duplicate and
+  Restore instead; deleting from the page or the form toasts with Undo (a restore).
   Duplicate (`create?duplicate=`, bananasplit#163) prefills a new expense dated today that does not
   repeat (copying the rule would start a second series), without the documents or external
   reference, its rate left empty so the form looks it up for the new date. The pencil beside each row opens the form straight from the list (`expenseEditPath(…, 'list')`,
@@ -374,6 +376,45 @@ Update this table when a ticket installs a package or bumps a version.
     date) and lock the settings form and invite link while scheduled; the expense form is disabled,
     new expenses, settling up and the series actions are hidden. Everything that changes a group's
     deletion state is online-only.
+- Soft-deleted expenses (bananasplit#177, user decision). Deleting an expense only marks it:
+  `expenses.deleted_at` and `purge_at` (`EXPENSE_DELETION_GRACE_DAYS`, default 30, told to the app
+  as `expenseDeletionGraceDays`; migration `1799400000_expense_soft_delete.js`), and the daily cron
+  `purgeDeletedExpenses` (03:23, `hooks/lib/expense-deletion.js`) removes it for good afterwards,
+  which writes the tombstone. Decisions: shown under a "Deleted (N)" tab beside "Expenses" on the
+  expense list, offered only while something is deleted (`DeletedExpenses`, rows link to the
+  expense's page; a section below the infinitely scrolling list was out of reach). The tab is
+  `?view=deleted` (`deletedExpensesPath`), so a deleted expense's back arrow returns to it;
+  **any member** restores (as any member
+  deletes), also offline; while deleted it is frozen (no edit, the edit page says so) but
+  **Duplicate** works from its page.
+  - **Left out of every figure**: balances, stats, search, export, the category suggestion and
+    frequent categories, the global balance (device and `GET /balances/me`), the groups summary's
+    last expense date and `GET .../expenses`. `GroupStore` splits the overlaid rows once
+    (`partitionExpenses`, `#lib/groups/deleted-expenses.ts`): `expenses` is live only, so what
+    reads it did not change; `deletedExpenses` feeds the section; `expense(id)` finds either (the
+    expense page, the duplicate source, the conflict dialog); `allExpenses` is for what names any
+    of them (activity links, participants in use, the currency warning).
+  - **Server**: `DELETE` keeps its 204 and replay rules; it runs `onExpenseDeleting` (the series
+    template moves to the newest **live** occurrence), sets the dates and bumps `rev`.
+    `POST .../expenses/{id}/restore` (any member, 423 while the group is scheduled) clears them,
+    bumps `rev`, logs `RESTORE_EXPENSE` (pushed like an edit) and hands the series back when the
+    restored occurrence is newer than its template (an ended series stays ended); 409
+    `expense: expired` past `purge_at`, even before the purge ran. An edit with `baseRev` is 409
+    `expense: deleted` with `current`; without `baseRev` a 404 as before. A create with the id is
+    409 `id: deleted`. External ids treat it as deleted (410), and `recreateDeleted` purges it first
+    to free the key. A participant it names cannot be removed until it is purged. A delete push
+    now opens the expense's page.
+  - **Sync and offline**: the feed carries the row with its dates (no tombstone until the purge),
+    so there is no protocol change and no mirror version. A queued delete shows the row as deleted
+    at once (`overlayExpenses`; `purge_at` stays empty until the server's copy arrives and the UI
+    estimates the date from the grace period); a sent delete marks the mirror row the same way
+    (the route answers with no body) and the next pull brings the server's. `restore` is an
+    outbox op type: delete + restore and restore + delete cancel out, and an edit queued behind a
+    restore takes its revision from the mirror when its turn comes (restoring bumps it). A restore
+    that is too late fails as `access` (`Errors.restoreExpired`, discard only). An offline edit of
+    an expense someone soft-deleted is a `deleted` conflict carrying `theirs`; besides _Restore as
+    new expense_ and _Discard_ the dialog then offers _Restore with my changes_
+    (`restore-and-keep-mine`: the op becomes a restore and the edit is queued again behind it).
 - Group archive (bananasplit#113). The owner archives a group that is over (a trip) to keep it
   without deleting it. `groups.archived_at` (date, empty = active; migration
   `1797900000_group_archive.js`) is shared by all members, set and cleared only by the owner's
@@ -523,7 +564,7 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 A static build cannot contain feature flags or the default currency, so `hooks/config.pb.js`
 serves them at the public `GET /api/bananasplit/config` (never secrets):
 `{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
-groupDeletionGraceDays, enableInviteEmail, pushPublicKey, requireEmailVerification,
+groupDeletionGraceDays, expenseDeletionGraceDays, enableInviteEmail, pushPublicKey, requireEmailVerification,
 defaultCurrencyCode }`.
 
 - Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset) and `parseBool`
@@ -560,6 +601,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `ENABLE_CATEGORY_EXTRACT`                                     | category suggestion from title (bananasplit#42)                                                                                                        |
 | `ENABLE_GROUP_DELETION`                                       | scheduled group deletion (bananasplit#29)                                                                                                              |
 | `GROUP_DELETION_GRACE_DAYS`                                   | days between scheduling and the purge (default 30; a whole number 1 to 3650)                                                                           |
+| `EXPENSE_DELETION_GRACE_DAYS`                                 | days a deleted expense stays restorable before the purge (bananasplit#177; default 30, 1 to 3650)                                                      |
 | `DEFAULT_CURRENCY_CODE`                                       | currency preselected for new groups (default `USD`)                                                                                                    |
 | `RATES_API_BASE_URL`                                          | exchange rate provider, Frankfurter v2 (default `https://api.frankfurter.dev`)                                                                         |
 | `PUSH_SERVICE_URL`, `PUSH_SERVICE_SECRET`, `VAPID_PUBLIC_KEY` | web push (bananasplit#116): where the helper in `push/` listens, the secret it expects, and the key browsers subscribe with; all three set turns it on |
@@ -783,7 +825,7 @@ so it needs a connection. Bananasplit has:
 
 Scope (decision, can be widened later):
 
-- **Offline**: read everything you can see; create, edit and delete expenses (including
+- **Offline**: read everything you can see; create, edit, delete and restore expenses (including
   reimbursements); personal prefs; attach receipt photos (queued, see
   [Offline documents and rates](#offline-documents-and-rates-bananasplit60)); use saved exchange
   rates or type one.
@@ -849,7 +891,9 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - **Collapsing** (`planEnqueue`, applied inside the same transaction by `enqueueOp`): create +
   update becomes one create with the final values; create + delete cancels out; update + update
   keeps the last values and the first one's `baseRev`; update + delete becomes a delete on the
-  first one's `baseRev`; anything after a queued delete is ignored. A `syncing` op is never merged
+  first one's `baseRev`; delete + restore and restore + delete cancel out (bananasplit#177), and an
+  update behind a restore is appended with no `baseRev`; anything else after a queued delete is
+  ignored. A `syncing` op is never merged
   into (it may already be at the server and a replay is only safe unchanged); the new change
   queues behind it and takes its `baseRev` from the mirror when its turn comes. Editing a failed
   or conflicted op returns it to `pending`; editing over a stale conflict adopts the server's
@@ -859,7 +903,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   `GroupStore` reads the mirror and the group's ops in one transaction and `overlayExpenses`
   (`#lib/outbox/optimistic.ts`) applies the ops on top: created and edited expenses appear with
   owed amounts from the same split engine and the same id (`buildExpenseRow`), deleted ones
-  disappear, and every expense with a waiting op gets a `PendingMark` (`store.marks`). So the feed
+  are marked deleted and restored ones live again (bananasplit#177), and every expense with a waiting op gets a `PendingMark` (`store.marks`). So the feed
   can never overwrite a waiting change, balances include it at once, and discarding a change is
   just deleting the op. An edit of an expense the server deleted stays visible, built from the
   edit, until it is resolved.
@@ -1478,7 +1522,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   cascade), `is_reimbursement`, `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` |
   `BY_AMOUNT`), `notes` (<= 5000), `recurrence_rule` (`NONE` | `DAILY` | `WEEKLY` | `MONTHLY` |
   `YEARLY`), `series` (rel recurring_series, set on every occurrence), `number` (per group from 1,
-  server-assigned, see "Expense numbers"), `created_by`, `rev`,
+  server-assigned, see "Expense numbers"), `deleted_at` and `purge_at` (dates, empty = live, see
+  "Soft-deleted expenses"), `created_by`, `rev`,
   `external_source` (<= 64), `external_id` (<= 128), `created`, `updated`. Select fields have no
   defaults in PocketBase; the write routes set `split_mode`, `recurrence_rule`, `rev` (1) and
   `expense_date` (today).
@@ -1508,7 +1553,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
   `EXPENSES_BATCH_CREATED` (reserved, nothing writes it) | `MEMBER_JOINED` | `MEMBER_LEFT` |
   `MEMBER_REMOVED` | `OWNERSHIP_TRANSFERRED` | `PARTICIPANT_LINKED` | `PARTICIPANT_UNLINKED` |
-  `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP`; the same list is in `#lib/types.ts`),
+  `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP` | `RESTORE_EXPENSE`; the same list is in
+  `#lib/types.ts`),
   `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
   `expense` and `series` (plain ids, since those records can be
   deleted), `expense_number` (the expense's number when written, bananasplit#176), `data` (text), and on expense entries `involved` (json, the participant ids of the payer

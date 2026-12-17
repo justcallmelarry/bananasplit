@@ -28,6 +28,7 @@ export const ACTIVITY_TYPES = [
 	'PARTICIPANT_UNLINKED',
 	'INVITE_REGENERATED',
 	'ARCHIVE_GROUP',
-	'UNARCHIVE_GROUP'
+	'UNARCHIVE_GROUP',
+	'RESTORE_EXPENSE'
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];

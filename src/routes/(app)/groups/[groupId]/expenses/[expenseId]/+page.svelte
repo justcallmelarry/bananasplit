@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
-	import { Copy, EllipsisVertical, Pencil, Repeat, Trash2 } from '@lucide/svelte';
+	import { Copy, EllipsisVertical, Pencil, Repeat, RotateCcw, Trash2 } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -19,6 +19,7 @@
 	import DocumentViewer from '#lib/components/documents/document-viewer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { config } from '#lib/config.svelte.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrency, getCurrencyFromGroup } from '#lib/currency.js';
 	import { formatDecimalInput, formatMoney } from '#lib/money.js';
@@ -26,11 +27,23 @@
 	import { buildActivityEntries } from '#lib/groups/activity-view.js';
 	import { categoryIcon } from '#lib/groups/category-icons.js';
 	import { categoryLabel } from '#lib/groups/category-names.js';
+	import {
+		canRestoreExpense,
+		isDeletedExpense,
+		plannedPurgeDay,
+		purgeDay
+	} from '#lib/groups/deleted-expenses.js';
 	import { expenseBalanceFor, expenseNumberLabel } from '#lib/groups/expense-list.js';
 	import { shareLines } from '#lib/groups/expense-view.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { cadenceOf, cadenceText } from '#lib/groups/recurring-list.js';
-	import { expenseEditPath, occurrencesPath, seriesPath, tabPath } from '#lib/groups/shell.js';
+	import {
+		deletedExpensesPath,
+		expenseEditPath,
+		occurrencesPath,
+		seriesPath,
+		tabPath
+	} from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
 	import { cn } from '#lib/utils.js';
 
@@ -39,7 +52,11 @@
 	const group = $derived(context.group);
 	const currency = $derived(group ? getCurrencyFromGroup(group) : null);
 	const listHref = $derived(tabPath(store.groupId, 'expenses'));
-	const expense = $derived(store.expenses.find((e) => e.id === page.params.expenseId));
+	const expense = $derived(store.expense(page.params.expenseId));
+	const graceDays = $derived(config.current.expenseDeletionGraceDays);
+	const deleted = $derived(expense ? isDeletedExpense(expense) : false);
+	const restorable = $derived(expense ? canRestoreExpense(expense, graceDays) : false);
+	const purgeOn = $derived(expense ? purgeDay(expense, graceDays) : '');
 	const active = $derived(context.activeParticipant);
 	const mark = $derived(expense ? store.pendingMark(expense.id) : undefined);
 
@@ -74,7 +91,7 @@
 			? buildActivityEntries({
 					activities: store.expenseActivities(expense.id),
 					participants: store.participants,
-					expenses: store.expenses,
+					expenses: store.allExpenses,
 					series: store.series
 				})
 			: []
@@ -112,18 +129,40 @@
 
 	async function remove() {
 		if (!expense) return;
-		await store.deleteExpense(expense.id);
-		toast.success(m('EditPage.deleted'));
+		const id = expense.id;
+		await store.deleteExpense(id);
+		toast.success(m('EditPage.deleted'), {
+			action: { label: m('ExpenseView.undo'), onClick: () => void store.restoreExpense(id) }
+		});
 		await goto(listHref);
+	}
+
+	async function restore() {
+		if (!expense) return;
+		await store.restoreExpense(expense.id);
+		toast.success(m('ExpenseView.restored'));
 	}
 </script>
 
 <svelte:head><title>{expense?.title ?? m('ExpenseView.title')} · bananasplit</title></svelte:head>
 
 {#if currency && expense}
-	<PageHeader title={expense.title} back={listHref}>
+	<PageHeader title={expense.title} back={deleted ? deletedExpensesPath(store.groupId) : listHref}>
 		{#snippet actions()}
-			{#if !context.readOnly}
+			{#if !context.readOnly && deleted}
+				<div class="flex items-center gap-2">
+					<Button variant="outline" href={duplicateHref} data-testid="expense-view-duplicate">
+						<Copy />
+						{m('ExpenseView.duplicate')}
+					</Button>
+					{#if restorable}
+						<Button onclick={restore} data-testid="expense-view-restore">
+							<RotateCcw />
+							{m('ExpenseView.restore')}
+						</Button>
+					{/if}
+				</div>
+			{:else if !context.readOnly}
 				<div class="flex items-center gap-2">
 					<Button href={expenseEditPath(store.groupId, expense.id)} data-testid="expense-view-edit">
 						<Pencil />
@@ -166,6 +205,17 @@
 		{#if context.readOnly}
 			<p class="rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="read-only-note">
 				{m('GroupDeletion.editLocked')}
+			</p>
+		{/if}
+		{#if deleted}
+			<p
+				class="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm"
+				data-testid="deleted-note"
+			>
+				<Trash2 class="size-4 shrink-0" aria-hidden="true" />
+				{restorable && purgeOn
+					? m('ExpenseView.deletedNote', { date: formatPrefs.longDate(purgeOn) })
+					: m('ExpenseView.deletedExpired')}
 			</p>
 		{/if}
 
@@ -343,7 +393,9 @@
 	<ConfirmDialog
 		bind:open={confirmDelete}
 		title={m('ExpenseForm.DeletePopup.title')}
-		description={m('ExpenseForm.deleteDescription')}
+		description={m('ExpenseForm.deleteDescription', {
+			date: formatPrefs.longDate(plannedPurgeDay(graceDays))
+		})}
 		confirmLabel={m('ExpenseForm.DeletePopup.label')}
 		onConfirm={remove}
 	/>

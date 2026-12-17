@@ -61,7 +61,11 @@ test.describe('activity', () => {
 
 		const deleted = entry(page, 'deleted the expense #2 Lunch');
 		await expect(deleted).toBeVisible();
-		await expect(deleted.getByRole('link', { name: 'Lunch' })).toHaveCount(0);
+		// Deleting is soft (bananasplit#177): the title links to the deleted expense's page.
+		await expect(deleted.getByRole('link', { name: 'Lunch' }).first()).toHaveAttribute(
+			'href',
+			/\/expenses\/[a-z0-9]{15}$/
+		);
 		await expect(entry(page, 'created the expense #2 Lunch')).toBeVisible();
 
 		const started = entry(page, 'started the recurring expense #3 Firewood');

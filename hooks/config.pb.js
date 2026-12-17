@@ -5,6 +5,7 @@
 // stays in the server log.
 routerAdd('GET', '/api/bananasplit/config', (e) => {
 	const { emailVerificationRequired, getEnv, parseBool } = require(`${__hooks}/lib/env.js`);
+	const { graceDays: expenseGraceDays } = require(`${__hooks}/lib/expense-deletion.js`);
 	const { graceDays } = require(`${__hooks}/lib/group-deletion.js`);
 	const { inviteEmailEnabled } = require(`${__hooks}/lib/invite-email.js`);
 	const { publicKey: pushPublicKey } = require(`${__hooks}/lib/push.js`);
@@ -19,6 +20,7 @@ routerAdd('GET', '/api/bananasplit/config', (e) => {
 		enableCategoryExtract: parseBool(getEnv('ENABLE_CATEGORY_EXTRACT')),
 		enableGroupDeletion: parseBool(getEnv('ENABLE_GROUP_DELETION')),
 		groupDeletionGraceDays: graceDays(),
+		expenseDeletionGraceDays: expenseGraceDays(),
 		enableInviteEmail: inviteEmailEnabled(e.app),
 		pushPublicKey: pushPublicKey(),
 		setupPending: setupPending(e.app),

@@ -17,6 +17,7 @@ import {
 	type PendingMark
 } from '../outbox/optimistic.js';
 import type { NewOp, OutboxOp } from '../outbox/types.js';
+import { compareDeleted, partitionExpenses } from '../groups/deleted-expenses.js';
 import { expenseRowToLedger } from '../pb-mappers.js';
 import type { RateSource } from '../rates/rate-cache.js';
 import { newRecordId } from '../records.js';
@@ -50,7 +51,10 @@ export type GroupView = {
 	/** The group's own data has been pulled at least once; the overview alone brings only the group. */
 	synced: boolean;
 	participants: ParticipantRow[];
+	/** Live expenses, newest first: what balances, stats, search and export see. */
 	expenses: ExpenseRow[];
+	/** Soft-deleted expenses waiting for their purge (bananasplit#177), most recently deleted first. */
+	deletedExpenses: ExpenseRow[];
 	series: SeriesRow[];
 	activities: ActivityRow[];
 	documents: DocumentRow[];
@@ -66,6 +70,7 @@ const EMPTY_VIEW: GroupView = {
 	synced: false,
 	participants: [],
 	expenses: [],
+	deletedExpenses: [],
 	series: [],
 	activities: [],
 	documents: [],
@@ -138,13 +143,15 @@ export class GroupStore {
 							getGroupCursor(db, groupId)
 						]);
 						const { expenses, pending } = overlayExpenses(mirrored, ops, ctx.userId);
+						const { live, deleted } = partitionExpenses(expenses);
 						return {
 							group,
 							synced: cursor !== '',
 							participants: participants.sort((a, b) =>
 								a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1
 							),
-							expenses: expenses.sort(compareExpenses),
+							expenses: live.sort(compareExpenses),
+							deletedExpenses: deleted.sort(compareDeleted),
 							series,
 							activities: activities.sort(compareActivities),
 							documents: overlayDocuments(documents, ops),
@@ -168,8 +175,23 @@ export class GroupStore {
 	get participants() {
 		return this.view.value.participants;
 	}
+	/** Live expenses only; a deleted one is in `deletedExpenses`. */
 	get expenses() {
 		return this.view.value.expenses;
+	}
+	get deletedExpenses() {
+		return this.view.value.deletedExpenses;
+	}
+	/** One expense by id, live or deleted. */
+	expense(id: string | undefined): ExpenseRow | undefined {
+		if (!id) return undefined;
+		const { expenses, deletedExpenses } = this.view.value;
+		return expenses.find((e) => e.id === id) ?? deletedExpenses.find((e) => e.id === id);
+	}
+	/** Live and deleted expenses together, for what names any of them (the log, participants in use). */
+	get allExpenses() {
+		const { expenses, deletedExpenses } = this.view.value;
+		return deletedExpenses.length ? [...expenses, ...deletedExpenses] : expenses;
 	}
 	get series() {
 		return this.view.value.series;
@@ -379,7 +401,7 @@ export class GroupStore {
 
 	async deleteExpense(expenseId: string): Promise<void> {
 		const base = await this.ctx.db.expenses.get(expenseId);
-		const shown = this.expenses.find((e) => e.id === expenseId);
+		const shown = this.expense(expenseId);
 		await this.queue({
 			opId: newRecordId(),
 			type: 'delete',
@@ -388,6 +410,23 @@ export class GroupStore {
 			payload: null,
 			baseRev: base?.rev ?? null,
 			title: shown?.title ?? base?.title ?? '',
+			rateSource: null,
+			createdAt: this.ctx.now()
+		});
+		this.ctx.kickOutbox();
+	}
+
+	/** Takes back a deleted expense; queued like any change, so it works offline. */
+	async restoreExpense(expenseId: string): Promise<void> {
+		const base = await this.ctx.db.expenses.get(expenseId);
+		await this.queue({
+			opId: newRecordId(),
+			type: 'restore',
+			group: this.groupId,
+			expense: expenseId,
+			payload: null,
+			baseRev: null,
+			title: this.expense(expenseId)?.title ?? base?.title ?? '',
 			rateSource: null,
 			createdAt: this.ctx.now()
 		});

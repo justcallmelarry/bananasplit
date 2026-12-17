@@ -24,7 +24,7 @@
 		buildActivityEntries({
 			activities: store.activities,
 			participants: store.participants,
-			expenses: store.expenses,
+			expenses: store.allExpenses,
 			series: store.series
 		})
 	);

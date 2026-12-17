@@ -11,7 +11,13 @@ const catalogs = require(`${__hooks}/lib/push-messages.js`);
 const { getCurrency } = require(`${__hooks}/lib/validation.js`);
 
 const FALLBACK_LOCALE = 'en-US';
-const NOTIFYING = ['CREATE_EXPENSE', 'UPDATE_EXPENSE', 'DELETE_EXPENSE', 'MEMBER_JOINED'];
+const NOTIFYING = [
+	'CREATE_EXPENSE',
+	'UPDATE_EXPENSE',
+	'DELETE_EXPENSE',
+	'RESTORE_EXPENSE',
+	'MEMBER_JOINED'
+];
 /** Seconds the request that caused a notification waits for the helper. */
 const SEND_TIMEOUT = 3;
 const BATCH_SIZE = 200;
@@ -79,6 +85,12 @@ function owedBy(app, expenseId, participantId) {
 	return rows.length ? rows[0].getInt('amount') : 0;
 }
 
+const KEYS = {
+	CREATE_EXPENSE: 'Push.created',
+	UPDATE_EXPENSE: 'Push.updated',
+	RESTORE_EXPENSE: 'Push.restored'
+};
+
 /** The notification for one recipient, or null when there is nothing to say. */
 function notificationFor(app, activity, group, expense, recipient, participantId) {
 	const type = activity.getString('activity_type');
@@ -92,11 +104,12 @@ function notificationFor(app, activity, group, expense, recipient, participantId
 		body = render(locale, 'Push.joined', { actor });
 	} else if (type === 'DELETE_EXPENSE') {
 		body = render(locale, 'Push.deleted', { actor, title: activity.getString('data') });
+		// Deleting is soft (bananasplit#177): the page shows the expense until it is purged.
+		url = `${groupUrl}/${activity.getString('expense')}`;
 	} else if (expense) {
 		const share = owedBy(app, expense.id, participantId);
 		const display = recipient.getString('currency_display');
-		const key =
-			(type === 'CREATE_EXPENSE' ? 'Push.created' : 'Push.updated') + (share > 0 ? 'Owe' : '');
+		const key = (KEYS[type] || 'Push.updated') + (share > 0 ? 'Owe' : '');
 		body = render(locale, key, {
 			actor,
 			title: expense.getString('title'),

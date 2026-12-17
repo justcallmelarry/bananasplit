@@ -58,7 +58,12 @@ export type ConflictResolution =
 	/** Drop my change and show the server's expense. */
 	| { kind: 'take-theirs' }
 	/** My edit of an expense somebody deleted, made again as a new expense. */
-	| { kind: 'restore-as-new'; newId: string };
+	| { kind: 'restore-as-new'; newId: string }
+	/**
+	 * My edit of an expense somebody soft-deleted (bananasplit#177): the expense is restored, then
+	 * my edit is sent on top. `newOpId` names the edit, which queues behind the restore.
+	 */
+	| { kind: 'restore-and-keep-mine'; newOpId: string };
 
 /**
  * Settles a conflicted change. All of it happens in one transaction, so the screen never shows
@@ -78,7 +83,7 @@ export function resolveConflict(
 			const { conflict } = op;
 
 			if (resolution.kind === 'take-theirs') {
-				if (conflict.kind === 'stale') {
+				if (conflict.theirs) {
 					await db.expenses.put(conflict.theirs);
 					if (conflict.theirsDocuments) {
 						await db.documents.where('expense').equals(op.expense).delete();
@@ -97,6 +102,23 @@ export function resolveConflict(
 					conflict: null,
 					lastError: '',
 					attempts: 0
+				});
+			} else if (
+				resolution.kind === 'restore-and-keep-mine' &&
+				conflict.kind === 'deleted' &&
+				conflict.theirs &&
+				op.type === 'update'
+			) {
+				await db.expenses.put(conflict.theirs);
+				const reset = { status: 'pending', conflict: null, lastError: '', attempts: 0 } as const;
+				await db.outbox.update(seq, { ...reset, type: 'restore', payload: null, baseRev: null });
+				await db.outbox.add({
+					...op,
+					...reset,
+					seq: undefined,
+					opId: resolution.newOpId,
+					baseRev: null,
+					failure: null
 				});
 			} else if (
 				resolution.kind === 'restore-as-new' &&

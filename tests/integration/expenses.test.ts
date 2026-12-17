@@ -619,7 +619,7 @@ describe('PUT /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => {
 });
 
 describe('DELETE /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => {
-	it('deletes the expense, its rows and documents, and logs it', async () => {
+	it('soft-deletes the expense, keeping its rows and documents until the purge, and logs it', async () => {
 		const s = await setup();
 		const doc = await uploadDocument(s.alice, s.group.id);
 		const expense = await create(s.alice, s.group.id, s.body({ documents: [doc.id] }));
@@ -634,10 +634,15 @@ describe('DELETE /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => 
 
 		await remove(s.bob, s.group.id, expense.id);
 
-		expect((await fails(admin.collection('expenses').getOne(expense.id))).status).toBe(404);
-		expect(await rowsOf(expense.id)).toEqual([]);
-		expect((await fails(admin.collection('expense_documents').getOne(doc.id))).status).toBe(404);
-		expect((await fetch(fileUrl)).status).toBe(404);
+		const stored = await admin.collection('expenses').getOne(expense.id);
+		expect(stored.deleted_at).not.toBe('');
+		expect(stored.purge_at > stored.deleted_at).toBe(true);
+		expect(stored.rev).toBe(expense.rev + 1);
+		expect(await rowsOf(expense.id)).toHaveLength(
+			expense.expand.expense_paid_for_via_expense.length
+		);
+		expect((await admin.collection('expense_documents').getOne(doc.id)).expense).toBe(expense.id);
+		expect((await fetch(fileUrl)).status).toBe(200);
 		expect((await activitiesOf(s.group.id)).at(-1)).toMatchObject({
 			activity_type: 'DELETE_EXPENSE',
 			user: s.bob.user.id,
@@ -653,7 +658,8 @@ describe('DELETE /api/bananasplit/groups/{groupId}/expenses/{expenseId}', () => 
 		const s = await setup();
 		const { expense } = await createExpense(s.group, s.pa, [{ participant: s.pa, amount: 100 }]);
 		await remove(s.alice, s.group.id, expense.id);
-		expect(await rowsOf(expense.id)).toEqual([]);
+		const admin = await adminClient();
+		expect((await admin.collection('expenses').getOne(expense.id)).deleted_at).not.toBe('');
 	});
 });
 

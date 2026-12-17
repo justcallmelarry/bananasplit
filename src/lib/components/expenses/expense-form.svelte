@@ -41,6 +41,7 @@
 	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { plannedPurgeDay } from '#lib/groups/deleted-expenses.js';
 	import { draftInput, withForeignCauses, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import {
 		buildCategoryIndex,
@@ -501,7 +502,9 @@
 	<ConfirmDialog
 		bind:open={confirmDelete}
 		title={m('ExpenseForm.DeletePopup.title')}
-		description={m('ExpenseForm.deleteDescription')}
+		description={m('ExpenseForm.deleteDescription', {
+			date: formatPrefs.longDate(plannedPurgeDay(config.current.expenseDeletionGraceDays))
+		})}
 		confirmLabel={m('ExpenseForm.DeletePopup.label')}
 		onConfirm={ondelete}
 	/>

@@ -17,6 +17,7 @@ const SERVER = {
 	enableCategoryExtract: true,
 	enableGroupDeletion: true,
 	groupDeletionGraceDays: 14,
+	expenseDeletionGraceDays: 7,
 	enableInviteEmail: true,
 	pushPublicKey: 'BKey',
 	setupPending: true,

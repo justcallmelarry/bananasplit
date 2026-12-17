@@ -1,10 +1,10 @@
 import type { DocumentRow, ExpenseRow } from '../db/types.js';
 import type { ExpenseFormValues } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
+import { dbStamp } from '../groups/deleted-expenses.js';
 import type { OpConflict, OpFailure, OpStatus, OpType, OutboxOp } from './types.js';
 
-/** PocketBase's timestamp format, so pending rows sort like stored ones. */
-const stamp = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+const stamp = dbStamp;
 
 /**
  * The expense as the server will store it, from what the form produced: the owed amounts come
@@ -56,6 +56,8 @@ export function buildExpenseRow(input: {
 		rev: base?.rev ?? 0,
 		external_source: base?.external_source ?? '',
 		external_id: base?.external_id ?? '',
+		deleted_at: '',
+		purge_at: '',
 		created: base?.created ?? when,
 		updated: when,
 		paid_for: values.paidFor.map(({ participant, shares }) => ({
@@ -81,8 +83,8 @@ export function overlayDocuments(
 		attached.set(row.expense, [...(attached.get(row.expense) ?? []), row]);
 
 	for (const op of [...ops].sort((a, b) => (a.seq as number) - (b.seq as number))) {
-		if (op.type === 'delete') attached.delete(op.expense);
-		else if (op.payload) {
+		// A deleted expense keeps its documents until it is purged (bananasplit#177).
+		if (op.payload) {
 			attached.set(
 				op.expense,
 				op.payload.documents.map(
@@ -126,7 +128,8 @@ export type Overlay = {
 
 /**
  * The mirror's expenses with the queued changes applied on top: created and edited expenses show
- * their new values, deleted ones disappear. An edit of an expense the mirror no longer has (it
+ * their new values, deleted ones are marked deleted (`purge_at` stays empty until the server sets
+ * it) and restored ones live again. An edit of an expense the mirror no longer has (it
  * was deleted elsewhere) stays visible, built from the edit, until the user decides what to do. The mirror itself keeps only what the server said, so
  * the feed can never overwrite a change that is still waiting, and discarding a change simply
  * removes it from the queue.
@@ -141,8 +144,11 @@ export function overlayExpenses(
 
 	for (const op of [...ops].sort((a, b) => (a.seq as number) - (b.seq as number))) {
 		const base = rows.get(op.expense);
-		if (op.type === 'delete') rows.delete(op.expense);
-		else if (op.payload) {
+		if (op.type === 'delete') {
+			if (base) rows.set(op.expense, { ...base, deleted_at: stamp(op.createdAt), purge_at: '' });
+		} else if (op.type === 'restore') {
+			if (base) rows.set(op.expense, { ...base, deleted_at: '', purge_at: '' });
+		} else if (op.payload) {
 			rows.set(
 				op.expense,
 				buildExpenseRow({

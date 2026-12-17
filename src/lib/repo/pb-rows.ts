@@ -78,6 +78,8 @@ export const expenseRow = (r: RecordModel): ExpenseRow => {
 		rev: r.rev ?? 0,
 		external_source: r.external_source ?? '',
 		external_id: r.external_id ?? '',
+		deleted_at: r.deleted_at ?? '',
+		purge_at: r.purge_at ?? '',
 		created: r.created,
 		updated: r.updated,
 		paid_for

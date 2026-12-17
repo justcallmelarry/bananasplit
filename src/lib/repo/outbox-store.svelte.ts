@@ -39,7 +39,12 @@ function offerOf(op: OutboxOp, group: GroupRow | undefined): RateOffer | undefin
 	};
 }
 
-const VERB = { create: 'Outbox.added', update: 'Outbox.edited', delete: 'Outbox.deleted' } as const;
+const VERB = {
+	create: 'Outbox.added',
+	update: 'Outbox.edited',
+	delete: 'Outbox.deleted',
+	restore: 'Outbox.restored'
+} as const;
 
 /** The queued changes of the signed-in user, the runner that sends them and what the user can do to them. */
 export class OutboxStore {
@@ -132,7 +137,11 @@ export class OutboxStore {
 		const op = this.opFor(opId);
 		if (!op) return;
 		const resolution: ConflictResolution =
-			kind === 'restore-as-new' ? { kind, newId: newRecordId() } : { kind };
+			kind === 'restore-as-new'
+				? { kind, newId: newRecordId() }
+				: kind === 'restore-and-keep-mine'
+					? { kind, newOpId: newRecordId() }
+					: { kind };
 		await resolveConflict(this.ctx.db, op.seq as number, resolution);
 		if (kind !== 'take-theirs') void this.kick();
 	}
