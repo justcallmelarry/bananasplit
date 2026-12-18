@@ -657,7 +657,6 @@
 	},
 	"GroupDeletion": {
 		"title": "Delete group",
-		"description": "The group becomes read-only and is deleted for good on {date}, with its expenses, participants and history. Until then you can restore it.",
 		"button": "Delete group",
 		"scheduleOffline": "Deleting a group needs a connection.",
 		"confirmTitle": "Delete {name}?",
@@ -1361,10 +1360,14 @@
 		"rateLimited": "Too many requests. Wait a moment and try again.",
 		"failed": "Couldn't save the group. Try again.",
 		"currencyWarning": "Changing the currency does not convert existing expenses. Their amounts stay as entered and are shown in the new currency.",
+		"danger": {
+			"title": "Danger zone",
+			"offline": "These actions need a connection."
+		},
 		"leave": {
 			"title": "Leave group",
 			"description": "You lose access to this group. Your expenses stay, and your participant remains in the group as a guest. You can rejoin with an invite link.",
-			"ownerDescription": "You own this group. Make another member the owner before you leave: use the menu next to their name in Members.",
+			"ownerNote": "You own this group. Make another member the owner first.",
 			"button": "Leave group",
 			"offline": "Leaving a group needs a connection.",
 			"confirmTitle": "Leave {name}?",
@@ -1689,8 +1692,7 @@
 	},
 	"GroupArchive": {
 		"title": "Archive group",
-		"description": "For a group that is over, such as a trip. It stays open and editable, but it moves to Archived in the groups list and leaves your total balance, and its recurring expenses pause.",
-		"archivedDescription": "This group is archived. Unarchive it to bring it back to the groups list and the total balance. Recurring expenses that came due meanwhile are skipped.",
+		"archivedTitle": "This group is archived",
 		"button": "Archive group",
 		"archiveOffline": "Archiving a group needs a connection.",
 		"confirmTitle": "Archive {name}?",

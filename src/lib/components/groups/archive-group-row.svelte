@@ -3,7 +3,7 @@
 	import { archiveGroup } from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
+	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
 	import UnarchiveGroupButton from '#lib/components/groups/unarchive-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { archiveErrorMessage } from '#lib/groups/archive.js';
@@ -36,14 +36,11 @@
 	}
 </script>
 
-<SectionCard
-	title={m('GroupArchive.title')}
-	description={archived ? m('GroupArchive.archivedDescription') : m('GroupArchive.description')}
->
+<DangerZoneRow title={archived ? m('GroupArchive.archivedTitle') : m('GroupArchive.title')}>
 	{#if archived}
-		<div><UnarchiveGroupButton {groupId} {groupName} {onDone} /></div>
+		<UnarchiveGroupButton {groupId} {groupName} {onDone} />
 	{:else}
-		<OnlineOnly reason={m('GroupArchive.archiveOffline')} note>
+		<OnlineOnly reason={m('GroupArchive.archiveOffline')}>
 			{#snippet children({ disabled })}
 				<Button variant="outline" {disabled} onclick={() => (open = true)}>
 					{m('GroupArchive.button')}
@@ -51,7 +48,7 @@
 			{/snippet}
 		</OnlineOnly>
 	{/if}
-</SectionCard>
+</DangerZoneRow>
 
 <ConfirmDialog
 	bind:open

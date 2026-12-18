@@ -498,8 +498,8 @@ Update this table when a ticket installs a package or bumps a version.
   send mail (`enableInviteEmail`, which is `settings.smtp.enabled`) the section also has an email
   field and Send invitation (online only; see "Invitations by email").
 - Members (bananasplit#27): the settings page has a Members section (`MembersSection`) and a
-  "Leave group" section. Rows come from `buildMemberRows` (`#lib/groups/members.ts`): the owner
-  first, then members by name, then members without a participant. A member's name is their
+  "Leave group" row in the Danger zone (below). Rows come from `buildMemberRows`
+  (`#lib/groups/members.ts`): the owner first, then members by name, then members without a participant. A member's name is their
   participant's name, because accounts of other users are not readable (never their email). What a
   row offers comes from `memberActions`: the owner can make another member the owner, remove them,
   and link or unlink their participant; anyone can change their own link ("Change who I am" is an
@@ -513,6 +513,12 @@ Update this table when a ticket installs a package or bumps a version.
   in the mirrored log (`lastActivityByUser`), so it works offline and is as old as the mirrored
   log reaches back; a member with no row in it reads "No recent activity". This is what tells a
   silent integration account from a live one.
+- Danger zone (bananasplit#193): the settings page ends with one "Danger zone" card holding Leave
+  group, then for the owner Archive group (or Unarchive) and Delete group, one row each
+  (`DangerZoneRow`: title on the start side, button on the end side). The rows carry no
+  descriptions; the confirmation dialogs explain what happens (the deletion date included). The
+  only note is the owner's on Leave, which says why its button is disabled. Offline, the buttons
+  show their reason on hover and the card shows one "You're offline" line for all of them.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
