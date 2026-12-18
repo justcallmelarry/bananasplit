@@ -25,6 +25,7 @@ export const groupRow = (r: RecordModel): GroupRow => ({
 	delete_at: r.delete_at ?? '',
 	archived_at: r.archived_at ?? '',
 	hidden_categories: r.hidden_categories ?? [],
+	pairwise_debts: r.pairwise_debts ?? false,
 	rev: r.rev ?? 0,
 	created: r.created,
 	updated: r.updated

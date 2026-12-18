@@ -14,6 +14,7 @@
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
 	import CategoryHelpers from '#lib/components/groups/category-helpers.svelte';
 	import CategoriesSection from '#lib/components/groups/categories-section.svelte';
+	import DebtsSetting from '#lib/components/groups/debts-setting.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ArchiveGroupRow from '#lib/components/groups/archive-group-row.svelte';
 	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
@@ -107,6 +108,11 @@
 						currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
 					/>
 				{/if}
+				<DebtsSetting
+					groupId={group.id}
+					pairwise={group.pairwise_debts ?? false}
+					onSaved={() => store.refresh()}
+				/>
 			</SectionCard>
 
 			<ParticipantsSection

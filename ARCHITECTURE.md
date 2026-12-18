@@ -785,7 +785,9 @@ Decisions:
   into per-participant `paid` / `paidFor` / `total` (integers only; dev builds assert that every
   expense's owed amounts sum to its amount and that balances sum to 0) and suggests at most n - 1
   transfers with Spliit's id-ordered greedy. Booking any one suggestion leaves the others
-  unchanged. `#lib/pb-mappers.ts` maps `expenses` records expanded with
+  unchanged. With the group's `pairwise_debts` on (bananasplit#170) the suggestions come from
+  `getPairwiseReimbursements` over the expenses instead: each pair's debts netted, no
+  simplifying; balances are the same either way. `#lib/pb-mappers.ts` maps `expenses` records expanded with
   `expense_paid_for_via_expense` into its input. A minimum-transfer variant was measured and
   rejected because it breaks that stability; see [docs/splits.md](docs/splits.md).
 - **Stats** (bananasplit#13): `#lib/totals.ts`, `#lib/monthly-spending.ts`, `#lib/date-groups.ts`
@@ -1345,7 +1347,11 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 ### Balances page (bananasplit#32)
 
 - `/groups/[groupId]/balances` reads `store.balances` (computed on the mirror from the stored owed
-  amounts, so it works offline) and `getSuggestedReimbursements`. `#lib/groups/balances-view.ts`
+  amounts, so it works offline) and `getSuggestedReimbursements`, or `getPairwiseReimbursements`
+  over the live expenses when the group's "Unsimplified debts" is on (bananasplit#170,
+  a switch in the first group settings card under the group form, saved at once, `debts-setting.svelte`, online only, with an
+  `InfoHint` noting that switching can show earlier payments as debts between new pairs). The
+  hint above the list says which kind it is. `#lib/groups/balances-view.ts`
   builds the rows (participant order, bar length relative to the largest balance) and the
   reimbursement query. `getBalances` already asserts in dev builds that balances sum to 0, which
   is the "positives equal negatives" check.
@@ -1664,6 +1670,11 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     unknown id or the default category. The field travels with the group row to the offline
     mirror (`GroupRow.hidden_categories`, absent on rows from before it, read as none). Logs
     `UPDATE_GROUP`.
+  - `PUT .../pairwise-debts` (bananasplit#170): any member sets the group's `pairwise_debts`
+    bool (written only here, the collection rule refuses it on create and update). Body
+    `{ pairwise: boolean }`, else `pairwise: invalid`. Off by default; travels with the group row
+    (`GroupRow.pairwise_debts`, absent on older rows, read as off). Logs `UPDATE_GROUP` only when
+    the value changes.
   - `POST .../participants` (201 `{ id }`), `PATCH .../participants/{participantId}` and
     `DELETE .../participants/{participantId}` (204), all under `/api/bananasplit/groups/{groupId}`: any
     member (bananasplit#105, replacing the whole-list `PUT` that was last-writer-wins, where an

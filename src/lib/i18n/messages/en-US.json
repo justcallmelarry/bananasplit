@@ -78,7 +78,8 @@
 		"copy": "Copy as text",
 		"copied": "Balances copied",
 		"copyFailed": "The balances could not be copied.",
-		"share": "Share"
+		"share": "Share",
+		"pairwiseHint": "Unsimplified debts: what each person owes the others, following the expenses they shared."
 	},
 	"Cadence": {
 		"DAILY": "Every day",
@@ -1842,5 +1843,14 @@
 			"reimbursement": "{from} pays {to} {amount}",
 			"settled": "Everyone is settled up."
 		}
+	},
+	"DebtsSetting": {
+		"pairwise": "Unsimplified debts",
+		"pairwiseHint": "Suggest what each person owes the others from the expenses they shared, instead of simplifying them into the fewest payments.",
+		"noteLabel": "About switching",
+		"note": "Switching changes only the suggested payments, not the balances. A payment recorded before switching can show up as a debt between two people who never shared an expense.",
+		"offline": "Changing how payments are suggested needs a connection.",
+		"saved": "Setting saved",
+		"failed": "The setting could not be saved."
 	}
 }

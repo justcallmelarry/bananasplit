@@ -3,7 +3,11 @@
 	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { ArrowRight, CircleCheck, Copy, Plus, Scale, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
+	import {
+		getPairwiseReimbursements,
+		getSuggestedReimbursements,
+		type Reimbursement
+	} from '#lib/balances.js';
 	import BalanceList from '#lib/components/balances/balance-list.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
@@ -25,6 +29,7 @@
 	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { formatMoney } from '#lib/money.js';
+	import { expenseRowToLedger } from '#lib/pb-mappers.js';
 	import type { RateSource } from '#lib/rates/rate-cache.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 
@@ -35,7 +40,12 @@
 	const active = $derived(context.activeParticipant);
 	const names = $derived(new Map(store.participants.map((p) => [p.id, p.name])));
 	const rows = $derived(balanceRows(store.balances, store.participants));
-	const suggestions = $derived(getSuggestedReimbursements(store.balances));
+	const pairwise = $derived(group?.pairwise_debts ?? false);
+	const suggestions = $derived(
+		pairwise
+			? getPairwiseReimbursements(store.expenses.map(expenseRowToLedger))
+			: getSuggestedReimbursements(store.balances)
+	);
 	const expensesHref = $derived(`/groups/${store.groupId}/expenses`);
 
 	const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -156,7 +166,9 @@
 					</span>
 				</p>
 			{:else}
-				<p class="mb-2 px-1 text-sm text-muted-foreground">{m('BalancesPage.suggestionsHint')}</p>
+				<p class="mb-2 px-1 text-sm text-muted-foreground" data-testid="suggestions-hint">
+					{pairwise ? m('BalancesPage.pairwiseHint') : m('BalancesPage.suggestionsHint')}
+				</p>
 				<ul class="divide-y rounded-xl border bg-card" data-testid="suggestions">
 					{#each suggestions as suggestion (`${suggestion.from}:${suggestion.to}`)}
 						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">

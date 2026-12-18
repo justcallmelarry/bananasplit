@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, serverExpenses } from './api.js';
 import { expect, test } from './fixtures.js';
 import { expenseMenu, openExpense } from './offline/actions.js';
-import { openGroup } from './pages.js';
+import { openGroup, openSettings } from './pages.js';
 
 async function setup() {
 	const owner = await createUser();
@@ -151,6 +151,35 @@ test.describe('balances and settling up', () => {
 		]);
 		// In the order the page lists them, which depends on the order the expenses arrived.
 		expect(lines.slice(6).sort()).toEqual(['Bo pays Ada €4.00', 'Cy pays Ada €16.00']);
+	});
+
+	test('a group can show unsimplified debts instead of the fewest payments', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openSettings(page, group);
+		await page.getByRole('button', { name: 'About switching' }).click();
+		await expect(page.getByText('Switching changes only the suggested payments')).toBeVisible();
+		await page.keyboard.press('Escape');
+		const toggle = page.getByRole('switch', { name: 'Unsimplified debts' });
+		await expect(toggle).not.toBeChecked();
+		await toggle.click();
+		await expect(page.getByText('Setting saved')).toBeVisible();
+		await expect(toggle).toBeChecked();
+
+		await page.getByRole('link', { name: 'Balances' }).click();
+		await expect(page.getByTestId('suggestions-hint')).toContainText('Unsimplified debts');
+		await expect(rowOf(page, 'Ada')).toContainText('€20.00');
+		const pair = (from: string, to: string) =>
+			suggestions(page).filter({ hasText: new RegExp(`^${from}\\s*pays\\s*${to}`) });
+		await expect(suggestions(page)).toHaveCount(3);
+		await expect(pair('Bo', 'Ada')).toContainText('€10.00');
+		await expect(pair('Cy', 'Ada')).toContainText('€10.00');
+		await expect(pair('Cy', 'Bo')).toContainText('€6.00');
+
+		await pair('Cy', 'Bo').getByRole('button', { name: 'Settle up' }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Settle up' }).click();
+		await expect(suggestions(page)).toHaveCount(2);
+		await expect(pair('Cy', 'Ada')).toContainText('€10.00');
 	});
 
 	test('with nothing to settle, the balances say so', async ({ as }) => {

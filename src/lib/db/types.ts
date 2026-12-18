@@ -18,6 +18,8 @@ export type GroupRow = {
 	archived_at: string;
 	/** Category ids the group leaves out of its expense form; absent on rows saved before it existed. */
 	hidden_categories?: string[];
+	/** Suggested payments follow each pair's debts (bananasplit#170); absent on older rows, read as off. */
+	pairwise_debts?: boolean;
 	rev: number;
 	created: string;
 	updated: string;

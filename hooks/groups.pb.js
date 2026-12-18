@@ -146,6 +146,34 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
+// Turns pairwise debts on or off for the group (bananasplit#170): the suggested payments follow
+// each pair's own debts instead of the fewest payments. Any member. Body `{ pairwise: boolean }`;
+// 400 `pairwise: invalid` otherwise. Logs UPDATE_GROUP (nothing when the setting does not
+// change). Responds { id }.
+routerAdd(
+	'PUT',
+	'/api/bananasplit/groups/{groupId}/pairwise-debts',
+	(e) => {
+		const { fieldErrors, jsonBody, requireVerified, transaction } = require(
+			`${__hooks}/lib/http.js`
+		);
+		const { writableGroup } = require(`${__hooks}/lib/expenses.js`);
+		const { setPairwiseDebts } = require(`${__hooks}/lib/group-settings.js`);
+
+		requireVerified(e);
+		const group = writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const body = jsonBody(e);
+		const pairwise = body && body.pairwise;
+		if (typeof pairwise !== 'boolean') throw fieldErrors({ pairwise: 'invalid' });
+
+		transaction(e.app, (txApp) => {
+			setPairwiseDebts(txApp, txApp.findRecordById('groups', group.id), e.auth, pairwise);
+		});
+		return e.json(200, { id: group.id });
+	},
+	$apis.requireAuth('users')
+);
+
 // Adds a participant (bananasplit#105). Any member. Body `{ name }`. 400 `name:
 // duplicateParticipantName` or `name: groupFull`. Logs UPDATE_GROUP. Responds 201 { id }.
 routerAdd(

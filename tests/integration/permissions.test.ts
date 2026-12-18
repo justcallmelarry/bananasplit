@@ -35,7 +35,8 @@ import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from '
  * COLLECTIONS            read (list, view)          create                 update          delete
  *   groups               owner, member              any verified user      owner (name,    nobody
  *                                                   (own group only)       info, currency; hidden
- *                                                                          categories: routes only)
+ *                                                                          categories, pairwise
+ *                                                                          debts: routes only)
  *   participants         owner, member              nobody (routes only)   nobody          nobody
  *   categories           any signed-in account      nobody                 nobody          nobody
  *   expenses             owner, member              nobody (routes only)   nobody          nobody
@@ -737,13 +738,14 @@ describe('write matrix', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe('attacks on the collection API', () => {
-	it('a client cannot rewrite members, owner, invite key, deletion date, hidden categories or rev of a group', async () => {
+	it('a client cannot rewrite members, owner, invite key, deletion date, hidden categories, pairwise debts or rev of a group', async () => {
 		const w = await freshAlpha();
 		const admin = await adminClient();
 		const before = await admin.collection('groups').getOne(w.group.id);
 		const category = await admin.collection('categories').getFirstListItem('');
 		const attacks: Record<string, unknown>[] = [
 			{ hidden_categories: [category.id] },
+			{ pairwise_debts: true },
 			{ members: [cast.owner.user!.id, cast.outsider.user!.id] },
 			{ 'members+': cast.outsider.user!.id },
 			{ 'members-': cast.member.user!.id },
@@ -1112,6 +1114,13 @@ const ROUTES: RouteCase[] = [
 	{
 		route: 'PUT /api/bananasplit/groups/{groupId}/hidden-categories',
 		call: (who, w) => send(who, `${base(w)}/hidden-categories`, 'PUT', { categories: [] }),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		route: 'PUT /api/bananasplit/groups/{groupId}/pairwise-debts',
+		call: (who, w) => send(who, `${base(w)}/pairwise-debts`, 'PUT', { pairwise: true }),
 		expect: GROUP_MEMBERS,
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true

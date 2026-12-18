@@ -59,6 +59,7 @@ describe('pb-rows', () => {
 			delete_at: '',
 			archived_at: '',
 			hidden_categories: [],
+			pairwise_debts: false,
 			rev: 0
 		});
 	});

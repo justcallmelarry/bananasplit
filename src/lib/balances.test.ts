@@ -4,6 +4,7 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	getBalances,
+	getPairwiseReimbursements,
 	getPublicBalances,
 	getSuggestedReimbursements,
 	type Balances,
@@ -196,6 +197,74 @@ describe('getSuggestedReimbursements', () => {
 			.filter(({ to }) => to === 'alice')
 			.reduce((sum, { amount }) => sum + amount, 0);
 		expect(offeredToAlice).toBe(balances.alice.total);
+	});
+});
+
+describe('getPairwiseReimbursements', () => {
+	it('follows the expenses instead of simplifying', () => {
+		// Ada paid 30.00 for all three, Bo paid 12.00 for Bo and Cy: Ada +20, Bo -4, Cy -16.
+		const expenses = [
+			evenly('e1', 'ada', 3000, ['ada', 'bo', 'cy']),
+			evenly('e2', 'bo', 1200, ['bo', 'cy'])
+		];
+		expect(getPairwiseReimbursements(expenses)).toEqual([
+			{ from: 'bo', to: 'ada', amount: 1000 },
+			{ from: 'cy', to: 'ada', amount: 1000 },
+			{ from: 'cy', to: 'bo', amount: 600 }
+		]);
+		expect(getSuggestedReimbursements(getBalances(expenses))).toHaveLength(2);
+	});
+
+	it("nets a pair's debts in both directions", () => {
+		const expenses = [
+			evenly('e1', 'ada', 1000, ['ada', 'bo']),
+			evenly('e2', 'bo', 600, ['ada', 'bo'])
+		];
+		expect(getPairwiseReimbursements(expenses)).toEqual([{ from: 'bo', to: 'ada', amount: 200 }]);
+		expect(
+			getPairwiseReimbursements([evenly('e1', 'ada', 800, ['ada', 'bo']), ...expenses.slice(1)])
+		).toEqual([{ from: 'bo', to: 'ada', amount: 100 }]);
+	});
+
+	it('leaves out pairs that are square and what people owe themselves', () => {
+		const expenses = [
+			evenly('e1', 'ada', 1000, ['ada', 'bo']),
+			evenly('e2', 'bo', 1000, ['ada', 'bo']),
+			evenly('e3', 'cy', 500, ['cy'])
+		];
+		expect(getPairwiseReimbursements(expenses)).toEqual([]);
+	});
+
+	it('pays a pair down with a reimbursement and turns an income around', () => {
+		const lunch = evenly('e1', 'ada', 1000, ['ada', 'bo']);
+		expect(
+			getPairwiseReimbursements([lunch, transfer('r1', { from: 'bo', to: 'ada', amount: 300 })])
+		).toEqual([{ from: 'bo', to: 'ada', amount: 200 }]);
+		const refund: LedgerExpense = {
+			id: 'i1',
+			amount: -400,
+			paidBy: 'ada',
+			owed: [
+				{ participantId: 'ada', amount: -200 },
+				{ participantId: 'bo', amount: -200 }
+			]
+		};
+		expect(getPairwiseReimbursements([refund])).toEqual([{ from: 'ada', to: 'bo', amount: 200 }]);
+	});
+
+	it('shows a payment booked between people who shared nothing as a debt of its own', () => {
+		// Cy settled the simplified way by paying Ada, though Cy's debt was to Bo.
+		const expenses = [
+			evenly('e1', 'ada', 1000, ['ada', 'bo']),
+			evenly('e2', 'bo', 1000, ['bo', 'cy']),
+			transfer('r1', { from: 'cy', to: 'ada', amount: 500 })
+		];
+		expect(getSuggestedReimbursements(getBalances(expenses))).toEqual([]);
+		expect(getPairwiseReimbursements(expenses)).toEqual([
+			{ from: 'ada', to: 'cy', amount: 500 },
+			{ from: 'bo', to: 'ada', amount: 500 },
+			{ from: 'cy', to: 'bo', amount: 500 }
+		]);
 	});
 });
 
@@ -457,6 +526,28 @@ describe('properties over random ledgers (2..20 participants, 1..500 expenses)',
 		);
 	});
 
+	it('pairwise transfers add up to each balance and booking them settles everyone', () => {
+		assertProperty(
+			fc.property(ledger, ({ expenses }) => {
+				const balances = getBalances(expenses);
+				const transfers = getPairwiseReimbursements(expenses);
+				const pairs = new Set<string>();
+				for (const { from, to, amount } of transfers) {
+					expect(Number.isSafeInteger(amount) && amount > 0).toBe(true);
+					expect(from).not.toBe(to);
+					const pair = [from, to].sort().join(' ');
+					expect(pairs.has(pair)).toBe(false);
+					pairs.add(pair);
+				}
+				const settled = getPublicBalances(transfers);
+				for (const id in balances) expect(settled[id]?.total ?? 0).toBe(balances[id].total);
+				const booked = [...expenses, ...transfers.map((t, i) => transfer(`s${i}`, t))];
+				for (const { total } of Object.values(getBalances(booked))) expect(total).toBe(0);
+				expect(getPairwiseReimbursements(booked)).toEqual([]);
+			})
+		);
+	});
+
 	it('is independent of expense order and owed-row order', () => {
 		assertProperty(
 			fc.property(ledgerWithShuffles, ({ ledger: { expenses }, order, rowOrders }) => {
@@ -466,6 +557,7 @@ describe('properties over random ledgers (2..20 participants, 1..500 expenses)',
 
 				expect(actual).toEqual(expected);
 				expect(getSuggestedReimbursements(actual)).toEqual(getSuggestedReimbursements(expected));
+				expect(getPairwiseReimbursements(shuffled)).toEqual(getPairwiseReimbursements(expenses));
 			})
 		);
 	});

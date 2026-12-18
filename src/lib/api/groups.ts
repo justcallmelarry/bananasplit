@@ -60,6 +60,11 @@ export async function setHiddenCategories(groupId: string, categories: string[])
 	await pb.send(`${group(groupId)}/hidden-categories`, { method: 'PUT', body: { categories } });
 }
 
+/** Turns the group's pairwise debts on or off (bananasplit#170). */
+export async function setPairwiseDebts(groupId: string, pairwise: boolean): Promise<void> {
+	await pb.send(`${group(groupId)}/pairwise-debts`, { method: 'PUT', body: { pairwise } });
+}
+
 /**
  * Adds a guest to the group and returns its id. Field errors on `name`: `duplicateParticipantName`
  * (case-insensitive), `groupFull`, or the schema keys.

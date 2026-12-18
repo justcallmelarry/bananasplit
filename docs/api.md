@@ -794,6 +794,27 @@ unchanged. Duplicates are dropped. The list is the group's `hidden_categories` f
 reaches devices through the usual sync; the `groups` collection API refuses a body with it.
 Success logs one `UPDATE_GROUP` activity.
 
+### `PUT /api/bananasplit/groups/{groupId}/pairwise-debts` (bananasplit#170)
+
+Chooses how the group's suggested payments are worked out, the same for every member. Off (the
+default) suggests the fewest payments that settle everyone; on suggests what each pair owes the
+other, netting the stored owed amounts of the expenses they shared (reimbursements included).
+Balances are the same either way. Any member may call it; a stranger gets 404.
+
+```json
+{ "pairwise": true }
+```
+
+| Status | When                                |
+| ------ | ----------------------------------- |
+| 200    | `{ "id": "<groupId>" }`             |
+| 400    | `pairwise: invalid`: not a boolean  |
+| 423    | the group is scheduled for deletion |
+
+The setting is the group's `pairwise_debts` field, which reaches devices through the usual sync;
+the `groups` collection API refuses a body with it. A change logs one `UPDATE_GROUP` activity;
+setting the value the group already has changes and logs nothing.
+
 ### Participants
 
 Any member may add, rename and remove guests; a stranger gets 404 for all three, an unverified
