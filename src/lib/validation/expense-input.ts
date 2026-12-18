@@ -71,7 +71,7 @@ export function parseExternalText(
 /**
  * What is wrong with the last date of a series (bananasplit#164), or null: it must be a real date
  * and leave room for at least the occurrence after `expenseDate`. Shared with the form schema; the
- * result is the i18n key.
+ * result is the i18n key. A malformed `expenseDate` has its own error and no next occurrence.
  */
 export function recurrenceEndError(
 	endDate: string,
@@ -79,6 +79,7 @@ export function recurrenceEndError(
 	expenseDate: string
 ): string | null {
 	if (!isCalendarDate(endDate)) return 'invalidDate';
+	if (!isCalendarDate(expenseDate)) return null;
 	const next = nextRecurringDate(rule, expenseDate);
 	return next !== null && endDate < next ? 'endBeforeNext' : null;
 }
@@ -119,10 +120,13 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 	};
 
 	let expenseDate = today;
+	let dateValid = true;
 	if (body.expenseDate !== undefined) {
 		if (typeof body.expenseDate !== 'string') typeError('expenseDate');
-		else if (!isCalendarDate(body.expenseDate)) fail('expenseDate', 'invalidDate');
-		else expenseDate = body.expenseDate;
+		else if (!isCalendarDate(body.expenseDate)) {
+			fail('expenseDate', 'invalidDate');
+			dateValid = false;
+		} else expenseDate = body.expenseDate;
 	}
 
 	let title = '';
@@ -282,7 +286,12 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 		if (splitMode === 'BY_PERCENTAGE' && sum !== PERCENT_TOTAL) fail('paidFor', 'percentageSum');
 	}
 	if (!aborted && recurrence?.endDate) {
-		const message = recurrenceEndError(recurrence.endDate, recurrence.rule, expenseDate);
+		// With the date rejected, `expenseDate` is today's stand-in, not a start to count from.
+		const message = recurrenceEndError(
+			recurrence.endDate,
+			recurrence.rule,
+			dateValid ? expenseDate : ''
+		);
 		if (message) fail('recurrence.endDate', message);
 	}
 	if (!aborted && originalAmount !== null) {

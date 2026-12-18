@@ -305,6 +305,7 @@ function parseExternalText(value, max) {
 }
 function recurrenceEndError(endDate, rule, expenseDate) {
   if (!isCalendarDate(endDate)) return "invalidDate";
+  if (!isCalendarDate(expenseDate)) return null;
   const next = nextRecurringDate(rule, expenseDate);
   return next !== null && endDate < next ? "endBeforeNext" : null;
 }
@@ -329,10 +330,13 @@ function validateExpenseInput(body, today) {
     aborted = true;
   };
   let expenseDate = today;
+  let dateValid = true;
   if (body.expenseDate !== void 0) {
     if (typeof body.expenseDate !== "string") typeError("expenseDate");
-    else if (!isCalendarDate(body.expenseDate)) fail("expenseDate", "invalidDate");
-    else expenseDate = body.expenseDate;
+    else if (!isCalendarDate(body.expenseDate)) {
+      fail("expenseDate", "invalidDate");
+      dateValid = false;
+    } else expenseDate = body.expenseDate;
   }
   let title = "";
   if (body.title === void 0) typeError("title", "titleRequired");
@@ -476,7 +480,11 @@ function validateExpenseInput(body, today) {
     if (splitMode === "BY_PERCENTAGE" && sum !== PERCENT_TOTAL) fail("paidFor", "percentageSum");
   }
   if (!aborted && (recurrence == null ? void 0 : recurrence.endDate)) {
-    const message = recurrenceEndError(recurrence.endDate, recurrence.rule, expenseDate);
+    const message = recurrenceEndError(
+      recurrence.endDate,
+      recurrence.rule,
+      dateValid ? expenseDate : ""
+    );
     if (message) fail("recurrence.endDate", message);
   }
   if (!aborted && originalAmount !== null) {

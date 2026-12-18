@@ -259,6 +259,14 @@ describe('parity with expenseFormSchema', () => {
 			'end date before the next with a type error',
 			{ ...valid, title: 5, recurrence: { rule: 'WEEKLY', endDate: '2026-09-02' } }
 		],
+		[
+			'end date with a malformed start date (bananasplit#194)',
+			{ ...valid, expenseDate: '2026-9-1', recurrence: { rule: 'MONTHLY', endDate: '2026-09-02' } }
+		],
+		[
+			'malformed end date with a malformed start date',
+			{ ...valid, expenseDate: '2026-9-1', recurrence: { rule: 'MONTHLY', endDate: 'soon' } }
+		],
 		['empty object but the date', { expenseDate: '2026-09-01' }]
 	])('%s', (_, body) => {
 		expect(serverErrors(body)).toEqual(zodErrors(body as Record<string, unknown>));
