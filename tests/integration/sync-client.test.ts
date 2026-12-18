@@ -11,7 +11,7 @@ import { getGroupCursor, groupCursorKey } from '#lib/db/write.js';
 import { newRecordId } from '#lib/records.js';
 import { PocketBaseRemote } from '#lib/repo/pb-remote.js';
 import { syncGroup } from '#lib/repo/group-sync.js';
-import { addGuest, createGroup, tinyPng, type TestUser } from './fixtures.js';
+import { addGuest, createGroup, purgeExpense, tinyPng, type TestUser } from './fixtures.js';
 import { adminClient, createUser } from './harness.js';
 
 // The client half of the sync protocol against a real server: the mirror is filled and kept
@@ -72,6 +72,7 @@ async function mirrored(db: MirrorDb, groupId: string) {
 				amount: e.amount,
 				paid_by: e.paid_by,
 				rev: e.rev,
+				deleted_at: e.deleted_at ?? '',
 				paid_for: e.paid_for
 					.map(({ participant, shares, amount }) => ({ participant, shares, amount }))
 					.sort((a, b) => (a.participant < b.participant ? -1 : 1))
@@ -103,6 +104,7 @@ async function served(groupId: string) {
 				amount: e.amount,
 				paid_by: e.paid_by,
 				rev: e.rev,
+				deleted_at: e.deleted_at as string,
 				paid_for: (e.expand?.expense_paid_for_via_expense ?? [])
 					.map(({ participant, shares, amount }: RecordModel) => ({ participant, shares, amount }))
 					.sort((a: { participant: string }, b: { participant: string }) =>
@@ -140,7 +142,17 @@ describe('the mirror over the change feed', () => {
 
 		expect(await mirrored(db, s.group.id)).toEqual(await served(s.group.id));
 		const rows = await db.expenses.toArray();
-		expect(rows.map((e) => e.id).sort()).toEqual([added.id, keep.id].sort());
+		expect(
+			rows
+				.filter((e) => !e.deleted_at)
+				.map((e) => e.id)
+				.sort()
+		).toEqual([added.id, keep.id].sort());
+		expect(rows.find((e) => e.id === doomed.id)?.deleted_at).not.toBe('');
+
+		await purgeExpense(doomed.id);
+		await syncGroup(db, remote, s.group.id);
+		expect((await db.expenses.toArray()).map((e) => e.id)).not.toContain(doomed.id);
 		expect(rows.find((e) => e.id === keep.id)).toMatchObject({
 			title: 'Kept',
 			amount: 3000,
@@ -290,6 +302,8 @@ describe('convergence', () => {
 					const id = pick([...live.keys()]);
 					await remove(user, s.group.id, id);
 					live.delete(id);
+					// Some are purged at once, so the feed also hands out tombstones (bananasplit#177).
+					if (next() < 0.5) await purgeExpense(id);
 				} else if (roll < 0.83) {
 					await admin.collection('participants').update(pick(people).id, { name: `Name ${step}` });
 				} else if (roll < 0.88) {
@@ -319,7 +333,7 @@ describe('convergence', () => {
 
 			for (const client of clients) await syncGroup(client.db, client.remote, s.group.id);
 			const truth = await served(s.group.id);
-			expect(truth.expenses.length).toBe(live.size);
+			expect(truth.expenses.filter((e) => !e.deleted_at).length).toBe(live.size);
 			for (const client of clients) {
 				expect(await mirrored(client.db, s.group.id)).toEqual(truth);
 			}

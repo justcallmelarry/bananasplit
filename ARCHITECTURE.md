@@ -290,6 +290,8 @@ Update this table when a ticket installs a package or bumps a version.
   with all of the expense's entries (`GroupStore.loadExpenseHistory`, held in memory like older
   pages). Edit sits in the header with a menu beside it holding Duplicate and Delete, so they stay
   at the top however long the history grows; all three are hidden while the group is scheduled for deletion.
+  A deleted expense (bananasplit#177) shows a notice with its removal date and offers Duplicate and
+  Restore instead; deleting from the page or the form toasts with Undo (a restore).
   Duplicate (`create?duplicate=`, bananasplit#163) prefills a new expense dated today that does not
   repeat (copying the rule would start a second series), without the documents or external
   reference, its rate left empty so the form looks it up for the new date. The pencil beside each row opens the form straight from the list (`expenseEditPath(…, 'list')`,
@@ -340,7 +342,8 @@ Update this table when a ticket installs a package or bumps a version.
   Active (default) / Paused / Ended / All with counts, sort next occurrence / name / amount,
   cadence in words, `recurringCostSummary` = the stats card's normalised monthly and yearly cost
   of active series). A row is the series with its latest occurrence as template: title, amount,
-  category, payer and split, last created date, occurrences, created-by. Actions: Edit (opens the
+  category, payer and split, last created date, occurrences, created-by, and for a running series
+  with an end date "Ends on …" (`RecurringRow.endDate`, bananasplit#164). Actions: Edit (opens the
   latest occurrence; the edit page says changes apply to future occurrences), View expenses,
   Pause, Resume (asks skip or catch up only when `hasMissedPeriods`, otherwise skips), Stop for
   good (confirm; expenses stay; there is no separate "delete series"). Pause/Resume/Stop call
@@ -374,6 +377,45 @@ Update this table when a ticket installs a package or bumps a version.
     date) and lock the settings form and invite link while scheduled; the expense form is disabled,
     new expenses, settling up and the series actions are hidden. Everything that changes a group's
     deletion state is online-only.
+- Soft-deleted expenses (bananasplit#177, user decision). Deleting an expense only marks it:
+  `expenses.deleted_at` and `purge_at` (`EXPENSE_DELETION_GRACE_DAYS`, default 30, told to the app
+  as `expenseDeletionGraceDays`; migration `1799400000_expense_soft_delete.js`), and the daily cron
+  `purgeDeletedExpenses` (03:23, `hooks/lib/expense-deletion.js`) removes it for good afterwards,
+  which writes the tombstone. Decisions: shown under a "Deleted (N)" tab beside "Expenses" on the
+  expense list, offered only while something is deleted (`DeletedExpenses`, rows link to the
+  expense's page; a section below the infinitely scrolling list was out of reach). The tab is
+  `?view=deleted` (`deletedExpensesPath`), so a deleted expense's back arrow returns to it;
+  **any member** restores (as any member
+  deletes), also offline; while deleted it is frozen (no edit, the edit page says so) but
+  **Duplicate** works from its page.
+  - **Left out of every figure**: balances, stats, search, export, the category suggestion and
+    frequent categories, the global balance (device and `GET /balances/me`), the groups summary's
+    last expense date and `GET .../expenses`. `GroupStore` splits the overlaid rows once
+    (`partitionExpenses`, `#lib/groups/deleted-expenses.ts`): `expenses` is live only, so what
+    reads it did not change; `deletedExpenses` feeds the section; `expense(id)` finds either (the
+    expense page, the duplicate source, the conflict dialog); `allExpenses` is for what names any
+    of them (activity links, participants in use, the currency warning).
+  - **Server**: `DELETE` keeps its 204 and replay rules; it runs `onExpenseDeleting` (the series
+    template moves to the newest **live** occurrence), sets the dates and bumps `rev`.
+    `POST .../expenses/{id}/restore` (any member, 423 while the group is scheduled) clears them,
+    bumps `rev`, logs `RESTORE_EXPENSE` (pushed like an edit) and hands the series back when the
+    restored occurrence is newer than its template (an ended series stays ended); 409
+    `expense: expired` past `purge_at`, even before the purge ran. An edit with `baseRev` is 409
+    `expense: deleted` with `current`; without `baseRev` a 404 as before. A create with the id is
+    409 `id: deleted`. External ids treat it as deleted (410), and `recreateDeleted` purges it first
+    to free the key. A participant it names cannot be removed until it is purged. A delete push
+    now opens the expense's page.
+  - **Sync and offline**: the feed carries the row with its dates (no tombstone until the purge),
+    so there is no protocol change and no mirror version. A queued delete shows the row as deleted
+    at once (`overlayExpenses`; `purge_at` stays empty until the server's copy arrives and the UI
+    estimates the date from the grace period); a sent delete marks the mirror row the same way
+    (the route answers with no body) and the next pull brings the server's. `restore` is an
+    outbox op type: delete + restore and restore + delete cancel out, and an edit queued behind a
+    restore takes its revision from the mirror when its turn comes (restoring bumps it). A restore
+    that is too late fails as `access` (`Errors.restoreExpired`, discard only). An offline edit of
+    an expense someone soft-deleted is a `deleted` conflict carrying `theirs`; besides _Restore as
+    new expense_ and _Discard_ the dialog then offers _Restore with my changes_
+    (`restore-and-keep-mine`: the op becomes a restore and the edit is queued again behind it).
 - Group archive (bananasplit#113). The owner archives a group that is over (a trip) to keep it
   without deleting it. `groups.archived_at` (date, empty = active; migration
   `1797900000_group_archive.js`) is shared by all members, set and cleared only by the owner's
@@ -456,8 +498,8 @@ Update this table when a ticket installs a package or bumps a version.
   send mail (`enableInviteEmail`, which is `settings.smtp.enabled`) the section also has an email
   field and Send invitation (online only; see "Invitations by email").
 - Members (bananasplit#27): the settings page has a Members section (`MembersSection`) and a
-  "Leave group" section. Rows come from `buildMemberRows` (`#lib/groups/members.ts`): the owner
-  first, then members by name, then members without a participant. A member's name is their
+  "Leave group" row in the Danger zone (below). Rows come from `buildMemberRows`
+  (`#lib/groups/members.ts`): the owner first, then members by name, then members without a participant. A member's name is their
   participant's name, because accounts of other users are not readable (never their email). What a
   row offers comes from `memberActions`: the owner can make another member the owner, remove them,
   and link or unlink their participant; anyone can change their own link ("Change who I am" is an
@@ -471,6 +513,12 @@ Update this table when a ticket installs a package or bumps a version.
   in the mirrored log (`lastActivityByUser`), so it works offline and is as old as the mirrored
   log reaches back; a member with no row in it reads "No recent activity". This is what tells a
   silent integration account from a live one.
+- Danger zone (bananasplit#193): the settings page ends with one "Danger zone" card holding Leave
+  group, then for the owner Archive group (or Unarchive) and Delete group, one row each
+  (`DangerZoneRow`: title on the start side, button on the end side). The rows carry no
+  descriptions; the confirmation dialogs explain what happens (the deletion date included). The
+  only note is the owner's on Leave, which says why its button is disabled. Offline, the buttons
+  show their reason on hover and the card shows one "You're offline" line for all of them.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`
@@ -523,7 +571,7 @@ container) is described and checked off in [docs/hardening.md](docs/hardening.md
 A static build cannot contain feature flags or the default currency, so `hooks/config.pb.js`
 serves them at the public `GET /api/bananasplit/config` (never secrets):
 `{ enableExpenseDocuments, enableReceiptExtract, enableCategoryExtract, enableGroupDeletion,
-groupDeletionGraceDays, enableInviteEmail, pushPublicKey, requireEmailVerification,
+groupDeletionGraceDays, expenseDeletionGraceDays, enableInviteEmail, pushPublicKey, requireEmailVerification,
 defaultCurrencyCode }`.
 
 - Hooks read env through `hooks/lib/env.js`: `getEnv` (trimmed, blank = unset) and `parseBool`
@@ -560,6 +608,7 @@ leave the stored setting alone. `compose.yml` passes them through and `.env.exam
 | `ENABLE_CATEGORY_EXTRACT`                                     | category suggestion from title (bananasplit#42)                                                                                                        |
 | `ENABLE_GROUP_DELETION`                                       | scheduled group deletion (bananasplit#29)                                                                                                              |
 | `GROUP_DELETION_GRACE_DAYS`                                   | days between scheduling and the purge (default 30; a whole number 1 to 3650)                                                                           |
+| `EXPENSE_DELETION_GRACE_DAYS`                                 | days a deleted expense stays restorable before the purge (bananasplit#177; default 30, 1 to 3650)                                                      |
 | `DEFAULT_CURRENCY_CODE`                                       | currency preselected for new groups (default `USD`)                                                                                                    |
 | `RATES_API_BASE_URL`                                          | exchange rate provider, Frankfurter v2 (default `https://api.frankfurter.dev`)                                                                         |
 | `PUSH_SERVICE_URL`, `PUSH_SERVICE_SECRET`, `VAPID_PUBLIC_KEY` | web push (bananasplit#116): where the helper in `push/` listens, the secret it expects, and the key browsers subscribe with; all three set turns it on |
@@ -692,9 +741,12 @@ Feature flags and the default currency reach the SPA through the runtime-config 
 - `src/lib/money-guard.test.ts` fails on `toFixed`, `Intl.NumberFormat`, `toLocaleString` or a
   symbol glued to an amount anywhere in `src/` outside the allow-listed files.
 - Currency data (`#lib/currency-data.json`) is Spliit's en-US entries for its 112 currencies
-  (codes, symbols, `decimal_digits`; 16 KB instead of Spliit's 684 KB per-locale file). Localized
+  (codes, symbols, `decimal_digits`; 16 KB instead of Spliit's 684 KB per-locale file), plus MRU
+  (bananasplit#165, symbols and 2 minor units from ICU/ISO 4217). Localized
   names come from `Intl.DisplayNames`. Spliit's `decimal_digits` win over ICU's where they differ
-  (AMD, CRC, MUR, RSD, TZS, UZS are 0).
+  (AMD, CRC, MUR, RSD, TZS, UZS are 0). Changing a currency's `decimal_digits` would reinterpret
+  every stored amount in it, so these stay. A new currency should also be one the rates provider
+  (Frankfurter v2) has.
 
 ## Split calculation
 
@@ -733,7 +785,9 @@ Decisions:
   into per-participant `paid` / `paidFor` / `total` (integers only; dev builds assert that every
   expense's owed amounts sum to its amount and that balances sum to 0) and suggests at most n - 1
   transfers with Spliit's id-ordered greedy. Booking any one suggestion leaves the others
-  unchanged. `#lib/pb-mappers.ts` maps `expenses` records expanded with
+  unchanged. With the group's `pairwise_debts` on (bananasplit#170) the suggestions come from
+  `getPairwiseReimbursements` over the expenses instead: each pair's debts netted, no
+  simplifying; balances are the same either way. `#lib/pb-mappers.ts` maps `expenses` records expanded with
   `expense_paid_for_via_expense` into its input. A minimum-transfer variant was measured and
   rejected because it breaks that stability; see [docs/splits.md](docs/splits.md).
 - **Stats** (bananasplit#13): `#lib/totals.ts`, `#lib/monthly-spending.ts`, `#lib/date-groups.ts`
@@ -783,7 +837,7 @@ so it needs a connection. Bananasplit has:
 
 Scope (decision, can be widened later):
 
-- **Offline**: read everything you can see; create, edit and delete expenses (including
+- **Offline**: read everything you can see; create, edit, delete and restore expenses (including
   reimbursements); personal prefs; attach receipt photos (queued, see
   [Offline documents and rates](#offline-documents-and-rates-bananasplit60)); use saved exchange
   rates or type one.
@@ -849,7 +903,9 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - **Collapsing** (`planEnqueue`, applied inside the same transaction by `enqueueOp`): create +
   update becomes one create with the final values; create + delete cancels out; update + update
   keeps the last values and the first one's `baseRev`; update + delete becomes a delete on the
-  first one's `baseRev`; anything after a queued delete is ignored. A `syncing` op is never merged
+  first one's `baseRev`; delete + restore and restore + delete cancel out (bananasplit#177), and an
+  update behind a restore is appended with no `baseRev`; anything else after a queued delete is
+  ignored. A `syncing` op is never merged
   into (it may already be at the server and a replay is only safe unchanged); the new change
   queues behind it and takes its `baseRev` from the mirror when its turn comes. Editing a failed
   or conflicted op returns it to `pending`; editing over a stale conflict adopts the server's
@@ -859,7 +915,7 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
   `GroupStore` reads the mirror and the group's ops in one transaction and `overlayExpenses`
   (`#lib/outbox/optimistic.ts`) applies the ops on top: created and edited expenses appear with
   owed amounts from the same split engine and the same id (`buildExpenseRow`), deleted ones
-  disappear, and every expense with a waiting op gets a `PendingMark` (`store.marks`). So the feed
+  are marked deleted and restored ones live again (bananasplit#177), and every expense with a waiting op gets a `PendingMark` (`store.marks`). So the feed
   can never overwrite a waiting change, balances include it at once, and discarding a change is
   just deleting the op. An edit of an expense the server deleted stays visible, built from the
   edit, until it is resolved.
@@ -1078,7 +1134,12 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - Recurrence and the other-currency block (`ForeignCurrency`) sit in a collapsed "Advanced"
   disclosure that opens for a recurring or foreign expense or an error in those fields and shows a
   dot when something is set and it is collapsed. The "next expense on" line is
-  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
+  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does. The
+  Repeat part is `RecurrenceFields`: the rule, then an optional "Last date" (bananasplit#164) and
+  what that leaves ("2 more after this one, the last on …", `remainingOccurrences`). The last date
+  is filled in only on the latest occurrence of a running series, the only one whose edit changes
+  it. It is an optional `DateInput` (`emptyText`): the empty field says "No last date" instead of an
+  example date, and a clear button empties it, which saves as no end date.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
   fields by `serverFieldErrors`. The documents section (#41, below) sits above Advanced; a marked slot remains for "Suggest category" (#42). Saving queues the change in the outbox, so it
   works offline and the form never sees a network error.
@@ -1286,7 +1347,11 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 ### Balances page (bananasplit#32)
 
 - `/groups/[groupId]/balances` reads `store.balances` (computed on the mirror from the stored owed
-  amounts, so it works offline) and `getSuggestedReimbursements`. `#lib/groups/balances-view.ts`
+  amounts, so it works offline) and `getSuggestedReimbursements`, or `getPairwiseReimbursements`
+  over the live expenses when the group's "Unsimplified debts" is on (bananasplit#170,
+  a switch in the first group settings card under the group form, saved at once, `debts-setting.svelte`, online only, with an
+  `InfoHint` noting that switching can show earlier payments as debts between new pairs). The
+  hint above the list says which kind it is. `#lib/groups/balances-view.ts`
   builds the rows (participant order, bar length relative to the largest balance) and the
   reimbursement query. `getBalances` already asserts in dev builds that balances sum to 0, which
   is the "positives equal negatives" check.
@@ -1300,6 +1365,20 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   looked-up (or typed, or offline-cached) rate and the amount to transfer behave exactly as in
   Review and are saved as `original_amount`, `original_currency` and `conversion_rate`; left
   unchecked it records in the group currency as before. The page notes "Includes N unsynced changes" while the group has changes waiting.
+- **How are these worked out?** (bananasplit#171): an `InfoHint` after the "Suggested
+  reimbursements" heading explains them, matching the group's setting. Simplified: balances net
+  everything, so a payment can go between people who never shared an expense, with a worked
+  example (its amount through `formatMoney` in the group currency), and these are the fewest
+  payments, stable when one is paid. Unsimplified: what each pair owes from shared expenses, and
+  that this can take more payments.
+- **Copy as text** (bananasplit#166), and **Share** where `navigator.share` exists, put
+  `balancesText` (`balances-view.ts`) on the clipboard (`copyText`, with its plain-http fallback)
+  or in the share sheet, for a chat: the group name, one line per member ("Ada is owed €20.00",
+  "Cy is settled up"), then "Suggested reimbursements:" with "Bo pays Ada €4.00" lines, or
+  "Everyone is settled up.", then a blank line and the group's balances URL (for members; anyone
+  else gets sign-in or not found). Words are `BalancesView.text.*` messages in the interface language,
+  amounts `formatMoney` in the regional format. It is built from the same mirror data as the page,
+  so it works offline and includes unsynced changes.
 
 ### Stats page (bananasplit#33)
 
@@ -1478,7 +1557,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   cascade), `is_reimbursement`, `split_mode` (`EVENLY` | `BY_SHARES` | `BY_PERCENTAGE` |
   `BY_AMOUNT`), `notes` (<= 5000), `recurrence_rule` (`NONE` | `DAILY` | `WEEKLY` | `MONTHLY` |
   `YEARLY`), `series` (rel recurring_series, set on every occurrence), `number` (per group from 1,
-  server-assigned, see "Expense numbers"), `created_by`, `rev`,
+  server-assigned, see "Expense numbers"), `deleted_at` and `purge_at` (dates, empty = live, see
+  "Soft-deleted expenses"), `created_by`, `rev`,
   `external_source` (<= 64), `external_id` (<= 128), `created`, `updated`. Select fields have no
   defaults in PocketBase; the write routes set `split_mode`, `recurrence_rule`, `rev` (1) and
   `expense_date` (today).
@@ -1500,7 +1580,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),
   `next_date` (`YYYY-MM-DD`, empty when not active), `status` (`active` | `paused` | `ended`),
   `last_expense` (rel expenses: the latest occurrence, the template for future ones; when it is
-  deleted the newest remaining occurrence takes over, and a series with none left ends), `occurrences`, `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
+  deleted the newest remaining occurrence takes over, and a series with none left ends), `occurrences`, `end_date` (`YYYY-MM-DD`, the last day one
+  may fall on, empty = none; bananasplit#164), `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
   `created`, `updated`. Indexed on (group, status) and (status, next_date) for the cron.
 - **`activities`**: `group` (cascade), `user` (empty for system actions), `time` (autodate),
   `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
@@ -1508,7 +1589,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   `RECURRING_UPDATED` | `RECURRING_PAUSED` | `RECURRING_RESUMED` | `RECURRING_ENDED` |
   `EXPENSES_BATCH_CREATED` (reserved, nothing writes it) | `MEMBER_JOINED` | `MEMBER_LEFT` |
   `MEMBER_REMOVED` | `OWNERSHIP_TRANSFERRED` | `PARTICIPANT_LINKED` | `PARTICIPANT_UNLINKED` |
-  `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP`; the same list is in `#lib/types.ts`),
+  `INVITE_REGENERATED` | `ARCHIVE_GROUP` | `UNARCHIVE_GROUP` | `RESTORE_EXPENSE`; the same list is in
+  `#lib/types.ts`),
   `participant` (rel, no cascade), `actor_name` (the actor's name when written, bananasplit#76),
   `expense` and `series` (plain ids, since those records can be
   deleted), `expense_number` (the expense's number when written, bananasplit#176), `data` (text), and on expense entries `involved` (json, the participant ids of the payer
@@ -1595,6 +1677,11 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     unknown id or the default category. The field travels with the group row to the offline
     mirror (`GroupRow.hidden_categories`, absent on rows from before it, read as none). Logs
     `UPDATE_GROUP`.
+  - `PUT .../pairwise-debts` (bananasplit#170): any member sets the group's `pairwise_debts`
+    bool (written only here, the collection rule refuses it on create and update). Body
+    `{ pairwise: boolean }`, else `pairwise: invalid`. Off by default; travels with the group row
+    (`GroupRow.pairwise_debts`, absent on older rows, read as off). Logs `UPDATE_GROUP` only when
+    the value changes.
   - `POST .../participants` (201 `{ id }`), `PATCH .../participants/{participantId}` and
     `DELETE .../participants/{participantId}` (204), all under `/api/bananasplit/groups/{groupId}`: any
     member (bananasplit#105, replacing the whole-list `PUT` that was last-writer-wins, where an
@@ -1777,6 +1864,15 @@ password }`; 400 `token: invalidToken` / `password: wrongPassword` (an unknown e
     cannot duplicate an occurrence. It is oldest-due first and capped at 100 occurrences per series
     and run. Occurrences are ordinary independent expenses (no link to the template except
     `series`), logged as `RECURRING_OCCURRENCE` without a user.
+  - **End date of a series** (bananasplit#164; user decision: an end date only, no "after N
+    times"): `end_date`, set with `recurrence.endDate` on a create or by the latest occurrence's
+    edit (absent = keep). One shared test, `mayOccur(endDate, next)` in
+    `#lib/groups/recurrence.ts`, decides everywhere: the job stops at the end date and ends the
+    series in the same run (`RECURRING_ENDED` without a user, shown as automatic, "reached its
+    end"), an edit that leaves nothing before it ends it as the editor, and resume (also
+    back-filling) and unarchive never run past it: a series whose next date would be past it ends
+    instead. The form validates with the API's own `recurrenceEndError` (an end date before the
+    next occurrence is refused), so the two cannot differ.
 - **External ids** (bananasplit#64, `hooks/lib/external.js`, `hooks/external.pb.js`; contract in
   [docs/api.md](docs/api.md#external-ids-bananasplit64)). The key `(group, external_source,
 external_id)` is unique when `external_id` is set (partial index on `expenses`). A create that

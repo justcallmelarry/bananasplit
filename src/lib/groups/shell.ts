@@ -22,6 +22,10 @@ export const seriesPath = (groupId: string, seriesId: string) =>
 export const occurrencesPath = (groupId: string, seriesId: string) =>
 	`${tabPath(groupId, 'expenses')}?series=${encodeURIComponent(seriesId)}`;
 
+/** The Deleted tab of the expense list (bananasplit#177). */
+export const deletedExpensesPath = (groupId: string) =>
+	`${tabPath(groupId, 'expenses')}?view=deleted`;
+
 /** An expense's own page; its form is `expenseEditPath`. */
 export const expensePath = (groupId: string, expenseId: string) =>
 	`${tabPath(groupId, 'expenses')}/${expenseId}`;

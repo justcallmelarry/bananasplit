@@ -41,6 +41,7 @@
 	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { plannedPurgeDay } from '#lib/groups/deleted-expenses.js';
 	import { draftInput, withForeignCauses, type ExpenseDraft } from '#lib/groups/expense-draft.js';
 	import {
 		buildCategoryIndex,
@@ -49,10 +50,9 @@
 	} from '#lib/groups/category-suggestion.js';
 	import { visibleCategories, visibleHistory } from '#lib/groups/category-visibility.js';
 	import { frequentCategories } from '#lib/groups/frequent-categories.js';
-	import { nextOccurrence } from '#lib/groups/recurrence.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
-	import { RECURRENCE_RULES, type RecurrenceRule } from '#lib/types.js';
 	import ForeignCurrency from './foreign-currency.svelte';
+	import RecurrenceFields from './recurrence-fields.svelte';
 	import type { RateSource } from '#lib/rates/rate-cache.js';
 	import SplitEditor from './split-editor.svelte';
 
@@ -140,9 +140,6 @@
 	);
 	// An expense typed in another currency gets its group amount from that amount and the rate.
 	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
-	const next = $derived(
-		draft.recurrenceRule === 'NONE' ? null : nextOccurrence(draft.expenseDate, draft.recurrenceRule)
-	);
 
 	function onTitleInput() {
 		if (categoryChosen || !suggestCategories) return;
@@ -196,16 +193,19 @@
 	// Server paths use the route's names; the form's are its own.
 	const FIELD_ALIASES: Record<string, string> = {
 		recurrence: 'recurrenceRule',
-		recurrence_rule: 'recurrenceRule'
+		recurrence_rule: 'recurrenceRule',
+		'recurrence.endDate': 'recurrenceEndDate'
 	};
 
-	const ADVANCED_FIELDS = /^(recurrenceRule|originalAmount|originalCurrency|conversionRate)/;
+	const ADVANCED_FIELDS =
+		/^(recurrenceRule|recurrenceEndDate|originalAmount|originalCurrency|conversionRate)/;
 
 	function showErrors(raw: FieldErrors) {
 		const next: FieldErrors = {};
 		for (const [path, key] of Object.entries(raw)) {
 			const [head, ...rest] = path.split('.');
-			next[[FIELD_ALIASES[head] ?? head, ...rest].join('.')] ??= key;
+			const field = FIELD_ALIASES[path] ?? [FIELD_ALIASES[head] ?? head, ...rest].join('.');
+			next[field] ??= key;
 		}
 		errors = next;
 		if (Object.keys(next).some((path) => ADVANCED_FIELDS.test(path))) advancedOpen = true;
@@ -221,7 +221,8 @@
 			'expense-original-currency': 'originalCurrency',
 			'expense-original-amount': 'originalAmount',
 			'expense-rate': 'conversionRate',
-			'expense-notes': 'notes'
+			'expense-notes': 'notes',
+			'expense-recurrence-end': 'recurrenceEndDate'
 		}[id];
 		if (path && path in errors) delete errors[path];
 		if (id.startsWith('shares-') || id.startsWith('paid-for-') || id.startsWith('split-mode-')) {
@@ -418,37 +419,7 @@
 		</Collapsible.Trigger>
 		<Collapsible.Content class="flex flex-col gap-3 px-3 pt-2 pb-3">
 			<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
-			<FormField
-				id="expense-recurrence"
-				label={m('ExpenseForm.recurrence')}
-				description={m('ExpenseForm.recurrenceHelp')}
-				error={message('recurrenceRule')}
-			>
-				{#snippet children({ id, invalid, describedBy })}
-					<Select.Root type="single" bind:value={draft.recurrenceRule}>
-						<Select.Trigger
-							{id}
-							class="w-full sm:w-56"
-							aria-invalid={invalid}
-							aria-describedby={describedBy}
-						>
-							{m(`ExpenseForm.rules.${draft.recurrenceRule}`)}
-						</Select.Trigger>
-						<Select.Content>
-							{#each RECURRENCE_RULES as rule (rule)}
-								<Select.Item value={rule} label={m(`ExpenseForm.rules.${rule}`)} />
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/snippet}
-			</FormField>
-			{#if next}
-				<p class="text-sm text-muted-foreground" data-testid="next-occurrence">
-					{m('ExpenseForm.next', {
-						date: formatPrefs.longDate(next)
-					})}
-				</p>
-			{/if}
+			<RecurrenceFields bind:draft {message} />
 		</Collapsible.Content>
 	</Collapsible.Root>
 
@@ -501,7 +472,9 @@
 	<ConfirmDialog
 		bind:open={confirmDelete}
 		title={m('ExpenseForm.DeletePopup.title')}
-		description={m('ExpenseForm.deleteDescription')}
+		description={m('ExpenseForm.deleteDescription', {
+			date: formatPrefs.longDate(plannedPurgeDay(config.current.expenseDeletionGraceDays))
+		})}
 		confirmLabel={m('ExpenseForm.DeletePopup.label')}
 		onConfirm={ondelete}
 	/>

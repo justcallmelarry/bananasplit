@@ -7,7 +7,8 @@ const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { writePaidFor } = require(`${__hooks}/lib/expenses.js`);
 const { nextExpenseNumber } = require(`${__hooks}/lib/expense-numbers.js`);
-const { nextRecurringDate } = require(`${__hooks}/lib/recurrence.js`);
+const { mayOccur, nextRecurringDate } = require(`${__hooks}/lib/recurrence.js`);
+const { endSeries } = require(`${__hooks}/lib/series.js`);
 const { findOrNull } = require(`${__hooks}/lib/sync.js`);
 
 /** Per series and run, so a series that was due for years cannot hold the job for long. */
@@ -57,7 +58,8 @@ function currentShares(app, template) {
 /**
  * Creates the occurrences of one series that are due on `day`. Runs in its own transaction and
  * re-reads the series inside it, so a run that overlaps another, or a series paused, ended or
- * edited in the meantime, is never acted on twice. Returns the number of expenses created.
+ * edited in the meantime, is never acted on twice. It stops at the series' end date (bananasplit#164)
+ * and then ends the series, logged without a user. Returns the number of expenses created.
  */
 function materializeSeriesTx(app, seriesId, day) {
 	const series = findOrNull(app, 'recurring_series', seriesId);
@@ -71,17 +73,18 @@ function materializeSeriesTx(app, seriesId, day) {
 	if (!group.getDateTime('archived_at').isZero()) return 0;
 	const templateId = series.getString('last_expense');
 	const template = templateId ? findOrNull(app, 'expenses', templateId) : null;
-	if (!template) return 0;
+	if (!template || !template.getDateTime('deleted_at').isZero()) return 0;
 
 	const rule = series.getString('rule');
 	const anchor = series.getInt('anchor_day') || undefined;
+	const endDate = series.getString('end_date');
 	const paidFor = currentShares(app, template);
 	const collection = app.findCollectionByNameOrId('expenses');
 
 	let date = due;
 	let last = template;
 	let created = 0;
-	while (date && date <= day && created < MAX_OCCURRENCES_PER_RUN) {
+	while (date && date <= day && created < MAX_OCCURRENCES_PER_RUN && mayOccur(endDate, date)) {
 		const expense = new Record(collection);
 		expense.set('group', group.id);
 		expense.set('number', nextExpenseNumber(app, group.id));
@@ -112,7 +115,8 @@ function materializeSeriesTx(app, seriesId, day) {
 	series.set('last_expense', last.id);
 	series.set('occurrences', series.getInt('occurrences') + created);
 	series.set('next_date', date);
-	app.save(series);
+	if (mayOccur(endDate, date)) app.save(series);
+	else endSeries(app, series, '', last.id, last.getString('title'));
 	return created;
 }
 

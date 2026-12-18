@@ -314,7 +314,13 @@ describe('with the helper configured', () => {
 			await w.alice.pb.send(`${w.expensesUrl}/${id}`, { method: 'DELETE' });
 			const deleted = received.flatMap((c) => c.messages)[0].payload;
 			expect(deleted.body).toBe('Alice deleted Pizza and wine');
-			expect(deleted.url).toBe(`/groups/${w.group.id}/expenses`);
+			expect(deleted.url).toBe(`/groups/${w.group.id}/expenses/${id}`);
+
+			received.length = 0;
+			await w.alice.pb.send(`${w.expensesUrl}/${id}/restore`, { method: 'POST' });
+			const restored = received.flatMap((c) => c.messages)[0].payload;
+			expect(restored.body).toBe('Alice restored Pizza and wine, €30.00 (you owe €15.00)');
+			expect(restored.url).toBe(`/groups/${w.group.id}/expenses/${id}`);
 		});
 
 		it('notifies the other members when someone joins through the invite link, by the name of the participant they took', async () => {

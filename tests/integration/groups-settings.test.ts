@@ -582,3 +582,91 @@ describe('PUT /api/bananasplit/groups/{groupId}/hidden-categories', () => {
 		expect(await hiddenOf(group.id)).toEqual([]);
 	});
 });
+
+describe('PUT /api/bananasplit/groups/{groupId}/pairwise-debts (bananasplit#170)', () => {
+	const setPairwise = (user: TestUser, groupId: string, body: unknown) =>
+		user.pb.send<{ id: string }>(`/api/bananasplit/groups/${groupId}/pairwise-debts`, {
+			method: 'PUT',
+			body
+		});
+
+	const groupRecord = async (groupId: string) =>
+		(await adminClient()).collection('groups').getOne(groupId);
+
+	const updates = async (groupId: string) =>
+		(await adminClient())
+			.collection('activities')
+			.getFullList({ filter: `group = "${groupId}" && activity_type = "UPDATE_GROUP"` });
+
+	it('starts off, and lets any member turn it on and off again', async () => {
+		const { owner, member, group } = await setup();
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(false);
+
+		expect(await setPairwise(member, group.id, { pairwise: true })).toEqual({ id: group.id });
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(true);
+
+		await setPairwise(owner, group.id, { pairwise: false });
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(false);
+	});
+
+	it('bumps the revision and logs one update by the acting participant, and nothing when unchanged', async () => {
+		const { member, group, mia } = await setup();
+		const before = await groupRecord(group.id);
+		const logged = (await updates(group.id)).length;
+
+		await setPairwise(member, group.id, { pairwise: true });
+		expect((await groupRecord(group.id)).rev).toBe(before.rev + 1);
+		const after = await updates(group.id);
+		expect(after).toHaveLength(logged + 1);
+		expect(after.some((a) => a.participant === mia.id)).toBe(true);
+
+		await setPairwise(member, group.id, { pairwise: true });
+		expect((await groupRecord(group.id)).rev).toBe(before.rev + 1);
+		expect(await updates(group.id)).toHaveLength(logged + 1);
+	});
+
+	it('refuses a body without a boolean', async () => {
+		const { owner, group } = await setup();
+		for (const body of [{}, { pairwise: 'true' }, { pairwise: 1 }, { pairwise: null }]) {
+			const failure = await fails(setPairwise(owner, group.id, body));
+			expect(failure.status, JSON.stringify(body)).toBe(400);
+			expect(codes(failure)).toEqual({ pairwise: 'invalid' });
+		}
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(false);
+	});
+
+	it('is closed to strangers (404), unverified (403) and anonymous callers (401)', async () => {
+		const { group } = await setup();
+		const stranger = await createUser();
+		expect((await fails(setPairwise(stranger, group.id, { pairwise: true }))).status).toBe(404);
+		const unverified = await createUser(undefined, { verified: false });
+		expect((await fails(setPairwise(unverified, group.id, { pairwise: true }))).status).toBe(403);
+		expect(
+			(
+				await fails(
+					client().send(`/api/bananasplit/groups/${group.id}/pairwise-debts`, {
+						method: 'PUT',
+						body: { pairwise: true }
+					})
+				)
+			).status
+		).toBe(401);
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(false);
+	});
+
+	it('is not writable through the collection API, on create or update', async () => {
+		const { owner, group } = await setup();
+		const failure = await fails(
+			owner.pb.collection('groups').update(group.id, { pairwise_debts: true })
+		);
+		expect(failure.status).toBe(404);
+		expect((await groupRecord(group.id)).pairwise_debts).toBe(false);
+
+		const fields = { name: 'Plain', currency: '€', owner: owner.user.id, members: [owner.user.id] };
+		await owner.pb.collection('groups').create(fields);
+		const created = await fails(
+			owner.pb.collection('groups').create({ ...fields, name: 'Sneaky', pairwise_debts: true })
+		);
+		expect(created.status).toBe(400);
+	});
+});

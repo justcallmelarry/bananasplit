@@ -1,4 +1,11 @@
-import { createExpense, createGroup, createUser, serverDocuments, serverExpenses } from '../api.js';
+import {
+	createExpense,
+	createGroup,
+	createUser,
+	deletedServerExpenses,
+	serverDocuments,
+	serverExpenses
+} from '../api.js';
 import { picture } from '../images.js';
 import { changeAmount, deleteExpense, editFromList, expenseLink, openGroup } from './actions.js';
 import type { Device } from './device.js';
@@ -131,6 +138,19 @@ test.describe('conflicts', () => {
 			await first.page.getByRole('button', { name: 'Restore as new expense' }).click();
 			await expect.poll(async () => (await pizza(owner, group.id))[0]?.amount).toBe(5000);
 			expect(await pizza(owner, group.id)).toHaveLength(1);
+			await expect(first.page.getByTestId('connectivity-status')).toHaveAttribute(
+				'data-mode',
+				'idle'
+			);
+		});
+
+		test('restore with my changes brings the same expense back, edited', async ({ device }) => {
+			const { owner, group, first } = await collide(device);
+			const [deleted] = await deletedServerExpenses(owner, group.id);
+			await first.page.getByRole('button', { name: 'Restore with my changes' }).click();
+			await expect.poll(async () => (await pizza(owner, group.id))[0]?.amount).toBe(5000);
+			expect((await pizza(owner, group.id)).map((e) => e.id)).toEqual([deleted.id]);
+			expect(await deletedServerExpenses(owner, group.id)).toHaveLength(0);
 			await expect(first.page.getByTestId('connectivity-status')).toHaveAttribute(
 				'data-mode',
 				'idle'

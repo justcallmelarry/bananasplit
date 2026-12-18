@@ -5,7 +5,12 @@ import { expenseFormSchema } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
 import { newRecordId } from '../records.js';
 import { draftInput, reimbursementDraft } from './expense-draft.js';
-import { balanceRows, reimbursementFromQuery, reimbursementQuery } from './balances-view.js';
+import {
+	balanceRows,
+	balancesText,
+	reimbursementFromQuery,
+	reimbursementQuery
+} from './balances-view.js';
 
 const people = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase() }));
 
@@ -135,3 +140,71 @@ function owe(amount: number, ids: string[]) {
 		})
 	].map(([participantId, owed]) => ({ participantId, amount: owed }));
 }
+
+describe('balancesText', () => {
+	const eur = getCurrency('EUR');
+	const balances = {
+		a: { paid: 0, paidFor: 0, total: 1250 },
+		b: { paid: 0, paidFor: 0, total: -500 },
+		c: { paid: 0, paidFor: 0, total: -750 }
+	};
+	const nbsp = (text: string) => text.replace(/[  ]/g, ' ');
+
+	it('lists every balance, then who pays whom', () => {
+		const text = balancesText({
+			groupName: 'Lisbon',
+			rows: balanceRows(balances, people),
+			suggestions: getSuggestedReimbursements(balances),
+			currency: eur,
+			moneyOptions: { formatLocale: 'en-US' }
+		});
+		expect(text).toBe(
+			[
+				'Lisbon: balances',
+				'A is owed €12.50',
+				'B owes €5.00',
+				'C owes €7.50',
+				'D is settled up',
+				'',
+				'Suggested reimbursements:',
+				'C pays A €7.50',
+				'B pays A €5.00'
+			].join('\n')
+		);
+	});
+
+	it('formats amounts in the regional format', () => {
+		const text = balancesText({
+			groupName: 'Lisbon',
+			rows: balanceRows(balances, people.slice(0, 2)),
+			suggestions: [{ from: 'b', to: 'a', amount: 123456 }],
+			currency: eur,
+			moneyOptions: { formatLocale: 'fi-FI' }
+		});
+		expect(nbsp(text)).toContain('A is owed 12,50 €');
+		expect(nbsp(text)).toContain('B pays A 1 234,56 €');
+	});
+
+	it('ends with the link to the balances page when given one', () => {
+		const text = balancesText({
+			groupName: 'Lisbon',
+			rows: balanceRows({}, people.slice(0, 1)),
+			suggestions: [],
+			currency: eur,
+			moneyOptions: { formatLocale: 'en-US' },
+			url: 'https://split.example/groups/g1/balances'
+		});
+		expect(text.split('\n').slice(-2)).toEqual(['', 'https://split.example/groups/g1/balances']);
+	});
+
+	it('says when everyone is settled up', () => {
+		const text = balancesText({
+			groupName: 'Lisbon',
+			rows: balanceRows({}, people.slice(0, 1)),
+			suggestions: [],
+			currency: eur,
+			moneyOptions: { formatLocale: 'en-US' }
+		});
+		expect(text).toBe('Lisbon: balances\nA is settled up\n\nEveryone is settled up.');
+	});
+});

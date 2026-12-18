@@ -99,3 +99,36 @@ export function getSuggestedReimbursements(balances: Balances): Reimbursement[] 
 	}
 	return reimbursements;
 }
+
+/**
+ * Who owes whom without simplifying (bananasplit#170): everyone an expense was for owes its payer
+ * their stored share, and each pair's debts are netted, so nobody is told to pay someone they
+ * never shared an expense with. A reimbursement is an expense like any other and pays its pair
+ * down. Each person's transfers add up to their balance. Largest first, then by ids.
+ */
+export function getPairwiseReimbursements(expenses: readonly LedgerExpense[]): Reimbursement[] {
+	// Keyed by the lower id, then the higher one; positive means the lower id owes the higher one.
+	const net = new Map<string, Map<string, number>>();
+	for (const expense of expenses) {
+		const payer = expense.paidBy;
+		for (const { participantId, amount } of expense.owed) {
+			if (participantId === payer || amount === 0) continue;
+			const [low, high, owed] =
+				participantId < payer ? [participantId, payer, amount] : [payer, participantId, -amount];
+			const row = net.get(low) ?? net.set(low, new Map()).get(low)!;
+			row.set(high, (row.get(high) ?? 0) + owed);
+		}
+	}
+
+	const reimbursements: Reimbursement[] = [];
+	for (const [low, row] of net) {
+		for (const [high, owed] of row) {
+			if (owed > 0) reimbursements.push({ from: low, to: high, amount: owed });
+			else if (owed < 0) reimbursements.push({ from: high, to: low, amount: -owed });
+		}
+	}
+	const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+	return reimbursements.sort(
+		(a, b) => b.amount - a.amount || byId(a.from, b.from) || byId(a.to, b.to)
+	);
+}

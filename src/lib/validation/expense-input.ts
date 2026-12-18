@@ -11,6 +11,7 @@ import {
 	RECORD_ID_MAX,
 	textLength
 } from '../rules.js';
+import { nextRecurringDate } from '../groups/recurrence.js';
 import { MAX_TOTAL_WEIGHT } from '../splits/index.js';
 import { RECURRENCE_RULES, SPLIT_MODES, type RecurrenceRule, type SplitMode } from '../types.js';
 import type { FieldErrors, Validated } from './group-input.js';
@@ -34,7 +35,12 @@ export type ExpenseInput = {
 	splitMode: SplitMode;
 	isReimbursement: boolean;
 	notes: string;
-	recurrence: { rule: Exclude<RecurrenceRule, 'NONE'> } | null;
+	/**
+	 * `endDate` is the last day the series may make an occurrence on (bananasplit#164): null for
+	 * never, absent to keep what the
+	 * series has (an update) or never (a create).
+	 */
+	recurrence: { rule: Exclude<RecurrenceRule, 'NONE'>; endDate?: string | null } | null;
 	documents: string[];
 	externalId: string;
 	externalSource: string;
@@ -62,6 +68,22 @@ export function parseExternalText(
 	return { text, error: null };
 }
 
+/**
+ * What is wrong with the last date of a series (bananasplit#164), or null: it must be a real date
+ * and leave room for at least the occurrence after `expenseDate`. Shared with the form schema; the
+ * result is the i18n key. A malformed `expenseDate` has its own error and no next occurrence.
+ */
+export function recurrenceEndError(
+	endDate: string,
+	rule: Exclude<RecurrenceRule, 'NONE'>,
+	expenseDate: string
+): string | null {
+	if (!isCalendarDate(endDate)) return 'invalidDate';
+	if (!isCalendarDate(expenseDate)) return null;
+	const next = nextRecurringDate(rule, expenseDate);
+	return next !== null && endDate < next ? 'endBeforeNext' : null;
+}
+
 const isRecordId = (value: string) => value.length >= 1 && value.length <= RECORD_ID_MAX;
 const absent = (value: unknown) => value === undefined || value === null;
 
@@ -79,7 +101,7 @@ function amountError(amount: number): string | null {
  * text. Same limits, keys and paths; a parity test keeps them in step.
  *
  * Differences from the form schema, all outside what the form sends: optional fields also accept
- * null, a missing `expenseDate` is `today`, recurrence is `{ rule }` or null rather than
+ * null, a missing `expenseDate` is `today`, recurrence is `{ rule, endDate? }` or null rather than
  * `recurrenceRule`, and `externalId`/`externalSource` exist (bananasplit#64).
  *
  * zod skips the cross-field checks (sums, original amount) once a value has the wrong type or the
@@ -98,10 +120,13 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 	};
 
 	let expenseDate = today;
+	let dateValid = true;
 	if (body.expenseDate !== undefined) {
 		if (typeof body.expenseDate !== 'string') typeError('expenseDate');
-		else if (!isCalendarDate(body.expenseDate)) fail('expenseDate', 'invalidDate');
-		else expenseDate = body.expenseDate;
+		else if (!isCalendarDate(body.expenseDate)) {
+			fail('expenseDate', 'invalidDate');
+			dateValid = false;
+		} else expenseDate = body.expenseDate;
 	}
 
 	let title = '';
@@ -233,8 +258,12 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 		if (!isObject(body.recurrence)) typeError('recurrence');
 		else {
 			const rule = body.recurrence.rule as RecurrenceRule;
+			const endDate = body.recurrence.endDate;
 			if (!RECURRENCE_RULES.includes(rule)) typeError('recurrence.rule');
 			else if (rule !== 'NONE') recurrence = { rule };
+			if (endDate !== undefined && endDate !== null && typeof endDate !== 'string') {
+				typeError('recurrence.endDate');
+			} else if (recurrence && endDate !== undefined) recurrence.endDate = endDate;
 		}
 	}
 
@@ -255,6 +284,15 @@ export function validateExpenseInput(body: unknown, today: string): Validated<Ex
 		if (splitMode === 'BY_AMOUNT' && sum !== Math.abs(amount)) fail('paidFor', 'amountSum');
 		if (splitMode === 'BY_SHARES' && sum > MAX_TOTAL_WEIGHT) fail('paidFor', 'sharesTooLarge');
 		if (splitMode === 'BY_PERCENTAGE' && sum !== PERCENT_TOTAL) fail('paidFor', 'percentageSum');
+	}
+	if (!aborted && recurrence?.endDate) {
+		// With the date rejected, `expenseDate` is today's stand-in, not a start to count from.
+		const message = recurrenceEndError(
+			recurrence.endDate,
+			recurrence.rule,
+			dateValid ? expenseDate : ''
+		);
+		if (message) fail('recurrence.endDate', message);
 	}
 	if (!aborted && originalAmount !== null) {
 		const message = amountError(originalAmount);

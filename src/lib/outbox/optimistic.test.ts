@@ -136,16 +136,39 @@ describe('overlayExpenses', () => {
 		expect(pending.has('e1')).toBe(false);
 	});
 
-	it('shows queued edits over the stored row and hides deleted expenses', () => {
+	it('shows queued edits over the stored row and marks deleted expenses', () => {
 		const { expenses } = overlayExpenses(
 			[stored('e1'), stored('e2')],
 			[
 				op({ seq: 1, type: 'update', expense: 'e1', payload: values({ title: 'Edited' }) }),
-				op({ seq: 2, type: 'delete', expense: 'e2' })
+				op({ seq: 2, type: 'delete', expense: 'e2', createdAt: Date.UTC(2026, 3, 2) })
 			],
 			'u1'
 		);
-		expect(expenses.map((e) => [e.id, e.title])).toEqual([['e1', 'Edited']]);
+		expect(expenses.map((e) => [e.id, e.title, e.deleted_at])).toEqual([
+			['e1', 'Edited', ''],
+			['e2', stored('e2').title, '2026-04-02 00:00:00.000Z']
+		]);
+		expect(expenses[1].purge_at).toBe('');
+	});
+
+	it('shows a queued restore as live again, and a delete of an unknown expense as nothing', () => {
+		const { expenses, pending } = overlayExpenses(
+			[
+				{
+					...stored('e1'),
+					deleted_at: '2026-04-02 10:00:00.000Z',
+					purge_at: '2026-05-02 10:00:00.000Z'
+				}
+			],
+			[
+				op({ seq: 1, type: 'restore', expense: 'e1' }),
+				op({ seq: 2, type: 'delete', expense: 'x' })
+			],
+			'u1'
+		);
+		expect(expenses.map((e) => [e.id, e.deleted_at, e.purge_at])).toEqual([['e1', '', '']]);
+		expect(pending.get('e1')?.type).toBe('restore');
 	});
 
 	it('keeps showing an edit whose expense is no longer in the mirror', () => {
@@ -219,9 +242,9 @@ describe('overlayDocuments', () => {
 		expect(row).toMatchObject({ expense: 'e9', group: 'g1', file: '' });
 	});
 
-	it('drops the documents of an expense waiting to be deleted', () => {
+	it('keeps the documents of an expense waiting to be deleted, which can be restored', () => {
 		const remove = op({ type: 'delete', expense: 'e1', seq: 1 });
-		expect(overlayDocuments(mirrored, [remove]).map((d) => d.id)).toEqual(['d3']);
+		expect(overlayDocuments(mirrored, [remove]).map((d) => d.id)).toEqual(['d1', 'd2', 'd3']);
 	});
 
 	it('applies waiting changes in the order they were made', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getCurrency } from '../currency.js';
-import type { ExpenseRow } from '../db/types.js';
+import type { ExpenseRow, SeriesRow } from '../db/types.js';
 import { expenseFormSchema } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
 import { newRecordId } from '../records.js';
@@ -389,6 +389,65 @@ describe('draftFromExpense', () => {
 		expect(edited.expenseDate).toBe('2026-01-05');
 		expect(edited.recurrenceRule).toBe('MONTHLY');
 		expect(edited.foreign.rate).not.toBe('');
+	});
+
+	it('shows the last date of the series on its latest occurrence only, and sends it (bananasplit#164)', () => {
+		const monthly: ExpenseRow = { ...expense, recurrence_rule: 'MONTHLY', series: 's1' };
+		const series: SeriesRow = {
+			id: 's1',
+			group: 'g',
+			rule: 'MONTHLY',
+			anchor_day: 1,
+			next_date: '2026-04-01',
+			status: 'active',
+			last_expense: monthly.id,
+			occurrences: 3,
+			created_by: '',
+			ended_at: '',
+			end_date: '2026-12-01',
+			rev: 1,
+			created: '',
+			updated: ''
+		};
+		const latest = draftFromExpense(monthly, people(3), eur, { series });
+		expect(latest.recurrenceEndDate).toBe('2026-12-01');
+		expect(parse(latest).data?.recurrenceEndDate).toBe('2026-12-01');
+
+		for (const other of [
+			{ ...series, last_expense: 'someoneelse0000' },
+			{ ...series, status: 'ended' as const },
+			{ ...series, end_date: '' }
+		]) {
+			expect(draftFromExpense(monthly, people(3), eur, { series: other }).recurrenceEndDate).toBe(
+				''
+			);
+		}
+		const copy = draftFromExpense(monthly, people(3), eur, {
+			series,
+			duplicate: { today: '2026-12-16' }
+		});
+		expect(copy.recurrenceEndDate).toBe('');
+	});
+
+	it('checks the last date and drops it from an expense that does not repeat', () => {
+		const draft = {
+			...blank(2),
+			expenseDate: '2026-03-01',
+			title: 'Gym',
+			amount: '30',
+			recurrenceRule: 'WEEKLY' as const
+		};
+		expect(parse({ ...draft, recurrenceEndDate: '2026-03-08' }).data?.recurrenceEndDate).toBe(
+			'2026-03-08'
+		);
+		expect(parse({ ...draft, recurrenceEndDate: '2026-03-07' }).error?.issues[0]).toMatchObject({
+			message: 'endBeforeNext',
+			path: ['recurrenceEndDate']
+		});
+		expect(
+			parse({ ...draft, recurrenceRule: 'NONE', recurrenceEndDate: '2026-03-07' }).data
+				?.recurrenceEndDate
+		).toBe('');
 	});
 
 	it('leaves out a participant who left the group', () => {

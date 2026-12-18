@@ -222,4 +222,23 @@ describe('recurring expenses of an archived group', () => {
 		await runRecurringJob(control);
 		expect(await expenseCount(w.group.id)).toBeLessThanOrEqual(2);
 	});
+
+	it('unarchiving ends a series whose end the skipped time passed (bananasplit#164)', async () => {
+		const w = await world();
+		const { series } = await withSeries(w, '2020-01-01');
+		const admin = await adminClient();
+		await admin.collection('recurring_series').update(series.id, { end_date: '2020-06-30' });
+		await archive(w.owner, w.group.id);
+
+		await unarchive(w.owner, w.group.id);
+
+		expect(await admin.collection('recurring_series').getOne(series.id)).toMatchObject({
+			status: 'ended',
+			next_date: ''
+		});
+		const ended = await admin.collection('activities').getFullList({
+			filter: admin.filter('series = {:s} && activity_type = "RECURRING_ENDED"', { s: series.id })
+		});
+		expect(ended).toMatchObject([{ user: '' }]);
+	});
 });

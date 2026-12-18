@@ -77,6 +77,14 @@ function setHiddenCategories(app, group, user, ids) {
 	logGroupUpdate(app, group, user);
 }
 
+/** Sets the group's pairwise debts (bananasplit#170). Setting the value it has logs nothing. */
+function setPairwiseDebts(app, group, user, pairwise) {
+	if (group.getBool('pairwise_debts') === pairwise) return;
+	group.set('pairwise_debts', pairwise);
+	app.save(group);
+	logGroupUpdate(app, group, user);
+}
+
 function participantsOf(app, group) {
 	return app.findRecordsByFilter('participants', 'group = {:g}', '', 0, 0, { g: group.id });
 }
@@ -180,6 +188,7 @@ function regenerateInviteKey(app, group) {
 
 module.exports = {
 	setHiddenCategories,
+	setPairwiseDebts,
 	addParticipant,
 	applyGroupEdit,
 	regenerateInviteKey,

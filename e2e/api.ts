@@ -144,7 +144,10 @@ type ExpenseOptions = {
 	notes?: string;
 	/** A category key such as `food-and-drink.groceries`. */
 	category?: string;
-	recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
+	recurrence?: {
+		rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+		endDate?: string | null;
+	};
 	/** Spent in another currency: minor units of `currency`, and group currency per unit of it. */
 	original?: { amount: number; currency: string; rate: number };
 };
@@ -217,11 +220,27 @@ export type ServerExpense = {
 	conversion_rate: number;
 	is_reimbursement: boolean;
 	split_mode: string;
+	deleted_at?: string;
 	paidFor: { participant: string; shares: number; amount: number }[];
 };
 
-/** The expenses of a group as the server holds them, with each participant's stored owed amount. */
+/**
+ * The group's live expenses as the server holds them, with each participant's stored owed amount;
+ * deleted ones (bananasplit#177) are left out.
+ */
 export async function serverExpenses(user: TestUser, groupId: string): Promise<ServerExpense[]> {
+	return (await feedExpenses(user, groupId)).filter((e) => !e.deleted_at);
+}
+
+/** Soft-deleted expenses still waiting for their purge (bananasplit#177). */
+export async function deletedServerExpenses(
+	user: TestUser,
+	groupId: string
+): Promise<ServerExpense[]> {
+	return (await feedExpenses(user, groupId)).filter((e) => e.deleted_at);
+}
+
+async function feedExpenses(user: TestUser, groupId: string): Promise<ServerExpense[]> {
 	const feed = await request<{
 		expenses: (Omit<ServerExpense, 'paidFor'> & {
 			expand?: { expense_paid_for_via_expense?: ServerExpense['paidFor'] };

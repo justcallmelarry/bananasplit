@@ -2,7 +2,7 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 import { newRecordId } from '#lib/records.js';
-import { addGuest, createGroup, type TestUser } from './fixtures.js';
+import { addGuest, createGroup, purgeExpense, type TestUser } from './fixtures.js';
 import { adminClient, createUser, pbUrl } from './harness.js';
 
 const base = (groupId: string) => `/api/bananasplit/groups/${groupId}`;
@@ -352,6 +352,11 @@ describe('lookup', () => {
 		expect((await feed({ source: 'bank' })).expenses).toHaveLength(2);
 
 		await remove(s.alice, s.group.id, a.expense.id);
+		const softDeleted = await feed({ externalId: 'f1', source: 'bank' });
+		expect(softDeleted.expenses.map((e) => [e.id, Boolean(e.deleted_at)])).toEqual([
+			[a.expense.id, true]
+		]);
+		await purgeExpense(a.expense.id);
 		const after = await feed({ externalId: 'f1', source: 'bank' });
 		expect(after.expenses).toEqual([]);
 		expect(after.deleted.map((d) => d.id)).toEqual([a.expense.id]);
@@ -380,7 +385,13 @@ describe('deleted expenses are remembered', () => {
 		const blocked = await fails(createKeyed(s.alice, s.group.id, s.body({ externalId: 'del-1' })));
 		expect(blocked.status).toBe(410);
 		expect(blocked.body).toMatchObject({ status: 'deleted', expenseId: created.expense.id });
-		expect(await expensesWithKey(s.group.id, 'del-1')).toHaveLength(0);
+		// Soft-deleted (bananasplit#177): the expense keeps its key until it is purged.
+		expect(
+			(await expensesWithKey(s.group.id, 'del-1')).map((e) => [e.id, Boolean(e.deleted_at)])
+		).toEqual([[created.expense.id, true]]);
+		await purgeExpense(created.expense.id);
+		const purged = await fails(createKeyed(s.alice, s.group.id, s.body({ externalId: 'del-1' })));
+		expect(purged.body).toMatchObject({ status: 'deleted', expenseId: created.expense.id });
 
 		const again = await createKeyed(
 			s.alice,

@@ -7,6 +7,8 @@ module.exports = {
 		"Push.updated": "{actor} edited {title}, {amount}",
 		"Push.updatedOwe": "{actor} edited {title}, {amount} (you owe {share})",
 		"Push.deleted": "{actor} deleted {title}",
+		"Push.restored": "{actor} restored {title}, {amount}",
+		"Push.restoredOwe": "{actor} restored {title}, {amount} (you owe {share})",
 		"Push.joined": "{actor} joined the group",
 		"Push.testTitle": "Test notification",
 		"Push.test": "Notifications work on this device.",

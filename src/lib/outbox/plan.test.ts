@@ -14,7 +14,7 @@ function incoming(type: NewOp['type'], title: string, baseRev: number | null = n
 		type,
 		group: 'g',
 		expense: 'e',
-		payload: type === 'delete' ? null : values(title),
+		payload: type === 'delete' || type === 'restore' ? null : values(title),
 		baseRev,
 		title,
 		createdAt: counter
@@ -115,6 +115,44 @@ describe('planEnqueue', () => {
 		const conflicted = queued('update', 'a', { baseRev: 3, status: 'conflict', conflict });
 		expect(planEnqueue(conflicted, incoming('delete', 'a'))).toMatchObject({
 			op: { type: 'delete', baseRev: 3, status: 'conflict', conflict }
+		});
+	});
+
+	it('cancels a queued delete with a restore, and a queued restore with a delete', () => {
+		expect(planEnqueue(queued('delete', 'a'), incoming('restore', 'a'))).toEqual({
+			kind: 'drop',
+			seq: 7
+		});
+		expect(planEnqueue(queued('restore', 'a'), incoming('delete', 'a'))).toEqual({
+			kind: 'drop',
+			seq: 7
+		});
+	});
+
+	it('queues a restore behind a delete that is being sent', () => {
+		const sending = queued('delete', 'a', { status: 'syncing' });
+		expect(planEnqueue(sending, incoming('restore', 'a'))).toMatchObject({
+			kind: 'append',
+			op: { type: 'restore' }
+		});
+	});
+
+	it('sends an edit after a restore on the revision the restore leaves', () => {
+		for (const status of ['pending', 'syncing'] as const) {
+			const restore = queued('restore', 'a', { status });
+			expect(planEnqueue(restore, incoming('update', 'b', 3))).toMatchObject({
+				kind: 'append',
+				op: { type: 'update', baseRev: null, payload: values('b') }
+			});
+		}
+	});
+
+	it('ignores a restore of an expense whose last change leaves it live', () => {
+		expect(planEnqueue(queued('update', 'a'), incoming('restore', 'a'))).toEqual({
+			kind: 'ignore'
+		});
+		expect(planEnqueue(queued('restore', 'a'), incoming('restore', 'a'))).toEqual({
+			kind: 'ignore'
 		});
 	});
 });

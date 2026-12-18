@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { createExpense, createGroup, createUser, dateOffset, type TestGroup } from './api.js';
+import {
+	createExpense,
+	createGroup,
+	createUser,
+	dateOffset,
+	deleteExpense,
+	type TestGroup
+} from './api.js';
 import { expect, test } from './fixtures.js';
 
 const VIEWPORTS = [
@@ -139,6 +146,21 @@ for (const scheme of SCHEMES) {
 				await page.getByRole('button', { name: 'Add expense' }).click();
 				await expect(page.getByRole('alert').first()).toBeVisible();
 				await audit(page, 'expense form with errors');
+			});
+
+			test('a deleted expense, in the list and on its page', async ({ as }) => {
+				const { owner, group, dinnerId } = await seedGroup();
+				await deleteExpense(owner, group, dinnerId);
+				const page = await as(owner);
+				await page.setViewportSize({ width: viewport.width, height: viewport.height });
+				await page.emulateMedia({ colorScheme: scheme });
+				await page.goto(inGroup(group, '/expenses'));
+				await page.getByRole('tab', { name: /^Deleted/ }).click();
+				await expect(page.getByTestId('deleted-expense')).toBeVisible();
+				await audit(page, 'deleted expenses');
+				await page.goto(inGroup(group, `/expenses/${dinnerId}`));
+				await expect(page.getByTestId('deleted-note')).toBeVisible();
+				await audit(page, 'deleted expense page');
 			});
 
 			test('a confirmation dialog', async ({ as }) => {

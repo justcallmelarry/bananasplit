@@ -32,7 +32,7 @@ function groupSummaries(app, userId) {
 		.newQuery(
 			`SELECT e."group" AS groupId, MAX(e.expense_date) AS lastDate
 			 FROM expenses e JOIN groups g ON g.id = e."group"
-			 WHERE ${MEMBER_OF}
+			 WHERE ${MEMBER_OF} AND COALESCE(e.deleted_at, '') = ''
 			 GROUP BY e."group"`
 		)
 		.bind({ u: userId })

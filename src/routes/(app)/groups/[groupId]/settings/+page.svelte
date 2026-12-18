@@ -14,15 +14,18 @@
 	import ApiAccess from '#lib/components/groups/api-access.svelte';
 	import CategoryHelpers from '#lib/components/groups/category-helpers.svelte';
 	import CategoriesSection from '#lib/components/groups/categories-section.svelte';
+	import DebtsSetting from '#lib/components/groups/debts-setting.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
-	import ArchiveGroupSection from '#lib/components/groups/archive-group-section.svelte';
-	import DeleteGroupSection from '#lib/components/groups/delete-group-section.svelte';
+	import ArchiveGroupRow from '#lib/components/groups/archive-group-row.svelte';
+	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
+	import DeleteGroupRow from '#lib/components/groups/delete-group-row.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
 	import GroupNotifications from '#lib/components/groups/group-notifications.svelte';
 	import ParticipantsSection from '#lib/components/groups/participants-section.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
+	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { hasUnsettled } from '#lib/groups/archive.js';
 	import { memberErrorMessage } from '#lib/groups/members.js';
 	import { repo } from '#lib/repo/index.js';
@@ -34,9 +37,9 @@
 	const store = $derived(context.store);
 	const group = $derived(context.group);
 	const participants = $derived(context.participants);
-	const withExpenses = $derived(participantsWithExpenses(store.expenses));
+	const withExpenses = $derived(participantsWithExpenses(store.allExpenses));
 	const userId = $derived(auth.user?.id ?? '');
-	const hasExpenses = $derived(store.expenses.length > 0);
+	const hasExpenses = $derived(store.allExpenses.length > 0);
 
 	const isOwner = $derived(group?.owner === userId);
 	const unsettled = $derived(
@@ -105,6 +108,11 @@
 						currencyWarning={hasExpenses ? m('SettingsPage.currencyWarning') : undefined}
 					/>
 				{/if}
+				<DebtsSetting
+					groupId={group.id}
+					pairwise={group.pairwise_debts ?? false}
+					onSaved={() => store.refresh()}
+				/>
 			</SectionCard>
 
 			<ParticipantsSection
@@ -177,38 +185,45 @@
 			/>
 		{/if}
 
-		<SectionCard
-			title={m('SettingsPage.leave.title')}
-			description={isOwner
-				? m('SettingsPage.leave.ownerDescription')
-				: m('SettingsPage.leave.description')}
-		>
-			<OnlineOnly reason={m('SettingsPage.leave.offline')}>
-				{#snippet children({ disabled })}
-					<Button
-						variant="outline"
-						disabled={disabled || isOwner}
-						onclick={() => (leaveOpen = true)}
-					>
-						{m('SettingsPage.leave.button')}
-					</Button>
-				{/snippet}
-			</OnlineOnly>
+		<SectionCard title={m('SettingsPage.danger.title')} class="border-destructive/40">
+			<div class="divide-y" data-testid="danger-zone">
+				<DangerZoneRow
+					title={m('SettingsPage.leave.title')}
+					note={isOwner ? m('SettingsPage.leave.ownerNote') : undefined}
+				>
+					<OnlineOnly reason={m('SettingsPage.leave.offline')}>
+						{#snippet children({ disabled })}
+							<Button
+								variant="outline"
+								disabled={disabled || isOwner}
+								onclick={() => (leaveOpen = true)}
+							>
+								{m('SettingsPage.leave.button')}
+							</Button>
+						{/snippet}
+					</OnlineOnly>
+				</DangerZoneRow>
+
+				{#if isOwner && !context.readOnly}
+					<ArchiveGroupRow
+						groupId={group.id}
+						groupName={group.name}
+						archived={context.archived}
+						{unsettled}
+						onDone={() => store.refresh()}
+					/>
+				{/if}
+
+				{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
+					<DeleteGroupRow groupId={group.id} groupName={group.name} />
+				{/if}
+			</div>
+			{#if !connectivity.online}
+				<p class="mt-3 text-sm text-muted-foreground" data-testid="online-only-note">
+					{m('OnlineOnly.note', { reason: m('SettingsPage.danger.offline') })}
+				</p>
+			{/if}
 		</SectionCard>
-
-		{#if isOwner && !context.readOnly}
-			<ArchiveGroupSection
-				groupId={group.id}
-				groupName={group.name}
-				archived={context.archived}
-				{unsettled}
-				onDone={() => store.refresh()}
-			/>
-		{/if}
-
-		{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
-			<DeleteGroupSection groupId={group.id} groupName={group.name} />
-		{/if}
 	</div>
 
 	<ConfirmDialog

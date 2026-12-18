@@ -4,7 +4,7 @@
 	import { scheduleGroupDeletion } from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
+	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -34,19 +34,15 @@
 	}
 </script>
 
-<SectionCard
-	title={m('GroupDeletion.title')}
-	description={m('GroupDeletion.description', { date: planned })}
-	class="border-destructive/40"
->
-	<OnlineOnly reason={m('GroupDeletion.scheduleOffline')} note>
+<DangerZoneRow title={m('GroupDeletion.title')}>
+	<OnlineOnly reason={m('GroupDeletion.scheduleOffline')}>
 		{#snippet children({ disabled })}
 			<Button variant="destructive" {disabled} onclick={() => (open = true)}>
 				{m('GroupDeletion.button')}
 			</Button>
 		{/snippet}
 	</OnlineOnly>
-</SectionCard>
+</DangerZoneRow>
 
 <ConfirmDialog
 	bind:open

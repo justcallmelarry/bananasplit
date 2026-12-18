@@ -17,20 +17,27 @@ const values: ExpenseFormValues = {
 	isReimbursement: false,
 	documents: [],
 	notes: undefined,
-	recurrenceRule: 'NONE'
+	recurrenceRule: 'NONE',
+	recurrenceEndDate: ''
 };
 
 describe('expensePayload', () => {
-	it('sends no recurrence for NONE and { rule } for the others', () => {
+	it('sends no recurrence for NONE and { rule, endDate } for the others', () => {
 		expect(expensePayload(values).recurrence).toBeNull();
 		expect(expensePayload({ ...values, recurrenceRule: 'WEEKLY' }).recurrence).toEqual({
-			rule: 'WEEKLY'
+			rule: 'WEEKLY',
+			endDate: null
 		});
+		expect(
+			expensePayload({ ...values, recurrenceRule: 'MONTHLY', recurrenceEndDate: '2027-06-30' })
+				.recurrence
+		).toEqual({ rule: 'MONTHLY', endDate: '2027-06-30' });
 	});
 
 	it('drops the form-only fields', () => {
 		const payload = expensePayload(values);
 		expect(payload).not.toHaveProperty('recurrenceRule');
+		expect(payload).not.toHaveProperty('recurrenceEndDate');
 		expect(payload).not.toHaveProperty('saveDefaultSplittingOptions');
 	});
 

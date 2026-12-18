@@ -13,6 +13,7 @@
 	} from '@lucide/svelte';
 	import BananaMark from '#lib/components/app/banana-mark.svelte';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
+	import InfoHint from '#lib/components/app/info-hint.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
@@ -511,6 +512,10 @@
 										</Tooltip.Trigger>
 										<Tooltip.Content>Helpful hint</Tooltip.Content>
 									</Tooltip.Root>
+									<span class="flex items-center gap-1 text-sm">
+										Info hint
+										<InfoHint label="About this" text="A short note that opens on hover or tap." />
+									</span>
 								</div>
 							</Card.Content>
 							<Card.Footer class="gap-2">

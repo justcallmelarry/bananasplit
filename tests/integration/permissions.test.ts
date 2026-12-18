@@ -35,7 +35,8 @@ import { adminClient, createUser, pbUrl, restartPocketBase, uniqueEmail } from '
  * COLLECTIONS            read (list, view)          create                 update          delete
  *   groups               owner, member              any verified user      owner (name,    nobody
  *                                                   (own group only)       info, currency; hidden
- *                                                                          categories: routes only)
+ *                                                                          categories, pairwise
+ *                                                                          debts: routes only)
  *   participants         owner, member              nobody (routes only)   nobody          nobody
  *   categories           any signed-in account      nobody                 nobody          nobody
  *   expenses             owner, member              nobody (routes only)   nobody          nobody
@@ -737,13 +738,14 @@ describe('write matrix', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe('attacks on the collection API', () => {
-	it('a client cannot rewrite members, owner, invite key, deletion date, hidden categories or rev of a group', async () => {
+	it('a client cannot rewrite members, owner, invite key, deletion date, hidden categories, pairwise debts or rev of a group', async () => {
 		const w = await freshAlpha();
 		const admin = await adminClient();
 		const before = await admin.collection('groups').getOne(w.group.id);
 		const category = await admin.collection('categories').getFirstListItem('');
 		const attacks: Record<string, unknown>[] = [
 			{ hidden_categories: [category.id] },
+			{ pairwise_debts: true },
 			{ members: [cast.owner.user!.id, cast.outsider.user!.id] },
 			{ 'members+': cast.outsider.user!.id },
 			{ 'members-': cast.member.user!.id },
@@ -1117,6 +1119,13 @@ const ROUTES: RouteCase[] = [
 		fresh: true
 	},
 	{
+		route: 'PUT /api/bananasplit/groups/{groupId}/pairwise-debts',
+		call: (who, w) => send(who, `${base(w)}/pairwise-debts`, 'PUT', { pairwise: true }),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
 		route: 'POST /api/bananasplit/groups/{groupId}/participants',
 		call: (who, w) =>
 			send(who, `${base(w)}/participants`, 'POST', { name: `Guest of ${who.actor}` }),
@@ -1237,6 +1246,14 @@ const ROUTES: RouteCase[] = [
 	{
 		route: 'DELETE /api/bananasplit/groups/{groupId}/expenses/{expenseId}',
 		call: (who, w) => send(who, `${base(w)}/expenses/${w.expense.id}`, 'DELETE'),
+		expect: GROUP_MEMBERS,
+		superuser: USER_ROUTE_SUPERUSER,
+		fresh: true
+	},
+	{
+		// Any member, like deleting (bananasplit#177); restoring a live expense changes nothing.
+		route: 'POST /api/bananasplit/groups/{groupId}/expenses/{expenseId}/restore',
+		call: (who, w) => send(who, `${base(w)}/expenses/${w.expense.id}/restore`, 'POST'),
 		expect: GROUP_MEMBERS,
 		superuser: USER_ROUTE_SUPERUSER,
 		fresh: true
@@ -1394,6 +1411,10 @@ describe('routes: ids of another group', () => {
 				() => send(asMember(), `${other}/expenses/${B.expense.id}`, 'PUT', expenseBody(A))
 			],
 			['DELETE expense', () => send(asMember(), `${other}/expenses/${B.expense.id}`, 'DELETE')],
+			[
+				'restore expense',
+				() => send(asMember(), `${other}/expenses/${B.expense.id}/restore`, 'POST')
+			],
 			['pause series', () => send(asMember(), `${other}/series/${B.series.id}/pause`, 'POST', {})],
 			[
 				'resume series',

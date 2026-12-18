@@ -12,7 +12,12 @@ const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { fieldErrors } = require(`${__hooks}/lib/http.js`);
 const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
-const { applyRecurrence, onExpenseDeleting } = require(`${__hooks}/lib/series.js`);
+const { clearDeleted, isSoftDeleted, markDeleted, purgeAtMs } = require(
+	`${__hooks}/lib/expense-deletion.js`
+);
+const { applyRecurrence, onExpenseDeleting, onExpenseRestored } = require(
+	`${__hooks}/lib/series.js`
+);
 const { computeOwed, SplitError } = require(`${__hooks}/lib/splits.js`);
 const { findOrNull, tombstoneExists } = require(`${__hooks}/lib/sync.js`);
 const { MAX_AMOUNT_MINOR, resolveFriendlyBody, validateExpenseInput } = require(
@@ -284,6 +289,11 @@ function createExpenseTx(app, group, user, input, id = '', extras = {}) {
 	const hash = writeHash(0, input);
 	if (id) {
 		const existing = findOrNull(app, 'expenses', id);
+		if (existing && isSoftDeleted(existing)) {
+			throw new ApiError(409, 'An expense with this id was created and deleted.', {
+				id: new ValidationError('deleted', 'deleted')
+			});
+		}
 		if (existing) {
 			// The same caller sending the same payload again is a replay: the answer is the expense.
 			if (
@@ -378,24 +388,63 @@ function updateExpenseTx(app, group, user, expense, input, baseRev = null) {
 	return expense;
 }
 
-/** Deletes an expense; paid-for rows and documents (and their files) go with it by cascade. */
+/**
+ * Soft-deletes an expense (bananasplit#177): it is marked deleted, leaves balances at once and is
+ * purged for good a grace period later (expense-deletion.js). Paid-for rows and documents stay
+ * until then, so a restore brings it back whole.
+ */
 function deleteExpenseTx(app, group, user, expense) {
-	const title = expense.getString('title');
-	const involved = involvedIn(app, expense);
-	const reimbursement = expense.getBool('is_reimbursement');
 	onExpenseDeleting(app, user, expense);
-	app.delete(expense);
+	markDeleted(expense);
+	expense.set('rev', expense.getInt('rev') + 1);
+	app.save(expense);
 	logActivity(app, {
 		groupId: group.id,
 		userId: user.id,
 		type: 'DELETE_EXPENSE',
 		participantId: participantIdOf(app, group, user.id),
 		expenseId: expense.id,
-		expenseNumber: expense.getInt('number'),
-		data: title,
-		involved,
-		reimbursement
+		data: expense.getString('title'),
+		involved: involvedIn(app, expense),
+		reimbursement: expense.getBool('is_reimbursement')
 	});
+}
+
+function expiredError() {
+	return new ApiError(409, 'This expense is past its removal date and cannot be restored.', {
+		expense: new ValidationError('expired', 'expired')
+	});
+}
+
+/**
+ * Takes back a soft-deleted expense. Restoring a live one changes nothing, so a replay is
+ * harmless. 409 `expense: expired` once its purge date has passed, whether or not the purge job
+ * has run. Returns the expense.
+ */
+function restoreExpenseTx(app, group, user, expenseId, now = Date.now()) {
+	const expense = findExpense(app, group, expenseId);
+	if (!expense) {
+		if (tombstoneExists(app, 'expenses', expenseId, group.id)) throw expiredError();
+		throw new NotFoundError('Expense not found.');
+	}
+	if (!isSoftDeleted(expense)) return expense;
+	if (purgeAtMs(expense) <= now) throw expiredError();
+
+	clearDeleted(expense);
+	expense.set('rev', expense.getInt('rev') + 1);
+	app.save(expense);
+	onExpenseRestored(app, expense);
+	logActivity(app, {
+		groupId: group.id,
+		userId: user.id,
+		type: 'RESTORE_EXPENSE',
+		participantId: participantIdOf(app, group, user.id),
+		expenseId: expense.id,
+		data: expense.getString('title'),
+		involved: involvedIn(app, expense),
+		reimbursement: expense.getBool('is_reimbursement')
+	});
+	return expense;
 }
 
 /** The expense in this group, or null (also for an expense of another group). */
@@ -408,7 +457,9 @@ function findExpense(app, group, expenseId) {
  * Updates an expense, honouring `baseRev` (null = overwrite whatever is there). Returns
  * `{ status, expense }`: `updated`; `replayed` (this exact write already happened, so the current
  * expense is the answer); `stale` (someone changed it since `baseRev`, `expense` is theirs); or
- * `deleted` (it was deleted since the client loaded it).
+ * `deleted` (it was deleted since the client loaded it; `expense` is the soft-deleted one while it
+ * can still be restored, else null). A soft-deleted expense cannot be edited; without `baseRev` it
+ * is a 404, as it was before deletions became soft.
  */
 function updateWithBaseRev(app, group, user, expenseId, input, baseRev) {
 	const expense = findExpense(app, group, expenseId);
@@ -418,6 +469,10 @@ function updateWithBaseRev(app, group, user, expenseId, input, baseRev) {
 		}
 		throw new NotFoundError('Expense not found.');
 	}
+	if (isSoftDeleted(expense)) {
+		if (baseRev === null) throw new NotFoundError('Expense not found.');
+		return { status: 'deleted', expense };
+	}
 	if (baseRev !== null && expense.getInt('rev') !== baseRev) {
 		const replay = expense.getString('write_hash') === writeHash(baseRev, input);
 		return { status: replay ? 'replayed' : 'stale', expense };
@@ -426,8 +481,8 @@ function updateWithBaseRev(app, group, user, expenseId, input, baseRev) {
 }
 
 /**
- * Deletes an expense. Returns `{ status, expense }`: `deleted`; `replayed` (already gone, which is
- * what the client wanted); or `stale` (edited since `baseRev`, nothing deleted, `expense` is the
+ * Deletes an expense. Returns `{ status, expense }`: `deleted`; `replayed` (already deleted or gone,
+ * which is what the client wanted); or `stale` (edited since `baseRev`, nothing deleted, `expense` is the
  * current one).
  */
 function deleteWithBaseRev(app, group, user, expenseId, baseRev) {
@@ -438,6 +493,7 @@ function deleteWithBaseRev(app, group, user, expenseId, baseRev) {
 		}
 		throw new NotFoundError('Expense not found.');
 	}
+	if (isSoftDeleted(expense)) return { status: 'replayed', expense: null };
 	if (baseRev !== null && expense.getInt('rev') !== baseRev) {
 		return { status: 'stale', expense };
 	}
@@ -479,6 +535,7 @@ module.exports = {
 	normalizeExpenseInput,
 	participantIdOf,
 	parseBaseRev,
+	restoreExpenseTx,
 	updateExpenseTx,
 	updateWithBaseRev,
 	writePaidFor

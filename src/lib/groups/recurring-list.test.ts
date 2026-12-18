@@ -32,6 +32,7 @@ const series = (id: string, fields: Partial<SeriesRow> = {}): SeriesRow => ({
 	occurrences: 3,
 	created_by: 'u1',
 	ended_at: '',
+	end_date: '',
 	rev: 1,
 	created: STAMP,
 	updated: STAMP,
@@ -82,6 +83,15 @@ describe('buildRecurringRows', () => {
 			[template('a')]
 		);
 		expect(ended.nextDate).toBe('');
+	});
+
+	it('gives the end date of a series that has not ended (bananasplit#164)', () => {
+		const ends = (fields: Partial<SeriesRow>) =>
+			rows([series('a', fields)], [template('a')])[0].endDate;
+		expect(ends({})).toBe('');
+		expect(ends({ end_date: '2027-06-30' })).toBe('2027-06-30');
+		expect(ends({ end_date: '2027-06-30', status: 'paused' })).toBe('2027-06-30');
+		expect(ends({ end_date: '2027-06-30', status: 'ended' })).toBe('');
 	});
 
 	it('flags an active series that is due', () => {

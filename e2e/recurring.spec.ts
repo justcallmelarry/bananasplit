@@ -74,6 +74,56 @@ test.describe('recurring expenses', () => {
 		await expect(page.getByRole('combobox', { name: 'Repeat' })).toContainText('Monthly');
 	});
 
+	test('ends on a last date, shown in the form and on the list (bananasplit#164)', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openGroup(page, group);
+		await page.getByRole('link', { name: 'Add expense' }).first().click();
+		await fillExpense(page, { title: 'Course', amount: '90' });
+		const date = page.getByLabel('Date', { exact: true });
+		await date.fill('2027-01-04');
+		await date.blur();
+		await page.getByTestId('advanced-trigger').click();
+		await page.getByRole('combobox', { name: 'Repeat' }).click();
+		await page.getByRole('option', { name: 'Weekly' }).click();
+
+		const last = page.getByLabel('Last date (optional)');
+		await last.fill('2027-01-10');
+		await last.blur();
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(page.getByText('Choose a date on or after the next expense.')).toBeVisible();
+		await expect(last).toBeFocused();
+
+		await last.fill('2027-01-25');
+		await last.blur();
+		await expect(page.getByTestId('recurrence-remaining')).toContainText('3 more after this one');
+		await page.getByRole('button', { name: 'Add expense' }).click();
+		await expect(expenseLink(page, 'Course')).toBeVisible();
+
+		await recurringLink(page, group).click();
+		await filter(page, 'all').click();
+		await expect(rowOf(page, 'Course').getByTestId('series-end')).toContainText('Ends on');
+
+		await page.goto(`/groups/${group.id}/expenses`);
+		await editFromList(page, 'Course');
+		await expect(last).not.toHaveValue('');
+
+		await page.getByRole('button', { name: 'Clear date' }).click();
+		await expect(last).toHaveValue('');
+		await expect(last).toHaveAttribute('placeholder', 'No last date');
+		await expect(page.getByRole('button', { name: 'Clear date' })).toHaveCount(0);
+		await expect(page.getByTestId('recurrence-remaining')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+
+		await recurringLink(page, group).click();
+		await filter(page, 'all').click();
+		await expect(rowOf(page, 'Course')).toBeVisible();
+		await expect(rowOf(page, 'Course').getByTestId('series-end')).toHaveCount(0);
+	});
+
 	test('lists series by status and pauses, resumes and stops them', async ({ as }) => {
 		const { owner, group, ada, bo } = await setup();
 		for (const title of ['Rent', 'Netflix', 'Gym'])

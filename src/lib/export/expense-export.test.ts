@@ -25,6 +25,7 @@ const series: SeriesRow = {
 	occurrences: 3,
 	created_by: 'u1',
 	ended_at: '',
+	end_date: '',
 	rev: 1,
 	created: STAMP,
 	updated: STAMP

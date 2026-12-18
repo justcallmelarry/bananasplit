@@ -11,6 +11,7 @@
 	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
+	import { isDeletedExpense } from '#lib/groups/deleted-expenses.js';
 	import { draftFromExpense, splittingOptionsOf } from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { selectableParticipants } from '#lib/groups/group-settings.js';
@@ -23,7 +24,10 @@
 	const group = $derived(context.group);
 	const currency = $derived(group ? getCurrencyFromGroup(group) : null);
 	const listHref = $derived(tabPath(store.groupId, 'expenses'));
-	const expense = $derived(store.expenses.find((e) => e.id === page.params.expenseId));
+	const found = $derived(store.expense(page.params.expenseId));
+	// A deleted expense is frozen until it is restored (bananasplit#177).
+	const deleted = $derived(found ? isDeletedExpense(found) : false);
+	const expense = $derived(deleted ? undefined : found);
 	// Opened by the pencil on the list, the form goes back there; otherwise to the expense's page
 	const backHref = $derived(
 		page.url.searchParams.get('from') === 'list' || !expense
@@ -52,7 +56,8 @@
 					available,
 					{ currency, formatLocale: formatPrefs.formatLocale },
 					{
-						documents: store.documents.filter((d) => d.expense === expense.id).map((d) => d.id)
+						documents: store.documents.filter((d) => d.expense === expense.id).map((d) => d.id),
+						series
 					}
 				)
 			: null
@@ -77,15 +82,26 @@
 
 	async function remove() {
 		if (!expense) return;
-		await store.deleteExpense(expense.id);
-		toast.success(m('EditPage.deleted'));
+		const id = expense.id;
+		await store.deleteExpense(id);
+		toast.success(m('EditPage.deleted'), {
+			action: { label: m('ExpenseView.undo'), onClick: () => void store.restoreExpense(id) }
+		});
 		await goto(listHref);
 	}
 </script>
 
 <svelte:head><title>{m('ExpenseForm.Expense.edit')} · bananasplit</title></svelte:head>
 
-{#if currency && expense && initial}
+{#if found && deleted}
+	<PageHeader title={m('ExpenseForm.Expense.edit')} back={expensePath(store.groupId, found.id)} />
+	<p class="rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="deleted-locked">
+		{m('EditPage.deletedLocked')}
+		<a class="font-medium underline underline-offset-2" href={expensePath(store.groupId, found.id)}>
+			{m('EditPage.viewDeleted')}
+		</a>
+	</p>
+{:else if currency && expense && initial}
 	<PageHeader title={m('ExpenseForm.Expense.edit')} back={backHref} />
 	{#if series}
 		<p

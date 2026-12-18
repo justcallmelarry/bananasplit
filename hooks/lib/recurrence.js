@@ -21,9 +21,11 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var recurrence_exports = {};
 __export(recurrence_exports, {
   anchorDayOf: () => anchorDayOf,
+  mayOccur: () => mayOccur,
   nextOccurrence: () => nextOccurrence,
   nextRecurringDate: () => nextRecurringDate,
-  nextRecurringOnOrAfter: () => nextRecurringOnOrAfter
+  nextRecurringOnOrAfter: () => nextRecurringOnOrAfter,
+  remainingOccurrences: () => remainingOccurrences
 });
 module.exports = __toCommonJS(recurrence_exports);
 var pad = (n) => String(n).padStart(2, "0");
@@ -63,4 +65,21 @@ function nextRecurringOnOrAfter(rule, prior, anchorDay, today) {
   let next = nextRecurringDate(rule, prior, anchorDay);
   while (next !== null && next < today) next = nextRecurringDate(rule, next, anchorDay);
   return next;
+}
+function mayOccur(endDate, next) {
+  if (!next) return false;
+  return !endDate || next <= endDate;
+}
+function remainingOccurrences(rule, prior, anchorDay, endDate, cap = 5e3) {
+  if (!endDate) return null;
+  let count = 0;
+  let last = null;
+  let next = nextRecurringDate(rule, prior, anchorDay);
+  while (mayOccur(endDate, next)) {
+    if (count >= cap) return null;
+    last = next;
+    count++;
+    next = nextRecurringDate(rule, next, anchorDay);
+  }
+  return { count, last };
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { CalendarDate, type DateValue } from '@internationalized/date';
-	import { CalendarDays } from '@lucide/svelte';
+	import { CalendarDays, X } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
@@ -12,7 +12,8 @@
 	/**
 	 * A date field written in the user's short date format, with a calendar to pick from. `value`
 	 * is `YYYY-MM-DD`, or whatever was typed when it is not a real date, so the form's validation
-	 * can name the problem. A year first is always read as year-month-day.
+	 * can name the problem. A year first is always read as year-month-day. An `emptyText` makes it
+	 * optional: it stands in the empty field instead of an example date, and a button clears it.
 	 */
 	let {
 		id,
@@ -22,6 +23,7 @@
 		invalid = false,
 		describedBy,
 		disabled = false,
+		emptyText,
 		onchange
 	}: {
 		id: string;
@@ -31,11 +33,12 @@
 		invalid?: boolean;
 		describedBy?: string;
 		disabled?: boolean;
+		emptyText?: string;
 		onchange?: (value: string) => void;
 	} = $props();
 
 	const format = $derived(formatPrefs.dateFormat);
-	const placeholder = $derived(formatShortDate(todayDateOnly(), format));
+	const placeholder = $derived(emptyText ?? formatShortDate(todayDateOnly(), format));
 
 	let text = $state('');
 	let open = $state(false);
@@ -82,6 +85,20 @@
 		}}
 	/>
 	<InputGroup.Addon align="inline-end">
+		{#if emptyText !== undefined && text !== ''}
+			<InputGroup.Button
+				{disabled}
+				size="icon-xs"
+				aria-label={m('DateInput.clear')}
+				data-testid="date-input-clear"
+				onclick={() => {
+					text = '';
+					commit('');
+				}}
+			>
+				<X />
+			</InputGroup.Button>
+		{/if}
 		<Popover.Root bind:open>
 			<Popover.Trigger>
 				{#snippet child({ props })}

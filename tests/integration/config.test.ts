@@ -13,6 +13,7 @@ const DEFAULTS = {
 	enableCategoryExtract: false,
 	enableGroupDeletion: false,
 	groupDeletionGraceDays: 30,
+	expenseDeletionGraceDays: 30,
 	enableInviteEmail: true,
 	pushPublicKey: '',
 	setupPending: false,
@@ -40,6 +41,7 @@ describe('GET /api/bananasplit/config', () => {
 				ENABLE_RECEIPT_EXTRACT: 'on',
 				ENABLE_CATEGORY_EXTRACT: 'nope',
 				ENABLE_GROUP_DELETION: '1',
+				EXPENSE_DELETION_GRACE_DAYS: ' 7 ',
 				DEFAULT_CURRENCY_CODE: ' eur '
 			});
 		});
@@ -51,6 +53,7 @@ describe('GET /api/bananasplit/config', () => {
 				enableCategoryExtract: false,
 				enableGroupDeletion: true,
 				groupDeletionGraceDays: 30,
+				expenseDeletionGraceDays: 7,
 				enableInviteEmail: true,
 				pushPublicKey: '',
 				setupPending: false,
@@ -104,6 +107,7 @@ describe('GET /api/bananasplit/config', () => {
 			await restartPocketBase({
 				ENABLE_EXPENSE_DOCUMENTS: '   ',
 				ENABLE_GROUP_DELETION: '   ',
+				EXPENSE_DELETION_GRACE_DAYS: '0',
 				DEFAULT_CURRENCY_CODE: 'euros'
 			});
 		});

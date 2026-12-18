@@ -1,7 +1,8 @@
 /// <reference path="../pocketbase/pb_data/types.d.ts" />
 
 // Expense routes (bananasplit#22), the only way to write expenses, their paid-for rows and
-// attached documents, and the list for scripts (bananasplit#162). Verified members only; anyone
+// attached documents, and the list for scripts (bananasplit#162). A delete is soft (bananasplit#177):
+// the expense stays restorable until the daily purge below removes it. Verified members only; anyone
 // else gets the 404 of a missing group. Each write is one transaction and safe to send twice
 // (bananasplit#55). Contract: docs/api.md.
 
@@ -86,7 +87,7 @@ routerAdd(
 		if (outcome.status === 'stale')
 			return expenses.conflictResponse(e, 'baseRev', 'stale', outcome.expense);
 		if (outcome.status === 'deleted')
-			return expenses.conflictResponse(e, 'expense', 'deleted', null);
+			return expenses.conflictResponse(e, 'expense', 'deleted', outcome.expense);
 		const record = e.app.findRecordById('expenses', outcome.expense.id);
 		$apis.enrichRecord(e, record, ...expenses.RESPONSE_EXPANDS);
 		return e.json(200, record);
@@ -121,3 +122,30 @@ routerAdd(
 	},
 	$apis.requireAuth('users')
 );
+
+// Any member; 409 `expense: expired` past the purge date. Answers the expense; restoring a live
+// one changes nothing.
+routerAdd(
+	'POST',
+	'/api/bananasplit/groups/{groupId}/expenses/{expenseId}/restore',
+	(e) => {
+		const { requireVerified, transaction } = require(`${__hooks}/lib/http.js`);
+		const expenses = require(`${__hooks}/lib/expenses.js`);
+
+		requireVerified(e);
+		expenses.writableGroup(e.app, e.request.pathValue('groupId'), e.auth.id);
+		const expense = transaction(e.app, (txApp) => {
+			const group = expenses.writableGroup(txApp, e.request.pathValue('groupId'), e.auth.id);
+			return expenses.restoreExpenseTx(txApp, group, e.auth, e.request.pathValue('expenseId'));
+		});
+		const record = e.app.findRecordById('expenses', expense.id);
+		$apis.enrichRecord(e, record, ...expenses.RESPONSE_EXPANDS);
+		return e.json(200, record);
+	},
+	$apis.requireAuth('users')
+);
+
+cronAdd('purgeDeletedExpenses', '23 3 * * *', () => {
+	const { purgeDeletedExpenses } = require(`${__hooks}/lib/expense-deletion.js`);
+	purgeDeletedExpenses($app);
+});

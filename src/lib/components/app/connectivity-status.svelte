@@ -21,7 +21,7 @@
 
 	const conflictOp = $derived(conflictId ? repo.outbox?.opFor(conflictId) : undefined);
 	const conflictStore = $derived(conflictOp ? repo.group(conflictOp.group) : undefined);
-	const conflictMine = $derived(conflictStore?.expenses.find((e) => e.id === conflictOp?.expense));
+	const conflictMine = $derived(conflictStore?.expense(conflictOp?.expense));
 	const conflictLookup = $derived.by(() => {
 		const group = conflictStore?.group;
 		if (!group) return null;

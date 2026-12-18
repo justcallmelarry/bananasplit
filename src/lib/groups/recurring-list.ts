@@ -30,6 +30,8 @@ export type RecurringRow = {
 	createdBy: string | null;
 	/** An active series falls behind when `nextDate` is not in the future. */
 	overdue: boolean;
+	/** The end date of a series that has not ended yet (bananasplit#164), '' without one. */
+	endDate: string;
 };
 
 /**
@@ -58,7 +60,8 @@ export function buildRecurringRows(input: {
 			nextDate,
 			paidFor: template ? summarizePaidFor(template, input.participants) : null,
 			createdBy: byUser.get(series.created_by) ?? null,
-			overdue: nextDate !== '' && nextDate <= input.today
+			overdue: nextDate !== '' && nextDate <= input.today,
+			endDate: series.status === 'ended' ? '' : (series.end_date ?? '')
 		};
 	});
 }

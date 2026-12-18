@@ -11,7 +11,7 @@ export type ActivityEntry = {
 	time: Date;
 	/** The acting participant's name; null for the system and for someone who is gone. */
 	actor: string | null;
-	/** Written by the recurring job, so nobody acted. */
+	/** Written by the recurring job (an occurrence, or a series reaching its end), so nobody acted. */
 	automatic: boolean;
 	/** The expense title or group name the entry was about, as it was then. */
 	title: string;
@@ -52,7 +52,8 @@ const SENTENCES: Record<ActivityType, MessageKey> = {
 	PARTICIPANT_UNLINKED: 'ActivityPage.sentences.PARTICIPANT_UNLINKED',
 	INVITE_REGENERATED: 'ActivityPage.sentences.INVITE_REGENERATED',
 	ARCHIVE_GROUP: 'ActivityPage.sentences.ARCHIVE_GROUP',
-	UNARCHIVE_GROUP: 'ActivityPage.sentences.UNARCHIVE_GROUP'
+	UNARCHIVE_GROUP: 'ActivityPage.sentences.UNARCHIVE_GROUP',
+	RESTORE_EXPENSE: 'ActivityPage.sentences.RESTORE_EXPENSE'
 };
 
 const PERSON_TYPES: readonly ActivityType[] = [
@@ -67,9 +68,13 @@ const NUMBERED_TYPES: readonly ActivityType[] = [
 	'CREATE_EXPENSE',
 	'UPDATE_EXPENSE',
 	'DELETE_EXPENSE',
+	'RESTORE_EXPENSE',
 	'RECURRING_CREATED',
 	'RECURRING_OCCURRENCE'
 ];
+
+/** Types the recurring job writes without a user (bananasplit#39 and bananasplit#164). */
+const AUTOMATIC_TYPES: readonly ActivityType[] = ['RECURRING_OCCURRENCE', 'RECURRING_ENDED'];
 
 /** Types whose sentence reads differently when the actor did it to their own participant. */
 const SELF_SENTENCES: Partial<Record<ActivityType, MessageKey>> = {
@@ -103,7 +108,7 @@ export function buildActivityEntries(input: {
 			type: row.activity_type,
 			time: activityTime(row.time),
 			actor,
-			automatic: row.activity_type === 'RECURRING_OCCURRENCE' && !row.user && !row.participant,
+			automatic: AUTOMATIC_TYPES.includes(row.activity_type) && !row.user && !row.participant,
 			title: person ? '' : row.data,
 			person,
 			expenseId: row.expense && expenses.has(row.expense) ? row.expense : null,
@@ -143,9 +148,11 @@ export function activitySentence(entry: ActivityEntry, format: DateFormat): Sent
 			? 'ActivityPage.sentences.SCHEDULE_GROUP_DELETION_ON'
 			: entry.type === 'EXPENSES_BATCH_CREATED' && batch === null
 				? 'ActivityPage.sentences.unknown'
-				: entry.actor !== null && entry.actor === entry.person && SELF_SENTENCES[entry.type]
-					? SELF_SENTENCES[entry.type]!
-					: (SENTENCES[entry.type] ?? 'ActivityPage.sentences.unknown');
+				: entry.type === 'RECURRING_ENDED' && entry.automatic
+					? 'ActivityPage.sentences.RECURRING_ENDED_AUTO'
+					: entry.actor !== null && entry.actor === entry.person && SELF_SENTENCES[entry.type]
+						? SELF_SENTENCES[entry.type]!
+						: (SENTENCES[entry.type] ?? 'ActivityPage.sentences.unknown');
 	const text = m(key, {
 		actor: marker('actor'),
 		title: marker('title'),

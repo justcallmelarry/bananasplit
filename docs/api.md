@@ -201,11 +201,12 @@ example.
 
 `hooks/expenses.pb.js`, with the shared logic in `hooks/lib/expenses.js`.
 
-| Method   | Path                                                     | Success          |
-| -------- | -------------------------------------------------------- | ---------------- |
-| `POST`   | `/api/bananasplit/groups/{groupId}/expenses`             | 200, the expense |
-| `PUT`    | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 200, the expense |
-| `DELETE` | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}` | 204, no body     |
+| Method   | Path                                                             | Success          |
+| -------- | ---------------------------------------------------------------- | ---------------- |
+| `POST`   | `/api/bananasplit/groups/{groupId}/expenses`                     | 200, the expense |
+| `PUT`    | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}`         | 200, the expense |
+| `DELETE` | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}`         | 204, no body     |
+| `POST`   | `/api/bananasplit/groups/{groupId}/expenses/{expenseId}/restore` | 200, the expense |
 
 Access: 401 without a session, 403 for an unverified account, 404 when the group doesn't exist,
 the caller isn't a member, or the expense isn't in that group (these three are not told apart).
@@ -232,7 +233,7 @@ this shape before anything is validated.
 | `splitMode`        | `EVENLY` \| `BY_SHARES` \| `BY_PERCENTAGE` \| `BY_AMOUNT` | default `EVENLY`                                                                                                                                        |
 | `isReimbursement`  | boolean                                                   | default false                                                                                                                                           |
 | `notes`            | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
-| `recurrence`       | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
+| `recurrence`       | `{ rule, endDate? }` or null                              | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null); `endDate`: see below                                                              |
 | `documents`        | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
 | `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); omitted = the server mints one. Replays and conflicts: see below                             |
 | `baseRev`          | integer >= 1, update only                                 | the `rev` the edit was based on (`invalid`); a stale one is a 409. Omitted = overwrite. See below                                                       |
@@ -270,17 +271,18 @@ will store. `id` is read from the raw body, outside `validateExpenseInput`.
 **Safe to send twice** (bananasplit#55). Each write is remembered by a hash of its normalised
 payload (rows whose order carries no meaning are sorted) and, for an edit, the `baseRev`:
 
-| Request                                                         | Answer                                                                             |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `POST` with an `id` that exists: same group, caller and payload | 200, the expense as it is now (later edits included). Nothing is written or logged |
-| `POST` with an `id` that exists, any difference                 | 409 `id: taken`                                                                    |
-| `POST` with the `id` of an expense that was since deleted       | 409 `id: deleted`: it was created, and is gone                                     |
-| `PUT` with `baseRev` equal to the current `rev`                 | applied, 200                                                                       |
-| `PUT` with a stale `baseRev`, and it is exactly the last write  | 200, the current expense: a retry of an edit that already happened                 |
-| `PUT` with a stale `baseRev`, anything else                     | 409 `baseRev: stale`, with the server's expense in `current` (shape of a 200)      |
-| `PUT` with `baseRev` for an expense that was deleted            | 409 `expense: deleted`. Without `baseRev` it is the usual 404                      |
-| `DELETE` of an expense already deleted                          | 204. An id that never existed is 404                                               |
-| `DELETE ?baseRev=N` and the expense changed since               | 409 `baseRev: stale`, with `current`; nothing is deleted                           |
+| Request                                                         | Answer                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `POST` with an `id` that exists: same group, caller and payload | 200, the expense as it is now (later edits included). Nothing is written or logged                           |
+| `POST` with an `id` that exists, any difference                 | 409 `id: taken`                                                                                              |
+| `POST` with the `id` of an expense that was since deleted       | 409 `id: deleted`: it was created, and is deleted (soft or for good)                                         |
+| `PUT` with `baseRev` equal to the current `rev`                 | applied, 200                                                                                                 |
+| `PUT` with a stale `baseRev`, and it is exactly the last write  | 200, the current expense: a retry of an edit that already happened                                           |
+| `PUT` with a stale `baseRev`, anything else                     | 409 `baseRev: stale`, with the server's expense in `current` (shape of a 200)                                |
+| `PUT` with `baseRev` for an expense that was deleted            | 409 `expense: deleted`, with `current` while it can still be restored. Without `baseRev` it is the usual 404 |
+| `DELETE` of an expense already deleted                          | 204. An id that never existed is 404                                                                         |
+| `POST .../restore` of an expense that is not deleted            | 200, the expense; nothing is written or logged                                                               |
+| `DELETE ?baseRev=N` and the expense changed since               | 409 `baseRev: stale`, with `current`; nothing is deleted                                                     |
 
 A 409 keeps PocketBase's error shape and adds `current`:
 
@@ -313,6 +315,10 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   (`applyRecurrence`, `hooks/lib/series.js`; see [Recurring expenses](#recurring-expenses-bananasplit39)).
   A rule on an expense without a series starts one (`expenses.series` is set, activity
   `RECURRING_CREATED`).
+- **End date of a series** (bananasplit#164). `recurrence.endDate` is the last day an occurrence
+  may fall on: a real date (`invalidDate`) on or after the occurrence after `expenseDate`
+  (`endBeforeNext`), or null or `''` for never; another type is `invalid`. Omitted, a create
+  has no end date and an update keeps the series' own.
 - **External ids.** Stored on create (empty when absent). A create that carries an `externalId`
   is idempotent and answers with an envelope; see [External ids](#external-ids-bananasplit64).
   On update they may be omitted or repeated, but not changed or added later (`immutable`).
@@ -327,8 +333,19 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   changed, one entry per field (`{ "field": "amount", "from": 3000, "to": 4500 }`; the split as
   `paidFor` with `added`, `removed` and `changed` people; notes only as `{ "field": "notes" }`;
   documents as counts) (bananasplit#174).
-- **Delete.** Removes the expense; its rows and documents (and files) go by cascade, and a
-  tombstone is written in the same transaction (see Sync).
+- **Delete** (soft, bananasplit#177). Sets `deleted_at` and `purge_at`
+  (`EXPENSE_DELETION_GRACE_DAYS`, default 30, from now) and bumps `rev`; rows and documents stay.
+  The expense leaves balances, the groups summary and the list for scripts at once, and is
+  refused for edits; the change feed carries it with its dates. A latest recurring occurrence
+  hands the series to the newest live one, as before. A participant it names stays in use until
+  it is purged.
+- **Restore** (`POST .../restore`, any member, 423 while the group is scheduled for deletion).
+  Clears both dates, bumps `rev`, logs `RESTORE_EXPENSE` (a push like an edit's) and makes the
+  expense its series' template again when it is newer than the current one; an ended series stays
+  ended. 409 `expense: expired` once `purge_at` has passed, whether or not the purge has run.
+- **Purge.** The daily job `purgeDeletedExpenses` (03:23) deletes expenses past `purge_at`, each
+  in its own transaction; rows and documents (and files) go by cascade, and a tombstone is written
+  in the same transaction (see Sync).
 
 ### Response
 
@@ -463,7 +480,9 @@ left out, deletions of matching expenses are included.
 
 ### Deleted expenses are remembered
 
-Deleting an expense writes a tombstone that carries its key, kept for `EXTERNAL_ID_RETENTION_DAYS`
+A deleted expense keeps its key while it waits for the purge and answers like one removed for
+good (410 here and in the lookup; `recreateDeleted` removes it for good first, freeing the key).
+The purge writes a tombstone that carries the key, kept for `EXTERNAL_ID_RETENTION_DAYS`
 (default 365, `0` = forever; plain tombstones follow `TOMBSTONE_RETENTION_DAYS`). So a re-run does not
 silently bring back something a user deleted: it gets 410 unless `recreateDeleted` is set.
 Deleting the group removes everything.
@@ -775,6 +794,27 @@ unchanged. Duplicates are dropped. The list is the group's `hidden_categories` f
 reaches devices through the usual sync; the `groups` collection API refuses a body with it.
 Success logs one `UPDATE_GROUP` activity.
 
+### `PUT /api/bananasplit/groups/{groupId}/pairwise-debts` (bananasplit#170)
+
+Chooses how the group's suggested payments are worked out, the same for every member. Off (the
+default) suggests the fewest payments that settle everyone; on suggests what each pair owes the
+other, netting the stored owed amounts of the expenses they shared (reimbursements included).
+Balances are the same either way. Any member may call it; a stranger gets 404.
+
+```json
+{ "pairwise": true }
+```
+
+| Status | When                                |
+| ------ | ----------------------------------- |
+| 200    | `{ "id": "<groupId>" }`             |
+| 400    | `pairwise: invalid`: not a boolean  |
+| 423    | the group is scheduled for deletion |
+
+The setting is the group's `pairwise_debts` field, which reaches devices through the usual sync;
+the `groups` collection API refuses a body with it. A change logs one `UPDATE_GROUP` activity;
+setting the value the group already has changes and logs nothing.
+
 ### Participants
 
 Any member may add, rename and remove guests; a stranger gets 404 for all three, an unverified
@@ -956,16 +996,20 @@ references are cleared.
 A `recurring_series` row is the schedule behind a chain of expenses: `rule`, `anchor_day` (monthly
 and yearly: the day of month it keeps to, so 31 Jan -> 28 Feb -> 31 Mar), `next_date` (empty unless
 `active`), `status` (`active` | `paused` | `ended`), `last_expense` (the template future occurrences
-copy), `occurrences`. Members read series through the collection API; nothing writes them but these
+copy), `occurrences` and `end_date` (bananasplit#164: the last day an occurrence may fall on, `''`
+for none). Members read series through the collection API; nothing writes them but these
 routes and the expense routes.
 
 **How the expense routes change a series.** Create or update with `recurrence: { rule }`:
 
 - an expense without a series gets one, with itself as the first occurrence;
 - the **latest** occurrence (`last_expense`) with `recurrence: null` ends the series
-  (`RECURRING_ENDED`); with a different rule or date it moves `next_date` and the anchor
-  (`RECURRING_UPDATED`). Any other edit to it just changes what future occurrences copy;
-- an **older** occurrence never changes the series;
+  (`RECURRING_ENDED`); with a different rule or date it moves `next_date` and the anchor, and with
+  a different `endDate` it stores it (`RECURRING_UPDATED`). When its next occurrence would be past
+  the end date (a later expense date with the end date kept) the series ends at once, logged as the
+  editor's `RECURRING_ENDED`. Any other edit to it just changes what future
+  occurrences copy;
+- an **older** occurrence never changes the series, its end date included;
 - an ended series is not revived: giving its latest occurrence a rule again starts a new series.
 
 Deleting an occurrence never deletes the series. When the latest one is deleted the newest remaining
@@ -983,7 +1027,9 @@ Repeating a request that already holds changes nothing and logs nothing.
 
 `resume` with `skipMissed` (the default) schedules the first occurrence on or after today and
 creates nothing for the time the series was paused; with `false` it schedules the period after the
-latest occurrence and the cron job back-fills every missed period. Errors: 409 `status: ended` for
+latest occurrence and the cron job back-fills every missed period, up to the series' end. A series
+whose first occurrence after resuming would be past its end ends instead (`RECURRING_ENDED`, no
+`RECURRING_RESUMED`) and the route answers with it ended. Errors: 409 `status: ended` for
 `pause` and `resume` of an ended series (`status: empty` when there is no template left to resume
 from), 400 `skipMissed: invalid`.
 
@@ -994,7 +1040,10 @@ mode, notes, original currency, the paid-for participants and shares; **not** do
 own owed amounts from the split engine, and moves `last_expense`, `occurrences` and `next_date`
 on. The series is re-read inside the transaction, so overlapping runs and a series paused or
 stopped meanwhile are handled; paused and ended series and groups scheduled for deletion are
-skipped. At most 100 occurrences are made per series and run, the next run continues. Each
+skipped. At most 100 occurrences are made per series and run, the next run continues. It makes
+none after the series' `end_date` (one may fall on it). The run that reaches it ends the series and
+logs `RECURRING_ENDED` with no user; unarchiving a group does the same for a series whose end date
+passed while it was archived. Each
 occurrence logs `RECURRING_OCCURRENCE` with no user, the expense and the series. Occurrences are
 ordinary expenses and reach clients through the change feed.
 

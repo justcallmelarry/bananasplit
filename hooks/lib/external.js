@@ -6,6 +6,7 @@
 // docs/api.md.
 
 const { defaultCategoryId } = require(`${__hooks}/lib/categories.js`);
+const { isSoftDeleted } = require(`${__hooks}/lib/expense-deletion.js`);
 const expenses = require(`${__hooks}/lib/expenses.js`);
 const { fieldErrors, transaction } = require(`${__hooks}/lib/http.js`);
 const { EXTERNAL_ID_MAX, EXTERNAL_SOURCE_MAX, parseExternalText, validateExpenseInput } = require(
@@ -69,12 +70,26 @@ function deletedByKey(app, group, source, externalId) {
 	return rows.length ? rows[0] : null;
 }
 
-/** Whether the key belongs to an expense, a deleted one, or nothing. */
+/**
+ * What a key's deletion is reported with: `{ deletedAt, expenseId }` from a soft-deleted expense
+ * (bananasplit#177) or from a tombstone.
+ */
+function deletion(expense, tombstone) {
+	return expense
+		? { deletedAt: expense.getString('deleted_at'), expenseId: expense.id }
+		: { deletedAt: tombstone.getString('deleted_at'), expenseId: tombstone.getString('record_id') };
+}
+
+/**
+ * Whether the key belongs to an expense, a deleted one, or nothing. A soft-deleted expense counts
+ * as deleted, as it did before deletions became soft.
+ */
 function lookupKey(app, group, source, externalId) {
 	const expense = findByKey(app, group, source, externalId);
-	if (expense) return { status: 'exists', expense };
+	if (expense && !isSoftDeleted(expense)) return { status: 'exists', expense };
+	if (expense) return { status: 'deleted', deleted: deletion(expense, null) };
 	const tombstone = deletedByKey(app, group, source, externalId);
-	if (tombstone) return { status: 'deleted', tombstone };
+	if (tombstone) return { status: 'deleted', deleted: deletion(null, tombstone) };
 	return { status: 'unknown' };
 }
 
@@ -147,11 +162,17 @@ function compareWithPayload(app, record, input) {
  * Creates the expense for `input`'s key unless the key is taken, honouring `onConflict`. Runs
  * inside a transaction. Statuses: `created`; `exists` (the stored expense stays, `matches` and
  * `diff` say how it compares); `updated` (`update` mode, payload applied); `conflict` (`error`
- * mode, nothing written); `deleted` (the key's expense was deleted and `recreateDeleted` is off).
+ * mode, nothing written); `deleted` (the key's expense was deleted and `recreateDeleted` is off). A
+ * soft-deleted expense counts as deleted; recreating purges it first, freeing the key.
  * `options.owed` and `options.log` are the Spliit import's (see createExpenseTx).
  */
 function keyedCreateTx(app, group, user, input, id, options) {
-	const existing = findByKey(app, group, input.externalSource, input.externalId);
+	let existing = findByKey(app, group, input.externalSource, input.externalId);
+	if (existing && isSoftDeleted(existing)) {
+		if (!options.recreateDeleted) return { status: 'deleted', deleted: deletion(existing, null) };
+		app.delete(existing);
+		existing = null;
+	}
 	if (existing) {
 		if (id && id !== existing.id) {
 			throw new ApiError(409, 'The id belongs to another expense than the external id.', {
@@ -170,7 +191,7 @@ function keyedCreateTx(app, group, user, input, id, options) {
 
 	if (!options.recreateDeleted) {
 		const tombstone = deletedByKey(app, group, input.externalSource, input.externalId);
-		if (tombstone) return { status: 'deleted', tombstone };
+		if (tombstone) return { status: 'deleted', deleted: deletion(null, tombstone) };
 	}
 	const expense = expenses.createExpenseTx(app, group, user, input, id, {
 		owed: options.owed,
@@ -201,7 +222,7 @@ function keyedCreate(app, group, user, input, id, options) {
 			if (isClientError(err)) throw err;
 			lastError = err;
 			const winner = findByKey(app, group, input.externalSource, input.externalId);
-			if (winner) {
+			if (winner && !isSoftDeleted(winner)) {
 				const { matches, diff } = compareWithPayload(app, winner, input);
 				return { status: 'exists', expense: winner, matches, diff };
 			}
@@ -220,11 +241,7 @@ function enriched(e, expense) {
 /** The single-create response for an outcome of `keyedCreate`. */
 function respond(e, outcome) {
 	if (outcome.status === 'deleted') {
-		return e.json(410, {
-			status: 'deleted',
-			deletedAt: outcome.tombstone.getString('deleted_at'),
-			expenseId: outcome.tombstone.getString('record_id')
-		});
+		return e.json(410, Object.assign({ status: 'deleted' }, outcome.deleted));
 	}
 	const body = {
 		status: outcome.status,

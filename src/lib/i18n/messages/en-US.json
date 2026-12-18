@@ -29,6 +29,7 @@
 			"RECURRING_PAUSED": "{actor} paused the recurring expense {title}",
 			"RECURRING_RESUMED": "{actor} resumed the recurring expense {title}",
 			"RECURRING_ENDED": "{actor} ended the recurring expense {title}",
+			"RECURRING_ENDED_AUTO": "The recurring expense {title} reached its end",
 			"MEMBER_JOINED": "{actor} joined the group",
 			"MEMBER_LEFT": "{actor} left the group",
 			"MEMBER_REMOVED": "{actor} removed {person} from the group",
@@ -41,7 +42,8 @@
 			"EXPENSES_BATCH_CREATED": "{actor} imported {count, plural, one {# expense} other {# expenses}} from {source}",
 			"unknown": "{actor} made a change",
 			"ARCHIVE_GROUP": "{actor} archived the group",
-			"UNARCHIVE_GROUP": "{actor} restored the group from the archive"
+			"UNARCHIVE_GROUP": "{actor} restored the group from the archive",
+			"RESTORE_EXPENSE": "{actor} restored the expense {title}"
 		}
 	},
 	"AuthGuard": {
@@ -72,7 +74,24 @@
 		"confirmTitle": "Record this payment?",
 		"confirm": "This adds a reimbursement to the group: {from} paid {to} {amount}.",
 		"recorded": "Payment recorded",
-		"invalid": "This payment could not be recorded."
+		"invalid": "This payment could not be recorded.",
+		"copy": "Copy as text",
+		"copied": "Balances copied",
+		"copyFailed": "The balances could not be copied.",
+		"share": "Share",
+		"pairwiseHint": "Unsimplified debts: what each person owes the others, following the expenses they shared.",
+		"explain": {
+			"label": "How are these worked out?",
+			"simplified": {
+				"netted": "Each person's balance adds up everything they paid and everything they owe, across all the group's expenses. Only that total counts, so a payment can go between two people who never shared an expense.",
+				"example": "For example: Ada paid {amount} for Bo, and Bo paid {amount} for Cy. Bo is even, so instead of Bo paying Ada and Cy paying Bo, Cy pays Ada once.",
+				"fewest": "These are the fewest payments that settle everyone, and paying one leaves the others as they are. A group can show unsimplified debts instead, in its settings."
+			},
+			"pairwise": {
+				"shared": "This group shows unsimplified debts: each line is what one person owes another from the expenses they shared, with what they owe each other netted out.",
+				"more": "That can take more payments than needed. Turning off unsimplified debts in the group settings shows the fewest payments that settle everyone instead."
+			}
+		}
 	},
 	"Cadence": {
 		"DAILY": "Every day",
@@ -175,6 +194,9 @@
 		"restore": "Restore as new expense",
 		"discard": "Discard my change",
 		"deletedBody": "This expense no longer exists on the server.",
+		"softDeletedDescription": "You edited an expense that has since been deleted. It can still be restored: restore it with your changes, add your version as a new expense, or let it go.",
+		"softDeletedBody": "Deleted, removed for good on {date}.",
+		"restoreAndKeep": "Restore with my changes",
 		"field": "Field"
 	},
 	"ConflictView": {
@@ -254,7 +276,8 @@
 		"consequenceGrace": "You are signed out everywhere and your account is removed on {date}. Until then you can restore it with the link we email you, or by signing in."
 	},
 	"DateInput": {
-		"openCalendar": "Open calendar"
+		"openCalendar": "Open calendar",
+		"clear": "Clear date"
 	},
 	"MoneyInput": {
 		"result": "= {amount}",
@@ -271,6 +294,8 @@
 	"EditPage": {
 		"saved": "Expense saved",
 		"deleted": "Expense deleted",
+		"deletedLocked": "This expense was deleted. Restore it to edit it.",
+		"viewDeleted": "Open the expense",
 		"defaultNotSaved": "The expense was saved, but your default split could not be saved.",
 		"latest": "This is the latest of a recurring expense. Changes apply to the occurrences made from now on.",
 		"older": "This was made by a recurring expense. Changing it does not change the schedule.",
@@ -308,6 +333,7 @@
 		"taken": "An expense with this id already exists with different content.",
 		"stale": "Someone else changed this expense first.",
 		"deleted": "Someone deleted this expense.",
+		"restoreExpired": "This expense was removed for good and can no longer be restored.",
 		"participantsGone": "{count, plural, one {{names} is no longer in this group.} other {{names} are no longer in this group.}} Open the expense to pick someone else.",
 		"someone": "A participant",
 		"retry": "Try again",
@@ -409,6 +435,10 @@
 			"YEARLY": "Yearly"
 		},
 		"next": "Next expense on {date}.",
+		"endDate": "Last date (optional)",
+		"endDateNone": "No last date",
+		"endDateHelp": "A new expense is added automatically each period, until the last date if you set one.",
+		"endRemaining": "{count, plural, one {One more after this one, on {last}.} other {# more after this one, the last on {last}.}}",
 		"externalReference": "External reference",
 		"copyExternalId": "Copy ID",
 		"copied": "Copied to the clipboard",
@@ -417,7 +447,7 @@
 			"label": "Delete",
 			"title": "Delete this expense?"
 		},
-		"deleteDescription": "It is removed from the group and from everyone’s balances.",
+		"deleteDescription": "It leaves everyone’s balances at once. Anyone in the group can restore it from the deleted expenses until {date}.",
 		"failed": "The expense could not be saved. Check your connection and try again.",
 		"decimals": "{digits, plural, =0 {This currency has no decimals.} one {Use at most # decimal.} other {Use at most # decimals.}}",
 		"errors": {
@@ -426,6 +456,7 @@
 			"max5000": "Use at most 5,000 characters.",
 			"max100": "That is too many.",
 			"invalidDate": "Enter a valid date.",
+			"endBeforeNext": "Choose a date on or after the next expense.",
 			"amountRequired": "Enter an amount.",
 			"invalidNumber": "Enter a number.",
 			"amountTenMillion": "The amount can be at most 10,000,000.",
@@ -584,7 +615,10 @@
 		"filtered": "Showing the expenses made by {title}",
 		"unknown": "a recurring expense",
 		"clear": "Show all expenses",
-		"series": "View recurring expense"
+		"series": "View recurring expense",
+		"views": "Expenses to show",
+		"viewAll": "Expenses",
+		"viewDeleted": "Deleted ({count, number})"
 	},
 	"ForgotPasswordPage": {
 		"title": "Forgot your password?",
@@ -640,7 +674,6 @@
 	},
 	"GroupDeletion": {
 		"title": "Delete group",
-		"description": "The group becomes read-only and is deleted for good on {date}, with its expenses, participants and history. Until then you can restore it.",
 		"button": "Delete group",
 		"scheduleOffline": "Deleting a group needs a connection.",
 		"confirmTitle": "Delete {name}?",
@@ -1053,7 +1086,8 @@
 	"Outbox": {
 		"added": "Added {title}",
 		"edited": "Edited {title}",
-		"deleted": "Deleted {title}"
+		"deleted": "Deleted {title}",
+		"restored": "Restored {title}"
 	},
 	"PageTitle": {
 		"groups": "Groups · bananasplit",
@@ -1242,6 +1276,7 @@
 		"lastCreated": "Last created",
 		"occurrences": "{n, plural, one {# expense so far} other {# expenses so far}}",
 		"endedOn": "Ended",
+		"endOn": "Ends on {date}",
 		"createdBy": "Created by {name}",
 		"paidBy": "Paid by {payer} for {paidFor}",
 		"receivedBy": "Received by {payer} for {paidFor}",
@@ -1342,10 +1377,14 @@
 		"rateLimited": "Too many requests. Wait a moment and try again.",
 		"failed": "Couldn't save the group. Try again.",
 		"currencyWarning": "Changing the currency does not convert existing expenses. Their amounts stay as entered and are shown in the new currency.",
+		"danger": {
+			"title": "Danger zone",
+			"offline": "These actions need a connection."
+		},
 		"leave": {
 			"title": "Leave group",
 			"description": "You lose access to this group. Your expenses stay, and your participant remains in the group as a guest. You can rejoin with an invite link.",
-			"ownerDescription": "You own this group. Make another member the owner before you leave: use the menu next to their name in Members.",
+			"ownerNote": "You own this group. Make another member the owner first.",
 			"button": "Leave group",
 			"offline": "Leaving a group needs a connection.",
 			"confirmTitle": "Leave {name}?",
@@ -1670,8 +1709,7 @@
 	},
 	"GroupArchive": {
 		"title": "Archive group",
-		"description": "For a group that is over, such as a trip. It stays open and editable, but it moves to Archived in the groups list and leaves your total balance, and its recurring expenses pause.",
-		"archivedDescription": "This group is archived. Unarchive it to bring it back to the groups list and the total balance. Recurring expenses that came due meanwhile are skipped.",
+		"archivedTitle": "This group is archived",
 		"button": "Archive group",
 		"archiveOffline": "Archiving a group needs a connection.",
 		"confirmTitle": "Archive {name}?",
@@ -1702,6 +1740,8 @@
 		"updated": "{actor} edited {title}, {amount}",
 		"updatedOwe": "{actor} edited {title}, {amount} (you owe {share})",
 		"deleted": "{actor} deleted {title}",
+		"restored": "{actor} restored {title}, {amount}",
+		"restoredOwe": "{actor} restored {title}, {amount} (you owe {share})",
 		"joined": "{actor} joined the group",
 		"testTitle": "Test notification",
 		"test": "Notifications work on this device.",
@@ -1791,6 +1831,38 @@
 		"shares": "{count, plural, one {{shares} share} other {{shares} shares}}",
 		"percent": "{percent}%",
 		"you": "{name} (you)",
-		"history": "History"
+		"history": "History",
+		"deletedNote": "This expense was deleted. It is left out of balances and removed for good on {date}.",
+		"deletedExpired": "This expense was deleted and is about to be removed for good. It can no longer be restored.",
+		"restore": "Restore",
+		"restored": "Expense restored",
+		"undo": "Undo"
+	},
+	"DeletedExpenses": {
+		"description": "Left out of balances, stats, search and export. Anyone in the group can restore them until they are removed for good.",
+		"row": "Removed for good on {date}",
+		"empty": "No deleted expenses.",
+		"expired": "Being removed for good",
+		"restore": "Restore",
+		"restoreLabel": "Restore {title}",
+		"restored": "Restored {title}"
+	},
+	"BalancesView": {
+		"text": {
+			"heading": "{group}: balances",
+			"balance": "{direction, select, owed {{name} is owed {amount}} owes {{name} owes {amount}} other {{name} is settled up}}",
+			"reimbursements": "Suggested reimbursements:",
+			"reimbursement": "{from} pays {to} {amount}",
+			"settled": "Everyone is settled up."
+		}
+	},
+	"DebtsSetting": {
+		"pairwise": "Unsimplified debts",
+		"pairwiseHint": "Suggest what each person owes the others from the expenses they shared, instead of simplifying them into the fewest payments.",
+		"noteLabel": "About switching",
+		"note": "Switching changes only the suggested payments, not the balances. A payment recorded before switching can show up as a debt between two people who never shared an expense.",
+		"offline": "Changing how payments are suggested needs a connection.",
+		"saved": "Setting saved",
+		"failed": "The setting could not be saved."
 	}
 }

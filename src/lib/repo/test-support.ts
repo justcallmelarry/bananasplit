@@ -38,6 +38,7 @@ export const group = (id: string, members: string[] = ['u1']): GroupRow => ({
 	delete_at: '',
 	archived_at: '',
 	hidden_categories: [],
+	pairwise_debts: false,
 	rev: 0,
 	created: STAMP,
 	updated: STAMP
@@ -117,6 +118,9 @@ export function formValues(
 	} as unknown as ExpenseFormValues;
 }
 
+export const FAKE_DELETED_AT = '2026-04-02 10:00:00.000Z';
+export const FAKE_PURGE_AT = '2099-05-02 10:00:00.000Z';
+
 export const networkError = () => new ClientResponseError({ status: 0, response: {} });
 
 /** An in-memory server: what the tests change is "the server's truth". */
@@ -171,7 +175,10 @@ export class FakeRemote implements RemoteSource {
 	private balanceOf(snapshot: GroupSnapshot): number {
 		const mine = snapshot.participants.find((p) => p.user === this.userId);
 		if (!mine) return 0;
-		return getBalances(snapshot.expenses.map(expenseRowToLedger))[mine.id]?.total ?? 0;
+		return (
+			getBalances(snapshot.expenses.filter((e) => !e.deleted_at).map(expenseRowToLedger))[mine.id]
+				?.total ?? 0
+		);
 	}
 
 	async loadOverview(): Promise<OverviewSnapshot> {
@@ -186,6 +193,7 @@ export class FakeRemote implements RemoteSource {
 				group: s.group.id,
 				last_expense_date:
 					s.expenses
+						.filter((e) => !e.deleted_at)
 						.map((e) => e.expense_date)
 						.sort()
 						.at(-1) ?? '',
@@ -317,6 +325,7 @@ export class FakeRemote implements RemoteSource {
 			}
 			throw new ClientResponseError({ status: 404, response: {} });
 		}
+		if (current.deleted_at) throw new RemoteConflictError('deleted', structuredClone(current));
 		if (baseRev !== undefined && baseRev !== current.rev) {
 			throw new RemoteConflictError('stale', structuredClone(current));
 		}
@@ -331,6 +340,8 @@ export class FakeRemote implements RemoteSource {
 			),
 			title: values.title,
 			notes: values.notes ?? '',
+			deleted_at: '',
+			purge_at: '',
 			rev: current.rev + 1
 		};
 		snapshot.expenses = snapshot.expenses.map((e) => (e.id === expenseId ? row : e));
@@ -346,9 +357,37 @@ export class FakeRemote implements RemoteSource {
 			if (this.deletedIds.has(expenseId)) return;
 			throw new ClientResponseError({ status: 404, response: {} });
 		}
+		if (current.deleted_at) return;
 		if (baseRev !== undefined && baseRev !== current.rev) {
 			throw new RemoteConflictError('stale', structuredClone(current));
 		}
+		const row = {
+			...current,
+			deleted_at: FAKE_DELETED_AT,
+			purge_at: FAKE_PURGE_AT,
+			rev: current.rev + 1
+		};
+		snapshot.expenses = snapshot.expenses.map((e) => (e.id === expenseId ? row : e));
+	}
+
+	async restoreExpense(groupId: string, expenseId: string): Promise<ExpenseWrite> {
+		this.check(`restoreExpense:${expenseId}`);
+		const snapshot = this.groups.get(groupId);
+		const current = snapshot?.expenses.find((e) => e.id === expenseId);
+		if (!snapshot || !current) {
+			const status = this.deletedIds.has(expenseId) ? 409 : 404;
+			throw new ClientResponseError({ status, response: {} });
+		}
+		if (!current.deleted_at) return { expense: structuredClone(current), documents: [] };
+		const row = { ...current, deleted_at: '', purge_at: '', rev: current.rev + 1 };
+		snapshot.expenses = snapshot.expenses.map((e) => (e.id === expenseId ? row : e));
+		return { expense: structuredClone(row), documents: [] };
+	}
+
+	/** Removes a soft-deleted expense for good, as the server's purge job does. */
+	purge(groupId: string, expenseId: string) {
+		const snapshot = this.groups.get(groupId);
+		if (!snapshot) return;
 		snapshot.expenses = snapshot.expenses.filter((e) => e.id !== expenseId);
 		this.deletedIds.add(expenseId);
 	}

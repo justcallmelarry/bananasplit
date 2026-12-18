@@ -440,6 +440,12 @@ amounts up.
   Spliit's algorithm; it depends on participant ids only, never on the order of the input.
   (Spliit's wording is "largest creditor against largest debtor", but it sorts by id, not by
   amount, and sorting by amount would break the stability below.)
+- `getPairwiseReimbursements(expenses)` (bananasplit#170, the group's `pairwise_debts`
+  setting) does not simplify: everyone an expense was for owes its payer their stored share, and
+  each pair's debts are netted into at most one transfer. It reads the expenses, not the balances,
+  because totals no longer say who owed whom. Up to n(n - 1)/2 transfers, largest first, then by
+  ids. A payment booked under the simplified list between two people who shared nothing shows up
+  here as a debt of its own; the setting's note says so.
 - `getPublicBalances(reimbursements)` turns transfers back into balances.
 
 Guarantees, all covered by property tests for 2..20 participants and 1..500 expenses in all four
@@ -456,6 +462,10 @@ split modes, with reimbursements and incomes:
    debtor interval. Booking a transfer deletes that overlap from both axes and shifts everything
    after it by the same amount, so the other overlaps keep their length and their pair.
 6. Results equal an independent BigInt implementation in the test file.
+7. Pairwise: each pair appears at most once, every transfer is a positive integer, each person's
+   transfers add up to their `total` (so booking them all settles everyone and leaves nothing to
+   suggest), and expense and owed-row order do not change the result. Booking one pairwise
+   transfer only touches its own pair, so it is stable too.
 
 ### Spike: minimum number of transfers
 

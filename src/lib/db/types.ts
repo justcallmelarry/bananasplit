@@ -18,6 +18,8 @@ export type GroupRow = {
 	archived_at: string;
 	/** Category ids the group leaves out of its expense form; absent on rows saved before it existed. */
 	hidden_categories?: string[];
+	/** Suggested payments follow each pair's debts (bananasplit#170); absent on older rows, read as off. */
+	pairwise_debts?: boolean;
 	rev: number;
 	created: string;
 	updated: string;
@@ -77,6 +79,13 @@ export type ExpenseRow = {
 	rev: number;
 	external_source: string;
 	external_id: string;
+	/**
+	 * When the expense was deleted (bananasplit#177); empty or absent for a live one. A deleted
+	 * expense stays until `purge_at`, out of balances and stats.
+	 */
+	deleted_at?: string;
+	/** When the server removes the deleted expense for good; empty until the deletion has synced. */
+	purge_at?: string;
 	created: string;
 	updated: string;
 	paid_for: PaidForRow[];
@@ -93,6 +102,8 @@ export type SeriesRow = {
 	occurrences: number;
 	created_by: string;
 	ended_at: string;
+	/** The last day an occurrence may fall on, '' for none (bananasplit#164). Absent in older mirrors. */
+	end_date: string;
 	rev: number;
 	created: string;
 	updated: string;

@@ -1,4 +1,7 @@
 import type { Balances, Reimbursement } from '../balances.js';
+import type { Currency } from '../currency.js';
+import { m } from '../i18n/index.svelte.js';
+import { formatMoney, type MoneyFormatOptions } from '../money.js';
 import { MAX_AMOUNT_MINOR } from '../rules.js';
 
 export type BalanceRow = {
@@ -47,4 +50,56 @@ export function reimbursementFromQuery(
 	const amount = Number(raw);
 	if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT_MINOR) return null;
 	return { from, to, amount };
+}
+
+/**
+ * The balances and suggested reimbursements as plain text, to paste into a chat (bananasplit#166).
+ * Words follow the interface language, amounts the regional format. `url`, the group's balances
+ * page, ends it for the members who will open it.
+ */
+export function balancesText({
+	groupName,
+	rows,
+	suggestions,
+	currency,
+	moneyOptions,
+	url
+}: {
+	groupName: string;
+	rows: readonly BalanceRow[];
+	suggestions: readonly Reimbursement[];
+	currency: Currency;
+	moneyOptions: MoneyFormatOptions;
+	url?: string;
+}): string {
+	const money = (amount: number) => formatMoney(amount, currency, moneyOptions);
+	const names = new Map(rows.map((r) => [r.participantId, r.name]));
+	const lines = [m('BalancesView.text.heading', { group: groupName })];
+	for (const row of rows) {
+		const direction = row.total > 0 ? 'owed' : row.total < 0 ? 'owes' : 'settled';
+		lines.push(
+			m('BalancesView.text.balance', {
+				name: row.name,
+				direction,
+				amount: money(Math.abs(row.total))
+			})
+		);
+	}
+	lines.push('');
+	if (suggestions.length === 0) {
+		lines.push(m('BalancesView.text.settled'));
+	} else {
+		lines.push(m('BalancesView.text.reimbursements'));
+		for (const s of suggestions) {
+			lines.push(
+				m('BalancesView.text.reimbursement', {
+					from: names.get(s.from) ?? '',
+					to: names.get(s.to) ?? '',
+					amount: money(s.amount)
+				})
+			);
+		}
+	}
+	if (url) lines.push('', url);
+	return lines.join('\n');
 }

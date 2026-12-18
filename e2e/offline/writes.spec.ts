@@ -93,7 +93,8 @@ test.describe('writing offline', () => {
 		await changeAmount(page(), group, 'Pizza', '36.00');
 		await deleteExpense(page(), group, 'Old cinema');
 
-		await expect(pendingMarks(page())).toHaveCount(6);
+		// Six rows in the list, plus the deleted one under Deleted (bananasplit#177).
+		await expect(pendingMarks(page())).toHaveCount(7);
 		await page().goto(`/groups/${group.id}/balances`);
 		await expect(page().locator('main')).toContainText('Settle up');
 		const balancesOffline = await page().locator('main').innerText();
@@ -107,7 +108,7 @@ test.describe('writing offline', () => {
 		);
 
 		await phone.restart(`/groups/${group.id}/expenses`);
-		await expect(pendingMarks(page())).toHaveCount(6);
+		await expect(pendingMarks(page())).toHaveCount(7);
 		await expect(expenseLink(page(), 'Rent')).toBeVisible();
 		await expect(expenseLink(page(), 'Old cinema')).toHaveCount(0);
 		expect(await serverExpenses(owner, group.id)).toHaveLength(2);

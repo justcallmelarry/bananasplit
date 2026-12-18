@@ -252,6 +252,34 @@ function validateJoinGroup(body) {
   return participantId !== void 0 ? { value: { participantId, newParticipantName: null }, errors: null } : { value: { participantId: null, newParticipantName: name }, errors: null };
 }
 
+// src/lib/groups/recurrence.ts
+var pad = (n) => String(n).padStart(2, "0");
+function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+function parse(date) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  return { year, month, day };
+}
+function nextRecurringDate(rule, prior, anchorDay) {
+  if (rule === "NONE") return prior;
+  const parsed = parse(prior);
+  if (!parsed) return null;
+  const { year, month, day } = parsed;
+  if (rule === "DAILY" || rule === "WEEKLY") {
+    const next = new Date(Date.UTC(year, month - 1, day + (rule === "DAILY" ? 1 : 7)));
+    return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+  }
+  const totalMonths = year * 12 + (month - 1) + (rule === "MONTHLY" ? 1 : 12);
+  const nextYear = Math.floor(totalMonths / 12);
+  const nextMonth = totalMonths % 12 + 1;
+  const anchor = anchorDay && anchorDay >= 1 && anchorDay <= 31 ? anchorDay : day;
+  return `${nextYear}-${pad(nextMonth)}-${pad(Math.min(anchor, daysInMonth(nextYear, nextMonth)))}`;
+}
+
 // src/lib/types.ts
 var SPLIT_MODES = ["EVENLY", "BY_SHARES", "BY_PERCENTAGE", "BY_AMOUNT"];
 var RECURRENCE_RULES = ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"];
@@ -275,6 +303,12 @@ function parseExternalText(value, max) {
   if (textLength(text) > max) return { text: "", error: `max${max}` };
   return { text, error: null };
 }
+function recurrenceEndError(endDate, rule, expenseDate) {
+  if (!isCalendarDate(endDate)) return "invalidDate";
+  if (!isCalendarDate(expenseDate)) return null;
+  const next = nextRecurringDate(rule, expenseDate);
+  return next !== null && endDate < next ? "endBeforeNext" : null;
+}
 var isRecordId = (value) => value.length >= 1 && value.length <= RECORD_ID_MAX;
 var absent = (value) => value === void 0 || value === null;
 function amountError(amount) {
@@ -296,10 +330,13 @@ function validateExpenseInput(body, today) {
     aborted = true;
   };
   let expenseDate = today;
+  let dateValid = true;
   if (body.expenseDate !== void 0) {
     if (typeof body.expenseDate !== "string") typeError("expenseDate");
-    else if (!isCalendarDate(body.expenseDate)) fail("expenseDate", "invalidDate");
-    else expenseDate = body.expenseDate;
+    else if (!isCalendarDate(body.expenseDate)) {
+      fail("expenseDate", "invalidDate");
+      dateValid = false;
+    } else expenseDate = body.expenseDate;
   }
   let title = "";
   if (body.title === void 0) typeError("title", "titleRequired");
@@ -417,8 +454,12 @@ function validateExpenseInput(body, today) {
     if (!isObject2(body.recurrence)) typeError("recurrence");
     else {
       const rule = body.recurrence.rule;
+      const endDate = body.recurrence.endDate;
       if (!RECURRENCE_RULES.includes(rule)) typeError("recurrence.rule");
       else if (rule !== "NONE") recurrence = { rule };
+      if (endDate !== void 0 && endDate !== null && typeof endDate !== "string") {
+        typeError("recurrence.endDate");
+      } else if (recurrence && endDate !== void 0) recurrence.endDate = endDate;
     }
   }
   const externalText = (key, max) => {
@@ -437,6 +478,14 @@ function validateExpenseInput(body, today) {
     if (splitMode === "BY_AMOUNT" && sum !== Math.abs(amount)) fail("paidFor", "amountSum");
     if (splitMode === "BY_SHARES" && sum > MAX_TOTAL_WEIGHT) fail("paidFor", "sharesTooLarge");
     if (splitMode === "BY_PERCENTAGE" && sum !== PERCENT_TOTAL) fail("paidFor", "percentageSum");
+  }
+  if (!aborted && (recurrence == null ? void 0 : recurrence.endDate)) {
+    const message = recurrenceEndError(
+      recurrence.endDate,
+      recurrence.rule,
+      dateValid ? expenseDate : ""
+    );
+    if (message) fail("recurrence.endDate", message);
   }
   if (!aborted && originalAmount !== null) {
     const message = amountError(originalAmount);
@@ -1205,6 +1254,15 @@ var currency_data_default = {
     symbol: "MOP$",
     code: "MOP",
     name_plural: "Macanese patacas",
+    rounding: 0,
+    decimal_digits: 2
+  },
+  MRU: {
+    name: "Mauritanian Ouguiya",
+    symbol_native: "\u0623.\u0645.",
+    symbol: "MRU",
+    code: "MRU",
+    name_plural: "Mauritanian ouguiyas",
     rounding: 0,
     decimal_digits: 2
   },
