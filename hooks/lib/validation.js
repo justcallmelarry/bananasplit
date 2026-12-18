@@ -1249,6 +1249,15 @@ var currency_data_default = {
     rounding: 0,
     decimal_digits: 2
   },
+  MRU: {
+    name: "Mauritanian Ouguiya",
+    symbol_native: "\u0623.\u0645.",
+    symbol: "MRU",
+    code: "MRU",
+    name_plural: "Mauritanian ouguiyas",
+    rounding: 0,
+    decimal_digits: 2
+  },
   MUR: {
     name: "Mauritian Rupee",
     symbol_native: "MURs",

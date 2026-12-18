@@ -741,9 +741,12 @@ Feature flags and the default currency reach the SPA through the runtime-config 
 - `src/lib/money-guard.test.ts` fails on `toFixed`, `Intl.NumberFormat`, `toLocaleString` or a
   symbol glued to an amount anywhere in `src/` outside the allow-listed files.
 - Currency data (`#lib/currency-data.json`) is Spliit's en-US entries for its 112 currencies
-  (codes, symbols, `decimal_digits`; 16 KB instead of Spliit's 684 KB per-locale file). Localized
+  (codes, symbols, `decimal_digits`; 16 KB instead of Spliit's 684 KB per-locale file), plus MRU
+  (bananasplit#165, symbols and 2 minor units from ICU/ISO 4217). Localized
   names come from `Intl.DisplayNames`. Spliit's `decimal_digits` win over ICU's where they differ
-  (AMD, CRC, MUR, RSD, TZS, UZS are 0).
+  (AMD, CRC, MUR, RSD, TZS, UZS are 0). Changing a currency's `decimal_digits` would reinterpret
+  every stored amount in it, so these stay. A new currency should also be one the rates provider
+  (Frankfurter v2) has.
 
 ## Split calculation
 

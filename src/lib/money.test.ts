@@ -378,6 +378,17 @@ describe('currency lookup', () => {
 		expect(getCurrency('AMD').decimal_digits).toBe(0);
 	});
 
+	it('has the Mauritanian ouguiya with two minor units (bananasplit#165)', () => {
+		const mru = getCurrency('MRU', 'en-US');
+		expect(mru).toMatchObject({ code: 'MRU', name: 'Mauritanian Ouguiya', decimal_digits: 2 });
+		expect(formatMoney(123450, mru, { formatLocale: 'en-US' })).toMatch(/^MRU\s1,234\.50$/);
+		expect(formatMoney(123450, mru, { formatLocale: 'fr-FR' })).toMatch(/^1\s234,50\sMRU$/);
+		expect(parseMoneyInput('1,234.50', mru, { formatLocale: 'en-US' })).toEqual({
+			ok: true,
+			amount: 123450
+		});
+	});
+
 	it('falls back to a custom currency', () => {
 		expect(getCurrency('XYZ')).toMatchObject({ code: '', name: 'Custom', decimal_digits: 2 });
 		expect(getCurrency(null)).toMatchObject({ code: '' });
