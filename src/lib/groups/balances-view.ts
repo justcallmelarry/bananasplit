@@ -54,20 +54,23 @@ export function reimbursementFromQuery(
 
 /**
  * The balances and suggested reimbursements as plain text, to paste into a chat (bananasplit#166).
- * Words follow the interface language, amounts the regional format.
+ * Words follow the interface language, amounts the regional format. `url`, the group's balances
+ * page, ends it for the members who will open it.
  */
 export function balancesText({
 	groupName,
 	rows,
 	suggestions,
 	currency,
-	moneyOptions
+	moneyOptions,
+	url
 }: {
 	groupName: string;
 	rows: readonly BalanceRow[];
 	suggestions: readonly Reimbursement[];
 	currency: Currency;
 	moneyOptions: MoneyFormatOptions;
+	url?: string;
 }): string {
 	const money = (amount: number) => formatMoney(amount, currency, moneyOptions);
 	const names = new Map(rows.map((r) => [r.participantId, r.name]));
@@ -97,5 +100,6 @@ export function balancesText({
 			);
 		}
 	}
+	if (url) lines.push('', url);
 	return lines.join('\n');
 }

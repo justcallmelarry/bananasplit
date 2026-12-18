@@ -1365,11 +1365,18 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
   looked-up (or typed, or offline-cached) rate and the amount to transfer behave exactly as in
   Review and are saved as `original_amount`, `original_currency` and `conversion_rate`; left
   unchecked it records in the group currency as before. The page notes "Includes N unsynced changes" while the group has changes waiting.
+- **How are these worked out?** (bananasplit#171): an `InfoHint` after the "Suggested
+  reimbursements" heading explains them, matching the group's setting. Simplified: balances net
+  everything, so a payment can go between people who never shared an expense, with a worked
+  example (its amount through `formatMoney` in the group currency), and these are the fewest
+  payments, stable when one is paid. Unsimplified: what each pair owes from shared expenses, and
+  that this can take more payments.
 - **Copy as text** (bananasplit#166), and **Share** where `navigator.share` exists, put
   `balancesText` (`balances-view.ts`) on the clipboard (`copyText`, with its plain-http fallback)
   or in the share sheet, for a chat: the group name, one line per member ("Ada is owed €20.00",
   "Cy is settled up"), then "Suggested reimbursements:" with "Bo pays Ada €4.00" lines, or
-  "Everyone is settled up." Words are `BalancesView.text.*` messages in the interface language,
+  "Everyone is settled up.", then a blank line and the group's balances URL (for members; anyone
+  else gets sign-in or not found). Words are `BalancesView.text.*` messages in the interface language,
   amounts `formatMoney` in the regional format. It is built from the same mirror data as the page,
   so it works offline and includes unsynced changes.
 

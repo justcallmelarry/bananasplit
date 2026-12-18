@@ -141,6 +141,8 @@ test.describe('balances and settling up', () => {
 		await expect(page.getByText('Balances copied')).toBeVisible();
 		const text = await page.evaluate(() => navigator.clipboard.readText());
 		const lines = text.replace(/[\u00a0\u202f]/g, ' ').split('\n');
+		expect(lines.slice(-2)).toEqual(['', new URL(`/groups/${group.id}/balances`, page.url()).href]);
+		lines.splice(-2);
 		expect(lines.slice(0, 6)).toEqual([
 			`${group.name}: balances`,
 			'Ada is owed €20.00',
@@ -151,6 +153,26 @@ test.describe('balances and settling up', () => {
 		]);
 		// In the order the page lists them, which depends on the order the expenses arrived.
 		expect(lines.slice(6).sort()).toEqual(['Bo pays Ada €4.00', 'Cy pays Ada €16.00']);
+	});
+
+	test('the info button explains the fewest payments, with the amount in the group currency', async ({
+		as
+	}) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await openBalances(page, group);
+		const info = page.getByRole('button', { name: 'How are these worked out?' });
+		const note = page.getByTestId('suggestions-explained');
+		await info.hover();
+		await expect(note).toBeVisible();
+		await page.mouse.move(0, 0);
+		await expect(note).toBeHidden();
+		await info.click();
+		await expect(note).toContainText('never shared an expense');
+		await expect(note).toContainText('Ada paid €10.00 for Bo');
+		await expect(note).toContainText('fewest payments that settle everyone');
+		await page.keyboard.press('Escape');
+		await expect(note).toBeHidden();
 	});
 
 	test('a group can show unsimplified debts instead of the fewest payments', async ({ as }) => {
@@ -168,6 +190,11 @@ test.describe('balances and settling up', () => {
 
 		await page.getByRole('link', { name: 'Balances' }).click();
 		await expect(page.getByTestId('suggestions-hint')).toContainText('Unsimplified debts');
+		await page.getByRole('button', { name: 'How are these worked out?' }).click();
+		await expect(page.getByTestId('suggestions-explained')).toContainText(
+			'This group shows unsimplified debts'
+		);
+		await page.keyboard.press('Escape');
 		await expect(rowOf(page, 'Ada')).toContainText('€20.00');
 		const pair = (from: string, to: string) =>
 			suggestions(page).filter({ hasText: new RegExp(`^${from}\\s*pays\\s*${to}`) });

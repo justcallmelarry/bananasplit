@@ -79,7 +79,19 @@
 		"copied": "Balances copied",
 		"copyFailed": "The balances could not be copied.",
 		"share": "Share",
-		"pairwiseHint": "Unsimplified debts: what each person owes the others, following the expenses they shared."
+		"pairwiseHint": "Unsimplified debts: what each person owes the others, following the expenses they shared.",
+		"explain": {
+			"label": "How are these worked out?",
+			"simplified": {
+				"netted": "Each person's balance adds up everything they paid and everything they owe, across all the group's expenses. Only that total counts, so a payment can go between two people who never shared an expense.",
+				"example": "For example: Ada paid {amount} for Bo, and Bo paid {amount} for Cy. Bo is even, so instead of Bo paying Ada and Cy paying Bo, Cy pays Ada once.",
+				"fewest": "These are the fewest payments that settle everyone, and paying one leaves the others as they are. A group can show unsimplified debts instead, in its settings."
+			},
+			"pairwise": {
+				"shared": "This group shows unsimplified debts: each line is what one person owes another from the expenses they shared, with what they owe each other netted out.",
+				"more": "That can take more payments than needed. Turning off unsimplified debts in the group settings shows the fewest payments that settle everyone instead."
+			}
+		}
 	},
 	"Cadence": {
 		"DAILY": "Every day",

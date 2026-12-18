@@ -11,6 +11,7 @@
 	import BalanceList from '#lib/components/balances/balance-list.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import InfoHint from '#lib/components/app/info-hint.svelte';
 	import UnsyncedNote from '#lib/components/app/unsynced-note.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import ForeignCurrency from '#lib/components/expenses/foreign-currency.svelte';
@@ -28,6 +29,7 @@
 		type ExpenseDraft
 	} from '#lib/groups/expense-draft.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
+	import { tabPath } from '#lib/groups/shell.js';
 	import { formatMoney } from '#lib/money.js';
 	import { expenseRowToLedger } from '#lib/pb-mappers.js';
 	import type { RateSource } from '#lib/rates/rate-cache.js';
@@ -67,7 +69,8 @@
 					rows,
 					suggestions,
 					currency,
-					moneyOptions: formatPrefs.moneyOptions
+					moneyOptions: formatPrefs.moneyOptions,
+					url: `${location.origin}${tabPath(store.groupId, 'balances')}`
 				})
 			: ''
 	);
@@ -148,12 +151,30 @@
 		</section>
 
 		<section aria-labelledby="suggestions-heading">
-			<h2
-				id="suggestions-heading"
-				class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-			>
-				{m('Balances.Reimbursements.title')}
-			</h2>
+			<div class="mb-1.5 flex items-center gap-1 px-1">
+				<h2
+					id="suggestions-heading"
+					class="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+				>
+					{m('Balances.Reimbursements.title')}
+				</h2>
+				<InfoHint label={m('BalancesPage.explain.label')}>
+					<div class="flex flex-col gap-2" data-testid="suggestions-explained">
+						{#if pairwise}
+							<p>{m('BalancesPage.explain.pairwise.shared')}</p>
+							<p>{m('BalancesPage.explain.pairwise.more')}</p>
+						{:else}
+							<p>{m('BalancesPage.explain.simplified.netted')}</p>
+							<p>
+								{m('BalancesPage.explain.simplified.example', {
+									amount: formatMoney(1000, currency, formatPrefs.moneyOptions)
+								})}
+							</p>
+							<p>{m('BalancesPage.explain.simplified.fewest')}</p>
+						{/if}
+					</div>
+				</InfoHint>
+			</div>
 			{#if suggestions.length === 0}
 				<p
 					class="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm"

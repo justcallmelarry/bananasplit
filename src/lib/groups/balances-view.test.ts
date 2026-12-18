@@ -185,6 +185,18 @@ describe('balancesText', () => {
 		expect(nbsp(text)).toContain('B pays A 1 234,56 €');
 	});
 
+	it('ends with the link to the balances page when given one', () => {
+		const text = balancesText({
+			groupName: 'Lisbon',
+			rows: balanceRows({}, people.slice(0, 1)),
+			suggestions: [],
+			currency: eur,
+			moneyOptions: { formatLocale: 'en-US' },
+			url: 'https://split.example/groups/g1/balances'
+		});
+		expect(text.split('\n').slice(-2)).toEqual(['', 'https://split.example/groups/g1/balances']);
+	});
+
 	it('says when everyone is settled up', () => {
 		const text = balancesText({
 			groupName: 'Lisbon',
