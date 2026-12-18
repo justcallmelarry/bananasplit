@@ -57,7 +57,8 @@ current when your task changes any of them.
   With Docker it also runs MailCrab (pinned in the script) and points SMTP at it, so every mail
   shows at http://localhost:1080 and `APP_URL` defaults to the dev server; `--no-mail` or an
   `SMTP_HOST` in the shell skips it.
-  Documents on expenses are on (`ENABLE_EXPENSE_DOCUMENTS=true` unless the shell sets it).
+  Documents on expenses and group deletion are on (`ENABLE_EXPENSE_DOCUMENTS=true`,
+  `ENABLE_GROUP_DELETION=true`, unless the shell sets them).
   Web push is on too: the helper in `push/` runs on :8091 (Go, or Docker without it) with a key
   pair and secret made once into `pocketbase/push-dev.env`; `--no-push` or a `PUSH_SERVICE_URL` in
   the shell skips it. The settings show under `npm run dev`, but notifications only arrive from a

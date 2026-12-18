@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Runs the pinned PocketBase with this repo's hooks and migrations, plus `vite dev`, with the mail
 # going to MailCrab (web UI on :1080) when Docker is there and SMTP_HOST is not set. Documents on
-# expenses are on unless ENABLE_EXPENSE_DOCUMENTS is set in the shell. Web push is on through the
-# helper in push/ (built with Go, or Docker without it) on :8091 unless PUSH_SERVICE_URL is set;
-# its keys and secret are made once and kept in pocketbase/push-dev.env.
+# expenses and group deletion are on unless ENABLE_EXPENSE_DOCUMENTS or ENABLE_GROUP_DELETION is set
+# in the shell. Web push is on through the helper in push/ (built with Go, or Docker without it) on
+# :8091 unless PUSH_SERVICE_URL is set; its keys and secret are made once and kept in
+# pocketbase/push-dev.env.
 # Usage: scripts/dev.sh [--pb-only] [--no-mail] [--no-push]
 set -euo pipefail
 
@@ -58,6 +59,7 @@ elif [[ "$mail" == true ]]; then
 fi
 
 export ENABLE_EXPENSE_DOCUMENTS="${ENABLE_EXPENSE_DOCUMENTS:-true}"
+export ENABLE_GROUP_DELETION="${ENABLE_GROUP_DELETION:-true}"
 
 # The service worker only runs in a build, so notifications arrive with --pb-only after
 # `npm run build`; under `vite dev` the settings show but nothing is delivered.
