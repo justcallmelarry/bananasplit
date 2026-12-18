@@ -4,14 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
 	anchorDayOf,
+	mayOccur,
 	nextOccurrence,
 	nextRecurringDate,
-	nextRecurringOnOrAfter
+	nextRecurringOnOrAfter,
+	remainingOccurrences
 } from './recurrence.js';
 
 type Module = {
 	nextRecurringDate: typeof nextRecurringDate;
 	nextRecurringOnOrAfter: typeof nextRecurringOnOrAfter;
+	mayOccur: typeof mayOccur;
 };
 
 // The PocketBase hooks run the CommonJS bundle, so every case runs against both.
@@ -23,7 +26,7 @@ const cjs = { exports: {} as Record<string, unknown> };
 new Function('module', 'exports', source)(cjs, cjs.exports);
 const bundle = cjs.exports as Module;
 const implementations: [string, Module][] = [
-	['source', { nextRecurringDate, nextRecurringOnOrAfter }],
+	['source', { nextRecurringDate, nextRecurringOnOrAfter, mayOccur }],
 	['hooks bundle', bundle]
 ];
 
@@ -109,5 +112,43 @@ describe('anchorDayOf', () => {
 	it('is the day of month or null', () => {
 		expect(anchorDayOf('2026-03-31')).toBe(31);
 		expect(anchorDayOf('2026-02-30')).toBeNull();
+	});
+});
+
+describe.each(implementations)('mayOccur (%s)', (_, impl) => {
+	it('lets a series without an end date go on', () => {
+		expect(impl.mayOccur('', '2030-01-01')).toBe(true);
+	});
+
+	it('allows an occurrence on the end date and none after it', () => {
+		expect(impl.mayOccur('2027-03-31', '2027-03-31')).toBe(true);
+		expect(impl.mayOccur('2027-03-31', '2027-04-01')).toBe(false);
+	});
+
+	it('is false without a next date', () => {
+		expect(impl.mayOccur('', null)).toBe(false);
+		expect(impl.mayOccur('', '')).toBe(false);
+	});
+});
+
+describe('remainingOccurrences', () => {
+	it('counts up to the end date, which may hold the last one', () => {
+		expect(remainingOccurrences('DAILY', '2027-01-01', undefined, '2027-01-04')).toEqual({
+			count: 3,
+			last: '2027-01-04'
+		});
+		expect(remainingOccurrences('MONTHLY', '2027-01-31', 31, '2027-04-30')).toEqual({
+			count: 3,
+			last: '2027-04-30'
+		});
+		expect(remainingOccurrences('WEEKLY', '2027-01-01', undefined, '2027-01-07')).toEqual({
+			count: 0,
+			last: null
+		});
+	});
+
+	it('is null without an end date, or with one beyond the cap', () => {
+		expect(remainingOccurrences('DAILY', '2027-01-01', undefined, '')).toBeNull();
+		expect(remainingOccurrences('DAILY', '2027-01-01', undefined, '2099-01-01', 10)).toBeNull();
 	});
 });

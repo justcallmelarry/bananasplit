@@ -36,6 +36,7 @@ const series: SeriesRow = {
 	occurrences: 1,
 	created_by: 'u1',
 	ended_at: '',
+	end_date: '',
 	rev: 1,
 	created: '',
 	updated: ''
@@ -169,6 +170,19 @@ describe('activitySentence', () => {
 		]);
 		expect(text(activitySentence(orphan, EN_US))).toBe('Someone created the expense Dinner');
 		expect(text(activitySentence(automatic, EN_US))).toBe('Rent was added automatically');
+	});
+
+	it('tells a series that reached its end from one somebody stopped (bananasplit#164)', () => {
+		const [reached, stopped] = build([
+			activity({ activity_type: 'RECURRING_ENDED', user: '', participant: '', data: 'Gym' }),
+			activity({ id: 'a2', activity_type: 'RECURRING_ENDED', data: 'Gym' })
+		]);
+		expect(reached.automatic).toBe(true);
+		expect(text(activitySentence(reached, EN_US))).toBe(
+			'The recurring expense Gym reached its end'
+		);
+		expect(stopped.automatic).toBe(false);
+		expect(text(activitySentence(stopped, EN_US))).toMatch(/ ended the recurring expense Gym$/);
 	});
 
 	it('names the other person in member events', () => {

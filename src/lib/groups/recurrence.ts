@@ -67,3 +67,37 @@ export function nextRecurringOnOrAfter(
 	while (next !== null && next < today) next = nextRecurringDate(rule, next, anchorDay);
 	return next;
 }
+
+/**
+ * The last day a series may make an occurrence on (bananasplit#164), stored on
+ * `recurring_series.end_date`; '' for a series that goes on until it is stopped.
+ */
+export function mayOccur(endDate: string, next: string | null): boolean {
+	if (!next) return false;
+	return !endDate || next <= endDate;
+}
+
+/**
+ * What is still to come of a series that ends on `endDate`, after the occurrence on `prior`: how
+ * many and the date of the last. Null without an end date, and when it is further away than `cap`
+ * occurrences.
+ */
+export function remainingOccurrences(
+	rule: Exclude<RecurrenceRule, 'NONE'>,
+	prior: string,
+	anchorDay: number | undefined,
+	endDate: string,
+	cap = 5000
+): { count: number; last: string | null } | null {
+	if (!endDate) return null;
+	let count = 0;
+	let last: string | null = null;
+	let next = nextRecurringDate(rule, prior, anchorDay);
+	while (mayOccur(endDate, next)) {
+		if (count >= cap) return null;
+		last = next;
+		count++;
+		next = nextRecurringDate(rule, next as string, anchorDay);
+	}
+	return { count, last };
+}

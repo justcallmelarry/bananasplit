@@ -8,7 +8,7 @@ const { logActivity } = require(`${__hooks}/lib/activity.js`);
 const { today } = require(`${__hooks}/lib/dates.js`);
 const { linkedParticipant } = require(`${__hooks}/lib/invite.js`);
 const { findOrNull } = require(`${__hooks}/lib/sync.js`);
-const { anchorDayOf, nextRecurringDate, nextRecurringOnOrAfter } = require(
+const { anchorDayOf, mayOccur, nextRecurringDate, nextRecurringOnOrAfter } = require(
 	`${__hooks}/lib/recurrence.js`
 );
 
@@ -42,6 +42,11 @@ function anchorOf(series) {
 	return series.getInt('anchor_day') || undefined;
 }
 
+/** Whether the series may still make an occurrence on `next`, before its end date (bananasplit#164). */
+function mayContinue(series, next) {
+	return mayOccur(series.getString('end_date'), next);
+}
+
 function applyRule(series, rule, expenseDate) {
 	series.set('rule', rule);
 	series.set('anchor_day', ANCHORED_RULES.includes(rule) ? anchorDayOf(expenseDate) || 0 : 0);
@@ -55,11 +60,12 @@ function endSeries(app, series, userId, expenseId, title) {
 	logSeries(app, series, userId, 'RECURRING_ENDED', expenseId, title);
 }
 
-function startSeries(app, group, user, expense, rule) {
+function startSeries(app, group, user, expense, rule, endDate) {
 	const date = expense.getString('expense_date');
 	const series = new Record(app.findCollectionByNameOrId('recurring_series'));
 	series.set('group', group.id);
 	applyRule(series, rule, date);
+	series.set('end_date', endDate || '');
 	series.set('status', 'active');
 	series.set('next_date', nextRecurringDate(rule, date, anchorOf(series)));
 	series.set('occurrences', 1);
@@ -74,21 +80,23 @@ function startSeries(app, group, user, expense, rule) {
 }
 
 /**
- * Brings the series behind `expense` in line with a create or update. `recurrence` is `{ rule }` or
- * null; `previous` is null for a create and `{ expenseDate }` for an update, the date before it.
+ * Brings the series behind `expense` in line with a create or update. `recurrence` is
+ * `{ rule, endDate? }` or null, where an absent `endDate` keeps the series' own (bananasplit#164); `previous` is null for a create and `{ expenseDate }` for an update, the date before it.
  *
  * - No series yet and a rule: a series starts with this expense as its first occurrence.
  * - The latest occurrence of a series (the template future ones copy): rule null ends the series;
- *   a changed rule or date moves `next_date` (and the anchor) to follow it.
+ *   a changed rule or date moves `next_date` (and the anchor) to follow it, and a changed end date
+ *   is stored. When that leaves no occurrence before the end date, the series ends now.
  * - Older occurrences never change the series. A series that has ended is not revived: giving its
  *   latest occurrence a rule again starts a new one.
  */
 function applyRecurrence(app, { group, user, expense, recurrence, previous }) {
 	const rule = recurrence ? recurrence.rule : '';
+	const endDate = recurrence ? recurrence.endDate : undefined;
 	const series = seriesOf(app, expense);
 
 	if (!series) {
-		if (rule) startSeries(app, group, user, expense, rule);
+		if (rule) startSeries(app, group, user, expense, rule, endDate);
 		return;
 	}
 	if (series.getString('last_expense') !== expense.id) return;
@@ -99,7 +107,7 @@ function applyRecurrence(app, { group, user, expense, recurrence, previous }) {
 		if (!rule) return;
 		series.set('last_expense', '');
 		app.save(series);
-		startSeries(app, group, user, expense, rule);
+		startSeries(app, group, user, expense, rule, endDate);
 		return;
 	}
 	if (!rule) {
@@ -109,9 +117,17 @@ function applyRecurrence(app, { group, user, expense, recurrence, previous }) {
 
 	const date = expense.getString('expense_date');
 	const changed = rule !== series.getString('rule') || (previous && previous.expenseDate !== date);
-	if (!changed) return;
-	applyRule(series, rule, date);
-	if (status === 'active') series.set('next_date', nextRecurringDate(rule, date, anchorOf(series)));
+	const end = endDate === undefined ? series.getString('end_date') : endDate || '';
+	const endChanged = end !== series.getString('end_date');
+	if (!changed && !endChanged) return;
+	if (changed) applyRule(series, rule, date);
+	series.set('end_date', end);
+	const next = nextRecurringDate(rule, date, anchorOf(series));
+	if (!mayContinue(series, next)) {
+		endSeries(app, series, user.id, expense.id, title);
+		return;
+	}
+	if (status === 'active' && changed) series.set('next_date', next);
 	app.save(series);
 	logSeries(app, series, user.id, 'RECURRING_UPDATED', expense.id, title);
 }
@@ -206,7 +222,8 @@ function pauseSeriesTx(app, user, series) {
 /**
  * Resumes a paused series. `skipMissed` schedules the first occurrence on or after today and
  * creates nothing for the time it was paused; without it the cron catches up on every period since
- * the latest occurrence. An active series is left alone, an ended one is a 409.
+ * the latest occurrence, up to the series' end date. A series whose next occurrence would be past it
+ * ends instead. An active series is left alone, an ended one is a 409.
  */
 function resumeSeriesTx(app, user, series, skipMissed) {
 	const status = series.getString('status');
@@ -220,6 +237,10 @@ function resumeSeriesTx(app, user, series, skipMissed) {
 	const next = skipMissed
 		? nextRecurringOnOrAfter(rule, prior, anchorOf(series), today())
 		: nextRecurringDate(rule, prior, anchorOf(series));
+	if (!mayContinue(series, next)) {
+		endSeries(app, series, user.id, template.id, template.getString('title'));
+		return series;
+	}
 	series.set('status', 'active');
 	series.set('next_date', next);
 	app.save(series);
@@ -238,7 +259,8 @@ function stopSeriesTx(app, user, series) {
 /**
  * Moves every active series of the group past the occurrences that came due while it was
  * archived, so unarchiving does not make a backlog of expenses: the next one is the first on or
- * after today. Runs inside the caller's transaction.
+ * after today; one whose end date that passes ends, as if it had run out by itself. Runs inside the
+ * caller's transaction.
  */
 function skipMissedOccurrences(app, groupId) {
 	const day = today();
@@ -253,21 +275,24 @@ function skipMissedOccurrences(app, groupId) {
 	for (const series of behind) {
 		const template = templateOf(app, series);
 		if (!template) continue;
-		series.set(
-			'next_date',
-			nextRecurringOnOrAfter(
-				series.getString('rule'),
-				template.getString('expense_date'),
-				anchorOf(series),
-				day
-			)
+		const next = nextRecurringOnOrAfter(
+			series.getString('rule'),
+			template.getString('expense_date'),
+			anchorOf(series),
+			day
 		);
+		if (!mayContinue(series, next)) {
+			endSeries(app, series, '', template.id, template.getString('title'));
+			continue;
+		}
+		series.set('next_date', next);
 		app.save(series);
 	}
 }
 
 module.exports = {
 	applyRecurrence,
+	endSeries,
 	findSeries,
 	logSeries,
 	onExpenseDeleting,

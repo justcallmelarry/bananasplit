@@ -28,6 +28,7 @@ import {
 import { normalizeShare } from './shares.js';
 import { MAX_TOTAL_WEIGHT } from './splits/index.js';
 import { RECURRENCE_RULES, SPLIT_MODES, type SplitMode } from './types.js';
+import { recurrenceEndError } from './validation/expense-input.js';
 
 // Issue messages are i18n keys (Spliit's, plus tooManyDecimals, invalidDate, currencyCode).
 
@@ -254,7 +255,13 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 				.string()
 				.refine((s) => textLength(s) <= EXPENSE_NOTES_MAX, 'max5000')
 				.optional(),
-			recurrenceRule: z.enum(RECURRENCE_RULES).default('NONE')
+			recurrenceRule: z.enum(RECURRENCE_RULES).default('NONE'),
+			/** The last day the series may make an occurrence on (bananasplit#164); '' for never. */
+			recurrenceEndDate: z
+				.string()
+				.nullable()
+				.default('')
+				.transform((value) => value ?? '')
 		})
 		.superRefine((expense, ctx) => {
 			const shares = (mode: SplitMode) =>
@@ -310,6 +317,16 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 					});
 				}
 			}
+			if (expense.recurrenceRule !== 'NONE' && expense.recurrenceEndDate) {
+				const message = recurrenceEndError(
+					expense.recurrenceEndDate,
+					expense.recurrenceRule,
+					expense.expenseDate
+				);
+				if (message) {
+					ctx.addIssue({ code: 'custom', message, path: ['recurrenceEndDate'] });
+				}
+			}
 			if (hasOriginalCurrency && expense.originalCurrency === currency.code) {
 				ctx.addIssue({ code: 'custom', message: 'sameCurrency', path: ['originalCurrency'] });
 			}
@@ -336,6 +353,7 @@ export function expenseFormSchema({ currency, formatLocale }: ExpenseSchemaConte
 						).amount;
 			return {
 				...expense,
+				recurrenceEndDate: expense.recurrenceRule === 'NONE' ? '' : expense.recurrenceEndDate,
 				originalAmount,
 				originalCurrency: expense.originalCurrency || '',
 				paidFor: expense.paidFor.map(({ participant, shares }) => {

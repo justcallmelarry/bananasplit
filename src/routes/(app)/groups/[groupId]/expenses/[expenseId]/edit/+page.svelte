@@ -56,7 +56,8 @@
 					available,
 					{ currency, formatLocale: formatPrefs.formatLocale },
 					{
-						documents: store.documents.filter((d) => d.expense === expense.id).map((d) => d.id)
+						documents: store.documents.filter((d) => d.expense === expense.id).map((d) => d.id),
+						series
 					}
 				)
 			: null

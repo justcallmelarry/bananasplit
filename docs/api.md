@@ -233,7 +233,7 @@ this shape before anything is validated.
 | `splitMode`        | `EVENLY` \| `BY_SHARES` \| `BY_PERCENTAGE` \| `BY_AMOUNT` | default `EVENLY`                                                                                                                                        |
 | `isReimbursement`  | boolean                                                   | default false                                                                                                                                           |
 | `notes`            | string or null                                            | <= 5000 characters (`max5000`)                                                                                                                          |
-| `recurrence`       | `{ rule }` or null                                        | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null)                                                                                    |
+| `recurrence`       | `{ rule, endDate? }` or null                              | `rule`: `DAILY` \| `WEEKLY` \| `MONTHLY` \| `YEARLY` (`NONE` = null); `endDate`: see below                                                              |
 | `documents`        | document ids                                              | <= 100 (`max100`); see below                                                                                                                            |
 | `id`               | string, create only                                       | the new expense's record id, `^[a-z0-9]{15}$` (`invalid`); omitted = the server mints one. Replays and conflicts: see below                             |
 | `baseRev`          | integer >= 1, update only                                 | the `rev` the edit was based on (`invalid`); a stale one is a 409. Omitted = overwrite. See below                                                       |
@@ -315,6 +315,10 @@ One transaction per request, so a failure anywhere leaves nothing behind:
   (`applyRecurrence`, `hooks/lib/series.js`; see [Recurring expenses](#recurring-expenses-bananasplit39)).
   A rule on an expense without a series starts one (`expenses.series` is set, activity
   `RECURRING_CREATED`).
+- **End date of a series** (bananasplit#164). `recurrence.endDate` is the last day an occurrence
+  may fall on: a real date (`invalidDate`) on or after the occurrence after `expenseDate`
+  (`endBeforeNext`), or null or `''` for never; another type is `invalid`. Omitted, a create
+  has no end date and an update keeps the series' own.
 - **External ids.** Stored on create (empty when absent). A create that carries an `externalId`
   is idempotent and answers with an envelope; see [External ids](#external-ids-bananasplit64).
   On update they may be omitted or repeated, but not changed or added later (`immutable`).
@@ -971,16 +975,20 @@ references are cleared.
 A `recurring_series` row is the schedule behind a chain of expenses: `rule`, `anchor_day` (monthly
 and yearly: the day of month it keeps to, so 31 Jan -> 28 Feb -> 31 Mar), `next_date` (empty unless
 `active`), `status` (`active` | `paused` | `ended`), `last_expense` (the template future occurrences
-copy), `occurrences`. Members read series through the collection API; nothing writes them but these
+copy), `occurrences` and `end_date` (bananasplit#164: the last day an occurrence may fall on, `''`
+for none). Members read series through the collection API; nothing writes them but these
 routes and the expense routes.
 
 **How the expense routes change a series.** Create or update with `recurrence: { rule }`:
 
 - an expense without a series gets one, with itself as the first occurrence;
 - the **latest** occurrence (`last_expense`) with `recurrence: null` ends the series
-  (`RECURRING_ENDED`); with a different rule or date it moves `next_date` and the anchor
-  (`RECURRING_UPDATED`). Any other edit to it just changes what future occurrences copy;
-- an **older** occurrence never changes the series;
+  (`RECURRING_ENDED`); with a different rule or date it moves `next_date` and the anchor, and with
+  a different `endDate` it stores it (`RECURRING_UPDATED`). When its next occurrence would be past
+  the end date (a later expense date with the end date kept) the series ends at once, logged as the
+  editor's `RECURRING_ENDED`. Any other edit to it just changes what future
+  occurrences copy;
+- an **older** occurrence never changes the series, its end date included;
 - an ended series is not revived: giving its latest occurrence a rule again starts a new series.
 
 Deleting an occurrence never deletes the series. When the latest one is deleted the newest remaining
@@ -998,7 +1006,9 @@ Repeating a request that already holds changes nothing and logs nothing.
 
 `resume` with `skipMissed` (the default) schedules the first occurrence on or after today and
 creates nothing for the time the series was paused; with `false` it schedules the period after the
-latest occurrence and the cron job back-fills every missed period. Errors: 409 `status: ended` for
+latest occurrence and the cron job back-fills every missed period, up to the series' end. A series
+whose first occurrence after resuming would be past its end ends instead (`RECURRING_ENDED`, no
+`RECURRING_RESUMED`) and the route answers with it ended. Errors: 409 `status: ended` for
 `pause` and `resume` of an ended series (`status: empty` when there is no template left to resume
 from), 400 `skipMissed: invalid`.
 
@@ -1009,7 +1019,10 @@ mode, notes, original currency, the paid-for participants and shares; **not** do
 own owed amounts from the split engine, and moves `last_expense`, `occurrences` and `next_date`
 on. The series is re-read inside the transaction, so overlapping runs and a series paused or
 stopped meanwhile are handled; paused and ended series and groups scheduled for deletion are
-skipped. At most 100 occurrences are made per series and run, the next run continues. Each
+skipped. At most 100 occurrences are made per series and run, the next run continues. It makes
+none after the series' `end_date` (one may fall on it). The run that reaches it ends the series and
+logs `RECURRING_ENDED` with no user; unarchiving a group does the same for a series whose end date
+passed while it was archived. Each
 occurrence logs `RECURRING_OCCURRENCE` with no user, the expense and the series. Occurrences are
 ordinary expenses and reach clients through the change feed.
 

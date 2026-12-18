@@ -100,6 +100,8 @@ export type SeriesRow = {
 	occurrences: number;
 	created_by: string;
 	ended_at: string;
+	/** The last day an occurrence may fall on, '' for none (bananasplit#164). Absent in older mirrors. */
+	end_date: string;
 	rev: number;
 	created: string;
 	updated: string;

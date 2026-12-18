@@ -144,7 +144,10 @@ type ExpenseOptions = {
 	notes?: string;
 	/** A category key such as `food-and-drink.groceries`. */
 	category?: string;
-	recurrence?: { rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' };
+	recurrence?: {
+		rule: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+		endDate?: string | null;
+	};
 	/** Spent in another currency: minor units of `currency`, and group currency per unit of it. */
 	original?: { amount: number; currency: string; rate: number };
 };

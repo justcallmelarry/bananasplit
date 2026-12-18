@@ -815,6 +815,12 @@ components:
           type: [object, 'null']
           properties:
             rule: { enum: [DAILY, WEEKLY, MONTHLY, YEARLY] }
+            endDate:
+              type: [string, 'null']
+              description: >-
+                The last day an occurrence may fall on (YYYY-MM-DD), on or after the next one. Null
+                or empty = never; omitted = keep the series' own (an update) or never (a create).
+                Only the latest occurrence changes it.
         externalSource: { type: string, maxLength: 64 }
         externalId: { type: string, maxLength: 128, description: 'Makes a create idempotent.' }
         onConflict: { enum: [skip, update, error], default: skip }

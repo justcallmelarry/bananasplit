@@ -662,3 +662,134 @@ describe('pause, resume and stop', () => {
 		expect((await seriesNow(series.id)).status).toBe('active');
 	});
 });
+
+describe('an end date for a series (bananasplit#164)', () => {
+	async function until(w: World, rule: Rule, expenseDate: string, endDate: unknown) {
+		const expense = await post(w.alice, w.group.id, {
+			...w.body({ expenseDate }),
+			recurrence: { rule, endDate }
+		});
+		return { expense, series: await seriesNow(expense.series) };
+	}
+
+	it('stores the end date, and none by default or for null and empty', async () => {
+		const w = await setup();
+		expect((await until(w, 'WEEKLY', TODAY, '2099-12-31')).series.end_date).toBe('2099-12-31');
+		expect((await until(w, 'WEEKLY', TODAY, null)).series.end_date).toBe('');
+		expect((await until(w, 'WEEKLY', TODAY, '')).series.end_date).toBe('');
+		expect((await recurring(w, 'DAILY', TODAY)).series.end_date).toBe('');
+	});
+
+	it('refuses an end date before the next occurrence, one that is not a date, and other types', async () => {
+		const w = await setup();
+		const code = async (endDate: unknown) =>
+			(await failure(until(w, 'MONTHLY', '2026-01-31', endDate))).response.data[
+				'recurrence.endDate'
+			]?.code;
+		expect(await code('2026-02-27')).toBe('endBeforeNext');
+		expect(await code('soon')).toBe('invalidDate');
+		expect(await code(5)).toBe('invalid');
+		expect(await code({ on: '2099-01-01' })).toBe('invalid');
+		expect((await until(w, 'MONTHLY', '2026-01-31', '2026-02-28')).series.end_date).toBe(
+			'2026-02-28'
+		);
+	});
+
+	it('makes none after the end date, which may itself have one, then ends the series by itself', async () => {
+		const w = await setup();
+		const { series } = await until(w, 'DAILY', daysAgo(5), daysAgo(3));
+		await runCron();
+		expect((await expensesOf(series.id)).map((e) => e.expense_date)).toEqual([
+			daysAgo(5),
+			daysAgo(4),
+			daysAgo(3)
+		]);
+		const ended = await seriesNow(series.id);
+		expect(ended).toMatchObject({
+			status: 'ended',
+			next_date: '',
+			occurrences: 3,
+			ended_at: TODAY
+		});
+		const [entry] = await activities(w.group.id, 'RECURRING_ENDED');
+		expect(entry).toMatchObject({ user: '', participant: '', series: series.id });
+		expect(entry.expense).toBe(ended.last_expense);
+	});
+
+	it('ends on the run that makes the last occurrence, not a run later', async () => {
+		const w = await setup();
+		const { series } = await until(w, 'DAILY', daysAgo(1), TODAY);
+		await runCron();
+		expect(await expensesOf(series.id)).toHaveLength(2);
+		expect((await seriesNow(series.id)).status).toBe('ended');
+	});
+
+	it('keeps going while the end date is ahead', async () => {
+		const w = await setup();
+		const { series } = await until(w, 'DAILY', daysAgo(2), '2099-01-01');
+		await runCron();
+		expect(await expensesOf(series.id)).toHaveLength(3);
+		expect(await seriesNow(series.id)).toMatchObject({ status: 'active' });
+	});
+
+	it('changes, keeps or clears the end date from the latest occurrence', async () => {
+		const w = await setup();
+		const { expense, series } = await until(w, 'WEEKLY', TODAY, '2099-01-31');
+		const edit = (recurrence: unknown) =>
+			put(w.alice, w.group.id, expense.id, { ...w.body(), recurrence });
+
+		await edit({ rule: 'WEEKLY' });
+		expect((await seriesNow(series.id)).end_date).toBe('2099-01-31');
+		expect(await activities(w.group.id, 'RECURRING_UPDATED')).toHaveLength(0);
+
+		await edit({ rule: 'WEEKLY', endDate: '2099-06-30' });
+		expect((await seriesNow(series.id)).end_date).toBe('2099-06-30');
+		expect(await activities(w.group.id, 'RECURRING_UPDATED')).toHaveLength(1);
+
+		await edit({ rule: 'WEEKLY', endDate: null });
+		expect(await seriesNow(series.id)).toMatchObject({ end_date: '', status: 'active' });
+	});
+
+	it('does not let an older occurrence change the end date', async () => {
+		const w = await setup();
+		const { expense, series } = await until(w, 'DAILY', daysAgo(1), '2099-01-01');
+		await runCron();
+		await put(w.alice, w.group.id, expense.id, {
+			...w.body({ expenseDate: daysAgo(1) }),
+			recurrence: { rule: 'DAILY', endDate: TODAY }
+		});
+		expect(await seriesNow(series.id)).toMatchObject({ end_date: '2099-01-01', status: 'active' });
+	});
+
+	it('ends the series at once, by whoever edited it, when a date change leaves nothing before the end', async () => {
+		const w = await setup();
+		const { expense, series } = await until(w, 'WEEKLY', TODAY, '2099-01-31');
+		await put(w.alice, w.group.id, expense.id, {
+			...w.body({ expenseDate: '2099-01-30' }),
+			recurrence: { rule: 'WEEKLY' }
+		});
+		expect(await seriesNow(series.id)).toMatchObject({ status: 'ended', end_date: '2099-01-31' });
+		const [entry] = await activities(w.group.id, 'RECURRING_ENDED');
+		expect(entry).toMatchObject({ user: w.alice.user.id, participant: w.pa.id });
+	});
+
+	it('back-fills after a resume only up to the end date', async () => {
+		const w = await setup();
+		const { series } = await until(w, 'DAILY', daysAgo(10), daysAgo(7));
+		await act(w.alice, w.group.id, series.id, 'pause');
+		await act(w.alice, w.group.id, series.id, 'resume', { skipMissed: false });
+		await runCron();
+		expect(await expensesOf(series.id)).toHaveLength(4);
+		expect((await seriesNow(series.id)).status).toBe('ended');
+	});
+
+	it('ends instead of resuming when skipping would land past the end date', async () => {
+		const w = await setup();
+		const { series } = await until(w, 'WEEKLY', daysAgo(10), daysAgo(1));
+		await act(w.alice, w.group.id, series.id, 'pause');
+		const resumed = await act(w.alice, w.group.id, series.id, 'resume');
+		expect(resumed).toMatchObject({ status: 'ended', next_date: '' });
+		expect(await activities(w.group.id, 'RECURRING_RESUMED')).toHaveLength(0);
+		expect(await activities(w.group.id, 'RECURRING_ENDED')).toHaveLength(1);
+	});
+});

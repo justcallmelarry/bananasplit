@@ -29,6 +29,7 @@
 			"RECURRING_PAUSED": "{actor} paused the recurring expense {title}",
 			"RECURRING_RESUMED": "{actor} resumed the recurring expense {title}",
 			"RECURRING_ENDED": "{actor} ended the recurring expense {title}",
+			"RECURRING_ENDED_AUTO": "The recurring expense {title} reached its end",
 			"MEMBER_JOINED": "{actor} joined the group",
 			"MEMBER_LEFT": "{actor} left the group",
 			"MEMBER_REMOVED": "{actor} removed {person} from the group",
@@ -258,7 +259,8 @@
 		"consequenceGrace": "You are signed out everywhere and your account is removed on {date}. Until then you can restore it with the link we email you, or by signing in."
 	},
 	"DateInput": {
-		"openCalendar": "Open calendar"
+		"openCalendar": "Open calendar",
+		"clear": "Clear date"
 	},
 	"MoneyInput": {
 		"result": "= {amount}",
@@ -416,6 +418,10 @@
 			"YEARLY": "Yearly"
 		},
 		"next": "Next expense on {date}.",
+		"endDate": "Last date (optional)",
+		"endDateNone": "No last date",
+		"endDateHelp": "A new expense is added automatically each period, until the last date if you set one.",
+		"endRemaining": "{count, plural, one {One more after this one, on {last}.} other {# more after this one, the last on {last}.}}",
 		"externalReference": "External reference",
 		"copyExternalId": "Copy ID",
 		"copied": "Copied to the clipboard",
@@ -433,6 +439,7 @@
 			"max5000": "Use at most 5,000 characters.",
 			"max100": "That is too many.",
 			"invalidDate": "Enter a valid date.",
+			"endBeforeNext": "Choose a date on or after the next expense.",
 			"amountRequired": "Enter an amount.",
 			"invalidNumber": "Enter a number.",
 			"amountTenMillion": "The amount can be at most 10,000,000.",
@@ -1253,6 +1260,7 @@
 		"lastCreated": "Last created",
 		"occurrences": "{n, plural, one {# expense so far} other {# expenses so far}}",
 		"endedOn": "Ended",
+		"endOn": "Ends on {date}",
 		"createdBy": "Created by {name}",
 		"paidBy": "Paid by {payer} for {paidFor}",
 		"receivedBy": "Received by {payer} for {paidFor}",

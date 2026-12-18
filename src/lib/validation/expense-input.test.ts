@@ -8,17 +8,25 @@ import { validateExpenseInput } from './expense-input.js';
 const TODAY = '2026-12-10';
 const schema = expenseFormSchema({ currency: getCurrency('USD'), formatLocale: 'en-US' });
 
-/** The API body in the form schema's input shape: `recurrence: { rule }` is `recurrenceRule`. */
+/**
+ * The API body in the form schema's input shape: `recurrence: { rule, end }` is `recurrenceRule`
+ * and `recurrenceEndDate`.
+ */
 function zodErrors(body: Record<string, unknown>) {
 	const { recurrence, externalId: _id, externalSource: _source, ...rest } = body;
+	const given = recurrence as { rule?: unknown; endDate?: unknown } | null | undefined;
 	const input =
 		recurrence === undefined
 			? rest
-			: { ...rest, recurrenceRule: (recurrence as { rule?: unknown } | null)?.rule };
+			: { ...rest, recurrenceRule: given?.rule, recurrenceEndDate: given?.endDate };
 	const result = schema.safeParse(input);
 	if (result.success) return null;
-	const { recurrenceRule, ...errors } = fieldErrors(result.error);
-	return recurrenceRule ? { ...errors, 'recurrence.rule': recurrenceRule } : errors;
+	const { recurrenceRule, recurrenceEndDate, ...errors } = fieldErrors(result.error);
+	return {
+		...errors,
+		...(recurrenceRule ? { 'recurrence.rule': recurrenceRule } : {}),
+		...(recurrenceEndDate ? { 'recurrence.endDate': recurrenceEndDate } : {})
+	};
 }
 
 const serverErrors = (body: unknown) => validateExpenseInput(body, TODAY).errors;
@@ -235,6 +243,22 @@ describe('parity with expenseFormSchema', () => {
 		['notes type', { ...valid, notes: 1 }],
 		['recurrence', { ...valid, recurrence: { rule: 'WEEKLY' } }],
 		['bad recurrence', { ...valid, recurrence: { rule: 'HOURLY' } }],
+		['end date', { ...valid, recurrence: { rule: 'WEEKLY', endDate: '2026-09-08' } }],
+		[
+			'end date before the next',
+			{ ...valid, recurrence: { rule: 'WEEKLY', endDate: '2026-09-07' } }
+		],
+		['end date that is not one', { ...valid, recurrence: { rule: 'WEEKLY', endDate: 'soon' } }],
+		['end date of another type', { ...valid, recurrence: { rule: 'DAILY', endDate: 5 } }],
+		['no end date', { ...valid, recurrence: { rule: 'DAILY', endDate: null } }],
+		['empty end date', { ...valid, recurrence: { rule: 'DAILY', endDate: '' } }],
+		['end date without a rule', { ...valid, recurrence: { rule: 'NONE', endDate: '2020-01-01' } }],
+		['bad end date without a rule', { ...valid, recurrence: { rule: 'NONE', endDate: 5 } }],
+		['bad end date and bad rule', { ...valid, recurrence: { rule: 'HOURLY', endDate: 5 } }],
+		[
+			'end date before the next with a type error',
+			{ ...valid, title: 5, recurrence: { rule: 'WEEKLY', endDate: '2026-09-02' } }
+		],
 		['empty object but the date', { expenseDate: '2026-09-01' }]
 	])('%s', (_, body) => {
 		expect(serverErrors(body)).toEqual(zodErrors(body as Record<string, unknown>));
@@ -293,8 +317,22 @@ describe('parity with expenseFormSchema', () => {
 				isReimbursement: fc.constantFrom(true, false, 'x'),
 				documents: fc.oneof(fc.array(fc.oneof(ids, fc.constant(5)), { maxLength: 3 }), anything),
 				notes: fc.oneof(text, fc.constant(5)),
-				recurrence: fc.oneof(
-					fc.record({ rule: fc.constantFrom('NONE', 'DAILY', 'MONTHLY', 'HOURLY', 5) })
+				recurrence: fc.record(
+					{
+						rule: fc.constantFrom('NONE', 'DAILY', 'MONTHLY', 'HOURLY', 5),
+						endDate: fc.constantFrom(
+							null,
+							'',
+							'2026-09-01',
+							'2026-09-02',
+							'2026-10-01',
+							'2027-02-30',
+							'soon',
+							5,
+							{}
+						)
+					},
+					{ requiredKeys: ['rule'] }
 				)
 			},
 			{ requiredKeys: [] }

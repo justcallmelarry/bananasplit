@@ -97,6 +97,7 @@ export const seriesRow = (r: RecordModel): SeriesRow => ({
 	occurrences: r.occurrences ?? 0,
 	created_by: r.created_by ?? '',
 	ended_at: r.ended_at ?? '',
+	end_date: r.end_date ?? '',
 	rev: r.rev ?? 0,
 	created: r.created,
 	updated: r.updated

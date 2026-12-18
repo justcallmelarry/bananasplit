@@ -1,11 +1,11 @@
 import { getCurrency, type Currency } from '../currency.js';
 import { convertMinorToGroup, convertMinorToOriginal } from '../currency-conversion.js';
-import type { ExpenseRow } from '../db/types.js';
 import { formatDecimalInput, formatRateInput, parseMoneyInput, parseRateInput } from '../money.js';
 import { normalizeShare } from '../shares.js';
 import type { ExpenseFormInput, SplittingOptions } from '../schemas.js';
 import { EVEN_SHARE, PERCENT_TOTAL, SHARE_SCALE_DIGITS } from '../rules.js';
 import { computeOwed, evenPercentages, SplitError } from '../splits/index.js';
+import type { ExpenseRow, SeriesRow } from '../db/types.js';
 import type { RecurrenceRule, SplitMode } from '../types.js';
 
 export type DraftContext = { currency: Currency; formatLocale?: string };
@@ -28,6 +28,8 @@ export type ExpenseDraft = {
 	isReimbursement: boolean;
 	notes: string;
 	recurrenceRule: RecurrenceRule;
+	/** The last day the series may make an occurrence on (bananasplit#164), as typed; '' for never. */
+	recurrenceEndDate: string;
 	saveDefaultSplittingOptions: boolean;
 	foreign: ForeignDraft;
 	carried: { documents: string[] };
@@ -99,6 +101,7 @@ export function newDraft(input: {
 		isReimbursement: false,
 		notes: '',
 		recurrenceRule: 'NONE',
+		recurrenceEndDate: '',
 		saveDefaultSplittingOptions: false,
 		foreign: { ...NO_FOREIGN },
 		carried: { ...NO_CARRIED, documents: [] }
@@ -163,6 +166,7 @@ export function reimbursementDraft(input: {
 		isReimbursement: true,
 		notes: '',
 		recurrenceRule: 'NONE',
+		recurrenceEndDate: '',
 		saveDefaultSplittingOptions: false,
 		foreign: { ...NO_FOREIGN },
 		carried: { ...NO_CARRIED, documents: [] }
@@ -178,7 +182,12 @@ export function draftFromExpense(
 	expense: ExpenseRow,
 	participants: readonly { id: string }[],
 	context: DraftContext,
-	options: { documents?: readonly string[]; duplicate?: { today: string } } = {}
+	options: {
+		documents?: readonly string[];
+		duplicate?: { today: string };
+		/** The expense's series: its end shows only on the latest occurrence of a running one. */
+		series?: SeriesRow;
+	} = {}
 ): ExpenseDraft {
 	const { currency, formatLocale } = context;
 	const { duplicate } = options;
@@ -194,10 +203,16 @@ export function draftFromExpense(
 		isReimbursement: expense.is_reimbursement,
 		notes: expense.notes,
 		recurrenceRule: duplicate ? 'NONE' : expense.recurrence_rule,
+		recurrenceEndDate: duplicate ? '' : endDateOf(expense, options.series),
 		saveDefaultSplittingOptions: false,
 		foreign: duplicate ? { ...foreign, rate: '' } : foreign,
 		carried: { documents: duplicate ? [] : [...(options.documents ?? [])] }
 	};
+}
+
+function endDateOf(expense: ExpenseRow, series: SeriesRow | undefined): string {
+	if (!series || series.status === 'ended' || series.last_expense !== expense.id) return '';
+	return series.end_date ?? '';
 }
 
 function foreignFromExpense(expense: ExpenseRow, formatLocale: string | undefined): ForeignDraft {
@@ -269,7 +284,8 @@ export function draftInput(draft: ExpenseDraft): ExpenseFormInput {
 		isReimbursement: draft.isReimbursement,
 		documents: carried.documents,
 		notes: draft.notes,
-		recurrenceRule: draft.recurrenceRule
+		recurrenceRule: draft.recurrenceRule,
+		recurrenceEndDate: draft.recurrenceEndDate
 	};
 }
 

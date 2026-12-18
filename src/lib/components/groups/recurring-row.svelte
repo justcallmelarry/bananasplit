@@ -82,6 +82,9 @@
 			{:else if row.series.status === 'ended' && row.series.ended_at}
 				<p>{m('RecurringRow.endedOn')} {date(row.series.ended_at)}</p>
 			{/if}
+			{#if row.endDate}
+				<p data-testid="series-end">{m('RecurringRow.endOn', { date: date(row.endDate) })}</p>
+			{/if}
 			<p>
 				{#if row.lastDate}{m('RecurringRow.lastCreated')} {date(row.lastDate)} ·{/if}
 				{m('RecurringRow.occurrences', { n: row.series.occurrences })}

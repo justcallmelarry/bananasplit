@@ -342,7 +342,8 @@ Update this table when a ticket installs a package or bumps a version.
   Active (default) / Paused / Ended / All with counts, sort next occurrence / name / amount,
   cadence in words, `recurringCostSummary` = the stats card's normalised monthly and yearly cost
   of active series). A row is the series with its latest occurrence as template: title, amount,
-  category, payer and split, last created date, occurrences, created-by. Actions: Edit (opens the
+  category, payer and split, last created date, occurrences, created-by, and for a running series
+  with an end date "Ends on …" (`RecurringRow.endDate`, bananasplit#164). Actions: Edit (opens the
   latest occurrence; the edit page says changes apply to future occurrences), View expenses,
   Pause, Resume (asks skip or catch up only when `hasMissedPeriods`, otherwise skips), Stop for
   good (confirm; expenses stay; there is no separate "delete series"). Pause/Resume/Stop call
@@ -1122,7 +1123,12 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - Recurrence and the other-currency block (`ForeignCurrency`) sit in a collapsed "Advanced"
   disclosure that opens for a recurring or foreign expense or an error in those fields and shows a
   dot when something is set and it is collapsed. The "next expense on" line is
-  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does.
+  `nextOccurrence` (`#lib/groups/recurrence.ts`), a preview of what the server cron does. The
+  Repeat part is `RecurrenceFields`: the rule, then an optional "Last date" (bananasplit#164) and
+  what that leaves ("2 more after this one, the last on …", `remainingOccurrences`). The last date
+  is filled in only on the latest occurrence of a running series, the only one whose edit changes
+  it. It is an optional `DateInput` (`emptyText`): the empty field says "No last date" instead of an
+  example date, and a clear button empties it, which saves as no end date.
 - Server field errors (a 400 with dotted paths such as `paidFor.1.shares`) are mapped back to the
   fields by `serverFieldErrors`. The documents section (#41, below) sits above Advanced; a marked slot remains for "Suggest category" (#42). Saving queues the change in the outbox, so it
   works offline and the form never sees a network error.
@@ -1545,7 +1551,8 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   (`DAILY` | `WEEKLY` | `MONTHLY` | `YEARLY`), `anchor_day` (1-31, MONTHLY/YEARLY only),
   `next_date` (`YYYY-MM-DD`, empty when not active), `status` (`active` | `paused` | `ended`),
   `last_expense` (rel expenses: the latest occurrence, the template for future ones; when it is
-  deleted the newest remaining occurrence takes over, and a series with none left ends), `occurrences`, `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
+  deleted the newest remaining occurrence takes over, and a series with none left ends), `occurrences`, `end_date` (`YYYY-MM-DD`, the last day one
+  may fall on, empty = none; bananasplit#164), `created_by`, `ended_at` (`YYYY-MM-DD`), `rev`,
   `created`, `updated`. Indexed on (group, status) and (status, next_date) for the cron.
 - **`activities`**: `group` (cascade), `user` (empty for system actions), `time` (autodate),
   `activity_type` (`UPDATE_GROUP` | `CREATE_EXPENSE` | `UPDATE_EXPENSE` | `DELETE_EXPENSE` |
@@ -1823,6 +1830,15 @@ password }`; 400 `token: invalidToken` / `password: wrongPassword` (an unknown e
     cannot duplicate an occurrence. It is oldest-due first and capped at 100 occurrences per series
     and run. Occurrences are ordinary independent expenses (no link to the template except
     `series`), logged as `RECURRING_OCCURRENCE` without a user.
+  - **End date of a series** (bananasplit#164; user decision: an end date only, no "after N
+    times"): `end_date`, set with `recurrence.endDate` on a create or by the latest occurrence's
+    edit (absent = keep). One shared test, `mayOccur(endDate, next)` in
+    `#lib/groups/recurrence.ts`, decides everywhere: the job stops at the end date and ends the
+    series in the same run (`RECURRING_ENDED` without a user, shown as automatic, "reached its
+    end"), an edit that leaves nothing before it ends it as the editor, and resume (also
+    back-filling) and unarchive never run past it: a series whose next date would be past it ends
+    instead. The form validates with the API's own `recurrenceEndError` (an end date before the
+    next occurrence is refused), so the two cannot differ.
 - **External ids** (bananasplit#64, `hooks/lib/external.js`, `hooks/external.pb.js`; contract in
   [docs/api.md](docs/api.md#external-ids-bananasplit64)). The key `(group, external_source,
 external_id)` is unique when `external_id` is set (partial index on `expenses`). A create that
