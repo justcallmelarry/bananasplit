@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { copyText } from '#lib/clipboard.js';
 	import { m, mTry } from '#lib/i18n/index.svelte.js';
-	import { ArrowRight, CircleCheck, Plus, Scale } from '@lucide/svelte';
+	import { ArrowRight, CircleCheck, Copy, Plus, Scale, Share2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { getSuggestedReimbursements, type Reimbursement } from '#lib/balances.js';
 	import BalanceList from '#lib/components/balances/balance-list.svelte';
@@ -14,7 +15,7 @@
 	import { getCurrencyFromGroup } from '#lib/currency.js';
 	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
-	import { balanceRows, reimbursementQuery } from '#lib/groups/balances-view.js';
+	import { balanceRows, balancesText, reimbursementQuery } from '#lib/groups/balances-view.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import {
 		draftInput,
@@ -37,6 +38,8 @@
 	const suggestions = $derived(getSuggestedReimbursements(store.balances));
 	const expensesHref = $derived(`/groups/${store.groupId}/expenses`);
 
+	const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
 	let confirmOpen = $state(false);
 	let pending = $state<Reimbursement | null>(null);
 	let draft = $state<ExpenseDraft | null>(null);
@@ -46,6 +49,33 @@
 	const formContext = $derived(
 		currency ? { currency, formatLocale: formatPrefs.formatLocale } : null
 	);
+
+	const shareableText = $derived(
+		group && currency
+			? balancesText({
+					groupName: group.name,
+					rows,
+					suggestions,
+					currency,
+					moneyOptions: formatPrefs.moneyOptions
+				})
+			: ''
+	);
+
+	async function copyBalances() {
+		if (await copyText(shareableText)) toast.success(m('BalancesPage.copied'));
+		else toast.error(m('BalancesPage.copyFailed'));
+	}
+
+	async function shareBalances() {
+		try {
+			await navigator.share({ title: group?.name, text: shareableText });
+		} catch (err) {
+			// Closing the share sheet is not a failure.
+			if (!(err instanceof DOMException && err.name === 'AbortError'))
+				toast.error(m('BalancesPage.copyFailed'));
+		}
+	}
 
 	function settleUp(suggestion: Reimbursement) {
 		if (!formContext) return;
@@ -163,6 +193,18 @@
 				</ul>
 			{/if}
 		</section>
+		<div class="flex flex-wrap justify-end gap-2">
+			<Button variant="outline" size="sm" onclick={copyBalances} data-testid="copy-balances">
+				<Copy />
+				{m('BalancesPage.copy')}
+			</Button>
+			{#if canShare}
+				<Button variant="outline" size="sm" onclick={shareBalances}>
+					<Share2 />
+					{m('BalancesPage.share')}
+				</Button>
+			{/if}
+		</div>
 	</div>
 
 	<ConfirmDialog

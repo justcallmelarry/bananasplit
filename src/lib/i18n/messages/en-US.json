@@ -74,7 +74,11 @@
 		"confirmTitle": "Record this payment?",
 		"confirm": "This adds a reimbursement to the group: {from} paid {to} {amount}.",
 		"recorded": "Payment recorded",
-		"invalid": "This payment could not be recorded."
+		"invalid": "This payment could not be recorded.",
+		"copy": "Copy as text",
+		"copied": "Balances copied",
+		"copyFailed": "The balances could not be copied.",
+		"share": "Share"
 	},
 	"Cadence": {
 		"DAILY": "Every day",
@@ -1829,5 +1833,14 @@
 		"restore": "Restore",
 		"restoreLabel": "Restore {title}",
 		"restored": "Restored {title}"
+	},
+	"BalancesView": {
+		"text": {
+			"heading": "{group}: balances",
+			"balance": "{direction, select, owed {{name} is owed {amount}} owes {{name} owes {amount}} other {{name} is settled up}}",
+			"reimbursements": "Suggested reimbursements:",
+			"reimbursement": "{from} pays {to} {amount}",
+			"settled": "Everyone is settled up."
+		}
 	}
 }

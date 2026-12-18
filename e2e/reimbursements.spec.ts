@@ -132,6 +132,27 @@ test.describe('balances and settling up', () => {
 		await expect(rowOf(page, 'Bo')).toContainText('€4.00');
 	});
 
+	test('copies the balances and payments as text for a chat', async ({ as }) => {
+		const { owner, group } = await setup();
+		const page = await as(owner);
+		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+		await openBalances(page, group);
+		await page.getByRole('button', { name: 'Copy as text' }).click();
+		await expect(page.getByText('Balances copied')).toBeVisible();
+		const text = await page.evaluate(() => navigator.clipboard.readText());
+		const lines = text.replace(/[\u00a0\u202f]/g, ' ').split('\n');
+		expect(lines.slice(0, 6)).toEqual([
+			`${group.name}: balances`,
+			'Ada is owed €20.00',
+			'Bo owes €4.00',
+			'Cy owes €16.00',
+			'',
+			'Suggested reimbursements:'
+		]);
+		// In the order the page lists them, which depends on the order the expenses arrived.
+		expect(lines.slice(6).sort()).toEqual(['Bo pays Ada €4.00', 'Cy pays Ada €16.00']);
+	});
+
 	test('with nothing to settle, the balances say so', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner, { participants: ['Ada', 'Bo'] });
