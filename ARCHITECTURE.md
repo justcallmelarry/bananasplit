@@ -508,11 +508,9 @@ Update this table when a ticket installs a package or bumps a version.
   failure (`memberErrorMessage`). The owner's "Leave group" button is disabled with an
   explanation; a successful leave navigates to `/groups` first and only then refreshes the
   overview, because refreshing removes the group the layout is showing. Someone removed on
-  another device finds out through the feed (403) and lands on `/404`. Each row also says when the
-  account last did something in the group (bananasplit#94): the newest activity row of that user
-  in the mirrored log (`lastActivityByUser`), so it works offline and is as old as the mirrored
-  log reaches back; a member with no row in it reads "No recent activity". This is what tells a
-  silent integration account from a live one.
+  another device finds out through the feed (403) and lands on `/404`. Rows carry no "last
+  active" time (bananasplit#94 added one, bananasplit#202 removed it): the activity log only
+  records expense changes, so it said little about whether someone was around.
 - Danger zone (bananasplit#193): the settings page ends with one "Danger zone" card holding Leave
   group, then for the owner Archive group (or Unarchive) and Delete group, one row each
   (`DangerZoneRow`: title on the start side, button on the end side). The rows carry no

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { i18n, m, mTry } from '#lib/i18n/index.svelte.js';
+	import { m, mTry } from '#lib/i18n/index.svelte.js';
 	import { Crown, Ellipsis, Link2, Link2Off, UserMinus } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -14,8 +14,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
-	import type { ActivityRow, GroupRow, ParticipantRow } from '#lib/db/types.js';
-	import { formatAgo } from '#lib/format.js';
+	import type { GroupRow, ParticipantRow } from '#lib/db/types.js';
 	import {
 		buildMemberRows,
 		memberActions,
@@ -32,24 +31,20 @@
 	let {
 		group,
 		participants,
-		activities = [],
 		userId,
 		onChanged
 	}: {
 		group: Pick<GroupRow, 'id' | 'members' | 'owner'>;
 		participants: readonly ParticipantRow[];
-		/** The mirrored activity log, which says when each member last did something. */
-		activities?: readonly Pick<ActivityRow, 'user' | 'time'>[];
 		userId: string;
 		/** Called after the server changed something, so the caller can refresh its copy. */
 		onChanged: () => unknown | Promise<unknown>;
 	} = $props();
 
 	const viewerIsOwner = $derived(group.owner === userId);
-	const rows = $derived(buildMemberRows({ group, participants, userId, activities }));
+	const rows = $derived(buildMemberRows({ group, participants, userId }));
 	const guests = $derived(participants.filter((p) => !p.user));
 	const offline = $derived(!connectivity.online);
-	const now = Date.now();
 
 	type Pending = { kind: 'remove' | 'makeOwner' | 'unlink'; row: MemberRow };
 	let pending = $state<Pending | null>(null);
@@ -131,13 +126,6 @@
 								{m('MembersSection.owner')}
 							</Badge>{/if}
 						{#if row.isYou}<Badge variant="outline">{m('MembersSection.you')}</Badge>{/if}
-					</p>
-					<p class="text-xs text-muted-foreground" data-testid="last-active">
-						{row.lastActiveAt === null
-							? m('MembersSection.noActivity')
-							: m('MembersSection.lastActive', {
-									ago: formatAgo(row.lastActiveAt, now, i18n.locale)
-								})}
 					</p>
 				</div>
 				{#if actions.length}

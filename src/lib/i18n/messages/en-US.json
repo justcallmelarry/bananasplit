@@ -1044,9 +1044,7 @@
 		"link": {
 			"done": "Participant linked",
 			"failed": "Couldn't link the participant. Try again."
-		},
-		"lastActive": "Last active {ago}",
-		"noActivity": "No recent activity"
+		}
 	},
 	"LocaleDialog": {
 		"title": "Language",
