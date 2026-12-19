@@ -45,7 +45,7 @@ test.describe('archiving a group', () => {
 		await expect(archived(ownerPage)).toHaveCount(0);
 
 		await openSettings(ownerPage, group);
-		await ownerPage.getByRole('button', { name: 'Archive group' }).click();
+		await ownerPage.getByRole('button', { name: 'Archive', exact: true }).click();
 		const dialog = ownerPage.getByRole('alertdialog');
 		await expect(dialog).toContainText('not settled');
 		await dialog.getByRole('button', { name: 'Archive group' }).click();
@@ -64,7 +64,7 @@ test.describe('archiving a group', () => {
 		await memberPage.goto(`/groups/${group.id}/settings`);
 		await expect(memberPage.getByTestId('archived-banner')).toBeVisible();
 		await expect(memberPage.getByRole('button', { name: 'Unarchive' })).toHaveCount(0);
-		await expect(memberPage.getByRole('button', { name: 'Archive group' })).toHaveCount(0);
+		await expect(memberPage.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0);
 
 		await ownerPage.goto(`/groups/${group.id}/expenses`);
 		await ownerPage
@@ -90,7 +90,7 @@ test.describe('archiving a group', () => {
 		const group = await createGroup(owner, { name: unique('Quiet'), participants: ['Ada', 'Bo'] });
 		const page = await as(owner);
 		await openSettings(page, group);
-		await page.getByRole('button', { name: 'Archive group' }).click();
+		await page.getByRole('button', { name: 'Archive', exact: true }).click();
 		const dialog = page.getByRole('alertdialog');
 		await expect(dialog).not.toContainText('not settled');
 		await dialog.getByRole('button', { name: 'Archive group' }).click();

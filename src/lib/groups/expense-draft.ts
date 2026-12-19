@@ -261,6 +261,25 @@ export function convertedForeign(draft: ExpenseDraft, context: DraftContext): st
 		: formatDecimalInput(converted, currency.decimal_digits, { formatLocale });
 }
 
+/**
+ * The typed amount as text for `to`, so the one amount field keeps the number when its currency
+ * changes. Text that does not parse, or has more decimals than `to` allows, is kept as it is so
+ * the field's own error explains it.
+ */
+export function carryAmount(
+	text: string,
+	from: Currency,
+	to: Currency,
+	formatLocale?: string
+): string {
+	const parsed = parseMoneyInput(text, from, { formatLocale });
+	if (!parsed.ok) return text;
+	const shift = to.decimal_digits - from.decimal_digits;
+	const scaled = shift >= 0 ? parsed.amount * 10 ** shift : parsed.amount / 10 ** -shift;
+	if (!Number.isSafeInteger(scaled)) return text;
+	return formatDecimalInput(scaled, to.decimal_digits, { formatLocale });
+}
+
 /** The draft as the schema's input; the schema parses the text, so nothing is parsed twice. */
 export function draftInput(draft: ExpenseDraft): ExpenseFormInput {
 	const { carried } = draft;

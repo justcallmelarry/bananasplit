@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createExpense, createGroup, createUser, serverExpenses, type TestGroup } from './api.js';
 import { expect, test } from './fixtures.js';
 import { editFromList } from './offline/actions.js';
@@ -48,6 +48,8 @@ async function chooseCurrency(page: Page, code: string) {
 }
 
 const amount = (page: Page) => page.getByRole('textbox', { name: 'Amount', exact: true });
+const rateValue = (page: Page | Locator) => page.getByTestId('rate-value');
+const rateField = (page: Page | Locator) => page.getByLabel('Exchange rate');
 
 test.describe('an expense in another currency', () => {
 	test('is typed abroad, converted at the looked-up rate and saved with all three values', async ({
@@ -62,18 +64,18 @@ test.describe('an expense in another currency', () => {
 		await page.getByLabel('Title').fill('Ferry');
 		await openAdvanced(page);
 		await chooseCurrency(page, 'SEK');
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await expect(rateValue(page)).toHaveText('SEK\u00a01.00 = €0.0912');
+		await expect(rateField(page)).toHaveCount(0);
 		expect(asked.at(-1)!.searchParams.get('base')).toBe('SEK');
 		expect(asked.at(-1)!.searchParams.get('quote')).toBe('EUR');
 
-		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('250');
-		await expect(amount(page)).toHaveValue('22.80');
-		await expect(amount(page)).toBeDisabled();
-		await expect(page.getByTestId('foreign-currency')).toContainText('1.00');
+		await amount(page).fill('250');
+		await expect(page.getByText('€22.80 in the group currency')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 		await expect(page.getByRole('link', { name: /Ferry/ })).toContainText('€22.80');
+		await expect(page.getByRole('link', { name: /Ferry/ })).toContainText('SEK\u00a0250.00');
 
 		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(1);
 		const [saved] = await serverExpenses(owner, group.id);
@@ -85,7 +87,9 @@ test.describe('an expense in another currency', () => {
 		});
 	});
 
-	test('an editable rate: typing one stops the lookup, and the amount follows', async ({ as }) => {
+	test('the rate is changed on request: typing one stops the lookup, and the amount follows', async ({
+		as
+	}) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
 		const page = await as(owner);
@@ -94,21 +98,42 @@ test.describe('an expense in another currency', () => {
 
 		await openAdvanced(page);
 		await chooseCurrency(page, 'SEK');
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
-		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
-		await expect(amount(page)).toHaveValue('9.12');
+		await expect(rateValue(page)).toContainText('€0.0912');
+		await amount(page).fill('100');
+		await expect(page.getByText('€9.12 in the group currency')).toBeVisible();
 
-		await page.getByLabel('Exchange rate').fill('0.1');
-		await expect(amount(page)).toHaveValue('10.00');
+		await page.getByRole('button', { name: 'Change the rate' }).click();
+		await expect(rateField(page)).toBeFocused();
+		await expect(rateField(page)).toHaveValue('0.0912');
+		await rateField(page).fill('0.1');
+		await expect(page.getByText('€10.00 in the group currency')).toBeVisible();
 		const count = asked.length;
 		await page.getByLabel('Date').fill('2026-02-02');
 		await page.waitForTimeout(600);
 		expect(asked.length).toBe(count);
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.1');
+		await expect(rateField(page)).toHaveValue('0.1');
 
 		await page.getByRole('button', { name: 'Look up the rate again' }).click();
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await expect(rateValue(page)).toContainText('€0.0912');
+		await expect(rateField(page)).toHaveCount(0);
 		expect(asked.at(-1)!.searchParams.get('date')).toBe('2026-02-02');
+	});
+
+	test('the one amount field keeps the typed number when its currency changes', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await answerRates(page, found(0.0912));
+		await openCreate(page, group);
+
+		await amount(page).fill('250');
+		await openAdvanced(page);
+		await chooseCurrency(page, 'SEK');
+		await expect(amount(page)).toHaveValue('250.00');
+		await expect(page.getByText('€22.80 in the group currency')).toBeVisible();
+		await chooseCurrency(page, 'EUR');
+		await expect(amount(page)).toHaveValue('250.00');
+		await expect(page.getByText(/in the group currency/)).toHaveCount(0);
 	});
 
 	test('with no rate for the date, or no service, the rate is typed by hand', async ({ as }) => {
@@ -121,9 +146,9 @@ test.describe('an expense in another currency', () => {
 		await openAdvanced(page);
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('rate-status')).toContainText('There is no rate for this date');
-		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
-		await page.getByLabel('Exchange rate').fill('0,09');
-		await expect(amount(page)).toHaveValue('9.00');
+		await amount(page).fill('100');
+		await rateField(page).fill('0,09');
+		await expect(page.getByText('€9.00 in the group currency')).toBeVisible();
 
 		await page.unroute('**/api/bananasplit/rates?*');
 		await answerRates(page, {
@@ -157,14 +182,14 @@ test.describe('an expense in another currency', () => {
 		await page.getByLabel('Title').fill('Taxi');
 		await openAdvanced(page);
 		await chooseCurrency(page, 'SEK');
-		await page.getByRole('textbox', { name: 'Amount in SEK' }).fill('100');
+		await amount(page).fill('100');
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page.getByText('Enter the exchange rate.')).toBeVisible();
 
 		await page.getByRole('combobox', { name: 'Currency' }).click();
 		await page.getByRole('option', { name: /^EUR / }).click();
-		await expect(page.getByLabel('Exchange rate')).toHaveCount(0);
-		await expect(amount(page)).toBeEnabled();
+		await expect(rateField(page)).toHaveCount(0);
+		await expect(amount(page)).toHaveValue('100.00');
 		await expect(page.getByTestId('advanced-trigger')).toHaveAttribute('aria-expanded', 'true');
 	});
 
@@ -179,7 +204,14 @@ test.describe('an expense in another currency', () => {
 
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toBeHidden();
 		await openAdvanced(page);
-		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('EUR');
+		await expect(
+			page
+				.getByRole('group', { name: 'Other currency' })
+				.getByRole('combobox', { name: 'Currency' })
+		).toContainText('EUR');
+		await expect(
+			page.getByRole('group', { name: 'Repeats' }).getByRole('combobox', { name: 'Repeat' })
+		).toBeVisible();
 		await expect(page.getByLabel('Exchange rate')).toHaveCount(0);
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('advanced-dot')).toHaveCount(0);
@@ -190,7 +222,7 @@ test.describe('an expense in another currency', () => {
 
 		await page.getByTestId('advanced-trigger').click();
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('SEK');
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await expect(rateValue(page)).toContainText('€0.0912');
 	});
 
 	test('opens Advanced when an expense in another currency is edited', async ({ as }) => {
@@ -212,6 +244,31 @@ test.describe('an expense in another currency', () => {
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('USD');
 	});
 
+	test('on a phone, opening the currency list keeps the page where it is and the search unzoomed', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await page.setViewportSize({ width: 390, height: 500 });
+		await answerRates(page, found(0.0912));
+		await openCreate(page, group);
+		await openAdvanced(page);
+
+		const currency = page.getByRole('combobox', { name: 'Currency' });
+		// Centred, clear of the sticky save bar, so the click itself does not scroll.
+		await currency.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+		const before = await page.evaluate(() => window.scrollY);
+		expect(before).toBeGreaterThan(0);
+		await currency.click();
+		const search = page.getByPlaceholder('Search by name, code or symbol');
+		await expect(search).toBeFocused();
+		await expect(search).toBeInViewport();
+		expect(await page.evaluate(() => window.scrollY)).toBe(before);
+		// iOS zooms into a focused input smaller than 16px.
+		expect(await search.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+	});
+
 	test('is edited without recalculating the stored amount', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
@@ -228,9 +285,9 @@ test.describe('an expense in another currency', () => {
 		await openGroup(page, group);
 		await editFromList(page, 'Imported');
 
-		await expect(amount(page)).toHaveValue('9.01');
-		await expect(page.getByRole('textbox', { name: 'Amount in USD' })).toHaveValue('100.00');
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.09');
+		await expect(amount(page)).toHaveValue('100.00');
+		await expect(page.getByText('€9.01 in the group currency')).toBeVisible();
+		await expect(rateValue(page)).toContainText('€0.09');
 		await page.getByLabel('Title').fill('Imported again');
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
@@ -266,9 +323,9 @@ test.describe('a reimbursement in another currency', () => {
 		await expect(amount(page)).toHaveValue('46.17');
 		await openAdvanced(page);
 		await chooseCurrency(page, 'USD');
-		await expect(page.getByLabel('Exchange rate')).toHaveValue('0.9234');
-		await expect(page.getByRole('textbox', { name: 'Amount to pay in USD' })).toHaveValue('50.00');
-		await expect(amount(page)).toBeEnabled();
+		await expect(rateValue(page)).toContainText('€0.9234');
+		await expect(page.getByText('To pay: $50.00')).toBeVisible();
+		await expect(amount(page)).toHaveValue('46.17');
 
 		await page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
@@ -311,11 +368,9 @@ test.describe('settling up in another currency', () => {
 		await dialog.getByLabel('Pay in another currency').check();
 		await dialog.getByRole('combobox', { name: 'Currency' }).click();
 		await page.getByRole('option', { name: /^SEK / }).click();
-		await expect(dialog.getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await expect(rateValue(dialog)).toContainText('€0.0912');
 		expect(asked.at(-1)!.searchParams.get('base')).toBe('SEK');
-		await expect(dialog.getByRole('textbox', { name: 'Amount to pay in SEK' })).toHaveValue(
-			'164.47'
-		);
+		await expect(dialog.getByTestId('foreign-to-pay')).toContainText('164.47');
 
 		await dialog.getByRole('button', { name: 'Settle up' }).click();
 		await expect(dialog).toBeHidden();
@@ -361,12 +416,10 @@ test.describe('settling up in another currency', () => {
 		await expect(dialog.getByTestId('rate-status')).toContainText('no rate for this date');
 		await dialog.getByRole('button', { name: 'Settle up' }).click();
 		await expect(dialog).toContainText('This payment could not be recorded.');
-		await expect(dialog.getByLabel('Exchange rate')).toHaveAttribute('aria-invalid', 'true');
+		await expect(rateField(dialog)).toHaveAttribute('aria-invalid', 'true');
 
-		await dialog.getByLabel('Exchange rate').fill('0.1');
-		await expect(dialog.getByRole('textbox', { name: 'Amount to pay in SEK' })).toHaveValue(
-			'150.00'
-		);
+		await rateField(dialog).fill('0.1');
+		await expect(dialog.getByTestId('foreign-to-pay')).toContainText('150.00');
 		await dialog.getByLabel('Pay in another currency').uncheck();
 		await dialog.getByRole('button', { name: 'Settle up' }).click();
 		await expect(dialog).toBeHidden();

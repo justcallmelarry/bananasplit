@@ -153,6 +153,8 @@ test.describe('the Add expense shortcut', () => {
 		await expect(page).toHaveURL((u) => u.pathname === '/groups');
 
 		await openGroup(page, group);
+		// The group is remembered once it has loaded, which the URL alone does not show.
+		await expect(page.getByRole('heading', { name: group.name })).toBeVisible();
 		await page.goto('/add-expense');
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
 	});
@@ -170,7 +172,7 @@ test.describe('leaving and access', () => {
 		await expect(joiner).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 
 		await joiner.getByRole('link', { name: 'Settings' }).click();
-		await joiner.getByRole('button', { name: 'Leave group' }).click();
+		await joiner.getByRole('button', { name: 'Leave', exact: true }).click();
 		await joiner.getByRole('alertdialog').getByRole('button', { name: 'Leave group' }).click();
 
 		await expect(joiner).toHaveURL((u) => u.pathname === '/groups');
@@ -185,7 +187,7 @@ test.describe('leaving and access', () => {
 		const page = await as(owner);
 		await openSettings(page, group);
 
-		await expect(page.getByRole('button', { name: 'Leave group' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Leave', exact: true })).toBeDisabled();
 		await expect(page.getByText('You own this group.')).toBeVisible();
 	});
 
