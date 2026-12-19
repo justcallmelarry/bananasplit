@@ -212,6 +212,31 @@ test.describe('an expense in another currency', () => {
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('USD');
 	});
 
+	test('on a phone, opening the currency list keeps the page where it is and the search unzoomed', async ({
+		as
+	}) => {
+		const owner = await createUser();
+		const group = await createGroup(owner);
+		const page = await as(owner);
+		await page.setViewportSize({ width: 390, height: 500 });
+		await answerRates(page, found(0.0912));
+		await openCreate(page, group);
+		await openAdvanced(page);
+
+		const currency = page.getByRole('combobox', { name: 'Currency' });
+		// Centred, clear of the sticky save bar, so the click itself does not scroll.
+		await currency.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+		const before = await page.evaluate(() => window.scrollY);
+		expect(before).toBeGreaterThan(0);
+		await currency.click();
+		const search = page.getByPlaceholder('Search by name, code or symbol');
+		await expect(search).toBeFocused();
+		await expect(search).toBeInViewport();
+		expect(await page.evaluate(() => window.scrollY)).toBe(before);
+		// iOS zooms into a focused input smaller than 16px.
+		expect(await search.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+	});
+
 	test('is edited without recalculating the stored amount', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);
