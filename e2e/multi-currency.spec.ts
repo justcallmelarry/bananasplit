@@ -179,7 +179,14 @@ test.describe('an expense in another currency', () => {
 
 		await expect(page.getByRole('combobox', { name: 'Currency' })).toBeHidden();
 		await openAdvanced(page);
-		await expect(page.getByRole('combobox', { name: 'Currency' })).toContainText('EUR');
+		await expect(
+			page
+				.getByRole('group', { name: 'Other currency' })
+				.getByRole('combobox', { name: 'Currency' })
+		).toContainText('EUR');
+		await expect(
+			page.getByRole('group', { name: 'Repeats' }).getByRole('combobox', { name: 'Repeat' })
+		).toBeVisible();
 		await expect(page.getByLabel('Exchange rate')).toHaveCount(0);
 		await chooseCurrency(page, 'SEK');
 		await expect(page.getByTestId('advanced-dot')).toHaveCount(0);

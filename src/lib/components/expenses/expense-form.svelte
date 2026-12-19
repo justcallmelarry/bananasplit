@@ -418,8 +418,27 @@
 			/>
 		</Collapsible.Trigger>
 		<Collapsible.Content class="flex flex-col gap-3 px-3 pt-2 pb-3">
-			<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
-			<RecurrenceFields bind:draft {message} />
+			<!-- A legend would sit on the border; a labelled group keeps the title inside the box. -->
+			<div
+				role="group"
+				aria-labelledby="expense-foreign-title"
+				class="flex flex-col gap-3 rounded-md border bg-muted/40 p-3"
+			>
+				<p id="expense-foreign-title" class="font-semibold">
+					{m('ExpenseForm.sections.currency')}
+				</p>
+				<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
+			</div>
+			<div
+				role="group"
+				aria-labelledby="expense-recurrence-title"
+				class="flex flex-col gap-3 rounded-md border bg-muted/40 p-3"
+			>
+				<p id="expense-recurrence-title" class="font-semibold">
+					{m('ExpenseForm.sections.repeat')}
+				</p>
+				<RecurrenceFields bind:draft {message} />
+			</div>
 		</Collapsible.Content>
 	</Collapsible.Root>
 

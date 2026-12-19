@@ -423,6 +423,10 @@
 		},
 		"saveDefault": "Remember this split for next time",
 		"advanced": "Advanced",
+		"sections": {
+			"currency": "Other currency",
+			"repeat": "Repeats"
+		},
 		"recurrenceSet": "Recurrence is set",
 		"foreignSet": "Another currency is set",
 		"recurrence": "Repeat",
