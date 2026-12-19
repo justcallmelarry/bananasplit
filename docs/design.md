@@ -81,7 +81,8 @@ When you add a token, add its pairs to the script.
   | `text-3xl`  | 30px | Hero and stat figures               |
 
 - Headings are `font-semibold`, tracking-tight, with balanced wrapping (set in the base layer).
-  Date-group headings are `text-xs` uppercase, `muted-foreground`.
+  Section titles (`<SectionCard title>`) are `text-xs` uppercase, `muted-foreground`, above the
+  card; nothing else is set in small caps (see "Boxes").
 - **Money** always renders with `tabular-nums`, through `<Money>`. Balances use
   `<Money colored>`, which adds the sign (`+€12.50` / `-€12.50`), so colour is never the only
   signal. Status always has an icon and a label (`<StatusChip>`).
@@ -95,7 +96,8 @@ When you add a token, add its pairs to the script.
   - `p-4` cards, `sm:p-5` on wider screens;
   - page gutter `px-4`;
   - content width `max-w-4xl` for app pages.
-- Lists are `divide-y rounded-xl border bg-card` with `<ListRow>` rows, at least 56px tall.
+- Lists are a `<ul class="divide-y">` in a `<SectionCard flush>`, with `<ListRow>` rows at least
+  56px tall.
 - **Touch targets:** buttons, select triggers, tabs, checkboxes, radios and switches carry the
   `touch-target` utility. It extends the hit area to 44x44px on coarse pointers without changing
   the visual size. Inputs become 44px tall on touch, and menu items get more padding.
@@ -105,6 +107,58 @@ When you add a token, add its pairs to the script.
   `prefers-reduced-motion`, animations and transitions are effectively turned off (in `app.css`).
 - **Dark mode** comes from mode-watcher and follows the system setting until the user picks one
   with the light switch.
+
+## Boxes
+
+User decision (bananasplit#201): every box on a page is a `<SectionCard>`, so information looks
+the same everywhere. A different box is an exception decided on purpose and listed below;
+`design-guard.test.ts` rejects a hand-built bordered box (`rounded-md` to `rounded-2xl` with
+`border`) or an `uppercase` label anywhere else; each exception is allowlisted there with its
+reason.
+
+| Kind        | Use                                                       | How                                      |
+| ----------- | --------------------------------------------------------- | ---------------------------------------- |
+| Section     | A named block: settings, a chart, the split of an expense | `<SectionCard title description>`        |
+| List        | Named rows: balances, history, members, a date group      | `<SectionCard title flush>` + `divide-y` |
+| Collapsible | Something that starts folded (archived groups, Advanced)  | `<SectionCard title collapsible>`        |
+| Notice      | One line of status: read-only, unsynced, part of a series | `<SectionCard compact>`, no title        |
+| Warning     | A notice that something is off (the expense is deleted)   | `<SectionCard compact tone="warning">`   |
+| Plain card  | A block that needs no name (the expense summary, a form)  | `<SectionCard>`, no title                |
+
+- The title is small caps **above** the card, `px-1` so it lines up with the card's text. The
+  description sits under it, also outside. `titleAddon` puts an `<InfoHint>` right after the
+  title; `actions` goes at the end of its row.
+- A collapsible's title is the toggle (`aria-expanded`, a chevron); its card stays mounted while
+  folded, so a form inside keeps its state. `titleAddon` sits inside the toggle (the expense
+  form's "something is set" dot) and `triggerProps` passes a `data-testid` to it.
+- Forms use them too: in the expense form, the Paid for rows are a flush list, Documents is a
+  Section and Advanced is a collapsible with one padded block per group, divided.
+- A flush card holds rows edge to edge. Other content in it (a toolbar, a form under the rows) is
+  separated with `border-t` or `border-b` and padded `px-4 py-3` or `p-4 sm:p-5`.
+- Space sections `gap-6` on a page and `gap-5` between the date groups of a feed.
+
+**Exceptions** (their own look, on purpose):
+
+- `<StatTile>`: a figure with its label inside the tile, in a grid.
+- `<AuthCard>`: the centred card of sign-in and email flows.
+- `<DangerZone>`: a Section with a destructive border.
+- `Alert` (shadcn): a state of the whole page or form that needs reading first, with a title
+  (archived group, no permission, participants gone).
+- Inside a card: an inset (`rounded-lg border bg-muted/40`, the format preview), a fold
+  (`<details class="rounded-lg border">`, the categories list), and option cards for radio
+  choices (`rounded-lg border`, `has-data-checked:border-primary`).
+- Dialogs, sheets, `<EmptyState>`, `<ErrorState>` and the landing page.
+
+## Choice chips
+
+Picking one of a few views or filters on a page (the stats period, the monthly chart's grouping, the
+recurring filters, All and Deleted expenses) is always `<ChoiceChips>`: chips with slightly rounded
+corners (`rounded-sm`) in a labelled group, the chosen one lemon (`primary`) with `aria-pressed`, an
+optional count after the label. Inside a section they go at the top of the card, never in its title
+row, where they crowd the title on a phone. A value filled in on a form (the expense form's split
+mode) uses `radio`: the same chips as a radio group, with arrow keys and `aria-checked`. A radio
+list whose options need a hint or are people to choose from stays radio buttons or option cards.
+Tabs are only the group navigation (`group-tabs`), which changes the page.
 
 ## Buttons: which variant
 
@@ -119,25 +173,26 @@ When you add a token, add its pairs to the script.
 
 ## Patterns (`src/lib/components/app/`)
 
-| Component                                                     | Use                                                                                                                                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<PageHeader title titleHref description back actions>`       | Top of every page; `titleHref` links the title (the group name on the expense form)                                                                                      |
-| `<SectionCard title description actions>`                     | Titled blocks: settings sections, balances                                                                                                                               |
-| `<DangerZone>` + `<DangerZoneRow title note>`                 | The Danger zone card ending group settings and account; one row per action: title, then a short button label ("Delete") described by the title, all buttons equally wide |
-| `<ListRow title subtitle href leading chips detail trailing>` | Expense, group and activity rows                                                                                                                                         |
-| `<CategoryIcon icon>`                                         | Round category badge. 36px, 18px icon, stroke 1.75; `categoryIcon(key)` maps a category                                                                                  |
-| `<Money amount currency bold colored>`                        | Every amount                                                                                                                                                             |
-| `<StatTile label hint value>`                                 | Stats page figures                                                                                                                                                       |
-| `<StatusChip status label>`                                   | active, paused, ended, pending (not synced), automatic                                                                                                                   |
-| `<EmptyState>`, `<ErrorState>`                                | Empty and failed lists                                                                                                                                                   |
-| `<Shimmer rows>`                                              | Loading lists (`role="status"`)                                                                                                                                          |
-| `<InfoHint label text>`                                       | An "i" after a label with a short note (or `children` for a few paragraphs): opens on hover with a mouse and on tap or Enter, since a tooltip never opens on a phone     |
-| `<InlineError message>`                                       | A failure next to what failed (`role="alert"`)                                                                                                                           |
-| `<FormField id label description error>`                      | Label, control, help and error, with the `aria-*` wiring                                                                                                                 |
-| `<ConfirmDialog title description onConfirm>`                 | Confirmation (destructive by default). Async-aware, shows errors                                                                                                         |
-| `<MoneyInput id bind:value currency>`                         | Amount field with the currency adornment where the user's locale puts it; `inputmode="decimal"`; arithmetic with a result preview and, on touch, calculator keys         |
-| `<Logo>`, `<BananaMark>`                                      | Brand                                                                                                                                                                    |
-| `<AuthCard title description footer>`                         | Centred card for sign-in, register and email flows                                                                                                                       |
+| Component                                                                           | Use                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<PageHeader title titleHref description back actions>`                             | Top of every page; `titleHref` links the title (the group name on the expense form)                                                                                      |
+| `<SectionCard title description titleAddon actions flush compact tone collapsible>` | Every box (see "Boxes")                                                                                                                                                  |
+| `<DangerZone>` + `<DangerZoneRow title note>`                                       | The Danger zone card ending group settings and account; one row per action: title, then a short button label ("Delete") described by the title, all buttons equally wide |
+| `<ListRow title subtitle href leading chips detail trailing>`                       | Expense, group and activity rows                                                                                                                                         |
+| `<CategoryIcon icon>`                                                               | Round category badge. 36px, 18px icon, stroke 1.75; `categoryIcon(key)` maps a category                                                                                  |
+| `<Money amount currency bold colored>`                                              | Every amount                                                                                                                                                             |
+| `<ChoiceChips label choices value onchange radio>`                                  | One of a few views or filters (see "Choice chips")                                                                                                                       |
+| `<StatTile label hint value>`                                                       | Stats page figures                                                                                                                                                       |
+| `<StatusChip status label>`                                                         | active, paused, ended, pending (not synced), automatic                                                                                                                   |
+| `<EmptyState>`, `<ErrorState>`                                                      | Empty and failed lists                                                                                                                                                   |
+| `<Shimmer rows>`                                                                    | Loading lists (`role="status"`)                                                                                                                                          |
+| `<InfoHint label text>`                                                             | An "i" after a label with a short note (or `children` for a few paragraphs): opens on hover with a mouse and on tap or Enter, since a tooltip never opens on a phone     |
+| `<InlineError message>`                                                             | A failure next to what failed (`role="alert"`)                                                                                                                           |
+| `<FormField id label description error>`                                            | Label, control, help and error, with the `aria-*` wiring                                                                                                                 |
+| `<ConfirmDialog title description onConfirm>`                                       | Confirmation (destructive by default). Async-aware, shows errors                                                                                                         |
+| `<MoneyInput id bind:value currency>`                                               | Amount field with the currency adornment where the user's locale puts it; `inputmode="decimal"`; arithmetic with a result preview and, on touch, calculator keys         |
+| `<Logo>`, `<BananaMark>`                                                            | Brand                                                                                                                                                                    |
+| `<AuthCard title description footer>`                                               | Centred card for sign-in, register and email flows                                                                                                                       |
 
 A field with one action of its own (add a participant, send an invitation, copy a link) is one
 control: `InputGroup.Root` with the input and an `InputGroup.Button size="icon-sm"` in an

@@ -155,7 +155,7 @@ for (const scheme of SCHEMES) {
 				await page.setViewportSize({ width: viewport.width, height: viewport.height });
 				await page.emulateMedia({ colorScheme: scheme });
 				await page.goto(inGroup(group, '/expenses'));
-				await page.getByRole('tab', { name: /^Deleted/ }).click();
+				await page.getByTestId('view-deleted').click();
 				await expect(page.getByTestId('deleted-expense')).toBeVisible();
 				await audit(page, 'deleted expenses');
 				await page.goto(inGroup(group, `/expenses/${dinnerId}`));

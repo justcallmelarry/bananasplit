@@ -26,7 +26,8 @@ async function setup() {
 
 const rowOf = (page: Page, name: string) =>
 	page
-		.locator('section[aria-labelledby="balances-heading"] li')
+		.getByTestId('balance-list')
+		.locator('li')
 		.filter({ hasText: new RegExp(`^${name}\\b`) });
 
 async function openBalances(page: Page, group: { id: string; name: string }) {

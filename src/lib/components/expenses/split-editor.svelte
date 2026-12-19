@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import MoneyInput from '#lib/components/app/money-input.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import type { Currency } from '#lib/currency.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import {
@@ -53,23 +54,13 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<RadioGroup.Root
+	<ChoiceChips
+		radio
+		label={m('SplitEditor.splitMode')}
+		choices={SPLIT_MODES.map((mode) => ({ value: mode, label: m(`SplitEditor.modes.${mode}`) }))}
 		value={draft.splitMode}
-		onValueChange={(mode) =>
-			(draft = changeSplitMode(draft, mode as SplitMode, expenseId, context))}
-		aria-label={m('SplitEditor.splitMode')}
-		class="grid grid-cols-2 gap-2 sm:grid-cols-4"
-	>
-		{#each SPLIT_MODES as mode (mode)}
-			<Label
-				for={`split-mode-${mode}`}
-				class="flex items-center gap-2 rounded-md border p-2.5 has-data-checked:border-primary has-data-checked:bg-accent"
-			>
-				<RadioGroup.Item value={mode} id={`split-mode-${mode}`} />
-				{m(`SplitEditor.modes.${mode}`)}
-			</Label>
-		{/each}
-	</RadioGroup.Root>
+		onchange={(mode) => (draft = changeSplitMode(draft, mode, expenseId, context))}
+	/>
 
 	<div class="flex flex-wrap gap-2">
 		<Button
@@ -92,60 +83,62 @@
 		{/if}
 	</div>
 
-	<ul class="flex flex-col gap-2">
-		{#each draft.rows as row, i (row.participant)}
-			{@const name = names.get(row.participant) ?? ''}
-			{@const error = errorAt(includedIndex.get(row.participant) ?? -1)}
-			<li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-2.5">
-				<Checkbox
-					id={`paid-for-${row.participant}`}
-					checked={row.included}
-					onCheckedChange={(checked) =>
-						(draft = setIncluded(draft, row.participant, checked === true, expenseId, context))}
-				/>
-				<Label for={`paid-for-${row.participant}`} class="min-w-0 flex-1 truncate">{name}</Label>
+	<SectionCard flush>
+		<ul class="divide-y">
+			{#each draft.rows as row, i (row.participant)}
+				{@const name = names.get(row.participant) ?? ''}
+				{@const error = errorAt(includedIndex.get(row.participant) ?? -1)}
+				<li class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+					<Checkbox
+						id={`paid-for-${row.participant}`}
+						checked={row.included}
+						onCheckedChange={(checked) =>
+							(draft = setIncluded(draft, row.participant, checked === true, expenseId, context))}
+					/>
+					<Label for={`paid-for-${row.participant}`} class="min-w-0 flex-1 truncate">{name}</Label>
 
-				{#if row.included && draft.splitMode !== 'EVENLY'}
-					<div class="w-32">
-						{#if draft.splitMode === 'BY_AMOUNT'}
-							<MoneyInput
-								id={`shares-${row.participant}`}
-								bind:value={draft.rows[i].shares}
-								{currency}
-								label={m('SplitEditor.amount', { name })}
-								invalid={!!error}
-							/>
-						{:else}
-							<InputGroup.Root>
-								<InputGroup.Input
+					{#if row.included && draft.splitMode !== 'EVENLY'}
+						<div class="w-32">
+							{#if draft.splitMode === 'BY_AMOUNT'}
+								<MoneyInput
 									id={`shares-${row.participant}`}
 									bind:value={draft.rows[i].shares}
-									inputmode="decimal"
-									autocomplete="off"
-									aria-label={draft.splitMode === 'BY_SHARES'
-										? m('SplitEditor.shares', { name })
-										: m('SplitEditor.percentage', { name })}
-									aria-invalid={!!error}
+									{currency}
+									label={m('SplitEditor.amount', { name })}
+									invalid={!!error}
 								/>
-								{#if draft.splitMode === 'BY_PERCENTAGE'}
-									<InputGroup.Addon align="inline-end">
-										<span aria-hidden="true">%</span>
-									</InputGroup.Addon>
-								{/if}
-							</InputGroup.Root>
-						{/if}
-					</div>
-				{/if}
+							{:else}
+								<InputGroup.Root>
+									<InputGroup.Input
+										id={`shares-${row.participant}`}
+										bind:value={draft.rows[i].shares}
+										inputmode="decimal"
+										autocomplete="off"
+										aria-label={draft.splitMode === 'BY_SHARES'
+											? m('SplitEditor.shares', { name })
+											: m('SplitEditor.percentage', { name })}
+										aria-invalid={!!error}
+									/>
+									{#if draft.splitMode === 'BY_PERCENTAGE'}
+										<InputGroup.Addon align="inline-end">
+											<span aria-hidden="true">%</span>
+										</InputGroup.Addon>
+									{/if}
+								</InputGroup.Root>
+							{/if}
+						</div>
+					{/if}
 
-				{#if row.included && owed}
-					<span class="w-24 text-end text-sm text-muted-foreground" data-testid="owed">
-						<span class="sr-only">{m('SplitEditor.owes')}</span>
-						<Money amount={owed.get(row.participant) ?? 0} {currency} />
-					</span>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+					{#if row.included && owed}
+						<span class="w-24 text-end text-sm text-muted-foreground" data-testid="owed">
+							<span class="sr-only">{m('SplitEditor.owes')}</span>
+							<Money amount={owed.get(row.participant) ?? 0} {currency} />
+						</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</SectionCard>
 
 	{#if totals && totals.target !== null}
 		{@const difference = totals.target - totals.sum}

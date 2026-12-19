@@ -17,7 +17,7 @@
 </script>
 
 <script lang="ts">
-	import { ChevronDown, Copy, Sparkles } from '@lucide/svelte';
+	import { Copy, Sparkles } from '@lucide/svelte';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import CategorySelect from './category-select.svelte';
@@ -27,9 +27,9 @@
 	import FormField from '#lib/components/app/form-field.svelte';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import MoneyInput from '#lib/components/app/money-input.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -419,12 +419,15 @@
 		/>
 	{/if}
 
-	<Collapsible.Root bind:open={advancedOpen} class="rounded-md border">
-		<Collapsible.Trigger
-			class="flex w-full items-center gap-2 p-3 text-sm font-medium"
-			data-testid="advanced-trigger"
-		>
-			{m('ExpenseForm.advanced')}
+	<SectionCard
+		title={m('ExpenseForm.advanced')}
+		collapsible
+		flush
+		bind:open={advancedOpen}
+		triggerProps={{ 'data-testid': 'advanced-trigger' }}
+		class="divide-y"
+	>
+		{#snippet titleAddon()}
 			{#if (draft.recurrenceRule !== 'NONE' || draft.foreign.currency !== '') && !advancedOpen}
 				<span class="size-2 rounded-full bg-primary" data-testid="advanced-dot"></span>
 				{#if draft.recurrenceRule !== 'NONE'}
@@ -434,41 +437,30 @@
 					<span class="sr-only">{m('ExpenseForm.foreignSet')}</span>
 				{/if}
 			{/if}
-			<ChevronDown
-				class="ms-auto size-4 text-muted-foreground transition-transform {advancedOpen
-					? 'rotate-180'
-					: ''}"
-			/>
-		</Collapsible.Trigger>
+		{/snippet}
 		<!-- Kept mounted while collapsed: the other-currency block converts the amount and looks up
-		     the rate when the date changes. -->
-		<Collapsible.Content
-			forceMount
-			class="flex flex-col gap-3 px-3 pt-2 pb-3 data-[state=closed]:hidden"
+		     the rate when the date changes. A legend would sit on the border, hence labelled groups. -->
+		<div
+			role="group"
+			aria-labelledby="expense-foreign-title"
+			class="flex flex-col gap-3 p-4 sm:p-5"
 		>
-			<!-- A legend would sit on the border; a labelled group keeps the title inside the box. -->
-			<div
-				role="group"
-				aria-labelledby="expense-foreign-title"
-				class="flex flex-col gap-3 rounded-md border bg-muted/40 p-3"
-			>
-				<p id="expense-foreign-title" class="font-semibold">
-					{m('ExpenseForm.sections.currency')}
-				</p>
-				<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
-			</div>
-			<div
-				role="group"
-				aria-labelledby="expense-recurrence-title"
-				class="flex flex-col gap-3 rounded-md border bg-muted/40 p-3"
-			>
-				<p id="expense-recurrence-title" class="font-semibold">
-					{m('ExpenseForm.sections.repeat')}
-				</p>
-				<RecurrenceFields bind:draft {message} />
-			</div>
-		</Collapsible.Content>
-	</Collapsible.Root>
+			<p id="expense-foreign-title" class="font-semibold">
+				{m('ExpenseForm.sections.currency')}
+			</p>
+			<ForeignCurrency bind:draft bind:rateSource {currency} {message} direct />
+		</div>
+		<div
+			role="group"
+			aria-labelledby="expense-recurrence-title"
+			class="flex flex-col gap-3 p-4 sm:p-5"
+		>
+			<p id="expense-recurrence-title" class="font-semibold">
+				{m('ExpenseForm.sections.repeat')}
+			</p>
+			<RecurrenceFields bind:draft {message} />
+		</div>
+	</SectionCard>
 
 	{#if externalReference}
 		<p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

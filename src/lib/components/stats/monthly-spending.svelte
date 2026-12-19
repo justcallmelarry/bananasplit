@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { BarChart } from 'layerchart';
 	import { m } from '#lib/i18n/index.svelte.js';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { formatChartCurrency } from '#lib/chart-currency.js';
 	import type { Currency } from '#lib/currency.js';
@@ -45,22 +46,19 @@
 </script>
 
 <SectionCard title={m('StatsPage.monthly.title')} description={m('StatsPage.monthly.description')}>
-	{#snippet actions()}
-		<div role="group" aria-label={m('StatsPage.monthly.grouping')} class="flex gap-1">
-			{#each GROUPINGS as option (option)}
-				<button
-					type="button"
-					aria-pressed={grouping === option}
-					class="rounded-md border px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-					onclick={() => (grouping = option)}
-				>
-					{option === 'categoryGroup'
-						? m('StatsPage.monthly.categoryGroup')
-						: m('StatsPage.monthly.category')}
-				</button>
-			{/each}
-		</div>
-	{/snippet}
+	<ChoiceChips
+		label={m('StatsPage.monthly.grouping')}
+		choices={GROUPINGS.map((option) => ({
+			value: option,
+			label:
+				option === 'categoryGroup'
+					? m('StatsPage.monthly.categoryGroup')
+					: m('StatsPage.monthly.category')
+		}))}
+		value={grouping}
+		onchange={(option) => (grouping = option)}
+		class="mb-4"
+	/>
 	<div class="h-64 w-full" role="img" aria-label={description} data-testid="monthly-spending">
 		<BarChart
 			{data}

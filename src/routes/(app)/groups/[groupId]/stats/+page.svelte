@@ -12,7 +12,6 @@
 	import ExpensesDialog from '#lib/components/stats/expenses-dialog.svelte';
 	import MonthlySpending from '#lib/components/stats/monthly-spending.svelte';
 	import ParticipantSpending from '#lib/components/stats/participant-spending.svelte';
-	import RecurringSpending from '#lib/components/stats/recurring-spending.svelte';
 	import SpendingOverTime from '#lib/components/stats/spending-over-time.svelte';
 	import StatsRangeSelector from '#lib/components/stats/stats-range-selector.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -20,7 +19,6 @@
 	import { todayDateOnly } from '#lib/format.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
 	import { getGroupContext } from '#lib/groups/group-context.svelte.js';
-	import { buildRecurringRows, recurringCostSummary } from '#lib/groups/recurring-list.js';
 	import {
 		parseStatsRange,
 		resolveStatsRange,
@@ -77,18 +75,6 @@
 		stackMonthlySpending(
 			applyMonthlySpendingView(monthlyBase, { grouping }),
 			m('StatsPage.monthly.other')
-		)
-	);
-
-	const recurring = $derived(
-		recurringCostSummary(
-			buildRecurringRows({
-				series: store.series,
-				expenses: store.expenses,
-				participants: store.participants,
-				today,
-				unknownTitle: ''
-			})
 		)
 	);
 
@@ -218,16 +204,6 @@
 			<ParticipantSpending participants={byParticipant} {currency} />
 			<SpendingOverTime months={overTime} {currency} onopen={openMonth} />
 			<MonthlySpending {stacked} {currency} bind:grouping onopen={openMonth} />
-		{/if}
-
-		{#if recurring.count > 0}
-			<RecurringSpending
-				groupId={store.groupId}
-				count={recurring.count}
-				monthly={recurring.monthly}
-				yearly={recurring.yearly}
-				{currency}
-			/>
 		{/if}
 	</div>
 

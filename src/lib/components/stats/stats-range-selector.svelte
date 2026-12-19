@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
 	import DateInput from '#lib/components/app/date-input.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { STATS_PRESETS, type StatsPreset, type StatsRange } from '#lib/groups/stats-range.js';
@@ -22,27 +23,20 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<div
-		role="group"
-		aria-label={m('StatsRangeSelector.label')}
-		class="flex flex-wrap gap-1.5"
-		data-testid="stats-range"
-	>
-		{#each [...STATS_PRESETS, 'custom' as const] as preset (preset)}
-			<button
-				type="button"
-				aria-pressed={range.preset === preset}
-				class="rounded-full border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-				onclick={() => {
-					if (preset === 'custom') {
-						if (range.preset !== 'custom') onchange({ preset: 'custom', from: '', to: '' });
-					} else onchange({ preset });
-				}}
-			>
-				{labels[preset]()}
-			</button>
-		{/each}
-	</div>
+	<ChoiceChips
+		label={m('StatsRangeSelector.label')}
+		choices={[...STATS_PRESETS, 'custom' as const].map((preset) => ({
+			value: preset,
+			label: labels[preset]()
+		}))}
+		value={range.preset}
+		onchange={(preset) => {
+			if (preset === 'custom') {
+				if (range.preset !== 'custom') onchange({ preset: 'custom', from: '', to: '' });
+			} else onchange({ preset });
+		}}
+		testid="stats-range"
+	/>
 	{#if range.preset === 'custom'}
 		<div class="grid grid-cols-2 gap-3 sm:max-w-md">
 			<div class="grid gap-1.5">

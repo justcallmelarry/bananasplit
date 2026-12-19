@@ -3,11 +3,12 @@
 	import { Repeat, X } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
 	import DeletedExpenses from '#lib/components/expenses/deleted-expenses.svelte';
 	import ExpenseList from '#lib/components/expenses/expense-list.svelte';
 	import CreateFromReceiptButton from '#lib/components/expenses/create-from-receipt-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { config } from '#lib/config.svelte.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
@@ -32,7 +33,7 @@
 					m('ExpensesPage.unknown'))
 			: m('ExpensesPage.unknown')
 	);
-	// The Deleted tab (bananasplit#177) is in the URL so that a deleted expense's page leads back to it.
+	// The Deleted view (bananasplit#177) is in the URL so that a deleted expense's page leads back to it.
 	const view = $derived(
 		!seriesId && page.url.searchParams.get('view') === 'deleted' ? 'deleted' : 'all'
 	);
@@ -66,40 +67,45 @@
 {#if group && currency}
 	<div class="flex flex-col gap-4">
 		{#if showViews}
-			<Tabs.Root value={view} onValueChange={selectView} class="gap-4">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<Tabs.List aria-label={m('ExpensesPage.views')}>
-						<Tabs.Trigger value="all" data-testid="view-all">
-							{m('ExpensesPage.viewAll')}
-						</Tabs.Trigger>
-						<Tabs.Trigger value="deleted" data-testid="view-deleted">
-							{m('ExpensesPage.viewDeleted', { count: store.deletedExpenses.length })}
-						</Tabs.Trigger>
-					</Tabs.List>
-					{#if showReceipt}{@render receipt()}{/if}
-				</div>
-				<Tabs.Content value="all">{@render list()}</Tabs.Content>
-				<Tabs.Content value="deleted">
-					<DeletedExpenses
-						groupId={store.groupId}
-						expenses={store.deletedExpenses}
-						{currency}
-						marks={store.marks}
-						readOnly={context.readOnly}
-						onRestore={(id) => store.restoreExpense(id)}
-					/>
-				</Tabs.Content>
-			</Tabs.Root>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<ChoiceChips
+					label={m('ExpensesPage.views')}
+					choices={[
+						{ value: 'all', label: m('ExpensesPage.viewAll'), testid: 'view-all' },
+						{
+							value: 'deleted',
+							label: m('ExpensesPage.viewDeleted', { count: store.deletedExpenses.length }),
+							testid: 'view-deleted'
+						}
+					]}
+					value={view}
+					onchange={selectView}
+				/>
+				{#if showReceipt}{@render receipt()}{/if}
+			</div>
+			{#if view === 'deleted'}
+				<DeletedExpenses
+					groupId={store.groupId}
+					expenses={store.deletedExpenses}
+					{currency}
+					marks={store.marks}
+					readOnly={context.readOnly}
+					onRestore={(id) => store.restoreExpense(id)}
+				/>
+			{:else}
+				{@render list()}
+			{/if}
 		{:else}
 			{#if showReceipt}
 				<div class="flex justify-end">{@render receipt()}</div>
 			{/if}
 			{#if seriesId}
-				<div
-					class="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2.5"
+				<SectionCard
+					compact
+					class="flex flex-wrap items-center justify-between gap-2"
 					data-testid="series-filter"
 				>
-					<p class="flex items-center gap-2 text-sm">
+					<p class="flex items-center gap-2">
 						<Repeat class="size-4 text-automatic" aria-hidden="true" />
 						{m('ExpensesPage.filtered', { title: seriesTitle })}
 					</p>
@@ -112,7 +118,7 @@
 							{m('ExpensesPage.clear')}
 						</Button>
 					</div>
-				</div>
+				</SectionCard>
 			{/if}
 			{@render list()}
 		{/if}

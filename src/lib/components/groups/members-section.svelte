@@ -115,8 +115,9 @@
 <SectionCard
 	title={m('MembersSection.title')}
 	description={offline ? m('MembersSection.offline') : m('MembersSection.description')}
+	flush
 >
-	<ul class="divide-y rounded-xl border bg-card" aria-label={m('MembersSection.title')}>
+	<ul class="divide-y" aria-label={m('MembersSection.title')}>
 		{#each rows as row (row.userId)}
 			{@const actions = memberActions(row, viewerIsOwner, guests.length > 0)}
 			<li class="flex min-h-14 items-center gap-3 py-1.5 ps-4 pe-1.5">

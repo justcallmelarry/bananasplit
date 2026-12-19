@@ -1,19 +1,21 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import {
-		ArrowRight,
 		Car,
 		Home,
 		Inbox,
+		Info,
 		Plane,
 		Plus,
 		Search,
 		ShoppingCart,
+		Trash2,
 		Utensils
 	} from '@lucide/svelte';
 	import BananaMark from '#lib/components/app/banana-mark.svelte';
 	import CategoryIcon from '#lib/components/app/category-icon.svelte';
 	import InfoHint from '#lib/components/app/info-hint.svelte';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import FormField from '#lib/components/app/form-field.svelte';
@@ -29,11 +31,9 @@
 	import StatusChip from '#lib/components/app/status-chip.svelte';
 	import SyncSheet from '#lib/components/app/sync-sheet.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
-	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -45,7 +45,6 @@
 	import { Progress } from '#lib/components/ui/progress/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -183,6 +182,7 @@
 
 	let confirmOpen = $state(false);
 	let fruit = $state('banana');
+	let chip = $state('year');
 </script>
 
 <Tooltip.Provider>
@@ -412,35 +412,32 @@
 						</Tabs.Root>
 						<div class="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
 							<div>
-								<h2
-									class="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-								>
-									This week
-								</h2>
-								<ul class="divide-y overflow-hidden rounded-xl border bg-card">
-									<ListRow title="Dinner at Taberna" subtitle="Paid by Alice for 4" href="#row">
-										{#snippet leading()}<CategoryIcon icon={Utensils} />{/snippet}
-										{#snippet trailing()}<Money amount={8640} currency={eur} bold />{/snippet}
-									</ListRow>
-									<ListRow title="Fuel" subtitle="Paid by You for 3">
-										{#snippet leading()}<CategoryIcon icon={Car} />{/snippet}
-										{#snippet chips()}<StatusChip status="pending" />{/snippet}
-										{#snippet trailing()}<Money amount={6215} currency={eur} bold />{/snippet}
-									</ListRow>
-									<ListRow title="Apartment rent" subtitle="Paid by Bruno for 4">
-										{#snippet leading()}<CategoryIcon icon={Home} />{/snippet}
-										{#snippet chips()}<StatusChip status="automatic" label="Monthly" />{/snippet}
-										{#snippet trailing()}<Money amount={120000} currency={eur} bold />{/snippet}
-									</ListRow>
-									<ListRow title="Flights LIS" subtitle="Paid by Chloé for 2">
-										{#snippet leading()}<CategoryIcon icon={Plane} />{/snippet}
-										{#snippet trailing()}<Money amount={31998} currency={eur} bold />{/snippet}
-									</ListRow>
-									<ListRow title="Groceries" subtitle="Paid by You for 4">
-										{#snippet leading()}<CategoryIcon icon={ShoppingCart} />{/snippet}
-										{#snippet trailing()}<Money amount={4730} currency={eur} bold />{/snippet}
-									</ListRow>
-								</ul>
+								<SectionCard title="This week" flush>
+									<ul class="divide-y">
+										<ListRow title="Dinner at Taberna" subtitle="Paid by Alice for 4" href="#row">
+											{#snippet leading()}<CategoryIcon icon={Utensils} />{/snippet}
+											{#snippet trailing()}<Money amount={8640} currency={eur} bold />{/snippet}
+										</ListRow>
+										<ListRow title="Fuel" subtitle="Paid by You for 3">
+											{#snippet leading()}<CategoryIcon icon={Car} />{/snippet}
+											{#snippet chips()}<StatusChip status="pending" />{/snippet}
+											{#snippet trailing()}<Money amount={6215} currency={eur} bold />{/snippet}
+										</ListRow>
+										<ListRow title="Apartment rent" subtitle="Paid by Bruno for 4">
+											{#snippet leading()}<CategoryIcon icon={Home} />{/snippet}
+											{#snippet chips()}<StatusChip status="automatic" label="Monthly" />{/snippet}
+											{#snippet trailing()}<Money amount={120000} currency={eur} bold />{/snippet}
+										</ListRow>
+										<ListRow title="Flights LIS" subtitle="Paid by Chloé for 2">
+											{#snippet leading()}<CategoryIcon icon={Plane} />{/snippet}
+											{#snippet trailing()}<Money amount={31998} currency={eur} bold />{/snippet}
+										</ListRow>
+										<ListRow title="Groceries" subtitle="Paid by You for 4">
+											{#snippet leading()}<CategoryIcon icon={ShoppingCart} />{/snippet}
+											{#snippet trailing()}<Money amount={4730} currency={eur} bold />{/snippet}
+										</ListRow>
+									</ul>
+								</SectionCard>
 								<div class="mt-4"><Shimmer rows={2} /></div>
 							</div>
 							<div class="flex flex-col gap-4">
@@ -494,16 +491,21 @@
 
 					<!-- Surfaces -->
 					<div class="grid gap-4 md:grid-cols-2">
-						<Card.Root>
-							<Card.Header>
-								<Card.Title>Card</Card.Title>
-								<Card.Description>Used for group cards and forms.</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<div class="flex flex-row items-center gap-2">
-									<Avatar.Root><Avatar.Fallback>AB</Avatar.Fallback></Avatar.Root>
-									<Avatar.Root><Avatar.Fallback>CD</Avatar.Fallback></Avatar.Root>
-									<Separator orientation="vertical" class="h-6" />
+						<div class="flex flex-col gap-4" data-testid="boxes">
+							<ChoiceChips
+								label="Period"
+								choices={[
+									{ value: 'year', label: 'This year' },
+									{ value: 'month', label: 'This month' },
+									{ value: 'all', label: 'All time', count: 42 }
+								]}
+								value={chip}
+								onchange={(next) => (chip = next)}
+							/>
+							<SectionCard title="Section" description="A titled block, content padded.">
+								<div class="flex items-center gap-2 text-sm">
+									Info hint
+									<InfoHint label="About this" text="A short note that opens on hover or tap." />
 									<Tooltip.Root>
 										<Tooltip.Trigger>
 											{#snippet child({ props })}
@@ -512,16 +514,25 @@
 										</Tooltip.Trigger>
 										<Tooltip.Content>Helpful hint</Tooltip.Content>
 									</Tooltip.Root>
-									<span class="flex items-center gap-1 text-sm">
-										Info hint
-										<InfoHint label="About this" text="A short note that opens on hover or tap." />
-									</span>
 								</div>
-							</Card.Content>
-							<Card.Footer class="gap-2">
-								<Button>Open group <ArrowRight /></Button>
-							</Card.Footer>
-						</Card.Root>
+							</SectionCard>
+							<SectionCard title="Collapsible (2)" collapsible flush>
+								<ul class="divide-y">
+									<ListRow title="Old trip" subtitle="Archived" />
+									<ListRow title="Flat 2024" subtitle="Archived" />
+								</ul>
+							</SectionCard>
+							<SectionCard compact>
+								<p class="flex items-center gap-2 text-muted-foreground">
+									<Info class="size-4 shrink-0" aria-hidden="true" /> Compact: a one-line notice
+								</p>
+							</SectionCard>
+							<SectionCard compact tone="warning">
+								<p class="flex items-center gap-2">
+									<Trash2 class="size-4 shrink-0" aria-hidden="true" /> Warning tone: this was deleted
+								</p>
+							</SectionCard>
+						</div>
 						<Table.Root>
 							<Table.Header>
 								<Table.Row>

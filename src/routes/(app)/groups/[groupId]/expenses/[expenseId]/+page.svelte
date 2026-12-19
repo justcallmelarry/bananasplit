@@ -203,20 +203,19 @@
 
 	<div class="flex flex-col gap-4" data-testid="expense-view">
 		{#if context.readOnly}
-			<p class="rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="read-only-note">
+			<SectionCard compact data-testid="read-only-note">
 				{m('GroupDeletion.editLocked')}
-			</p>
+			</SectionCard>
 		{/if}
 		{#if deleted}
-			<p
-				class="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm"
-				data-testid="deleted-note"
-			>
-				<Trash2 class="size-4 shrink-0" aria-hidden="true" />
-				{restorable && purgeOn
-					? m('ExpenseView.deletedNote', { date: formatPrefs.longDate(purgeOn) })
-					: m('ExpenseView.deletedExpired')}
-			</p>
+			<SectionCard compact tone="warning" data-testid="deleted-note">
+				<p class="flex items-center gap-2">
+					<Trash2 class="size-4 shrink-0" aria-hidden="true" />
+					{restorable && purgeOn
+						? m('ExpenseView.deletedNote', { date: formatPrefs.longDate(purgeOn) })
+						: m('ExpenseView.deletedExpired')}
+				</p>
+			</SectionCard>
 		{/if}
 
 		<SectionCard>
@@ -328,25 +327,24 @@
 		</SectionCard>
 
 		{#if series}
-			<p
-				class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-card px-4 py-2.5 text-sm"
-				data-testid="series-note"
-			>
-				<Repeat class="size-4 shrink-0 text-automatic" aria-hidden="true" />
-				<span class="min-w-0 flex-1">{cadence}</span>
-				<a
-					class="font-medium underline underline-offset-2"
-					href={occurrencesPath(store.groupId, series.id)}
-				>
-					{m('RecurringRow.actions.occurrences')}
-				</a>
-				<a
-					class="font-medium underline underline-offset-2"
-					href={seriesPath(store.groupId, series.id)}
-				>
-					{m('EditPage.manage')}
-				</a>
-			</p>
+			<SectionCard compact data-testid="series-note">
+				<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<Repeat class="size-4 shrink-0 text-automatic" aria-hidden="true" />
+					<span class="min-w-0 flex-1">{cadence}</span>
+					<a
+						class="font-medium underline underline-offset-2"
+						href={occurrencesPath(store.groupId, series.id)}
+					>
+						{m('RecurringRow.actions.occurrences')}
+					</a>
+					<a
+						class="font-medium underline underline-offset-2"
+						href={seriesPath(store.groupId, series.id)}
+					>
+						{m('EditPage.manage')}
+					</a>
+				</p>
+			</SectionCard>
 		{/if}
 
 		{#if documents.length > 0}
@@ -373,19 +371,13 @@
 		{/if}
 
 		{#if history.length > 0}
-			<section aria-labelledby="expense-history">
-				<h2
-					id="expense-history"
-					class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-				>
-					{m('ExpenseView.history')}
-				</h2>
-				<ul class="divide-y rounded-xl border bg-card" data-testid="expense-view-history">
+			<SectionCard title={m('ExpenseView.history')} flush>
+				<ul class="divide-y" data-testid="expense-view-history">
 					{#each history as entry (entry.id)}
 						<ActivityItem {entry} groupId={store.groupId} {currency} linkExpense={false} />
 					{/each}
 				</ul>
-			</section>
+			</SectionCard>
 		{/if}
 	</div>
 

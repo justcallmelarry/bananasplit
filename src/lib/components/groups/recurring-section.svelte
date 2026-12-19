@@ -5,13 +5,14 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { pauseSeries, resumeSeries, stopSeries } from '#lib/api/series.js';
+	import ChoiceChips from '#lib/components/app/choice-chips.svelte';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import Money from '#lib/components/app/money.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import RecurringRow from '#lib/components/groups/recurring-row.svelte';
 	import ResumeSeriesDialog from '#lib/components/groups/resume-series-dialog.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
 	import { getCurrencyFromGroup } from '#lib/currency.js';
@@ -34,7 +35,6 @@
 	} from '#lib/groups/recurring-list.js';
 	import { expenseEditPath, occurrencesPath } from '#lib/groups/shell.js';
 	import { repo } from '#lib/repo/index.js';
-	import { cn } from '#lib/utils.js';
 
 	/** The group's recurring expenses with their actions, a section of the Information tab. */
 	const context = getGroupContext();
@@ -150,21 +150,18 @@
 </script>
 
 {#if currency}
-	<section class="flex flex-col gap-4" aria-labelledby="recurring-heading" data-testid="recurring">
-		<h2 id="recurring-heading" class="flex items-center gap-2 font-semibold">
-			<Repeat class="size-4 text-automatic" aria-hidden="true" />
-			{m('RecurringPage.heading')}
-		</h2>
-
-		{#if offline}
-			<p class="text-sm text-muted-foreground" data-testid="recurring-offline">
-				{m('RecurringPage.offline')}
-			</p>
-		{/if}
-
+	{#snippet offlineNote()}
+		<span data-testid="recurring-offline">{m('RecurringPage.offline')}</span>
+	{/snippet}
+	<SectionCard
+		title={m('RecurringPage.heading')}
+		description={offline ? offlineNote : undefined}
+		flush
+		data-testid="recurring"
+	>
 		{#if summary.count > 0}
 			<section
-				class="rounded-xl border bg-card px-4 py-3"
+				class="border-b px-4 py-3"
 				aria-label={m('RecurringPage.summary.label')}
 				data-testid="recurring-summary"
 			>
@@ -184,23 +181,18 @@
 			</section>
 		{/if}
 
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class="flex flex-wrap gap-1" role="group" aria-label={m('RecurringPage.filterLabel')}>
-				{#each SERIES_FILTERS as option (option)}
-					<Button
-						variant={filter === option ? 'default' : 'outline'}
-						size="sm"
-						aria-pressed={filter === option}
-						data-testid={`filter-${option}`}
-						onclick={() => (filter = option)}
-					>
-						{m(`RecurringPage.filters.${option}`)}
-						<span class={cn('tabular-nums', filter !== option && 'text-muted-foreground')}>
-							{counts[option]}
-						</span>
-					</Button>
-				{/each}
-			</div>
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+			<ChoiceChips
+				label={m('RecurringPage.filterLabel')}
+				choices={SERIES_FILTERS.map((option) => ({
+					value: option,
+					label: m(`RecurringPage.filters.${option}`),
+					count: counts[option],
+					testid: `filter-${option}`
+				}))}
+				value={filter}
+				onchange={(option) => (filter = option)}
+			/>
 			<Select.Root type="single" bind:value={sort}>
 				<Select.Trigger
 					size="sm"
@@ -223,7 +215,7 @@
 		</div>
 
 		{#if !store.ready}
-			<Shimmer rows={2} />
+			<div class="p-4"><Shimmer rows={2} /></div>
 		{:else if visible.length === 0}
 			<EmptyState
 				title={m(`RecurringPage.empty.${filter}.title`)}
@@ -231,7 +223,7 @@
 				icon={Repeat}
 			/>
 		{:else}
-			<ul class="divide-y overflow-hidden rounded-xl border bg-card" data-testid="series-list">
+			<ul class="divide-y" data-testid="series-list">
 				{#each visible as row (row.series.id)}
 					<RecurringRow
 						{row}
@@ -245,7 +237,7 @@
 				{/each}
 			</ul>
 		{/if}
-	</section>
+	</SectionCard>
 
 	<ConfirmDialog
 		bind:open={stopOpen}

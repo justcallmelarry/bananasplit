@@ -821,8 +821,8 @@
 		"title": "Information"
 	},
 	"InformationPage": {
-		"emptyTitle": "No information yet",
-		"emptyDescription": "Add notes everyone in the group can see, like dates, addresses or bank details, in the group settings.",
+		"emptyTitle": "No group notes yet",
+		"emptyDescription": "Write notes everyone in the group can see, like dates, addresses or bank details, under Information in the group settings.",
 		"openSettings": "Open settings"
 	},
 	"InviteLink": {
@@ -1503,14 +1503,6 @@
 		"table": {
 			"show": "Show as a table",
 			"open": "Show expenses for {name}, {amount}"
-		},
-		"recurring": {
-			"title": "Recurring spending",
-			"description": "Active recurring expenses, whatever the period above.",
-			"count": "{count, plural, one {# active recurring expense} other {# active recurring expenses}}",
-			"perMonth": "Per month",
-			"perYear": "Per year",
-			"manage": "Manage recurring expenses"
 		}
 	},
 	"StatsRangeSelector": {
