@@ -16,7 +16,9 @@ current when your task changes any of them.
 - Branches: work for the coming release goes on `next/vX.Y.Z` (the version it will ship as), cut from
   `main`; every ticket of that release lands there. When the release is ready it becomes one PR into
   `main`, merged once CI passes, and `scripts/release.sh` then makes its own `release/vX.Y.Z`
-  branch for the version bump and tag. Don't commit to `main` directly.
+  branch for the version bump and tag. Don't commit to `main` directly. The release PR's body
+  follows `.github/PULL_REQUEST_TEMPLATE/next.md` (`gh pr create --template next.md`);
+  `release.sh` fills its own from `release.md` there.
 - No `Co-Authored-By` line crediting Claude in commits or PRs. The git hooks in `.githooks/`
   (`npm install` points `core.hooksPath` there) reject such a commit and refuse to push one.
 - Any ticket that adds a custom route or a collection must also add its row to the permission

@@ -91,8 +91,9 @@ if [ -z "${pr_state:-}" ]; then
 		git commit --quiet -m "Release $tag"
 		git push --quiet origin "HEAD:refs/heads/$branch"
 	)
-	gh pr create --base main --head "$branch" --title "Release $tag" \
-		--body "Sets the version to $next. Once this is merged, \`scripts/release.sh\` tags the merge commit \`$tag\`, which publishes the Docker images." >/dev/null
+	body="$(sed -e '/^<!--.*-->$/d' -e "s/{{version}}/$next/g; s/{{tag}}/$tag/g" \
+		.github/PULL_REQUEST_TEMPLATE/release.md | sed '/./,$!d')"
+	gh pr create --base main --head "$branch" --title "Release $tag" --body "$body" >/dev/null
 	pr="$(gh pr view "$branch" --json number -q .number)"
 	pr_state=OPEN
 	echo "Opened PR #$pr."
