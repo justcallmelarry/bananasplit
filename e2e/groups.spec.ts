@@ -153,6 +153,8 @@ test.describe('the Add expense shortcut', () => {
 		await expect(page).toHaveURL((u) => u.pathname === '/groups');
 
 		await openGroup(page, group);
+		// The group is remembered once it has loaded, which the URL alone does not show.
+		await expect(page.getByRole('heading', { name: group.name })).toBeVisible();
 		await page.goto('/add-expense');
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses/create`);
 	});
