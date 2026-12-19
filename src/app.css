@@ -152,6 +152,8 @@
 	}
 	html {
 		@apply font-sans;
+		/* Reserve the scrollbar's width so centred content doesn't jump when a page starts to scroll. */
+		scrollbar-gutter: stable;
 	}
 	h1,
 	h2,
