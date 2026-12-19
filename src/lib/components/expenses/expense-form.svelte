@@ -37,7 +37,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { copyText } from '#lib/clipboard.js';
 	import { config } from '#lib/config.svelte.js';
-	import type { Currency } from '#lib/currency.js';
+	import { getCurrency, type Currency } from '#lib/currency.js';
 	import type { CategoryRow, DocumentRow } from '#lib/db/types.js';
 	import { fieldErrors } from '#lib/form-errors.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -50,6 +50,7 @@
 	} from '#lib/groups/category-suggestion.js';
 	import { visibleCategories, visibleHistory } from '#lib/groups/category-visibility.js';
 	import { frequentCategories } from '#lib/groups/frequent-categories.js';
+	import { formatMoney, parseMoneyInput } from '#lib/money.js';
 	import { expenseFormSchema } from '#lib/schemas.js';
 	import ForeignCurrency from './foreign-currency.svelte';
 	import RecurrenceFields from './recurrence-fields.svelte';
@@ -138,8 +139,25 @@
 			? frequentCategories(evidence).flatMap((id) => offered.find((c) => c.id === id) ?? [])
 			: []
 	);
-	// An expense typed in another currency gets its group amount from that amount and the rate.
-	const amountFollows = $derived(draft.foreign.currency !== '' && !draft.isReimbursement);
+	// The one amount field (bananasplit#197): an expense in another currency is typed in it and its
+	// group amount follows; a reimbursement is always typed in the group currency and the amount to
+	// transfer follows. Either way the other amount shows under the field.
+	const other = $derived(draft.foreign.currency ? getCurrency(draft.foreign.currency) : null);
+	const typedInOther = $derived(other !== null && !draft.isReimbursement);
+	const convertedLine = $derived.by(() => {
+		if (!other) return undefined;
+		const [text, shownIn] = typedInOther ? [draft.amount, currency] : [draft.foreign.amount, other];
+		const parsed = parseMoneyInput(text, shownIn, { formatLocale: formatPrefs.formatLocale });
+		if (!parsed.ok) {
+			return typedInOther
+				? m('ExpenseForm.foreign.inGroupPending')
+				: m('ExpenseForm.foreign.toPayPending');
+		}
+		const amount = formatMoney(parsed.amount, shownIn, formatPrefs.moneyOptions);
+		return typedInOther
+			? m('ExpenseForm.foreign.inGroup', { amount })
+			: m('ExpenseForm.foreign.toPay', { amount });
+	});
 
 	function onTitleInput() {
 		if (categoryChosen || !suggestCategories) return;
@@ -197,8 +215,7 @@
 		'recurrence.endDate': 'recurrenceEndDate'
 	};
 
-	const ADVANCED_FIELDS =
-		/^(recurrenceRule|recurrenceEndDate|originalAmount|originalCurrency|conversionRate)/;
+	const ADVANCED_FIELDS = /^(recurrenceRule|recurrenceEndDate|originalCurrency|conversionRate)/;
 
 	function showErrors(raw: FieldErrors) {
 		const next: FieldErrors = {};
@@ -217,14 +234,16 @@
 		const path = {
 			'expense-title': 'title',
 			'expense-date': 'expenseDate',
-			'expense-amount': 'amount',
 			'expense-original-currency': 'originalCurrency',
-			'expense-original-amount': 'originalAmount',
 			'expense-rate': 'conversionRate',
 			'expense-notes': 'notes',
 			'expense-recurrence-end': 'recurrenceEndDate'
 		}[id];
 		if (path && path in errors) delete errors[path];
+		if (id === 'expense-amount') {
+			delete errors.amount;
+			delete errors.originalAmount;
+		}
 		if (id.startsWith('shares-') || id.startsWith('paid-for-') || id.startsWith('split-mode-')) {
 			for (const key of Object.keys(errors)) if (key.startsWith('paidFor')) delete errors[key];
 		}
@@ -279,17 +298,21 @@
 		<FormField
 			id="expense-amount"
 			label={m('ExpenseForm.amountField.label')}
-			error={message('amount')}
+			description={convertedLine}
+			error={message('originalAmount') ?? message('amount')}
 		>
 			{#snippet children({ id, invalid, describedBy })}
-				<MoneyInput
-					{id}
-					bind:value={draft.amount}
-					{currency}
-					{invalid}
-					{describedBy}
-					disabled={amountFollows}
-				/>
+				{#if typedInOther && other}
+					<MoneyInput
+						{id}
+						bind:value={draft.foreign.amount}
+						currency={other}
+						{invalid}
+						{describedBy}
+					/>
+				{:else}
+					<MoneyInput {id} bind:value={draft.amount} {currency} {invalid} {describedBy} />
+				{/if}
 			{/snippet}
 		</FormField>
 		<FormField id="expense-date" label={m('ExpenseForm.date')} error={message('expenseDate')}>
@@ -417,7 +440,12 @@
 					: ''}"
 			/>
 		</Collapsible.Trigger>
-		<Collapsible.Content class="flex flex-col gap-3 px-3 pt-2 pb-3">
+		<!-- Kept mounted while collapsed: the other-currency block converts the amount and looks up
+		     the rate when the date changes. -->
+		<Collapsible.Content
+			forceMount
+			class="flex flex-col gap-3 px-3 pt-2 pb-3 data-[state=closed]:hidden"
+		>
 			<!-- A legend would sit on the border; a labelled group keeps the title inside the box. -->
 			<div
 				role="group"

@@ -176,7 +176,7 @@ test.describe('exchange rates offline', () => {
 		await openCreate(page(), group);
 		await openAdvanced(page());
 		await chooseCurrency(page(), 'SEK');
-		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
+		await expect(page().getByTestId('rate-value')).toContainText('€0.0912');
 		await page().unroute(RATES);
 
 		await phone.goOffline();
@@ -184,9 +184,9 @@ test.describe('exchange rates offline', () => {
 		await page().getByLabel('Title').fill('Ferry');
 		await openAdvanced(page());
 		await chooseCurrency(page(), 'SEK');
-		await expect(page().getByLabel('Exchange rate')).toHaveValue('0.0912');
-		await page().getByRole('textbox', { name: 'Amount in SEK' }).fill('250');
-		await expect(page().getByRole('textbox', { name: 'Amount', exact: true })).toHaveValue('22.80');
+		await expect(page().getByTestId('rate-value')).toContainText('€0.0912');
+		await page().getByRole('textbox', { name: 'Amount', exact: true }).fill('250');
+		await expect(page().getByText('€22.80 in the group currency')).toBeVisible();
 		await page().getByRole('button', { name: 'Add expense' }).click();
 		await expect(expenseLink(page(), 'Ferry')).toBeVisible();
 
@@ -197,8 +197,8 @@ test.describe('exchange rates offline', () => {
 		await expect(page().getByTestId('rate-status')).toContainText('no rate is saved');
 		await expect(page().getByLabel('Exchange rate')).toHaveValue('');
 		await page().getByLabel('Exchange rate').fill('0.085');
-		await page().getByRole('textbox', { name: 'Amount in NOK' }).fill('100');
-		await expect(page().getByRole('textbox', { name: 'Amount', exact: true })).toHaveValue('8.50');
+		await page().getByRole('textbox', { name: 'Amount', exact: true }).fill('100');
+		await expect(page().getByText('€8.50 in the group currency')).toBeVisible();
 		await page().getByRole('button', { name: 'Add expense' }).click();
 		await expect(expenseLink(page(), 'Taxi')).toBeVisible();
 
@@ -248,7 +248,7 @@ test.describe('a fresher rate for a typed one', () => {
 		await openAdvanced(phone.page);
 		await chooseCurrency(phone.page, 'NOK');
 		await phone.page.getByLabel('Exchange rate').fill('0.085');
-		await phone.page.getByRole('textbox', { name: 'Amount in NOK' }).fill('100');
+		await phone.page.getByRole('textbox', { name: 'Amount', exact: true }).fill('100');
 		await phone.page.getByRole('button', { name: 'Add expense' }).click();
 		await expect(expenseLink(phone.page, 'Taxi')).toBeVisible();
 

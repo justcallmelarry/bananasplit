@@ -5,6 +5,7 @@ import { expenseFormSchema } from '../schemas.js';
 import { computeOwed } from '../splits/index.js';
 import { newRecordId } from '../records.js';
 import {
+	carryAmount,
 	changeSplitMode,
 	convertedForeign,
 	draftFromExpense,
@@ -526,6 +527,23 @@ describe('convertedForeign', () => {
 	it('uses the other currency’s own decimals', () => {
 		const draft = abroad({ currency: 'JPY', amount: '1500', rate: '0.0064' });
 		expect(convertedForeign(draft, eur)).toBe('9.60');
+	});
+});
+
+describe('carryAmount', () => {
+	const [usd, jpy, kwd] = ['USD', 'JPY', 'KWD'].map((code) => getCurrency(code));
+
+	it('keeps the number when the field changes currency', () => {
+		expect(carryAmount('250', getCurrency('EUR'), usd, 'en-US')).toBe('250.00');
+		expect(carryAmount('1500', jpy, usd, 'en-US')).toBe('1500.00');
+		expect(carryAmount('12.5', usd, kwd, 'en-US')).toBe('12.500');
+		expect(carryAmount('12,50', usd, jpy, 'fi-FI')).toBe('12,50');
+		expect(carryAmount('12,00', usd, jpy, 'fi-FI')).toBe('12');
+	});
+
+	it('leaves text it cannot carry as it is', () => {
+		expect(carryAmount('', usd, jpy, 'en-US')).toBe('');
+		expect(carryAmount('abc', usd, jpy, 'en-US')).toBe('abc');
 	});
 });
 

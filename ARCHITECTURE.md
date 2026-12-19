@@ -275,8 +275,8 @@ Update this table when a ticket installs a package or bumps a version.
   category icon (`#lib/groups/category-icons.ts`, keyed by `categories.key`; a test requires
   an icon for every seeded category), "Paid by X for Y, Z" ("everyone" from four participants
   when all are included, "Received by" for an income), the signed-in participant's balance on that
-  expense, original amount, document count and a "Recurring" chip when the expense belongs to a
-  series. Reimbursements are italic. The banner above the list is the participant's total from
+  expense, a "Recurring" chip when the expense belongs to a series, and on the right the amount,
+  then the number and date, then the original amount beside the document count (bananasplit#197). Reimbursements are italic. The banner above the list is the participant's total from
   `store.balances`. A waiting change shows a "Not synced" chip (a failed one "Needs attention", a
   conflicted one "Conflict"). `?series=<id>` limits the list to one series' occurrences, with a
   banner that clears it. The occurrence's "Recurring" chip is inside the row link, so the way back
@@ -1170,14 +1170,22 @@ conflict, failure, conflict}`. `GroupStore.createExpense/updateExpense/deleteExp
 - **Form** (`foreign-currency.svelte`): a currency picker (in the expense form's Advanced section,
   with the `direct` prop: no checkbox, it starts on the group currency and choosing another one
   turns the conversion on, choosing the group currency again clears it; the Settle up dialog keeps
-  the "Pay in another currency" checkbox, which opens the picker without the group's code), the
-  amount in that currency and the rate. The
-  draft keeps all three as text in `ExpenseDraft.foreign`; `convertedForeign` gives the part that
-  follows. An expense is typed in the other currency and the group amount (disabled) follows
-  (`convertMinorToGroup`); a reimbursement keeps its group amount and the amount to transfer follows
-  (`convertMinorToOriginal`), which is how a repayment in another currency is recorded (Balances,
-  Review or Settle up, "Pay in another currency"). Nothing is recalculated until an input changes, so editing
-  an expense never rewrites a stored amount from a rounded rate.
+  the "Pay in another currency" checkbox, which opens the picker without the group's code) and the
+  rate. The draft keeps currency, amount and rate as text in `ExpenseDraft.foreign`;
+  `convertedForeign` gives the part that follows. **One amount field** (bananasplit#197): an
+  expense is typed in the form's own Amount field, which switches to the other currency, and the
+  group amount follows (`convertMinorToGroup`) and shows under it ("€22.80 in the group
+  currency"); `carryAmount` keeps the typed number when the field's currency changes. A
+  reimbursement keeps its group amount in that field and the amount to transfer follows
+  (`convertMinorToOriginal`) as "To pay: …" under it (in the Settle up dialog, under the picker),
+  which is how a repayment in another currency is recorded (Balances, Review or Settle up, "Pay in
+  another currency"). Nothing is recalculated until an input changes, so editing an expense never
+  rewrites a stored amount from a rounded rate. Advanced stays mounted while collapsed
+  (`forceMount`), so the conversion and the lookup run while it is closed.
+- **The rate is shown, not edited** (bananasplit#197): a usable rate is text ("SEK 1.00 =
+  €0.0912") with a pen ("Change the rate", opens the field and focuses it) and "Look up the rate
+  again". The field shows itself when there is no usable rate (none for the date, offline, a
+  failure) or the rate has an error, so people keep the looked-up rate unless they mean to change it.
 - **Lookup**: when a currency is chosen or the date changes, 300 ms later the form asks the route
   (`#lib/api/rates.ts`; a newer call cancels the older through the SDK's request key) and fills the
   rate, unless the user typed one (`rateTyped`) or the device is offline. "Look up the rate again"

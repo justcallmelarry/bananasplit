@@ -131,22 +131,26 @@
 				bold={!expense.is_reimbursement}
 				class={cn('text-sm text-foreground', expense.is_reimbursement && 'italic')}
 			/>
-			{#if originalCurrency}
-				<Money amount={expense.original_amount} currency={originalCurrency} />
-			{/if}
 			<span class="flex gap-1.5">
 				{#if number}
 					<span class="tabular-nums" data-testid="expense-number">{number}</span>
 				{/if}
 				<span>{date}</span>
 			</span>
-			{#if documentCount > 0}
-				<span
-					class="inline-flex items-center gap-1"
-					aria-label={m('ExpenseCard.documents', { count: documentCount })}
-				>
-					<Paperclip class="size-3.5" aria-hidden="true" />
-					{documentCount}
+			{#if originalCurrency || documentCount > 0}
+				<span class="flex items-center gap-1.5">
+					{#if originalCurrency}
+						<Money amount={expense.original_amount} currency={originalCurrency} />
+					{/if}
+					{#if documentCount > 0}
+						<span
+							class="inline-flex items-center gap-1"
+							aria-label={m('ExpenseCard.documents', { count: documentCount })}
+						>
+							<Paperclip class="size-3.5" aria-hidden="true" />
+							{documentCount}
+						</span>
+					{/if}
 				</span>
 			{/if}
 		</div>
