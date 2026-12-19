@@ -9,7 +9,16 @@ test.describe('group deletion', () => {
 		const page = await as(owner);
 
 		await openSettings(page, group);
-		await page.getByRole('button', { name: 'Delete group' }).click();
+		const zone = page.getByTestId('danger-zone');
+		const widths = await zone
+			.getByRole('button')
+			.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().width));
+		expect(widths).toHaveLength(3);
+		expect(new Set(widths).size).toBe(1);
+		await expect(
+			zone.getByRole('button', { name: 'Delete', exact: true })
+		).toHaveAccessibleDescription('Delete group');
+		await page.getByRole('button', { name: 'Delete', exact: true }).click();
 		const dialog = page.getByRole('alertdialog', { name: `Delete ${group.name}?` });
 		await expect(dialog).toContainText('deleted for good on');
 		await dialog.getByRole('button', { name: 'Delete group' }).click();
@@ -39,7 +48,7 @@ test.describe('group deletion', () => {
 		await expect(ownerPage.getByText('This group is read-only')).toBeVisible();
 		await ownerPage.getByRole('link', { name: 'Settings' }).click();
 		await expect(ownerPage.getByTestId('settings-locked')).toBeVisible();
-		await expect(ownerPage.getByRole('button', { name: 'Delete group' })).toHaveCount(0);
+		await expect(ownerPage.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
 
 		const memberPage = await as(member);
 		await openGroup(memberPage, group);
@@ -59,7 +68,7 @@ test.describe('group deletion', () => {
 		await joinGroup(member, group, 'Mia');
 		const page = await as(member);
 		await openSettings(page, group);
-		await expect(page.getByRole('button', { name: 'Leave group' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Delete group' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
 	});
 });

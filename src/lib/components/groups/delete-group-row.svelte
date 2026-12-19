@@ -4,7 +4,7 @@
 	import { scheduleGroupDeletion } from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
+	import DangerZoneRow from '#lib/components/app/danger-zone-row.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { config } from '#lib/config.svelte.js';
 	import { formatPrefs } from '#lib/format-prefs.svelte.js';
@@ -35,13 +35,20 @@
 </script>
 
 <DangerZoneRow title={m('GroupDeletion.title')}>
-	<OnlineOnly reason={m('GroupDeletion.scheduleOffline')}>
-		{#snippet children({ disabled })}
-			<Button variant="destructive" {disabled} onclick={() => (open = true)}>
-				{m('GroupDeletion.button')}
-			</Button>
-		{/snippet}
-	</OnlineOnly>
+	{#snippet children({ titleId })}
+		<OnlineOnly reason={m('GroupDeletion.scheduleOffline')}>
+			{#snippet children({ disabled })}
+				<Button
+					variant="destructive"
+					{disabled}
+					aria-describedby={titleId}
+					onclick={() => (open = true)}
+				>
+					{m('GroupDeletion.button')}
+				</Button>
+			{/snippet}
+		</OnlineOnly>
+	{/snippet}
 </DangerZoneRow>
 
 <ConfirmDialog

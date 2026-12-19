@@ -9,7 +9,7 @@
 	import { deletionDay, plannedDeletionDay } from '#lib/groups/deletion.js';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PasswordConfirmDialog from '#lib/components/app/password-confirm-dialog.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
+	import DangerZoneRow from '#lib/components/app/danger-zone-row.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { repo } from '#lib/repo/index.js';
 
@@ -31,19 +31,22 @@
 	}
 </script>
 
-<SectionCard
-	title={m('DangerSection.title')}
-	description={m('DangerSection.description')}
-	class="border-destructive/40"
->
-	<OnlineOnly reason={m('DangerSection.offline')} note>
-		{#snippet children({ disabled })}
-			<Button variant="destructive" {disabled} onclick={() => (open = true)}>
-				{m('DangerSection.action')}
-			</Button>
-		{/snippet}
-	</OnlineOnly>
-</SectionCard>
+<DangerZoneRow title={m('DangerSection.title')}>
+	{#snippet children({ titleId })}
+		<OnlineOnly reason={m('DangerSection.offline')}>
+			{#snippet children({ disabled })}
+				<Button
+					variant="destructive"
+					{disabled}
+					aria-describedby={titleId}
+					onclick={() => (open = true)}
+				>
+					{m('DangerSection.action')}
+				</Button>
+			{/snippet}
+		</OnlineOnly>
+	{/snippet}
+</DangerZoneRow>
 
 <PasswordConfirmDialog
 	bind:open

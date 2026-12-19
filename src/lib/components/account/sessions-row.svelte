@@ -4,7 +4,7 @@
 	import { signOutEverywhere } from '#lib/api/account.js';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PasswordConfirmDialog from '#lib/components/app/password-confirm-dialog.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
+	import DangerZoneRow from '#lib/components/app/danger-zone-row.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let open = $state(false);
@@ -15,15 +15,22 @@
 	}
 </script>
 
-<SectionCard title={m('SessionsSection.title')} description={m('SessionsSection.description')}>
-	<OnlineOnly reason={m('SessionsSection.offline')} note>
-		{#snippet children({ disabled })}
-			<Button variant="outline" {disabled} onclick={() => (open = true)}>
-				{m('SessionsSection.action')}
-			</Button>
-		{/snippet}
-	</OnlineOnly>
-</SectionCard>
+<DangerZoneRow title={m('SessionsSection.title')}>
+	{#snippet children({ titleId })}
+		<OnlineOnly reason={m('SessionsSection.offline')}>
+			{#snippet children({ disabled })}
+				<Button
+					variant="outline"
+					{disabled}
+					aria-describedby={titleId}
+					onclick={() => (open = true)}
+				>
+					{m('SessionsSection.action')}
+				</Button>
+			{/snippet}
+		</OnlineOnly>
+	{/snippet}
+</DangerZoneRow>
 
 <PasswordConfirmDialog
 	bind:open

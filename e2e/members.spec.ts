@@ -52,9 +52,9 @@ test.describe('members', () => {
 
 		const ownerPage = await as(owner);
 		await openSettings(ownerPage, group);
-		await expect(ownerPage.getByRole('button', { name: 'Leave group' })).toBeDisabled();
+		await expect(ownerPage.getByRole('button', { name: 'Leave', exact: true })).toBeDisabled();
 		await memberAction(ownerPage, 'Pat', 'Make owner', 'Make owner');
-		await expect(ownerPage.getByRole('button', { name: 'Leave group' })).toBeEnabled();
+		await expect(ownerPage.getByRole('button', { name: 'Leave', exact: true })).toBeEnabled();
 		await expect(ownerPage.getByRole('button', { name: 'New link' })).toHaveCount(0);
 
 		expect((await groupOf(owner, group.id))?.owner).toBe(member.id);

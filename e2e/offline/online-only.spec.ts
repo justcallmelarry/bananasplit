@@ -23,7 +23,15 @@ test.describe('features that need a connection', () => {
 		await expect(
 			page().getByText("You're offline. Changing members needs a connection.")
 		).toBeVisible();
-		await expect(page().getByRole('button', { name: 'Leave group' })).toBeDisabled();
+		await expect(page().getByRole('button', { name: 'Leave', exact: true })).toBeDisabled();
+
+		await page().goto('/account');
+		const zone = page().getByTestId('danger-zone');
+		await expect(zone.getByRole('button', { name: 'Sign out', exact: true })).toBeDisabled();
+		await expect(zone.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
+		await expect(
+			page().getByText("You're offline. These actions need a connection.")
+		).toBeVisible();
 
 		await page().getByRole('link', { name: 'Groups', exact: true }).click();
 		await expect(page().getByRole('link', { name: 'Create group' })).toHaveAttribute(

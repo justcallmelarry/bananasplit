@@ -263,8 +263,7 @@
 	},
 	"DangerSection": {
 		"title": "Delete account",
-		"description": "Removes your account after a grace period. Your expenses and balances stay in your groups, under your name as a guest.",
-		"action": "Delete my account",
+		"action": "Delete",
 		"offline": "Deleting your account needs a connection.",
 		"dialogTitle": "Delete your account?",
 		"dialogDescription": "Enter your password to confirm.",
@@ -678,7 +677,7 @@
 	},
 	"GroupDeletion": {
 		"title": "Delete group",
-		"button": "Delete group",
+		"button": "Delete",
 		"scheduleOffline": "Deleting a group needs a connection.",
 		"confirmTitle": "Delete {name}?",
 		"confirmDescription": "It becomes read-only now and is deleted for good on {date}, with everything in it. Until then you can restore it from the groups list or from the group itself.",
@@ -1361,9 +1360,8 @@
 		"action": "Sign in"
 	},
 	"SessionsSection": {
-		"title": "Sessions",
-		"description": "Signed in on a device you no longer use, or lost one? This ends every session of your account everywhere else. This device stays signed in.",
-		"action": "Sign out everywhere",
+		"title": "Sign out all other sessions",
+		"action": "Sign out",
 		"offline": "Signing out everywhere needs a connection.",
 		"dialogTitle": "Sign out everywhere?",
 		"dialogDescription": "Every other device is signed out and has to sign in again. Anything it has not synced yet stays on that device until then.",
@@ -1389,7 +1387,7 @@
 			"title": "Leave group",
 			"description": "You lose access to this group. Your expenses stay, and your participant remains in the group as a guest. You can rejoin with an invite link.",
 			"ownerNote": "You own this group. Make another member the owner first.",
-			"button": "Leave group",
+			"button": "Leave",
 			"offline": "Leaving a group needs a connection.",
 			"confirmTitle": "Leave {name}?",
 			"confirm": "Leave group",
@@ -1714,7 +1712,7 @@
 	"GroupArchive": {
 		"title": "Archive group",
 		"archivedTitle": "This group is archived",
-		"button": "Archive group",
+		"button": "Archive",
 		"archiveOffline": "Archiving a group needs a connection.",
 		"confirmTitle": "Archive {name}?",
 		"confirmDescription": "It moves to Archived in the groups list for every member and leaves the total balance. You can still add expenses, and you can unarchive it at any time.",

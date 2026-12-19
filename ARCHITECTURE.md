@@ -519,6 +519,10 @@ Update this table when a ticket installs a package or bumps a version.
   descriptions; the confirmation dialogs explain what happens (the deletion date included). The
   only note is the owner's on Leave, which says why its button is disabled. Offline, the buttons
   show their reason on hover and the card shows one "You're offline" line for all of them.
+  The account page ends the same way (bananasplit#195): one Danger zone card with "Sign out all
+  other sessions" and "Delete account". Both pages use `DangerZone`: the rows share one grid
+  (subgrid), so the buttons are as wide as the widest, and the button labels are short ("Leave",
+  "Delete") with the row title as their `aria-describedby`.
 - `Navbar` takes a `status` snippet; the `(app)` layout passes `ConnectivityStatus` (bananasplit#56).
 - App-level components live in `#lib/components/app/`: `auth-guard`, `navbar`, `public-header`,
   `logo`, `light-switch`, `empty-state`, `error-state`, `shimmer`, `not-found` and a `money`

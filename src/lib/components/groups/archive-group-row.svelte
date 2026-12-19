@@ -3,7 +3,7 @@
 	import { archiveGroup } from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
+	import DangerZoneRow from '#lib/components/app/danger-zone-row.svelte';
 	import UnarchiveGroupButton from '#lib/components/groups/unarchive-group-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { archiveErrorMessage } from '#lib/groups/archive.js';
@@ -37,17 +37,24 @@
 </script>
 
 <DangerZoneRow title={archived ? m('GroupArchive.archivedTitle') : m('GroupArchive.title')}>
-	{#if archived}
-		<UnarchiveGroupButton {groupId} {groupName} {onDone} />
-	{:else}
-		<OnlineOnly reason={m('GroupArchive.archiveOffline')}>
-			{#snippet children({ disabled })}
-				<Button variant="outline" {disabled} onclick={() => (open = true)}>
-					{m('GroupArchive.button')}
-				</Button>
-			{/snippet}
-		</OnlineOnly>
-	{/if}
+	{#snippet children({ titleId })}
+		{#if archived}
+			<UnarchiveGroupButton {groupId} {groupName} {onDone} size="default" describedBy={titleId} />
+		{:else}
+			<OnlineOnly reason={m('GroupArchive.archiveOffline')}>
+				{#snippet children({ disabled })}
+					<Button
+						variant="outline"
+						{disabled}
+						aria-describedby={titleId}
+						onclick={() => (open = true)}
+					>
+						{m('GroupArchive.button')}
+					</Button>
+				{/snippet}
+			</OnlineOnly>
+		{/if}
+	{/snippet}
 </DangerZoneRow>
 
 <ConfirmDialog

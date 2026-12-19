@@ -17,7 +17,8 @@
 	import DebtsSetting from '#lib/components/groups/debts-setting.svelte';
 	import ExportMenu from '#lib/components/expenses/export-menu.svelte';
 	import ArchiveGroupRow from '#lib/components/groups/archive-group-row.svelte';
-	import DangerZoneRow from '#lib/components/groups/danger-zone-row.svelte';
+	import DangerZone from '#lib/components/app/danger-zone.svelte';
+	import DangerZoneRow from '#lib/components/app/danger-zone-row.svelte';
 	import DeleteGroupRow from '#lib/components/groups/delete-group-row.svelte';
 	import InviteLink from '#lib/components/groups/invite-link.svelte';
 	import MembersSection from '#lib/components/groups/members-section.svelte';
@@ -185,45 +186,41 @@
 			/>
 		{/if}
 
-		<SectionCard title={m('SettingsPage.danger.title')} class="border-destructive/40">
-			<div class="divide-y" data-testid="danger-zone">
-				<DangerZoneRow
-					title={m('SettingsPage.leave.title')}
-					note={isOwner ? m('SettingsPage.leave.ownerNote') : undefined}
-				>
+		<DangerZone>
+			<DangerZoneRow
+				title={m('SettingsPage.leave.title')}
+				note={isOwner ? m('SettingsPage.leave.ownerNote') : undefined}
+			>
+				{#snippet children({ titleId })}
 					<OnlineOnly reason={m('SettingsPage.leave.offline')}>
 						{#snippet children({ disabled })}
 							<Button
 								variant="outline"
 								disabled={disabled || isOwner}
+								aria-describedby={titleId}
 								onclick={() => (leaveOpen = true)}
 							>
 								{m('SettingsPage.leave.button')}
 							</Button>
 						{/snippet}
 					</OnlineOnly>
-				</DangerZoneRow>
+				{/snippet}
+			</DangerZoneRow>
 
-				{#if isOwner && !context.readOnly}
-					<ArchiveGroupRow
-						groupId={group.id}
-						groupName={group.name}
-						archived={context.archived}
-						{unsettled}
-						onDone={() => store.refresh()}
-					/>
-				{/if}
-
-				{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
-					<DeleteGroupRow groupId={group.id} groupName={group.name} />
-				{/if}
-			</div>
-			{#if !connectivity.online}
-				<p class="mt-3 text-sm text-muted-foreground" data-testid="online-only-note">
-					{m('OnlineOnly.note', { reason: m('SettingsPage.danger.offline') })}
-				</p>
+			{#if isOwner && !context.readOnly}
+				<ArchiveGroupRow
+					groupId={group.id}
+					groupName={group.name}
+					archived={context.archived}
+					{unsettled}
+					onDone={() => store.refresh()}
+				/>
 			{/if}
-		</SectionCard>
+
+			{#if isOwner && config.current.enableGroupDeletion && !context.readOnly}
+				<DeleteGroupRow groupId={group.id} groupName={group.name} />
+			{/if}
+		</DangerZone>
 	</div>
 
 	<ConfirmDialog

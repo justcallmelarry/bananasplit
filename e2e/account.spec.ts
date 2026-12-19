@@ -163,6 +163,33 @@ test.describe('password', () => {
 	});
 });
 
+test.describe('the danger zone', () => {
+	test('holds signing out everywhere and deleting the account, one row each', async ({
+		as,
+		user
+	}) => {
+		const page = await as(user);
+		await page.goto('/account');
+		const zone = page.getByTestId('danger-zone');
+		await expect(zone.getByRole('heading')).toHaveText([
+			'Sign out all other sessions',
+			'Delete account'
+		]);
+		await expect(
+			zone.getByRole('button', { name: 'Sign out', exact: true })
+		).toHaveAccessibleDescription('Sign out all other sessions');
+		await expect(
+			zone.getByRole('button', { name: 'Delete', exact: true })
+		).toHaveAccessibleDescription('Delete account');
+		const widths = await zone
+			.getByRole('button')
+			.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().width));
+		expect(widths).toHaveLength(2);
+		expect(widths[0]).toBe(widths[1]);
+		await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toHaveCount(0);
+	});
+});
+
 test.describe('sessions', () => {
 	test('sign out everywhere ends the other devices and keeps this one', async ({ as, user }) => {
 		const here = await as(user);
@@ -172,7 +199,10 @@ test.describe('sessions', () => {
 		await expect(elsewhere.getByRole('button', { name: 'User menu' })).toBeVisible();
 		const before = await storedToken(here);
 
-		await here.getByRole('button', { name: 'Sign out everywhere' }).click();
+		await here
+			.getByTestId('danger-zone')
+			.getByRole('button', { name: 'Sign out', exact: true })
+			.click();
 		const dialog = here.getByRole('dialog', { name: 'Sign out everywhere?' });
 		await dialog.getByLabel('Your password').fill('not-my-password');
 		await dialog.getByRole('button', { name: 'Sign out everywhere' }).click();
@@ -210,7 +240,10 @@ test.describe('deleting the account', () => {
 		await page.goto('/groups');
 		await expect(page.getByRole('link', { name: shared.name })).toBeVisible();
 		await page.goto('/account');
-		await page.getByRole('button', { name: 'Delete my account' }).click();
+		await page
+			.getByTestId('danger-zone')
+			.getByRole('button', { name: 'Delete', exact: true })
+			.click();
 		const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
 		await expect(dialog.getByTestId('delete-account-groups')).toContainText(alone.name);
 		await expect(dialog.getByTestId('delete-account-groups')).not.toContainText(shared.name);
@@ -245,7 +278,10 @@ test.describe('deleting the account', () => {
 		const user = await createUser();
 		const page = await as(user);
 		await page.goto('/account');
-		await page.getByRole('button', { name: 'Delete my account' }).click();
+		await page
+			.getByTestId('danger-zone')
+			.getByRole('button', { name: 'Delete', exact: true })
+			.click();
 		const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
 		await dialog.getByLabel('Your password').fill(user.password);
 		await dialog.getByRole('button', { name: 'Delete account' }).click();
@@ -264,7 +300,10 @@ test.describe('deleting the account', () => {
 		const user = await createUser();
 		const page = await as(user);
 		await page.goto('/account');
-		await page.getByRole('button', { name: 'Delete my account' }).click();
+		await page
+			.getByTestId('danger-zone')
+			.getByRole('button', { name: 'Delete', exact: true })
+			.click();
 		const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
 		await dialog.getByLabel('Your password').fill(user.password);
 		await dialog.getByRole('button', { name: 'Delete account' }).click();
