@@ -202,6 +202,47 @@ describe('POST /api/bananasplit/invite/{code}/join', () => {
 		});
 	});
 
+	it('joins without a participant, leaving every participant as it was', async () => {
+		const { group, code, owner } = await setup();
+		const admin = await adminClient();
+		const filter = `group = "${group.id}"`;
+		const before = await admin.collection('participants').getFullList({ filter, sort: 'id' });
+		const visitor = await createUser(undefined, { name: 'Api bot' });
+		expect(await join(visitor, code, { noParticipant: true })).toEqual({
+			groupId: group.id,
+			participantId: null,
+			alreadyMember: false
+		});
+		expect((await reload(group)).members).toEqual([owner.user.id, visitor.user.id]);
+		expect(await admin.collection('participants').getFullList({ filter, sort: 'id' })).toEqual(
+			before
+		);
+		const joined = await admin
+			.collection('activities')
+			.getFirstListItem(`group = "${group.id}" && activity_type = "MEMBER_JOINED"`);
+		expect(joined).toMatchObject({ participant: '', actor_name: 'Api bot' });
+		// A member like any other: the normal rules let them read the group.
+		expect((await visitor.pb.collection('groups').getOne(group.id)).id).toBe(group.id);
+	});
+
+	it('joins without a participant even when the group has 100', async () => {
+		const { group, code } = await setup();
+		for (let i = 0; i < 97; i++) await addGuest(group, `Guest ${i}`);
+		const visitor = await createUser();
+		expect(await join(visitor, code, { noParticipant: true })).toMatchObject({
+			participantId: null
+		});
+	});
+
+	it('refuses noParticipant together with a choice', async () => {
+		const { code, gus } = await setup();
+		const visitor = await createUser();
+		const failure = await fails(
+			join(visitor, code, { noParticipant: true, participantId: gus.id })
+		);
+		expect(codes(failure)).toEqual({ '': 'chooseParticipant' });
+	});
+
 	describe('a member without a linked participant', () => {
 		async function unlinked() {
 			const ctx = await setup();
@@ -215,6 +256,15 @@ describe('POST /api/bananasplit/invite/{code}/join', () => {
 		it('is told alreadyMember with no participant when it sends no choice', async () => {
 			const { group, code, member } = await unlinked();
 			expect(await join(member, code, {})).toEqual({
+				groupId: group.id,
+				participantId: null,
+				alreadyMember: true
+			});
+		});
+
+		it('is told alreadyMember when it asks again for no participant', async () => {
+			const { group, code, member } = await unlinked();
+			expect(await join(member, code, { noParticipant: true })).toEqual({
 				groupId: group.id,
 				participantId: null,
 				alreadyMember: true

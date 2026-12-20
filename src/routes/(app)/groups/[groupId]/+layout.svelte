@@ -20,6 +20,7 @@
 	import { GroupContext, setGroupContext } from '#lib/groups/group-context.svelte.js';
 	import { buildActivityEntries, activitySentence } from '#lib/groups/activity-view.js';
 	import { rememberGroup } from '#lib/groups/last-group.js';
+	import { closePrompt, promptClosed } from '#lib/groups/participant-prompt.svelte.js';
 	import { activeTab, isGroupRoot, shellState, tabPath } from '#lib/groups/shell.js';
 	import { liveNotices } from '#lib/live-notices.svelte.js';
 	import type { ActivityRow } from '#lib/db/types.js';
@@ -117,7 +118,8 @@
 		state === 'ready' &&
 			auth.user !== null &&
 			store.participants.length > 0 &&
-			context.activeParticipant === undefined
+			context.activeParticipant === undefined &&
+			!promptClosed(auth.user.id, groupId)
 	);
 </script>
 
@@ -187,6 +189,9 @@
 			candidates={unlinked}
 			canAdd={store.participants.length < GROUP_PARTICIPANTS.max}
 			onLinked={() => store.refresh()}
+			onClose={() => {
+				if (auth.user) closePrompt(auth.user.id, groupId);
+			}}
 		/>
 	{/if}
 {:else if state === 'unavailable'}

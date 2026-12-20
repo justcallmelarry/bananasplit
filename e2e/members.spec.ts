@@ -48,6 +48,27 @@ test.describe('members', () => {
 		expect((await groupOf(owner, group.id))?.owner).toBe(member.id);
 	});
 
+	test('a member can stay without a participant after "Change who I am"', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const member = await createUser();
+		const page = await as(member);
+		await joinAs(page, group.inviteKey, 'Pat');
+		await page.getByRole('link', { name: 'Settings' }).click();
+
+		await memberAction(page, 'Pat', 'Change who I am', 'Unlink');
+		const picker = page.getByRole('alertdialog', { name: 'Who are you in this group?' });
+		await expect(picker).toBeVisible();
+		await picker.getByRole('button', { name: 'Not now' }).click();
+		await expect(picker).toHaveCount(0);
+		await expect(page.getByText('No participant yet')).toBeVisible();
+
+		await page.reload();
+		await expect(page.getByText('No participant yet')).toBeVisible();
+		await expect(picker).toHaveCount(0);
+		expect((await groupOf(owner, group.id))?.members).toContain(member.id);
+	});
+
 	test('a member who is not the owner cannot manage members', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });

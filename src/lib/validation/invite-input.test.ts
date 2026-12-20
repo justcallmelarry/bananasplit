@@ -10,20 +10,30 @@ function zodErrors(body: unknown) {
 }
 
 describe('validateJoinGroup', () => {
-	it('accepts a claim or a trimmed new name', () => {
+	it('accepts a claim, a trimmed new name or no participant', () => {
 		expect(validateJoinGroup({ participantId: 'abc123' }).value).toEqual({
 			participantId: 'abc123',
-			newParticipantName: null
+			newParticipantName: null,
+			noParticipant: false
 		});
 		expect(validateJoinGroup({ newParticipantName: ' Dana ' }).value).toEqual({
 			participantId: null,
-			newParticipantName: 'Dana'
+			newParticipantName: 'Dana',
+			noParticipant: false
+		});
+		expect(validateJoinGroup({ noParticipant: true }).value).toEqual({
+			participantId: null,
+			newParticipantName: null,
+			noParticipant: true
 		});
 	});
 
-	it('needs exactly one of the two', () => {
+	it('needs exactly one of the three', () => {
 		expect(validateJoinGroup({}).errors).toEqual({ '': 'chooseParticipant' });
 		expect(validateJoinGroup({ participantId: 'a', newParticipantName: 'Dana' }).errors).toEqual({
+			'': 'chooseParticipant'
+		});
+		expect(validateJoinGroup({ participantId: 'a', noParticipant: true }).errors).toEqual({
 			'': 'chooseParticipant'
 		});
 	});
@@ -45,6 +55,12 @@ describe('parity with joinGroupSchema', () => {
 		{ participantId: '', newParticipantName: 'D' },
 		{ participantId: 'abc', newParticipantName: 'Dana' },
 		{ participantId: 3, newParticipantName: 'Dana' },
+		{ noParticipant: true },
+		{ noParticipant: false },
+		{ noParticipant: 'yes' },
+		{ noParticipant: null },
+		{ noParticipant: true, newParticipantName: 'Dana' },
+		{ noParticipant: false, newParticipantName: 'Dana' },
 		null,
 		'x'
 	])('%j', (body) => {
@@ -58,8 +74,9 @@ describe('parity with joinGroupSchema', () => {
 			fc.string({ unit: fc.constantFrom('a', ' ', '🦄'), minLength: 48, maxLength: 52 })
 		);
 		const value = fc.oneof(text, fc.constant(null), fc.integer(), fc.constant(undefined));
+		const flag = fc.oneof(fc.boolean(), fc.constant(null), fc.constant(undefined), fc.integer());
 		const body = fc.record(
-			{ participantId: value, newParticipantName: value },
+			{ participantId: value, newParticipantName: value, noParticipant: flag },
 			{ requiredKeys: [] }
 		);
 		fc.assert(

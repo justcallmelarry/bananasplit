@@ -21,6 +21,7 @@
 		type MemberAction,
 		type MemberRow
 	} from '#lib/groups/members.js';
+	import { reopenPrompt } from '#lib/groups/participant-prompt.svelte.js';
 	import LinkParticipantDialog from './link-participant-dialog.svelte';
 
 	/**
@@ -81,6 +82,8 @@
 		} catch (err) {
 			throw new Error(memberErrorMessage(err, failed));
 		}
+		// "Change who I am": the picker opens by itself again, even if it was closed before.
+		if (kind === 'unlink' && row.isYou) reopenPrompt(userId, group.id);
 		toast.success(
 			kind === 'remove'
 				? m('MembersSection.remove.done', { name: nameOf(row) })

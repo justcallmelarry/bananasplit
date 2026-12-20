@@ -174,8 +174,9 @@ Use a separate account only the script uses, not your own:
 
 1. Register it (a plus address such as `you+bank@example.com` works), verify its email, or, as an
    administrator, create a verified user in the PocketBase admin UI (`users`, tick `verified`).
-2. Add it to the group: open the group's invite link with that account and join as a new
-   participant (for example "Bank import"), or claim an unclaimed guest.
+2. Add it to the group: open the group's invite link with that account and pick "I don't need a
+   participant", so it joins as a member without a name in the expenses. (Joining as a new
+   participant, for example "Bank import", or claiming a guest works too.)
 3. Give the script that account's email and password, from the environment or a secret store.
 
 What that means, plainly: the account is a member, so it can read everything in the group and add,
