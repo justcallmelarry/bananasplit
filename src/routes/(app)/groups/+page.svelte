@@ -9,6 +9,7 @@
 	import ErrorState from '#lib/components/app/error-state.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import GlobalBalanceCard from '#lib/components/groups/global-balance-card.svelte';
 	import GroupRow from '#lib/components/groups/group-row.svelte';
@@ -102,79 +103,82 @@
 		</OnlineOnly>
 	</EmptyState>
 {:else}
-	{#if groups.globalBalance.length > 0}
-		<GlobalBalanceCard balances={groups.globalBalance} />
-	{/if}
-	{#if groups.cards.length > 0}
-		<ul class="divide-y rounded-xl border bg-card" aria-label={m('Header.groups')}>
-			{#each groups.cards as card (card.id)}
-				<GroupRow
-					{card}
-					onToggleFavorite={() => toggleFavorite(card)}
-					onCopyInvite={() => copyInvite(card)}
-					onLeave={() => askToLeave(card)}
-				/>
-			{/each}
-		</ul>
-	{/if}
-	{#if groups.archived.length > 0}
-		<details class="mt-8 rounded-xl border bg-card" data-testid="archived-groups">
-			<summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-muted-foreground">
-				{m('GroupArchive.listTitle', { count: groups.archived.length })}
-			</summary>
-			<ul class="divide-y border-t">
-				{#each groups.archived as item (item.id)}
-					<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
-						<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
-							<span class="block truncate font-medium">{item.name}</span>
-							<span class="block text-sm text-muted-foreground">
-								{m('GroupArchive.row', {
-									date: formatPrefs.longDate(item.archivedAt.slice(0, 10))
-								})}
-							</span>
-						</a>
-						{#if item.isOwner}
-							<UnarchiveGroupButton
-								groupId={item.id}
-								groupName={item.name}
-								onDone={() => groups.refresh()}
-							/>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</details>
-	{/if}
-	{#if groups.scheduled.length > 0}
-		<section class="mt-8" aria-labelledby="scheduled-title" data-testid="scheduled-groups">
-			<h2 id="scheduled-title" class="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">
-				{m('GroupDeletion.pendingTitle')}
-			</h2>
-			<ul class="divide-y rounded-xl border bg-card">
-				{#each groups.scheduled as item (item.id)}
-					<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
-						<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
-							<span class="block truncate font-medium">{item.name}</span>
-							<span class="block text-sm text-muted-foreground">
-								{canRestore(item.deleteAt)
-									? m('GroupDeletion.pendingRow', {
-											date: formatPrefs.longDate(deletionDay(item.deleteAt))
-										})
-									: m('GroupDeletion.pastRow')}
-							</span>
-						</a>
-						{#if item.isOwner && canRestore(item.deleteAt)}
-							<RestoreGroupButton
-								groupId={item.id}
-								groupName={item.name}
-								onRestored={() => groups.refresh()}
-							/>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+	<div class="flex flex-col gap-6">
+		{#if groups.globalBalance.length > 0}
+			<GlobalBalanceCard balances={groups.globalBalance} />
+		{/if}
+		{#if groups.cards.length > 0}
+			<SectionCard flush>
+				<ul class="divide-y" aria-label={m('Header.groups')}>
+					{#each groups.cards as card (card.id)}
+						<GroupRow
+							{card}
+							onToggleFavorite={() => toggleFavorite(card)}
+							onCopyInvite={() => copyInvite(card)}
+							onLeave={() => askToLeave(card)}
+						/>
+					{/each}
+				</ul>
+			</SectionCard>
+		{/if}
+		{#if groups.archived.length > 0}
+			<SectionCard
+				title={m('GroupArchive.listTitle', { count: groups.archived.length })}
+				collapsible
+				flush
+				data-testid="archived-groups"
+			>
+				<ul class="divide-y">
+					{#each groups.archived as item (item.id)}
+						<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
+							<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
+								<span class="block truncate font-medium">{item.name}</span>
+								<span class="block text-sm text-muted-foreground">
+									{m('GroupArchive.row', {
+										date: formatPrefs.longDate(item.archivedAt.slice(0, 10))
+									})}
+								</span>
+							</a>
+							{#if item.isOwner}
+								<UnarchiveGroupButton
+									groupId={item.id}
+									groupName={item.name}
+									onDone={() => groups.refresh()}
+								/>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</SectionCard>
+		{/if}
+		{#if groups.scheduled.length > 0}
+			<SectionCard title={m('GroupDeletion.pendingTitle')} flush data-testid="scheduled-groups">
+				<ul class="divide-y">
+					{#each groups.scheduled as item (item.id)}
+						<li class="flex min-h-14 items-center gap-3 px-4 py-2.5">
+							<a href={`/groups/${item.id}/expenses`} class="min-w-0 flex-1">
+								<span class="block truncate font-medium">{item.name}</span>
+								<span class="block text-sm text-muted-foreground">
+									{canRestore(item.deleteAt)
+										? m('GroupDeletion.pendingRow', {
+												date: formatPrefs.longDate(deletionDay(item.deleteAt))
+											})
+										: m('GroupDeletion.pastRow')}
+								</span>
+							</a>
+							{#if item.isOwner && canRestore(item.deleteAt)}
+								<RestoreGroupButton
+									groupId={item.id}
+									groupName={item.name}
+									onRestored={() => groups.refresh()}
+								/>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</SectionCard>
+		{/if}
+	</div>
 {/if}
 
 <ConfirmDialog

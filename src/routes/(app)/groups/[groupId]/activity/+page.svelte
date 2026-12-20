@@ -4,6 +4,7 @@
 	import { m } from '#lib/i18n/index.svelte.js';
 	import ActivityItem from '#lib/components/activity/activity-item.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -89,19 +90,13 @@
 {:else}
 	<div class="flex flex-col gap-5" data-testid="activity-list">
 		{#each sections as { group, entries: rows } (group)}
-			<section aria-labelledby={`activity-${group}`}>
-				<h2
-					id={`activity-${group}`}
-					class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-				>
-					{m(`ExpenseList.headings.${group}`)}
-				</h2>
-				<ul class="divide-y rounded-xl border bg-card">
+			<SectionCard title={m(`ExpenseList.headings.${group}`)} flush>
+				<ul class="divide-y">
 					{#each rows as entry (entry.id)}
 						<ActivityItem {entry} groupId={store.groupId} {currency} />
 					{/each}
 				</ul>
-			</section>
+			</SectionCard>
 		{/each}
 		{#if hasMore}
 			{#if status === 'offline' || status === 'error'}

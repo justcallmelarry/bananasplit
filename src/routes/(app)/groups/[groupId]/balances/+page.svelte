@@ -12,6 +12,7 @@
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import InfoHint from '#lib/components/app/info-hint.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import UnsyncedNote from '#lib/components/app/unsynced-note.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import ForeignCurrency from '#lib/components/expenses/foreign-currency.svelte';
@@ -140,24 +141,21 @@
 {:else}
 	<div class="flex flex-col gap-6">
 		<UnsyncedNote count={store.unsyncedCount} />
-		<section aria-labelledby="balances-heading">
-			<h2
-				id="balances-heading"
-				class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-			>
-				{m('Balances.title')}
-			</h2>
+		<SectionCard title={m('Balances.title')} flush>
 			<BalanceList {rows} {currency} activeParticipantId={active?.id} />
-		</section>
+		</SectionCard>
 
-		<section aria-labelledby="suggestions-heading">
-			<div class="mb-1.5 flex items-center gap-1 px-1">
-				<h2
-					id="suggestions-heading"
-					class="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-				>
-					{m('Balances.Reimbursements.title')}
-				</h2>
+		{#snippet suggestionsHint()}
+			<span data-testid="suggestions-hint">
+				{pairwise ? m('BalancesPage.pairwiseHint') : m('BalancesPage.suggestionsHint')}
+			</span>
+		{/snippet}
+		<SectionCard
+			title={m('Balances.Reimbursements.title')}
+			description={suggestions.length > 0 ? suggestionsHint : undefined}
+			flush={suggestions.length > 0}
+		>
+			{#snippet titleAddon()}
 				<InfoHint label={m('BalancesPage.explain.label')}>
 					<div class="flex flex-col gap-2" data-testid="suggestions-explained">
 						{#if pairwise}
@@ -174,12 +172,9 @@
 						{/if}
 					</div>
 				</InfoHint>
-			</div>
+			{/snippet}
 			{#if suggestions.length === 0}
-				<p
-					class="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm"
-					data-testid="settled"
-				>
+				<p class="flex items-center gap-2 text-sm" data-testid="settled">
 					<CircleCheck class="size-5 shrink-0 text-success" />
 					<span>
 						<span class="font-medium">{m('BalancesPage.settledTitle')}.</span>
@@ -187,10 +182,7 @@
 					</span>
 				</p>
 			{:else}
-				<p class="mb-2 px-1 text-sm text-muted-foreground" data-testid="suggestions-hint">
-					{pairwise ? m('BalancesPage.pairwiseHint') : m('BalancesPage.suggestionsHint')}
-				</p>
-				<ul class="divide-y rounded-xl border bg-card" data-testid="suggestions">
+				<ul class="divide-y" data-testid="suggestions">
 					{#each suggestions as suggestion (`${suggestion.from}:${suggestion.to}`)}
 						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
 							<div class="min-w-0 flex-1">
@@ -225,7 +217,7 @@
 					{/each}
 				</ul>
 			{/if}
-		</section>
+		</SectionCard>
 		<div class="flex flex-wrap justify-end gap-2">
 			<Button variant="outline" size="sm" onclick={copyBalances} data-testid="copy-balances">
 				<Copy />

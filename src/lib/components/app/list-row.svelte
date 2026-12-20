@@ -3,7 +3,7 @@
 	import { cn } from '#lib/utils.js';
 
 	/**
-	 * One row of a list inside `<ul class="divide-y rounded-xl border bg-card">`: leading icon,
+	 * One row of a `<ul class="divide-y">` in a `<SectionCard flush>`: leading icon,
 	 * title (with optional chips), subtitle, an optional `detail` line below it and trailing content
 	 * (usually an amount). With `href` the whole row is a link; `action` sits beside the link, since
 	 * a button cannot live inside one.

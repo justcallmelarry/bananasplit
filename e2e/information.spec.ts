@@ -69,7 +69,7 @@ test.describe('group information', () => {
 		const group = await createGroup(owner);
 		const page = await as(owner);
 		await openInformation(page, group);
-		await expect(page.getByText('No information yet')).toBeVisible();
+		await expect(page.getByText('No group notes yet')).toBeVisible();
 		await page.getByRole('link', { name: 'Open settings' }).click();
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/settings`);
 	});

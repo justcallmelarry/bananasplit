@@ -33,13 +33,14 @@ async function setup() {
 }
 
 const deletedSection = (page: Page) => page.getByTestId('deleted-expenses');
-const deletedTab = (page: Page) => page.getByRole('tab', { name: /^Deleted/ });
+const deletedTab = (page: Page) => page.getByTestId('view-deleted');
 
 async function balanceOf(page: Page, group: { id: string }, name: string) {
 	await page.getByRole('link', { name: 'Balances' }).click();
 	await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/balances`);
 	return page
-		.locator('section[aria-labelledby="balances-heading"] li')
+		.getByTestId('balance-list')
+		.locator('li')
 		.filter({ hasText: new RegExp(`^${name}\\b`) });
 }
 
@@ -70,9 +71,9 @@ test.describe('deleted expenses', () => {
 		await expect(page.getByTestId('expense-view-duplicate')).toBeVisible();
 
 		await page.getByRole('link', { name: 'Back' }).click();
-		await expect(deletedTab(page)).toHaveAttribute('aria-selected', 'true');
+		await expect(deletedTab(page)).toHaveAttribute('aria-pressed', 'true');
 		await page.reload();
-		await expect(deletedTab(page)).toHaveAttribute('aria-selected', 'true');
+		await expect(deletedTab(page)).toHaveAttribute('aria-pressed', 'true');
 		await deletedSection(page).getByRole('link', { name: /Taxi/ }).click();
 
 		await page.getByTestId('expense-view-restore').click();
@@ -106,7 +107,7 @@ test.describe('deleted expenses', () => {
 		await expect(deletedTab(page)).toHaveText('Deleted (0)');
 		await expect.poll(async () => (await serverExpenses(owner, group.id)).length).toBe(2);
 
-		await page.getByRole('tab', { name: 'Expenses' }).click();
+		await page.getByTestId('view-all').click();
 		await expect(expenseLink(page, 'Cabin')).toBeVisible();
 		await expect(deletedTab(page)).toHaveCount(0);
 	});

@@ -6,6 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import NotFound from '#lib/components/app/not-found.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import ExpenseForm, { type ExpenseFormMeta } from '#lib/components/expenses/expense-form.svelte';
@@ -95,28 +96,27 @@
 
 {#if found && deleted}
 	<PageHeader title={m('ExpenseForm.Expense.edit')} back={expensePath(store.groupId, found.id)} />
-	<p class="rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="deleted-locked">
+	<SectionCard compact data-testid="deleted-locked">
 		{m('EditPage.deletedLocked')}
 		<a class="font-medium underline underline-offset-2" href={expensePath(store.groupId, found.id)}>
 			{m('EditPage.viewDeleted')}
 		</a>
-	</p>
+	</SectionCard>
 {:else if currency && expense && initial}
 	<PageHeader title={m('ExpenseForm.Expense.edit')} back={backHref} />
 	{#if series}
-		<p
-			class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border bg-card px-4 py-2.5 text-sm"
-			data-testid="series-note"
-		>
-			<Repeat class="size-4 shrink-0 text-automatic" aria-hidden="true" />
-			<span class="min-w-0 flex-1">{isLatest ? m('EditPage.latest') : m('EditPage.older')}</span>
-			<a
-				class="font-medium underline underline-offset-2"
-				href={seriesPath(store.groupId, series.id)}
-			>
-				{m('EditPage.manage')}
-			</a>
-		</p>
+		<SectionCard compact class="mb-4" data-testid="series-note">
+			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<Repeat class="size-4 shrink-0 text-automatic" aria-hidden="true" />
+				<span class="min-w-0 flex-1">{isLatest ? m('EditPage.latest') : m('EditPage.older')}</span>
+				<a
+					class="font-medium underline underline-offset-2"
+					href={seriesPath(store.groupId, series.id)}
+				>
+					{m('EditPage.manage')}
+				</a>
+			</p>
+		</SectionCard>
 	{/if}
 	{#if gone.length}
 		<Alert.Root class="mb-4" data-testid="gone-note">
@@ -132,9 +132,9 @@
 		</Alert.Root>
 	{/if}
 	{#if context.readOnly}
-		<p class="mb-4 rounded-xl border bg-card px-4 py-2.5 text-sm" data-testid="read-only-note">
+		<SectionCard compact class="mb-4" data-testid="read-only-note">
 			{m('GroupDeletion.editLocked')}
-		</p>
+		</SectionCard>
 	{/if}
 	<fieldset disabled={context.readOnly} class="contents">
 		{#key expense.id}

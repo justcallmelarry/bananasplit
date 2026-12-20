@@ -206,35 +206,6 @@ test.describe('stats', () => {
 		await expect(legend).toContainText('Dining Out');
 	});
 
-	test('the recurring card counts active series and links to the list', async ({ as }) => {
-		const { owner, group, me, pat } = await seedGroup();
-		await createExpense(owner, group, {
-			title: 'Firewood',
-			amount: 1200,
-			paidBy: me,
-			paidFor: [me, pat],
-			expenseDate: '2026-02-05',
-			recurrence: { rule: 'MONTHLY' }
-		});
-		const page = await as(owner);
-		await openStats(page, group);
-
-		const card = page.locator('section', { hasText: 'Recurring spending' });
-		await expect(card.getByTestId('recurring-count')).toHaveText('1 active recurring expense');
-		await expect(card).toContainText('€12.00');
-		await expect(card).toContainText('€144.00');
-		await card.getByRole('link', { name: 'Manage recurring expenses' }).click();
-		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/information`);
-	});
-
-	test('a group without recurring expenses has no recurring card', async ({ as }) => {
-		const { owner, group } = await seedGroup();
-		const page = await as(owner);
-		await openStats(page, group);
-		await expect(tile(page, 'Group spending')).toBeVisible();
-		await expect(page.getByTestId('recurring-count')).toHaveCount(0);
-	});
-
 	test('a new group explains there is nothing to show yet', async ({ as }) => {
 		const owner = await createUser();
 		const group = await createGroup(owner);

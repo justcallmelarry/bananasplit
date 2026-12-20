@@ -16,11 +16,11 @@
 	}: { rows: BalanceRow[]; currency: Currency; activeParticipantId?: string } = $props();
 </script>
 
-<ul class="divide-y rounded-xl border bg-card">
+<ul class="divide-y" data-testid="balance-list">
 	{#each rows as row (row.participantId)}
 		<li
 			class={cn(
-				'flex flex-col gap-2 px-4 py-3 first:rounded-t-xl last:rounded-b-xl',
+				'flex flex-col gap-2 px-4 py-3',
 				row.participantId === activeParticipantId && 'bg-accent/50'
 			)}
 			aria-current={row.participantId === activeParticipantId ? 'true' : undefined}

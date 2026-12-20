@@ -3,6 +3,7 @@
 	import dayjs from 'dayjs';
 	import { Plus, SearchX } from '@lucide/svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Shimmer from '#lib/components/app/shimmer.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Currency } from '#lib/currency.js';
@@ -130,14 +131,8 @@
 		{:else}
 			<div class="flex flex-col gap-5">
 				{#each sections as { group, rows } (group)}
-					<section aria-labelledby={`expenses-${group}`}>
-						<h2
-							id={`expenses-${group}`}
-							class="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-						>
-							{m(`ExpenseList.headings.${group}`)}
-						</h2>
-						<ul class="divide-y rounded-xl border bg-card">
+					<SectionCard title={m(`ExpenseList.headings.${group}`)} flush>
+						<ul class="divide-y">
 							{#each rows as expense (expense.id)}
 								<ExpenseCard
 									{expense}
@@ -152,7 +147,7 @@
 								/>
 							{/each}
 						</ul>
-					</section>
+					</SectionCard>
 				{/each}
 			</div>
 			{#if hasMore}

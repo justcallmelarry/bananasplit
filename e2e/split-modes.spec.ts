@@ -144,7 +144,8 @@ test.describe('the preview, the stored amounts and the balances agree to the cen
 				for (const [i, name] of names.entries()) {
 					const expected = (expense.paid_by === id.get(name) ? TOTAL : 0) - preview[i];
 					const row = page
-						.locator('section[aria-labelledby="balances-heading"] li')
+						.getByTestId('balance-list')
+						.locator('li')
 						.filter({ hasText: new RegExp(`^${name}\\b`) });
 					await expect
 						.poll(async () => cents(await row.first().innerText().then(balanceOf)))

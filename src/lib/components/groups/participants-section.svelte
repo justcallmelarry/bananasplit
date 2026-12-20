@@ -167,12 +167,9 @@
 <SectionCard
 	title={m('ParticipantsSection.title')}
 	description={m('ParticipantsSection.description')}
+	flush
 >
-	<ul
-		class="divide-y rounded-xl border bg-card"
-		aria-label={m('ParticipantsSection.title')}
-		data-testid="participants"
-	>
+	<ul class="divide-y" aria-label={m('ParticipantsSection.title')} data-testid="participants">
 		{#each participants as row (row.id)}
 			{@const note = participantNote(row, userId, withExpenses)}
 			<li class="flex min-h-14 flex-col justify-center gap-1 py-1.5 ps-4 pe-1.5">
@@ -267,7 +264,7 @@
 		{/each}
 	</ul>
 
-	<form class="mt-4 flex flex-col gap-2" onsubmit={add} novalidate>
+	<form class="flex flex-col gap-2 border-t p-4 sm:p-5" onsubmit={add} novalidate>
 		<label class="text-sm font-medium" for="new-participant">
 			{m('ParticipantsSection.addLabel')}
 		</label>

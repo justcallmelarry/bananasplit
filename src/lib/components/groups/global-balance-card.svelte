@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/i18n/index.svelte.js';
 	import { ArrowDownLeft, ArrowUpRight, ChevronDown, Equal } from '@lucide/svelte';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import Money from '#lib/components/app/money.svelte';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import type { CurrencyBalance } from '#lib/groups/global-balance.js';
@@ -22,14 +23,7 @@
 				: m('Groups.GlobalBalance.even');
 </script>
 
-<section
-	class="mb-6 rounded-xl border bg-card"
-	aria-labelledby="global-balance-title"
-	data-testid="global-balance"
->
-	<h2 id="global-balance-title" class="px-4 pt-3 text-sm font-semibold text-muted-foreground">
-		{m('Groups.GlobalBalance.title')}
-	</h2>
+<SectionCard title={m('Groups.GlobalBalance.title')} flush data-testid="global-balance">
 	<ul class="divide-y">
 		{#each balances as entry (entry.key)}
 			<li data-testid="global-balance-currency" data-currency={entry.key}>
@@ -83,4 +77,4 @@
 			</li>
 		{/each}
 	</ul>
-</section>
+</SectionCard>

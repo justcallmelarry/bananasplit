@@ -115,3 +115,43 @@ it('produces words with the interface language only', () => {
 	}
 	expect(violations).toEqual([]);
 });
+
+/** Where a box or a small-caps label is built by hand, with the reason (docs/design.md, "Boxes"). */
+const BOX_ALLOWED: Record<string, string> = {
+	'lib/components/app/section-card.svelte': 'the box itself',
+	'lib/components/app/stat-tile.svelte': 'figures',
+	'lib/components/app/auth-card.svelte': 'the centred sign-in card',
+	'lib/components/stats/expenses-dialog.svelte': 'a list inside a dialog',
+	'lib/components/app/conflict-dialog.svelte': 'a table header inside a dialog',
+	'lib/components/app/locale-switcher.svelte': 'the language code on the switcher',
+	'lib/components/app/sync-sheet.svelte': 'a list inside a sheet',
+	'lib/components/app/format-settings.svelte': 'an inset preview inside a section',
+	'lib/components/app/file-picker.svelte': 'the dashed drop area',
+	'lib/components/groups/categories-section.svelte': 'a fold inside a section',
+	'lib/components/groups/group-tabs.svelte': 'tab buttons',
+	'lib/components/documents/document-thumbnail.svelte': 'a thumbnail',
+	'lib/components/documents/expense-documents-input.svelte': 'the tile of an upload in progress',
+	'routes/(public)/landing/+page.svelte': 'the marketing page'
+};
+
+/** Option cards (a radio choice styled as a card) are a control, not a box. */
+const OPTION_CARD = /\bhas-data-checked:border-primary\b/;
+const BOX = /\brounded-(?:md|lg|xl|2xl) border(?![-\w])/;
+
+it('builds boxes and section titles with SectionCard', () => {
+	const violations: string[] = [];
+	for (const file of files(src)) {
+		const rel = relative(src, file);
+		if (rel in BOX_ALLOWED || !rel.endsWith('.svelte') || /\/ui\/|^routes\/dev\//.test(rel)) {
+			continue;
+		}
+		readFileSync(file, 'utf8')
+			.split('\n')
+			.forEach((line, i) => {
+				if ((BOX.test(line) && !OPTION_CARD.test(line)) || /\buppercase\b/.test(line)) {
+					violations.push(`${rel}:${i + 1}: ${line.trim().slice(0, 160)}`);
+				}
+			});
+	}
+	expect(violations).toEqual([]);
+});

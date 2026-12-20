@@ -2,6 +2,7 @@
 	import { Camera, ImagePlus, X } from '@lucide/svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { deleteDocument, UploadCancelled, uploadDocument } from '#lib/api/documents.js';
+	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { connectivity } from '#lib/connectivity/connectivity.svelte.js';
@@ -162,9 +163,10 @@
 	}
 </script>
 
-<section
-	class={cn('grid gap-3 rounded-md border p-3', dragging && 'border-ring bg-accent')}
-	aria-labelledby="expense-documents-title"
+<SectionCard
+	title={m('ExpenseDocuments.title')}
+	description={m('ExpenseDocuments.hint')}
+	class={cn('grid gap-3', dragging && 'border-ring bg-accent')}
 	data-testid="expense-documents"
 	ondragover={(event) => {
 		event.preventDefault();
@@ -173,11 +175,6 @@
 	ondragleave={() => (dragging = false)}
 	ondrop={dropped}
 >
-	<div>
-		<h2 id="expense-documents-title" class="text-sm font-medium">{m('ExpenseDocuments.title')}</h2>
-		<p class="text-sm text-muted-foreground">{m('ExpenseDocuments.hint')}</p>
-	</div>
-
 	{#if shown.length > 0 || uploads.length > 0}
 		<ul class="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2" data-testid="documents">
 			{#each shown as doc, i (doc.id)}
@@ -281,6 +278,6 @@
 		capture="environment"
 		onchange={picked}
 	/>
-</section>
+</SectionCard>
 
 <DocumentViewer bind:open={viewing} documents={shown} bind:index={viewIndex} />
