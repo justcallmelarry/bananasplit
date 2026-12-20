@@ -101,11 +101,16 @@ export type GroupFormValues = z.output<typeof groupFormSchema>;
 export const joinGroupSchema = z
 	.object({
 		participantId: recordId.optional(),
-		newParticipantName: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' }).optional()
+		newParticipantName: limitedText(PARTICIPANT_NAME, { min: 'min2', max: 'max50' }).optional(),
+		/** Join as a member with no participant, like an account kept for the API. */
+		noParticipant: z.literal(true).optional()
 	})
-	.refine((v) => (v.participantId === undefined) !== (v.newParticipantName === undefined), {
-		message: 'chooseParticipant'
-	});
+	.refine(
+		(v) =>
+			[v.participantId, v.newParticipantName, v.noParticipant].filter((x) => x !== undefined)
+				.length === 1,
+		{ message: 'chooseParticipant' }
+	);
 
 export type JoinGroupValues = z.output<typeof joinGroupSchema>;
 

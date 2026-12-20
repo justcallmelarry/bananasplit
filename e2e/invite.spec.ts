@@ -1,4 +1,4 @@
-import { createGroup, createUser, groupOf, unique } from './api.js';
+import { createGroup, createUser, groupOf, participantsOf, unique } from './api.js';
 import { expect, pathOf, test } from './fixtures.js';
 
 test.describe('invite links', () => {
@@ -50,6 +50,27 @@ test.describe('invite links', () => {
 		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
 		await page.goto(`/groups/${group.id}/settings`);
 		await expect(page.getByRole('button', { name: `Remove ${name}` })).toBeVisible();
+	});
+
+	test('joins without a participant and is not asked who they are', async ({ as }) => {
+		const owner = await createUser();
+		const group = await createGroup(owner, { participants: [owner.name, 'Pat'] });
+		const bot = await createUser();
+		const page = await as(bot);
+
+		await page.goto(`/invite/${group.inviteKey}`);
+		await page.getByRole('radio', { name: "I don't need a participant" }).click();
+		await page.getByRole('button', { name: 'Join group' }).click();
+
+		await expect(page).toHaveURL((u) => u.pathname === `/groups/${group.id}/expenses`);
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByText('No participant yet')).toBeVisible();
+		await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+		expect((await groupOf(owner, group.id))?.members).toContain(bot.id);
+		const participants = await participantsOf(owner, group.id);
+		expect(participants.map((p) => p.name).sort()).toEqual([owner.name, 'Pat'].sort());
+		expect(participants.some((p) => p.user === bot.id)).toBe(false);
 	});
 
 	test('a name that is taken is refused with a field error', async ({ as }) => {

@@ -11,7 +11,6 @@
 	} from '#lib/api/groups.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -43,6 +42,8 @@
 		onChanged: () => unknown | Promise<unknown>;
 	} = $props();
 
+	const uid = $props.id();
+	const headingId = `${uid}-title`;
 	const full = $derived(participants.length >= GROUP_PARTICIPANTS.max);
 
 	let newName = $state('');
@@ -164,12 +165,12 @@
 	}
 </script>
 
-<SectionCard
-	title={m('ParticipantsSection.title')}
-	description={m('ParticipantsSection.description')}
-	flush
->
-	<ul class="divide-y" aria-label={m('ParticipantsSection.title')} data-testid="participants">
+<section aria-labelledby={headingId}>
+	<div class="flex flex-col gap-1 border-b px-4 py-3 sm:px-5">
+		<h3 id={headingId} class="text-sm font-semibold">{m('ParticipantsSection.title')}</h3>
+		<p class="text-sm text-muted-foreground">{m('ParticipantsSection.description')}</p>
+	</div>
+	<ul class="divide-y" aria-labelledby={headingId} data-testid="participants">
 		{#each participants as row (row.id)}
 			{@const note = participantNote(row, userId, withExpenses)}
 			<li class="flex min-h-14 flex-col justify-center gap-1 py-1.5 ps-4 pe-1.5">
@@ -302,7 +303,7 @@
 			</p>
 		{/if}
 	</form>
-</SectionCard>
+</section>
 
 <ConfirmDialog
 	bind:open={removeOpen}

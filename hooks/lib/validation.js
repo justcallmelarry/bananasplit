@@ -225,7 +225,7 @@ function validateJoinGroup(body) {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return { value: null, errors: { "": "invalid" } };
   }
-  const { participantId, newParticipantName } = body;
+  const { participantId, newParticipantName, noParticipant } = body;
   const errors = {};
   let typeError = false;
   if (participantId !== void 0) {
@@ -245,11 +245,33 @@ function validateJoinGroup(body) {
       else if (textLength(name) > PARTICIPANT_NAME.max) errors.newParticipantName = "max50";
     }
   }
-  if (!typeError && participantId === void 0 === (newParticipantName === void 0)) {
-    errors[""] = "chooseParticipant";
+  if (noParticipant !== void 0 && noParticipant !== true) {
+    typeError = true;
+    errors.noParticipant = "invalid";
   }
+  const chosen = [participantId, newParticipantName, noParticipant].filter((x) => x !== void 0);
+  if (!typeError && chosen.length !== 1) errors[""] = "chooseParticipant";
   if (Object.keys(errors).length) return { value: null, errors };
-  return participantId !== void 0 ? { value: { participantId, newParticipantName: null }, errors: null } : { value: { participantId: null, newParticipantName: name }, errors: null };
+  if (participantId !== void 0) {
+    return {
+      value: {
+        participantId,
+        newParticipantName: null,
+        noParticipant: false
+      },
+      errors: null
+    };
+  }
+  if (newParticipantName !== void 0) {
+    return {
+      value: { participantId: null, newParticipantName: name, noParticipant: false },
+      errors: null
+    };
+  }
+  return {
+    value: { participantId: null, newParticipantName: null, noParticipant: true },
+    errors: null
+  };
 }
 
 // src/lib/groups/recurrence.ts

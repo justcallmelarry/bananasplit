@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { joinGroup, previewInvite, type InvitePreview } from '#lib/api/invites.js';
 	import { auth } from '#lib/auth.svelte.js';
+	import { closePrompt } from '#lib/groups/participant-prompt.svelte.js';
 	import InlineError from '#lib/components/app/inline-error.svelte';
 	import SectionCard from '#lib/components/app/section-card.svelte';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
@@ -28,6 +29,7 @@
 	let view = $state<State>({ kind: 'loading' });
 
 	const NEW = 'new';
+	const NONE = 'none';
 	let choice = $state('');
 	let newName = $state(auth.user?.name ?? '');
 	let errors = $state<FieldErrors>({});
@@ -41,9 +43,12 @@
 			if (!preview.alreadyMember) {
 				const own = (auth.user?.name ?? '').trim().toLowerCase();
 				const match = preview.unclaimedParticipants.find((p) => p.name.toLowerCase() === own);
-				const stillThere = preview.unclaimedParticipants.some((p) => p.id === choice);
+				const stillThere =
+					choice === NONE || preview.unclaimedParticipants.some((p) => p.id === choice);
 				if (!stillThere || choice === '') {
-					choice = match?.id ?? (preview.unclaimedParticipants.length ? '' : NEW);
+					choice =
+						match?.id ??
+						(preview.unclaimedParticipants.length ? '' : preview.canAddParticipant ? NEW : NONE);
 				}
 			}
 		} catch (err) {
@@ -64,7 +69,13 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const parsed = joinGroupSchema.safeParse(
-			choice === NEW ? { newParticipantName: newName } : choice ? { participantId: choice } : {}
+			choice === NEW
+				? { newParticipantName: newName }
+				: choice === NONE
+					? { noParticipant: true }
+					: choice
+						? { participantId: choice }
+						: {}
 		);
 		if (!parsed.success) {
 			errors = fieldErrors(parsed.error);
@@ -74,6 +85,7 @@
 		joining = true;
 		try {
 			const { groupId } = await joinGroup(code, parsed.data);
+			if (choice === NONE && auth.user) closePrompt(auth.user.id, groupId);
 			await goto(`/groups/${groupId}`, { replace: true });
 		} catch (err) {
 			const status = errorStatus(err);
@@ -127,75 +139,84 @@
 		</SectionCard>
 	{:else if view.kind === 'ready' && !view.preview.alreadyMember}
 		{@const preview = view.preview}
-		{#if !preview.unclaimedParticipants.length && !preview.canAddParticipant}
-			{@render problem(UsersRound, m('InvitePage.fullTitle'), m('InvitePage.full'))}
-		{:else}
-			<SectionCard>
-				<form class="flex flex-col gap-5" novalidate onsubmit={submit}>
-					<div>
-						<h1 class="text-xl font-semibold">
-							{m('InvitePage.title', { group: preview.groupName })}
-						</h1>
-						<p class="text-sm text-muted-foreground">
-							{preview.unclaimedParticipants.length
-								? m('InvitePage.description')
-								: m('InvitePage.descriptionNoGuests')}
-						</p>
-					</div>
+		<SectionCard>
+			<form class="flex flex-col gap-5" novalidate onsubmit={submit}>
+				<div>
+					<h1 class="text-xl font-semibold">
+						{m('InvitePage.title', { group: preview.groupName })}
+					</h1>
+					<p class="text-sm text-muted-foreground">
+						{preview.unclaimedParticipants.length
+							? m('InvitePage.description')
+							: preview.canAddParticipant
+								? m('InvitePage.descriptionNoGuests')
+								: m('InvitePage.descriptionFull')}
+					</p>
+				</div>
 
-					<fieldset class="flex flex-col gap-3">
-						<legend class="sr-only">{m('InvitePage.existing')}</legend>
-						<RadioGroup.Root bind:value={choice} class="gap-2">
-							{#each preview.unclaimedParticipants as participant (participant.id)}
-								<Label
-									class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 font-normal has-data-checked:border-primary has-data-checked:bg-accent"
-								>
-									<RadioGroup.Item value={participant.id} />
-									{participant.name}
-								</Label>
-							{/each}
-							{#if preview.canAddParticipant}
-								<Label
-									class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 font-normal has-data-checked:border-primary has-data-checked:bg-accent"
-								>
-									<RadioGroup.Item value={NEW} />
-									{m('InvitePage.newOption')}
-								</Label>
+				<fieldset class="flex flex-col gap-3">
+					<legend class="sr-only">{m('InvitePage.existing')}</legend>
+					<RadioGroup.Root bind:value={choice} class="gap-2">
+						{#each preview.unclaimedParticipants as participant (participant.id)}
+							<Label
+								class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 font-normal has-data-checked:border-primary has-data-checked:bg-accent"
+							>
+								<RadioGroup.Item value={participant.id} />
+								{participant.name}
+							</Label>
+						{/each}
+						{#if preview.canAddParticipant}
+							<Label
+								class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 font-normal has-data-checked:border-primary has-data-checked:bg-accent"
+							>
+								<RadioGroup.Item value={NEW} />
+								{m('InvitePage.newOption')}
+							</Label>
+						{/if}
+						<Label
+							class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 font-normal has-data-checked:border-primary has-data-checked:bg-accent"
+						>
+							<RadioGroup.Item value={NONE} class="mt-0.5" />
+							<span class="flex flex-col gap-0.5">
+								{m('InvitePage.noParticipantOption')}
+								<span class="text-sm text-muted-foreground">
+									{m('InvitePage.noParticipantHint')}
+								</span>
+							</span>
+						</Label>
+					</RadioGroup.Root>
+					{#if choice === NEW}
+						<div class="flex flex-col gap-2 ps-1">
+							<Label for="new-name">{m('InvitePage.newName')}</Label>
+							<Input
+								id="new-name"
+								bind:value={newName}
+								autocomplete="name"
+								aria-invalid={!!message('newParticipantName')}
+								aria-describedby={message('newParticipantName') ? 'new-name-error' : undefined}
+								oninput={() => delete errors.newParticipantName}
+							/>
+							{#if message('newParticipantName')}
+								<p id="new-name-error" class="text-sm text-destructive">
+									{message('newParticipantName')}
+								</p>
 							{/if}
-						</RadioGroup.Root>
-						{#if choice === NEW}
-							<div class="flex flex-col gap-2 ps-1">
-								<Label for="new-name">{m('InvitePage.newName')}</Label>
-								<Input
-									id="new-name"
-									bind:value={newName}
-									autocomplete="name"
-									aria-invalid={!!message('newParticipantName')}
-									aria-describedby={message('newParticipantName') ? 'new-name-error' : undefined}
-									oninput={() => delete errors.newParticipantName}
-								/>
-								{#if message('newParticipantName')}
-									<p id="new-name-error" class="text-sm text-destructive">
-										{message('newParticipantName')}
-									</p>
-								{/if}
-							</div>
-						{/if}
-						{#if message('') ?? message('participantId')}
-							<InlineError message={message('') ?? message('participantId') ?? ''} />
-						{/if}
-					</fieldset>
+						</div>
+					{/if}
+					{#if message('') ?? message('participantId')}
+						<InlineError message={message('') ?? message('participantId') ?? ''} />
+					{/if}
+				</fieldset>
 
-					<OnlineOnly reason={m('InvitePage.offline')} note>
-						{#snippet children({ disabled })}
-							<Button type="submit" size="lg" disabled={joining || disabled}>
-								{#if joining}<Spinner />{/if}
-								{m('InvitePage.submit')}
-							</Button>
-						{/snippet}
-					</OnlineOnly>
-				</form>
-			</SectionCard>
-		{/if}
+				<OnlineOnly reason={m('InvitePage.offline')} note>
+					{#snippet children({ disabled })}
+						<Button type="submit" size="lg" disabled={joining || disabled}>
+							{#if joining}<Spinner />{/if}
+							{m('InvitePage.submit')}
+						</Button>
+					{/snippet}
+				</OnlineOnly>
+			</form>
+		</SectionCard>
 	{/if}
 </div>

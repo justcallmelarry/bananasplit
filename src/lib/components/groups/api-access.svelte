@@ -4,7 +4,6 @@
 	import { Check, Copy, ExternalLink } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import OnlineOnly from '#lib/components/app/online-only.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { API_DOCS_URL, apiExample } from '#lib/api/api-example.js';
@@ -20,6 +19,9 @@
 		currencyCode: string | null | undefined;
 		participantNames: string[];
 	} = $props();
+
+	const uid = $props.id();
+	const headingId = `${uid}-title`;
 
 	const baseUrl = $derived(location.origin);
 	const example = $derived(
@@ -41,7 +43,11 @@
 	}
 </script>
 
-<SectionCard title={m('ApiAccess.title')} description={m('ApiAccess.description')}>
+<section class="flex flex-col gap-4" aria-labelledby={headingId}>
+	<div class="flex flex-col gap-1">
+		<h3 id={headingId} class="text-sm font-semibold">{m('ApiAccess.title')}</h3>
+		<p class="text-sm text-muted-foreground">{m('ApiAccess.description')}</p>
+	</div>
 	<OnlineOnly reason={m('ApiAccess.offline')} note>
 		{#snippet children({ disabled })}
 			<div class="flex flex-col gap-4" data-testid="api-access">
@@ -75,4 +81,4 @@
 			</div>
 		{/snippet}
 	</OnlineOnly>
-</SectionCard>
+</section>

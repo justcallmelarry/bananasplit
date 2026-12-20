@@ -36,9 +36,10 @@ routerAdd(
 	$apis.requireAuth('users')
 );
 
-// Join: body { participantId } claims an unlinked participant, { newParticipantName } adds one.
-// One transaction adds the user to `members` and links the participant. Joining again returns the
-// existing participant. Responds { groupId, participantId, alreadyMember }.
+// Join: body { participantId } claims an unlinked participant, { newParticipantName } adds one,
+// { noParticipant: true } joins without one (an account kept for the API, say). One transaction
+// adds the user to `members` and links the participant. Joining again returns the existing
+// participant. Responds { groupId, participantId, alreadyMember }; participantId is null without one.
 routerAdd(
 	'POST',
 	'/api/bananasplit/invite/{code}/join',
@@ -70,8 +71,8 @@ routerAdd(
 			const own = linkedParticipant(txApp, group, userId);
 
 			const isMember = members.includes(userId);
-			// A member whose participant link is missing (a data fault) can link one by sending a choice;
-			// without a choice they get the plain answer, with participantId null.
+			// A member without a participant can link one by sending a choice; without a choice they get
+			// the plain answer, with participantId null.
 			const choosing =
 				body && (body.participantId !== undefined || body.newParticipantName !== undefined);
 			if (isMember && (own || !choosing)) {
@@ -101,7 +102,7 @@ routerAdd(
 						failure = new ApiError(409, 'Someone else already joined as this participant.');
 						return;
 					}
-				} else {
+				} else if (value.newParticipantName !== null) {
 					const all = txApp.findRecordsByFilter('participants', 'group = {:g}', '', 0, 0, {
 						g: group.id
 					});
@@ -118,9 +119,11 @@ routerAdd(
 					participant.set('group', group.id);
 					participant.set('name', name);
 				}
-				participant.set('user', userId);
-				participant.set('inactive', false);
-				txApp.save(participant);
+				if (participant) {
+					participant.set('user', userId);
+					participant.set('inactive', false);
+					txApp.save(participant);
+				}
 			}
 			if (!isMember) {
 				group.set('members', members.concat([userId]));
@@ -129,10 +132,14 @@ routerAdd(
 					groupId: group.id,
 					userId,
 					type: 'MEMBER_JOINED',
-					participantId: participant.id
+					participantId: participant ? participant.id : ''
 				});
 			}
-			result = { groupId: group.id, participantId: participant.id, alreadyMember: isMember };
+			result = {
+				groupId: group.id,
+				participantId: participant ? participant.id : null,
+				alreadyMember: isMember
+			};
 		});
 
 		if (failure) throw failure;

@@ -261,9 +261,13 @@ Update this table when a ticket installs a package or bumps a version.
   (bananasplit#85, `e2e/expenses.spec.ts`).
   Pages read `getGroupContext()` (`#lib/groups/group-context.svelte.ts`): `store` (the shared
   `GroupStore`, so switching tabs refetches nothing), `group`, `participants` and
-  `activeParticipant`, the participant whose `user` is the signed-in user. A member with no
-  linked participant gets a blocking "Who are you in this group?" dialog that claims or creates
-  one through the invite join route.
+  `activeParticipant`, the participant whose `user` is the signed-in user. A member may have no
+  participant (bananasplit#205; an account kept for the API, say), and every page treats
+  `activeParticipant` as optional. Such a member gets a "Who are you in this group?" dialog that
+  claims or creates one through the invite join route. It can be closed ("Not now" or Escape),
+  and once closed it no longer opens by itself in that group on that device
+  (`#lib/groups/participant-prompt.svelte.ts`, localStorage per user and group). Joining without
+  a participant closes it up front, and "Change who I am" lets it open again.
 - Expense list (bananasplit#30): `/groups/[groupId]/expenses` reads the shared `GroupStore`, so it
   and its search work offline. **Windowing, not server pages**: the whole group is already in the
   mirror, so the list sorts once (`compareExpenses`), filters in memory and reveals `PAGE_SIZE`
@@ -476,7 +480,8 @@ Update this table when a ticket installs a package or bumps a version.
   separate.
 - Group settings (bananasplit#26, #105): `/groups/[groupId]/settings` has the group form
   (`GroupForm` with `withParticipants={false}`: name, currency, information) filled from the
-  mirror, a participants section (`ParticipantsSection`), members and an invite section. Saving the
+  mirror, the participants (`ParticipantsSection`) and the members (`MembersSection`) as two
+  cards under one People heading, and the invite section right after them. Saving the
   details is online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}`
   through `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store. Participants are
   changed one request at a time (`addParticipant`, `renameParticipant`, `removeParticipant`), so
@@ -503,7 +508,8 @@ Update this table when a ticket installs a package or bumps a version.
   participant's name, because accounts of other users are not readable (never their email). What a
   row offers comes from `memberActions`: the owner can make another member the owner, remove them,
   and link or unlink their participant; anyone can change their own link ("Change who I am" is an
-  unlink, after which the shell's "Who are you?" dialog opens by itself). Every action sits behind
+  unlink, after which the shell's "Who are you?" dialog opens by itself; closing it leaves the
+  member without a participant). Every action sits behind
   a confirmation that says expenses are kept, is disabled offline, and shows the server's reason on
   failure (`memberErrorMessage`). The owner's "Leave group" button is disabled with an
   explanation; a successful leave navigates to `/groups` first and only then refreshes the
@@ -1484,7 +1490,7 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 
 ### Export (bananasplit#37)
 
-- The Export menu in the group's settings (bananasplit#137, `components/expenses/export-menu.svelte`; it used to sit above the expense list) builds CSV and
+- The Export menu in the group's settings (bananasplit#137, `components/expenses/export-menu.svelte`; it used to sit above the expense list and stays off it, since that list holds only everyday actions), the first card under the Data heading with API access below it (bananasplit#204), builds CSV and
   JSON in the browser from the store (`store.expenses`, `participants`, `series`,
   `activities`, `repo.groups.categories`), so it works offline and includes queued changes, and
   no route or server load is added. The decision against a server route: the store already holds
@@ -1536,7 +1542,7 @@ Collections, created by the schema tickets (bananasplit#5, #6, #7, #11):
   group case-insensitively), `user` (rel users, optional; unique per (group, user) when set),
   `inactive` (bool, default false, bananasplit#151), `rev`, `created`, `updated`. A participant is
   either linked to a user (a member) or a **guest** (name only). Joining via invite claims an
-  unlinked guest or creates a new participant. An `inactive` guest is left out of new expenses
+  unlinked guest, creates a new participant, or links none (a member may have no participant). An `inactive` guest is left out of new expenses
   (below, "Group settings"); linking a participant clears the flag.
   - Rules: list/view for verified members of the group. Create/update/delete: none; custom routes
     (create group, join, group settings) write participants because they must keep names unique,
@@ -1662,11 +1668,13 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
 [{ id, name }], canAddParticipant }`.
   - `POST /api/bananasplit/invite/{code}/join` with `{ participantId }` (claim an unlinked
     participant; 409 if taken, 404 if not in this group) or `{ newParticipantName }` (400
-    `duplicateParticipantName` or `groupFull`). One transaction adds the user to `members` and
-    links the participant; responds `{ groupId, participantId, alreadyMember }`. Joining again
-    returns the existing participant, and a former member whose participant is still linked
-    rejoins as it. A member whose participant link is missing (a data fault)
-    can link one by sending the same body: the route then links the participant and leaves the
+    `duplicateParticipantName` or `groupFull`) or `{ noParticipant: true }` (join with no
+    participant, bananasplit#205; works in a full group too); exactly one of the three, else
+    `chooseParticipant`. One transaction adds the user to `members` and links the participant;
+    responds `{ groupId, participantId, alreadyMember }`, `participantId` null without one; the
+    `MEMBER_JOINED` activity then carries the account's name. Joining again returns the existing
+    participant, and a former member whose participant is still linked rejoins as it. A member
+    without a participant can link one by sending the same body: the route then links the participant and leaves the
     member list alone (`alreadyMember: true`, `participantId` set); without a choice in the body it
     answers `participantId: null`. The group shell uses this.
   - Shared hook helpers: `hooks/lib/http.js` (`fieldErrors`, `requireVerified`, `jsonBody`,
@@ -1938,7 +1946,7 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
     by `tests/integration/examples.test.ts`, including a second run that must create nothing.
     Locally a runner whose tool is missing (curl, jq, uv) is skipped; with `CI` set it must exist,
     and the integration job installs `uv`.
-  - Group settings has an online-only **API access** section (`api-access.svelte`,
+  - Group settings has an online-only **API access** card under Data, after Export (`api-access.svelte`,
     `#lib/api/api-example.ts`): the address, the group id and a curl example with placeholders
     for the credentials.
   - Stability: the documented routes only change by addition; a breaking change goes under

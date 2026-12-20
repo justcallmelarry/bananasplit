@@ -9,7 +9,6 @@
 		unlinkParticipant
 	} from '#lib/api/members.js';
 	import ConfirmDialog from '#lib/components/app/confirm-dialog.svelte';
-	import SectionCard from '#lib/components/app/section-card.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -22,6 +21,7 @@
 		type MemberAction,
 		type MemberRow
 	} from '#lib/groups/members.js';
+	import { reopenPrompt } from '#lib/groups/participant-prompt.svelte.js';
 	import LinkParticipantDialog from './link-participant-dialog.svelte';
 
 	/**
@@ -41,6 +41,8 @@
 		onChanged: () => unknown | Promise<unknown>;
 	} = $props();
 
+	const uid = $props.id();
+	const headingId = `${uid}-title`;
 	const viewerIsOwner = $derived(group.owner === userId);
 	const rows = $derived(buildMemberRows({ group, participants, userId }));
 	const guests = $derived(participants.filter((p) => !p.user));
@@ -80,6 +82,8 @@
 		} catch (err) {
 			throw new Error(memberErrorMessage(err, failed));
 		}
+		// "Change who I am": the picker opens by itself again, even if it was closed before.
+		if (kind === 'unlink' && row.isYou) reopenPrompt(userId, group.id);
 		toast.success(
 			kind === 'remove'
 				? m('MembersSection.remove.done', { name: nameOf(row) })
@@ -107,12 +111,14 @@
 			: m(`MembersSection.actions.${action}`);
 </script>
 
-<SectionCard
-	title={m('MembersSection.title')}
-	description={offline ? m('MembersSection.offline') : m('MembersSection.description')}
-	flush
->
-	<ul class="divide-y" aria-label={m('MembersSection.title')}>
+<section aria-labelledby={headingId}>
+	<div class="flex flex-col gap-1 border-b px-4 py-3 sm:px-5">
+		<h3 id={headingId} class="text-sm font-semibold">{m('MembersSection.title')}</h3>
+		<p class="text-sm text-muted-foreground">
+			{offline ? m('MembersSection.offline') : m('MembersSection.description')}
+		</p>
+	</div>
+	<ul class="divide-y" aria-labelledby={headingId}>
 		{#each rows as row (row.userId)}
 			{@const actions = memberActions(row, viewerIsOwner, guests.length > 0)}
 			<li class="flex min-h-14 items-center gap-3 py-1.5 ps-4 pe-1.5">
@@ -162,7 +168,7 @@
 			</li>
 		{/each}
 	</ul>
-</SectionCard>
+</section>
 
 <ConfirmDialog
 	bind:open={confirmOpen}

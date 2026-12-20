@@ -15,22 +15,24 @@
 	import { joinGroupSchema } from '#lib/schemas.js';
 
 	/**
-	 * Blocks the group when a member has no participant linked to them, which should not happen:
-	 * accounts replaced Spliit's "Who are you?". The member picks one or adds a new one through the
-	 * invite route, which links it without changing the member list.
+	 * Offers a member without a participant to pick one or add a new one, through the invite route,
+	 * which links it without changing the member list. A member may stay without one (an account kept
+	 * for the API, say), so the dialog can be closed; `onClose` remembers that.
 	 */
 	let {
 		groupName,
 		inviteKey,
 		candidates,
 		canAdd,
-		onLinked
+		onLinked,
+		onClose
 	}: {
 		groupName: string;
 		inviteKey: string;
 		candidates: { id: string; name: string }[];
 		canAdd: boolean;
 		onLinked: () => Promise<unknown> | unknown;
+		onClose: () => void;
 	} = $props();
 
 	const NEW = 'new';
@@ -75,8 +77,13 @@
 	}
 </script>
 
-<AlertDialog.Root open>
-	<AlertDialog.Content onEscapeKeydown={(event) => event.preventDefault()}>
+<AlertDialog.Root
+	open
+	onOpenChange={(open) => {
+		if (!open) onClose();
+	}}
+>
+	<AlertDialog.Content>
 		<form class="flex flex-col gap-4" novalidate onsubmit={submit}>
 			<AlertDialog.Header>
 				<AlertDialog.Title>{m('ChooseParticipantDialog.title')}</AlertDialog.Title>
@@ -126,6 +133,9 @@
 			</fieldset>
 
 			<AlertDialog.Footer>
+				<Button type="button" variant="outline" disabled={busy} onclick={onClose}>
+					{m('ChooseParticipantDialog.notNow')}
+				</Button>
 				<Button type="submit" disabled={busy}>
 					{#if busy}<Spinner />{/if}
 					{m('CreateFromReceipt.Dialog.continue')}
