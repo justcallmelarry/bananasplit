@@ -476,7 +476,8 @@ Update this table when a ticket installs a package or bumps a version.
   separate.
 - Group settings (bananasplit#26, #105): `/groups/[groupId]/settings` has the group form
   (`GroupForm` with `withParticipants={false}`: name, currency, information) filled from the
-  mirror, a participants section (`ParticipantsSection`), members and an invite section. Saving the
+  mirror, the participants (`ParticipantsSection`) and the members (`MembersSection`) as two
+  cards under one People heading, and the invite section right after them. Saving the
   details is online-only (`OnlineOnly` inside the form) and calls `PUT /api/bananasplit/groups/{id}`
   through `updateGroup` (`#lib/api/groups.ts`), then refreshes the group store. Participants are
   changed one request at a time (`addParticipant`, `renameParticipant`, `removeParticipant`), so
@@ -1484,7 +1485,7 @@ group, name, type, size, width, height, blob, created, uploaded}`. The `id` is m
 
 ### Export (bananasplit#37)
 
-- The Export menu in the group's settings (bananasplit#137, `components/expenses/export-menu.svelte`; it used to sit above the expense list) builds CSV and
+- The Export menu in the group's settings (bananasplit#137, `components/expenses/export-menu.svelte`; it used to sit above the expense list and stays off it, since that list holds only everyday actions), the first card under the Data heading with API access below it (bananasplit#204), builds CSV and
   JSON in the browser from the store (`store.expenses`, `participants`, `series`,
   `activities`, `repo.groups.categories`), so it works offline and includes queued changes, and
   no route or server load is added. The decision against a server route: the store already holds
@@ -1938,7 +1939,7 @@ external_id)` is unique when `external_id` is set (partial index on `expenses`).
     by `tests/integration/examples.test.ts`, including a second run that must create nothing.
     Locally a runner whose tool is missing (curl, jq, uv) is skipped; with `CI` set it must exist,
     and the integration job installs `uv`.
-  - Group settings has an online-only **API access** section (`api-access.svelte`,
+  - Group settings has an online-only **API access** card under Data, after Export (`api-access.svelte`,
     `#lib/api/api-example.ts`): the address, the group id and a curl example with placeholders
     for the credentials.
   - Stability: the documented routes only change by addition; a breaking change goes under

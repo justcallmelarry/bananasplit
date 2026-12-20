@@ -115,13 +115,37 @@
 					onSaved={() => store.refresh()}
 				/>
 			</SectionCard>
+		{/if}
 
-			<ParticipantsSection
+		<div class="flex flex-col gap-3">
+			{#if !context.readOnly}
+				<SectionCard title={m('SettingsPage.people')} flush>
+					<ParticipantsSection
+						groupId={group.id}
+						{participants}
+						{userId}
+						{withExpenses}
+						onChanged={() => store.refresh()}
+					/>
+				</SectionCard>
+			{/if}
+			<SectionCard title={context.readOnly ? m('SettingsPage.people') : undefined} flush>
+				<MembersSection
+					group={{ id: group.id, members: group.members, owner: group.owner }}
+					{participants}
+					{userId}
+					onChanged={() => store.refresh()}
+				/>
+			</SectionCard>
+		</div>
+
+		{#if !context.readOnly}
+			<InviteLink
 				groupId={group.id}
-				{participants}
-				{userId}
-				{withExpenses}
-				onChanged={() => store.refresh()}
+				groupName={group.name}
+				inviteKey={group.invite_key}
+				isOwner={group.owner === userId}
+				onRegenerated={() => store.refresh()}
 			/>
 
 			<CategoriesSection
@@ -138,51 +162,44 @@
 			</CategoriesSection>
 		{/if}
 
-		<SectionCard
-			title={m('SettingsPage.export.title')}
-			description={m('SettingsPage.export.description')}
-		>
-			<ExportMenu
-				data={{
-					group,
-					participants: store.participants,
-					categories: repo.groups.categories,
-					expenses: store.expenses,
-					series: store.series,
-					activities: store.activities
-				}}
-				loadActivities={() => store.loadAllActivities()}
-			/>
-		</SectionCard>
-
-		<MembersSection
-			group={{ id: group.id, members: group.members, owner: group.owner }}
-			{participants}
-			{userId}
-			onChanged={() => store.refresh()}
-		/>
+		<div class="flex flex-col gap-3">
+			<SectionCard title={m('SettingsPage.data')}>
+				<section class="flex flex-col gap-4" aria-labelledby="export-heading">
+					<div class="flex flex-col gap-1">
+						<h3 id="export-heading" class="text-sm font-semibold">
+							{m('SettingsPage.export.title')}
+						</h3>
+						<p class="text-sm text-muted-foreground">{m('SettingsPage.export.description')}</p>
+					</div>
+					<div>
+						<ExportMenu
+							data={{
+								group,
+								participants: store.participants,
+								categories: repo.groups.categories,
+								expenses: store.expenses,
+								series: store.series,
+								activities: store.activities
+							}}
+							loadActivities={() => store.loadAllActivities()}
+						/>
+					</div>
+				</section>
+			</SectionCard>
+			{#if !context.readOnly}
+				<SectionCard>
+					<ApiAccess
+						groupId={group.id}
+						currency={group.currency}
+						currencyCode={group.currency_code}
+						participantNames={participants.map((p) => p.name)}
+					/>
+				</SectionCard>
+			{/if}
+		</div>
 
 		{#if config.current.pushPublicKey}
 			<GroupNotifications groupId={group.id} prefs={store.prefs ?? null} />
-		{/if}
-
-		{#if !context.readOnly}
-			<InviteLink
-				groupId={group.id}
-				groupName={group.name}
-				inviteKey={group.invite_key}
-				isOwner={group.owner === userId}
-				onRegenerated={() => store.refresh()}
-			/>
-		{/if}
-
-		{#if !context.readOnly}
-			<ApiAccess
-				groupId={group.id}
-				currency={group.currency}
-				currencyCode={group.currency_code}
-				participantNames={participants.map((p) => p.name)}
-			/>
 		{/if}
 
 		<DangerZone>

@@ -1371,6 +1371,8 @@
 	},
 	"SettingsPage": {
 		"formTitle": "Group",
+		"people": "People",
+		"data": "Data",
 		"export": {
 			"title": "Export",
 			"description": "Save the group's expenses as a spreadsheet or a data file. It works offline too."
