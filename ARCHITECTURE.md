@@ -1787,10 +1787,16 @@ groupId }`; anyone else only `{ groupName, alreadyMember: false, unclaimedPartic
     lazy-load catalogs and the JSVM has no `Intl`. `npm run build:hooks` writes
     `hooks/lib/push-messages.js` from the `Push.*` messages of every locale (`generated` in
     `scripts/build-hooks.mjs`; a unit test fails when it is stale); a locale without them falls back
-    to `en-US`. Messages use plain `{name}` arguments only (no ICU plurals). Amounts are integer
-    minor units written as symbol + digits (`€24.00`), or code + no-break space + digits
-    (`EUR 24.00`) for a recipient whose `users.currency_display` is `code` (bananasplit#158; a
-    custom currency keeps its symbol), never in the recipient's number format. An expense's
+    to `en-US`. Messages use plain `{name}` arguments only (no ICU plurals). Amounts are written
+    as `formatMoney` writes them for the recipient's `users.format_locale` and
+    `users.currency_display` (bananasplit#158), through `formatMoneyPlain` (`#lib/money-plain.ts`,
+    bundled as `hooks/lib/money-plain.js`), which replays templates, separators, grouping, digits
+    and per-locale currency symbols that `npm run build:hooks` captures from `Intl` into
+    `hooks/lib/money-formats.js` for every `FORMAT_LOCALES` entry and supported currency. Its
+    test checks it against `formatMoney` for all of them. The data follows the building Node's
+    ICU, so build it on CI's Node (26) or the staleness test fails. A tag outside the list falls
+    back to the first of its language, then `en-US`; Auto (empty), which only the browser can
+    resolve, uses `users.locale` the same way. An expense's
     notification opens its page (`/groups/<id>/expenses/<expenseId>`). The
     payload is `{ title (the group), body, url, tag, lang }`; `parsePush` and `showTarget`
     (`#lib/pwa/sw-core.ts`) turn it into a notification and open `url`, never leaving the origin.

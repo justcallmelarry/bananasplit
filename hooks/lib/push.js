@@ -9,6 +9,8 @@ const { getEnv } = require(`${__hooks}/lib/env.js`);
 const { fieldErrors, jsonBody } = require(`${__hooks}/lib/http.js`);
 const catalogs = require(`${__hooks}/lib/push-messages.js`);
 const { getCurrency } = require(`${__hooks}/lib/validation.js`);
+const moneyFormats = require(`${__hooks}/lib/money-formats.js`);
+const { formatMoneyPlain, resolveFormatLocale } = require(`${__hooks}/lib/money-plain.js`);
 
 const FALLBACK_LOCALE = 'en-US';
 const NOTIFYING = [
@@ -61,19 +63,25 @@ function render(locale, key, values) {
 }
 
 /**
- * Integer minor units as `€24.00`, or `EUR 24.00` for someone who shows currencies by code (a
- * custom currency has none, so it keeps its symbol). The JSVM has no Intl, so no locale formatting.
+ * Integer minor units as the recipient's regional format and currency display write them in the
+ * app. Auto (no format_locale) is the browser's choice, which the server cannot see, so the
+ * interface language stands in.
  */
-function formatAmount(group, minor, display) {
-	const code = group.getString('currency_code');
-	const digits = getCurrency(code).decimal_digits;
-	const factor = Math.pow(10, digits);
-	const abs = Math.abs(minor);
-	const fraction = digits > 0 ? '.' + String(abs % factor).padStart(digits, '0') : '';
-	const sign = minor < 0 ? '-' : '';
-	const number = `${Math.floor(abs / factor)}${fraction}`;
-	if (display === 'code' && code) return `${sign}${code}\u00a0${number}`;
-	return `${sign}${group.getString('currency')}${number}`;
+function formatAmount(group, minor, recipient) {
+	const currency = getCurrency(group.getString('currency_code'));
+	if (!currency.code) currency.symbol = group.getString('currency');
+	const locale = resolveFormatLocale(
+		moneyFormats,
+		recipient.getString('format_locale'),
+		recipient.getString('locale')
+	);
+	return formatMoneyPlain(
+		moneyFormats,
+		minor,
+		currency,
+		locale,
+		recipient.getString('currency_display') === 'code' ? 'code' : 'symbol'
+	);
 }
 
 function owedBy(app, expenseId, participantId) {
@@ -108,13 +116,12 @@ function notificationFor(app, activity, group, expense, recipient, participantId
 		url = `${groupUrl}/${activity.getString('expense')}`;
 	} else if (expense) {
 		const share = owedBy(app, expense.id, participantId);
-		const display = recipient.getString('currency_display');
 		const key = (KEYS[type] || 'Push.updated') + (share > 0 ? 'Owe' : '');
 		body = render(locale, key, {
 			actor,
 			title: expense.getString('title'),
-			amount: formatAmount(group, expense.getInt('amount'), display),
-			share: formatAmount(group, share, display)
+			amount: formatAmount(group, expense.getInt('amount'), recipient),
+			share: formatAmount(group, share, recipient)
 		});
 		url = `${groupUrl}/${expense.id}`;
 	} else {
