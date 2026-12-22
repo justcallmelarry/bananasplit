@@ -11,16 +11,19 @@ export const bundles = {
 	splits: 'src/lib/splits/index.ts',
 	validation: 'src/lib/validation/index.ts',
 	recurrence: 'src/lib/groups/recurrence.ts',
-	spliit: 'src/lib/import/spliit.ts'
+	spliit: 'src/lib/import/spliit.ts',
+	'money-plain': 'src/lib/money-plain.ts'
 };
 
 /**
  * Files built from data rather than bundled from a module. `push-messages` carries the `Push`
  * messages of every locale, because the hooks write the notification text in the recipient's
- * language.
+ * language. `money-formats` carries how each regional format writes amounts, taken from `Intl`
+ * here because the JSVM has none, so the data follows this Node's ICU (keep it on CI's Node).
  */
 export const generated = {
-	'push-messages': generatePushMessages
+	'push-messages': generatePushMessages,
+	'money-formats': generateMoneyFormats
 };
 
 /** @param {unknown} tree @param {string} prefix @param {Record<string, string>} into */
@@ -47,6 +50,31 @@ async function generatePushMessages() {
 	}
 	return `// Generated from src/lib/i18n/messages by \`npm run build:hooks\`. Do not edit.
 module.exports = ${JSON.stringify(catalogs, null, '\t')};
+`;
+}
+
+async function generateMoneyFormats() {
+	const result = await build({
+		stdin: {
+			contents: `
+				import { supportedCurrencyCodes } from './currency.js';
+				import { FORMAT_LOCALES } from './format-prefs.js';
+				import { moneyLocaleData } from './money-plain.js';
+				module.exports = moneyLocaleData(FORMAT_LOCALES, supportedCurrencyCodes);
+			`,
+			resolveDir: `${root}src/lib`,
+			loader: 'ts'
+		},
+		bundle: true,
+		format: 'cjs',
+		platform: 'node',
+		tsconfigRaw: {},
+		write: false
+	});
+	const module = { exports: {} };
+	new Function('module', 'exports', result.outputFiles[0].text)(module, module.exports);
+	return `// Generated from src/lib/money-plain.ts with Node's Intl by \`npm run build:hooks\`. Do not edit.
+module.exports = ${JSON.stringify(module.exports)};
 `;
 }
 

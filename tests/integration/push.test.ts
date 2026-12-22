@@ -285,6 +285,25 @@ describe('with the helper configured', () => {
 			expect(bodies.get(w.endpoints.carol)).toBe('Alice added Pizza, €24.00');
 		});
 
+		it("writes amounts in the recipient's regional format", async () => {
+			const w = await world();
+			await w.bob.pb.collection('users').update(w.bob.user.id, { format_locale: 'sv-SE' });
+			await w.carol.pb
+				.collection('users')
+				.update(w.carol.user.id, { format_locale: 'de-CH', currency_display: 'code' });
+			await subscribe(w.carol, w.endpoints.carol);
+
+			await w.addExpense(w.alice);
+
+			const bodies = new Map(
+				received.flatMap((c) => c.messages).map((m) => [m.subscription.endpoint, m.payload.body])
+			);
+			expect(bodies.get(w.endpoints.bob)).toBe(
+				'Alice added Pizza, 24,00\u00a0€ (you owe 12,00\u00a0€)'
+			);
+			expect(bodies.get(w.endpoints.carol)).toBe('Alice added Pizza, EUR\u00a024.00');
+		});
+
 		it('leaves out the share for a member who owes nothing', async () => {
 			const w = await world();
 			await subscribe(w.carol, w.endpoints.carol);

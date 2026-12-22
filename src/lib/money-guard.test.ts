@@ -9,6 +9,7 @@ const src = fileURLToPath(new URL('..', import.meta.url));
 /** Files allowed to turn numbers into text with Intl/toFixed, with the reason. */
 const ALLOWED: Record<string, string> = {
 	'lib/money.ts': 'the money formatter',
+	'lib/money-plain.ts': "formatMoney's patterns for the hooks, checked against it in its test",
 	'lib/currency-conversion.ts': "Spliit's rate conversion returns fixed-digit strings",
 	'lib/format.ts': 'dates and file sizes, not money'
 };

@@ -69,7 +69,9 @@ current when your task changes any of them.
 - `npm run build:hooks`: rebuild the bundles the PocketBase hooks share with the frontend
   (`hooks/lib/splits.js` from `src/lib/splits/`, `hooks/lib/validation.js` from
   `src/lib/validation/`, `hooks/lib/recurrence.js` from `src/lib/groups/recurrence.ts`, `hooks/lib/spliit.js` from
-  `src/lib/import/spliit.ts`, and `hooks/lib/push-messages.js` from the `Push.*` messages of every locale)
+  `src/lib/import/spliit.ts`, `hooks/lib/money-plain.js` from `src/lib/money-plain.ts`,
+  `hooks/lib/money-formats.js` from `Intl` (run it on Node 26 like CI, since the data follows ICU), and
+  `hooks/lib/push-messages.js` from the `Push.*` messages of every locale)
   after changing them or `src/lib/rules.ts`; a unit test fails when one is
   stale. Read `docs/splits.md` before touching the split engine.
 - `npm run check`: svelte-check (types).

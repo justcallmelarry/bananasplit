@@ -17,3 +17,5 @@ bun.lockb
 /hooks/lib/recurrence.js
 /hooks/lib/spliit.js
 /hooks/lib/push-messages.js
+/hooks/lib/money-plain.js
+/hooks/lib/money-formats.js
